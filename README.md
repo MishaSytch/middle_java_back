@@ -24,6 +24,7 @@
 13. [Hibernate / JPA](docs/interview/hibernate-jpa.md)
 14. [REST / HTTP](docs/interview/rest-http.md)
 15. [Тестирование (JUnit 5 / Mockito / Testcontainers)](docs/interview/testing.md)
+16. [Quarkus](docs/interview/quarkus.md) *(опционально)*
 
 ### Базы данных и кэширование
 

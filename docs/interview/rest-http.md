@@ -179,74 +179,74 @@ DELETE /api/users/1          → 204 No Content
 ### 18. Что такое HTTP/2 и чем он отличается от HTTP/1.1
 
 **HTTP/1.1**:
-- **Text-based** (протокол на **тексте**).
-- **Head-of-line blocking** (запрос **ждёт** **response** предыдущего).
-- **1** **connection** = **1** **request** (или **pipelining** — **rarely** **used**).
-- **Keep-alive** (keep **connection** **open**).
+- Текстовый протокол.
+- Head-of-line blocking: запросы на одном соединении обрабатываются последовательно (каждый ждёт ответ предыдущего).
+- Одно соединение = один запрос (pipelining теоретически существует, но практически не используется).
+- Keep-alive: соединение остаётся открытым.
 
 **HTTP/2**:
-- **Binary-based** (протокол на **байтах**).
-- **Multiplexing** (N **requests** на **1** **connection**).
-- **No head-of-line blocking** (запрос **не** **ждёт** предыдущего).
-- **Header compression** (HPACK).
-- **Server push** (сервер **отправляет** **ресурсы** до **запроса**).
+- Бинарный протокол.
+- Мультиплексирование: N запросов на одном соединении одновременно.
+- Нет head-of-line blocking на уровне приложения.
+- Сжатие заголовков (HPACK).
+- Server push: сервер может отправить ресурсы до запроса.
 
 **Сравнение**:
 | Фича | HTTP/1.1 | HTTP/2 |
 |------|----------|--------|
-| Encoding | **text** | **binary** |
-| Multiplexing | **no** | **yes** (N **requests** на **1** **connection**) |
-| Head-of-line blocking | **yes** | **no** |
-| Header compression | **no** (manual) | **yes** (HPACK) |
-| Server push | **no** | **yes** |
-| Priority | **no** | **yes** (priority **hints**) |
+| Кодирование | Текст | Бинарное |
+| Мультиплексирование | Нет | Да (N запросов на 1 соединение) |
+| Head-of-line blocking | Да | Нет |
+| Сжатие заголовков | Нет | Да (HPACK) |
+| Server push | Нет | Да |
+| Приоритеты | Нет | Да |
 
-**Multiplexing**:
+**Мультиплексирование**:
 ```
 HTTP/1.1:
-  Request 1 → [wait response 1] → Request 2 → [wait response 2] → ...
-  
+  Запрос 1 → [ждём ответ 1] → Запрос 2 → [ждём ответ 2] → ...
+
 HTTP/2:
-  Request 1, Request 2, Request 3, ... (parallel) → [responses in any order]
+  Запрос 1, Запрос 2, Запрос 3, ... (параллельно) → [ответы в любом порядке]
 ```
 
-**Header compression (HPACK)**:
-- **Header table** (shared between **client** и **server**).
-- **Delta encoding** (только **changes** в **header**).
-- **HPACK** — **binary** **format** (не **text**).
+**Сжатие заголовков (HPACK)**:
+- Таблица заголовков, общая для клиента и сервера.
+- Дельта-кодирование: передаются только изменения заголовков.
+- HPACK — бинарный формат.
 
 **Server push**:
-- **Сервер** **отправляет** **ресурсы** до **запроса** (например: **CSS**, **JS**).
-- **Problem**: **client** **может** **не** **использовать** **pushed** **ресурсы** (waste).
+- Сервер отправляет ресурсы до запроса (например, CSS, JS).
+- Проблема: клиент может не использовать pushed-ресурсы (мощение трафика).
 
-**Вывод**: **HTTP/2** = **binary** (не **text**), **multiplexing** (N **requests** на **1** **connection**), **no head-of-line blocking**, **HPACK** (header compression), **server push**. **HTTP/1.1** = **text**, **1** **request** на **1** **connection**, **head-of-line blocking**.
+**Вывод**: HTTP/2 = бинарный протокол, мультиплексирование (N запросов на 1 соединение), нет head-of-line blocking, HPACK (сжатие заголовков), server push. HTTP/1.1 = текстовый протокол, 1 запрос на 1 соединение, head-of-line blocking.
 
 ### 19. Что такое HTTP/3 (QUIC) и когда он нужен
 
-**HTTP/3** = **HTTP over QUIC** (не **TCP**).
+**HTTP/3** = HTTP поверх QUIC (вместо TCP).
 
 **QUIC** (Quick UDP Internet Connections):
-- **UDP-based** (не **TCP**).
-- **0-RTT handshake** (no **handshake** **delay**).
-- **Multiplexing** (на **transport level**).
-- **Forward error correction** (не **retransmit** **lost** **packets**).
-- **Connection migration** (смена **IP** без **break** **connection**).
+- UDP-протокол (не TCP).
+- 0-RTT handshake: соединение устанавливается без задержки на рукопожатие (при повторном подключении).
+- Мультиплексирование на уровне транспорта (потоки независимы, потеря одного не блокирует другие).
+- Передача потерянных пакетов (retransmission) на уровне потоков, а не всего соединения (в отличие от TCP, где потеря пакета блокирует весь поток).
+- Миграция соединения: смена IP (Wi-Fi ↔ LTE) без разрыва соединения.
 
 **Сравнение**:
 | Фича | HTTP/1.1 (TCP) | HTTP/2 (TCP) | HTTP/3 (QUIC) |
 |------|----------------|--------------|---------------|
-| Transport | **TCP** | **TCP** | **UDP** |
-| Handshake | **1 RTT** (TCP) + **1 RTT** (TLS) = **2 RTT** | **1 RTT** (TCP) + **1 RTT** (TLS) = **2 RTT** | **0 RTT** (QUIC) + **0 RTT** (TLS) = **0 RTT** |
-| Multiplexing | **no** | **yes** (application layer) | **yes** (transport layer) |
-| Head-of-line blocking | **yes** | **no** (application) | **no** (transport) |
-| Header compression | **no** | **yes** (HPACK) | **yes** (QPACK) |
-| Connection migration | **no** | **no** | **yes** (UDP) |
+| Транспорт | TCP | TCP | UDP |
+| Рукопожатие | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 0 RTT (QUIC + TLS) |
+| Мультиплексирование | Нет | Да (на уровне приложения) | Да (на уровне транспорта) |
+| Head-of-line blocking | Да | Нет (приложение), но есть на уровне TCP | Нет (поток независим) |
+| Сжатие заголовков | Нет | Да (HPACK) | Да (QPACK) |
+| Миграция соединения | Нет | Нет | Да (UDP) |
 
 **Когда нужен**:
-1. **Mobile** (смена **Wi-Fi** ↔ **LTE** без **break** **connection**).
-2. **High latency** (0-RTT **handshake**).
-3. **Congested network** (forward error correction).
-4. **Video streaming** (multiplexing на **transport**).
+1. Мобильные устройства (смена Wi-Fi ↔ LTE без разрыва соединения).
+2. Высокая задержка (0-RTT handshake).
+3. Перегруженные сети (независимость потоков).
+4. Видео-стриминг (мультиплексирование на уровне транспорта).
 
 **Пример (cURL)**:
 ```bash
@@ -257,34 +257,34 @@ curl --http3 https://example.com
 curl --http2 https://example.com
 ```
 
-**Вывод**: **HTTP/3** = **QUIC** (UDP-based). **0-RTT** (no **handshake** **delay**), **multiplexing** (transport layer), **forward error correction**, **connection migration** (смена **IP** без **break**). **Когда нужен**: **mobile** (смена **Wi-Fi** ↔ **LTE**), **high latency** (0-RTT), **congested network**, **video streaming**.
+**Вывод**: HTTP/3 = QUIC (UDP-протокол). 0-RTT handshake, мультиплексирование на уровне транспорта, независимость потоков, миграция соединения (смена IP без разрыва). Когда нужен: мобильные устройства, высокая задержка, перегруженные сети, видео-стриминг.
 
 ### 20. Как работать с HTTP headers: Set-Cookie, Authorization, CORS
 
-**HTTP headers** = **metadata** **request**/**response**.
+**HTTP headers** — метаданные запроса/ответа.
 
 **Set-Cookie**:
 ```http
 Set-Cookie: session_id=abc123; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600
 ```
-- **session_id=abc123** — **cookie** **name**/**value**.
-- **Path=/** — **cookie** **доступен** на **все** **paths**.
-- **HttpOnly** — **cookie** **недоступен** для **JavaScript** (anti-XSS).
-- **Secure** — **cookie** **только** через **HTTPS**.
-- **SameSite=Strict** — **cookie** **не отправляется** на **cross-site** **requests** (anti-CSRF).
-- **Max-Age=3600** — **cookie** **живёт** **3600** **сек** (1 час).
+- `session_id=abc123` — имя и значение cookie.
+- `Path=/` — cookie доступен на всех путях.
+- `HttpOnly` — cookie недоступен для JavaScript (защита от XSS).
+- `Secure` — cookie передаётся только через HTTPS.
+- `SameSite=Strict` — cookie не отправляется на cross-site запросы (защита от CSRF).
+- `Max-Age=3600` — cookie живёт 3600 секунд (1 час).
 
 **Authorization**:
 ```http
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
-- **Bearer** — **scheme** (token в **header**).
-- **eyJhbGci...** — **JWT** (JSON Web Token).
-- **Basic** (legacy): **Authorization: Basic base64(user:pass)**.
+- `Bearer` — схема авторизации (токен в заголовке).
+- `eyJhbGci...` — JWT (JSON Web Token).
+- `Basic` (legacy): `Authorization: Basic base64(user:pass)`.
 
 **CORS** (Cross-Origin Resource Sharing):
-- **Problem**: **browser** **блокирует** **cross-origin** **requests** (same-origin policy).
-- **Solution**: **server** **отправляет** **CORS headers**.
+- Проблема: браузер блокирует cross-origin запросы (same-origin policy).
+- Решение: сервер отправляет CORS-заголовки.
 
 **CORS headers**:
 ```http
@@ -293,10 +293,10 @@ Access-Control-Allow-Methods: GET, POST, PUT, DELETE
 Access-Control-Allow-Headers: Content-Type, Authorization
 Access-Control-Max-Age: 3600
 ```
-- **Access-Control-Allow-Origin** — **allowed** **origin** (или `*`).
-- **Access-Control-Allow-Methods** — **allowed** **methods**.
-- **Access-Control-Allow-Headers** — **allowed** **headers**.
-- **Access-Control-Max-Age** — **cache** **CORS** **preflight** (3600 **сек**).
+- `Access-Control-Allow-Origin` — разрешённый origin (или `*`).
+- `Access-Control-Allow-Methods` — разрешённые HTTP-методы.
+- `Access-Control-Allow-Headers` — разрешённые заголовки.
+- `Access-Control-Max-Age` — время кэширования preflight-запроса (3600 сек).
 
 **CORS preflight** (OPTIONS):
 ```http
@@ -305,9 +305,9 @@ Origin: https://app.example.com
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: Content-Type, Authorization
 ```
-- **Browser** **отправляет** **OPTIONS** **request** до **actual** **request**.
-- **Server** **отвечает** **CORS headers** (**allow**/**deny**).
-- **If allowed** → **browser** **отправляет** **actual** **request**.
+- Браузер отправляет OPTIONS-запрос до фактического запроса.
+- Сервер отвечает CORS-заголовками (разрешает/запрещает).
+- Если разрешено → браузер отправляет фактический запрос.
 
 **Spring Boot CORS**:
 ```java
@@ -325,7 +325,7 @@ public class CorsConfig implements WebMvcConfigurer {
 }
 ```
 
-**Вывод**: **Set-Cookie** (session, **HttpOnly**, **Secure**, **SameSite**, **Max-Age**). **Authorization** (**Bearer** **JWT**). **CORS** (**Access-Control-Allow-Origin**, **Methods**, **Headers**, **Max-Age**, **preflight** **OPTIONS**). **Spring Boot**: **WebMvcConfigurer** + **addCorsMappings**.
+**Вывод**: Set-Cookie (session, HttpOnly, Secure, SameSite, Max-Age). Authorization (Bearer JWT). CORS (Access-Control-Allow-Origin, Methods, Headers, Max-Age, preflight OPTIONS). Spring Boot: WebMvcConfigurer + addCorsMappings.
 
 ### 21. Что такое HTTP caching: Cache-Control, ETag, If-None-Match
 
@@ -382,8 +382,8 @@ ETag: "abc123"
 public ResponseEntity<Product> getProduct(@PathVariable Long id) {
     Product product = productRepo.findById(id).orElseThrow();
 
-    // ETag на основе хэша содержимого
-    String etag = "\"" + DigestUtils.md5DigestAsHex(product.toString().getBytes(StandardCharsets.UTF_8)) + "\"";
+    // ETag на основе хэша содержимого (SHA-256 для безопасности)
+    String etag = "\"" + DigestUtils.sha256DigestAsHex(product.toString().getBytes(StandardCharsets.UTF_8)) + "\"";
 
     return ResponseEntity.ok()
         .cacheControl(CacheControl.maxAge(3600).cachePublic())
@@ -414,19 +414,32 @@ public ResponseEntity<Product> getProduct(@PathVariable Long id) {
 | Bandwidth | **low** (binary) | **high** (text) |
 | Use case | **real-time** (chat, gaming) | **notifications**, **live updates** |
 
-**WebSocket (Java)**:
+**WebSocket (Spring Boot)**:
 ```java
-// Spring Boot:
-@ServerEndpoint("/ws")
-public class WsEndpoint {
-  @OnMessage
-  public void onMessage(String message, Session session) {
-    session.getAsyncRemote().sendText("echo: " + message);
+// Spring Boot: WebSocketHandler + WebSocketConfigurer
+@Component
+public class EchoWebSocketHandler extends TextWebSocketHandler {
+  @Override
+  public void handle(TextWebSocketMessage message, WebSocketSession session) throws Exception {
+    session.sendMessage(new TextWebSocketMessage("echo: " + message.getPayload()));
   }
 }
 
-// Client:
-WebSocket ws = new WebSocket("ws://localhost:8080/ws");
+@Configuration
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
+  @Override
+  public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+    registry.addHandler(echoWebSocketHandler(), "/ws").setAllowedOrigins("*");
+  }
+  
+  private EchoWebSocketHandler echoWebSocketHandler() {
+    return new EchoWebSocketHandler();
+  }
+}
+
+// Client (JavaScript):
+const ws = new WebSocket("ws://localhost:8080/ws");
 ws.onopen = () => ws.send("hello");
 ws.onmessage = (e) => console.log(e.data);
 ```
@@ -549,41 +562,41 @@ spring:
 
 ### 25. Как работает HTTP/2 multiplexing и stream priority
 
-**HTTP/2 multiplexing** = **N** **streams** на **1** **connection**.
+**HTTP/2 multiplexing** = N потоков (streams) на 1 соединении.
 
-**Stream**:
-- **1** **request** = **1** **stream**.
-- **Stream** имеет **ID** (непарный **ID** для **client**, **чётный** для **server**).
-- **Stream** имеет **priority** (**weight**, **dependency**).
+**Поток (stream)**:
+- 1 запрос = 1 поток.
+- Поток имеет ID (нечётный ID для клиента, чётный для сервера).
+- Поток имеет приоритет (weight, dependency).
 
-**Priority**:
+**Приоритет**:
 ```
-Stream 1 (weight=16, no dependency)
-Stream 2 (weight=8, depends on Stream 1)
-Stream 3 (weight=4, depends on Stream 2)
+Поток 1 (weight=16, без зависимости)
+Поток 2 (weight=8, зависит от Потока 1)
+Поток 3 (weight=4, зависит от Потока 2)
 ```
-- **Weight** (1-256) — **относительный** **weight** **stream**.
-- **Dependency** — **какой** **stream** **ждёт** **этот** **stream**.
+- Weight (1-256) — относительный вес потока.
+- Dependency — какой поток ждёт этот поток.
 
-**Multiplexing flow**:
+**Мультиплексирование**:
 ```
-Client:
-  Stream 1 (GET /api/orders) → [wait]
-  Stream 2 (GET /api/products) → [wait]
-  Stream 3 (GET /api/users) → [wait]
+Клиент:
+  Поток 1 (GET /api/orders) → [ждём]
+  Поток 2 (GET /api/products) → [ждём]
+  Поток 3 (GET /api/users) → [ждём]
 
-Server:
-  Stream 1 (response) → [send]
-  Stream 3 (response) → [send]  (higher priority)
-  Stream 2 (response) → [send]  (lower priority)
+Сервер:
+  Поток 1 (ответ) → [отправка]
+  Поток 3 (ответ) → [отправка]  (высокий приоритет)
+  Поток 2 (ответ) → [отправка]  (низкий приоритет)
 ```
 
 **Head-of-line blocking**:
-- **HTTP/1.1**: **1** **connection** = **1** **request** → **head-of-line blocking**.
-- **HTTP/2**: **N** **streams** на **1** **connection** → **no head-of-line blocking** (application layer).
-- **HTTP/3** (QUIC): **no head-of-line blocking** (transport layer, UDP).
+- HTTP/1.1: 1 соединение = 1 запрос → head-of-line blocking.
+- HTTP/2: N потоков на 1 соединении → нет head-of-line blocking (на уровне приложения).
+- HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).
 
-**Вывод**: **HTTP/2 multiplexing** = **N** **streams** на **1** **connection** (не **1** **request** на **1** **connection**). **Stream** имеет **ID**, **weight** (1-256), **dependency**. **No head-of-line blocking** (application layer). **HTTP/3** (QUIC): **no head-of-line blocking** (transport layer, UDP).
+**Вывод**: HTTP/2 multiplexing = N потоков на 1 соединении (не 1 запрос на 1 соединение). Поток имеет ID, weight (1-256), dependency. Нет head-of-line blocking (на уровне приложения). HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).
 
 
 ### 26. gRPC vs REST: когда что использовать
@@ -783,8 +796,8 @@ X-RateLimit-Remaining: 0
 - **Redis**: `INCR` + `EXPIRE` или Lua-скрипт для атомарной проверки. Рекомендуется для distributed rate limiting.
 
 **Spring Boot реализация:**
-- **Bucket4j**: `@RateLimiter` + Redis backend.
-- **Resilience4j**: `RateLimiter` (in-memory или через кастомный backend).
+- **Bucket4j**: программная библиотека для rate limiting (без аннотаций). Используется через `Bucket4j` API + Redis backend для distributed.
+- **Resilience4j**: `@RateLimiter` аннотация (in-memory или через кастомный backend).
 - **Spring Cloud Gateway**: `RateLimiter` filter (Redis-based).
 
 **Follow-up:**
@@ -894,7 +907,7 @@ Server: (выполняет задачу) → POST https://client.com/done { "re
 ```
 
 **Безопасность webhook:**
-- **HMAC-подпись**: сервер подписывает payload секретами, клиент проверяет.
+- **HMAC-подпись**: сервер подписывает `payload + timestamp` общим секретом (shared secret между сервером и клиентом), клиент проверяет подпись с тем же секретом.
 - **Timestamp**: защита от replay-атак (отклонять если `|now - timestamp| > 5 мин`).
 - **Retry-политика**: exponential backoff (1 мин, 5 мин, 30 мин, 2 часа, 12 часов).
 - **Идемпотентность**: клиент должен обрабатывать повторные webhook-вызовы (однако тот же event ID).

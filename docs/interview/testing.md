@@ -507,7 +507,7 @@ class UserRepositoryIT {
 ```
 
 **Современный подход (Spring Boot 3.1+): `@ServiceConnection`**
-Вместо ручного `@DynamicPropertySource`, Spring Boot автоматически настраивает DataSource/Redis/Kafka по аннотированному контейнеру:
+Вместо ручного `@DynamicPropertySource` (который используется в Spring Boot 3.0 и раньше), Spring Boot автоматически настраивает DataSource/Redis/Kafka по аннотированному контейнеру:
 
 ```java
 @SpringBootTest
@@ -565,7 +565,7 @@ class OrderControllerTest {
 
 - **`@Mock` (Mockito)** — чистый мок вне Spring-контекста; работает с `@ExtendWith(MockitoExtension.class)`. Быстро, без поднятия ApplicationContext.
 - **`@MockBean` (Spring Boot)** — создаёт мок и **регистрирует его в ApplicationContext**, заменяя существующий бин того же типа (или добавляя, если бина нет). Нужен, когда тест поднимает контекст (`@SpringBootTest`, `@WebMvcTest`) и внутри него зависимость надо подменить. Контекст с `@MockBean` кэшируется отдельно от контекста без него — это влияет на скорость.
-- В Spring Boot 3.4+ `@MockBean` объявлен deprecated в пользу **`@MockitoBean`** (из пакета `org.springframework.test.context.bean.override.mockito`) — та же семантика, унифицированный механизм bean-override.
+- В Spring Boot 3.4+ (planned) `@MockBean` будет объявлен deprecated в пользу **`@MockitoBean`** (из пакета `org.springframework.test.context.bean.override.mockito`) — та же семантика, унифицированный механизм bean-override. Пока используйте `@MockBean`.
 
 ```java
 @SpringBootTest
@@ -623,7 +623,7 @@ class UserControllerTest {
 **Асинхронность.** `Thread.sleep()` в тестах — антипаттерн: медленно и нестабильно. Инструменты:
 
 - **Awaitility** — DSL-ожидание условия с таймаутом и поллингом.
-- `CompletableFuture` — возвращайте future из тестируемого метода и ассерьте `get(1, SECONDS)`.
+- `CompletableFuture` — возвращайте future из тестируемого метода и ассерьте `get()` (без timeout, если future гарантированно завершится) или используйте Awaitility (polling). `get(timeout)` — антипаттерн (блокирует тестовый поток, может таймаутить на CI).
 - Mockito `verify(mock, timeout(500))` — дождаться вызова мока.
 
 ```java
@@ -646,15 +646,18 @@ class UserControllerTest {
 
 ```java
 @ExtendWith(WireMockExtension.class)
-@WireMockTest(httpPort = 8089)
+@WireMockTest // случайный порт по умолчанию (без конфликтов при параллельном запуске)
 class ExternalPaymentClientTest {
 
-    @Autowired ExternalPaymentClient client; // внутри использует RestClient/WebClient на localhost:8089
+    @Autowired ExternalPaymentClient client; // внутри использует RestClient/WebClient на @LocalPort
+
+    @LocalPort
+    int port; // случайный порт, выданный WireMock
 
     @Test
     void shouldChargeSuccessfully() {
         // 1. Stubbing: настраиваем ожидаемый ответ
-        stubFor(post(urlEqualTo("/api/charge"))
+        stubFor(post(urlPathEqualTo("/api/charge"))
             .withRequestBody(matchingJsonPath("$.amount", equalTo("100")))
             .willReturn(aResponse()
                 .withStatus(200)
@@ -665,13 +668,15 @@ class ExternalPaymentClientTest {
         PaymentResult result = client.charge(100L);
 
         // 3. Verification: проверяем, что запрос был отправлен корректно
-        verify(postRequestedFor(urlEqualTo("/api/charge"))
+        verify(postRequestedFor(urlPathEqualTo("/api/charge"))
             .withHeader("Authorization", matching("Bearer .*")));
 
         assertThat(result.isSuccess()).isTrue();
     }
 }
 ```
+
+> **Важно:** `@WireMockTest` использует **случайный порт** по умолчанию (как `@SpringBootTest(webEnvironment = RANDOM_PORT)`). Фиксированный порт (`@WireMockTest(httpPort = 8089)`) — антипаттерн (конфликты при параллельном запуске). Используйте случайный порт + `@LocalPort` для инъекции.
 
 **Trade-offs:** WireMock идеален для контрактов и проверки форматов запросов. Но он не проверяет реальную сетевую совместимость (таймауты, специфичные SSL-ошибки) — для этого нужен реальный сервис или Testcontainers.
 
@@ -794,7 +799,7 @@ class OrderConsumerIT {
 }
 ```
 
-**Trade-offs:** Testcontainers Kafka — надёжнее `EmbeddedKafka` (нет race condition с ZooKeeper), но медленнее (30-60 сек на старте). Для локальной разработки `withReuse(true)` экономит минуты.
+**Trade-offs:** Testcontainers Kafka — надёжнее `EmbeddedKafka` (реальный Kafka-сервер в Docker), но медленнее (30-60 сек на старте). `EmbeddedKafka` (из `spring-kafka-test`) работает с Kafka 3.0+ без ZooKeeper (race condition был в старых версиях 2.x). Для локальной разработки `withReuse(true)` экономит минуты.
 
 
 ### 29. Common Pitfalls: частые ошибки в тестировании
@@ -827,7 +832,7 @@ class OrderConsumerIT {
     <artifactId>pitest-maven</artifactId>
     <version>1.15.0</version>
     <configuration>
-        <targetCoverage>80</targetCoverage>
+        <mutationCoverage>80</mutationCoverage> <!-- минимальный mutation score -->
         <mutators>
             <mutator>DEFAULTS</mutator>
         </mutators>

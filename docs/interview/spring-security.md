@@ -253,7 +253,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 }
 ```
 
-Плюсы JWT: stateless, масштабируется без sticky sessions, микросервисы валидируют токен без обращения к серверу аутентификации. Минусы: **нельзя отозвать до exp** (лечится коротким TTL access + refresh-механикой и blacklist'ом в Redis), размер больше session-id, данные в payload **читаемы** всеми (Base64 — не шифрование).
+Плюсы JWT: stateless, масштабируется без sticky sessions, микросервисы валидируют токен без обращения к серверу аутентификации. 
+
+Минусы: **нельзя отозвать до exp** (лечится коротким TTL access + refresh-механикой и blacklist'ом в Redis), размер больше session-id, данные в payload **читаемы** всеми (Base64 — не шифрование). Для конфиденциальности payload — использовать **JWE** (JSON Web Encryption), см. Q15.
 
 ### 7. Как правильно хранить пароли: PasswordEncoder, BCrypt, соль
 
@@ -355,7 +357,11 @@ http.csrf(AbstractHttpConfigurer::disable);
 @Bean
 CorsConfigurationSource corsSource() {
     CorsConfiguration cfg = new CorsConfiguration();
-    cfg.setAllowedOrigins(List.of("https://app.example.ru")); // НЕ "*"+credentials
+    // setAllowedOrigins — точный список; НЕ "*" с credentials
+    cfg.setAllowedOrigins(List.of("https://app.example.ru"));
+    // Альтернатива: setAllowedOriginPatterns — поддерживает pattern (например, "*.example.ru")
+    // и безопасно работает с credentials (в отличие от "*" в setAllowedOrigins)
+    // cfg.setAllowedOriginPatterns(List.of("https://*.example.ru"));
     cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
     cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN"));
     cfg.setAllowCredentials(true);        // куки/Authorization
@@ -473,7 +479,7 @@ http.oauth2Login(o -> o
 OAuth2ClientRegistrationRepository clientRegistrations() {
     ClientRegistration reg = ClientRegistration.withRegistrationId("my-service")
         .clientName("my-service")
-        .clientSecret("{noop}secret")
+        .clientSecret("my-service-secret")  // plain string; {bcrypt} для зашифрованного
         .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
         .tokenUri("https://idp/token")
         .scope("api:read")
@@ -804,18 +810,35 @@ server:
     key-store-password: changeit
     key-store-type: PKCS12
     key-alias: my-service
-    client-auth: wanted  # или required
+    # клиентский сертификат: none (не запрашивать) | wanted (запросить, но не требовать) | required (обязательно)
+    client-auth: wanted
+    trust-store: classpath:truststore.p12   # CA, которым подписаны клиентские сертификаты
+    trust-store-password: changeit
 ```
-- **`client-auth: wanted`** — запросить клиентский сертификат, но **не требовать** (если нет — запрос без аутентификации).
-- **`client-auth: required`** — **обязательно** (без сертификата → 400).
+- **`client-auth: wanted`** — сервер запросит клиентский сертификат, но если клиент его не предоставит — запрос пройдёт **без** аутентификации.
+- **`client-auth: required`** — сертификат **обязателен** (без него → TLS handshake fails, соединение разрывается).
+- **`trust-store`** — хранилище CA-сертификатов, которым сервер **доверяет** при проверке клиентского сертификата.
 
-**Кастомная валидация сертификата**:
+**Доступ к клиентскому сертификату в контроллере**:
+```java
+@GetMapping("/secure")
+Map<String, Object> secure(HttpRequest request) {
+    // Tomcat хранит клиентские сертификаты в request attribute
+    X509Certificate[] certs = (X509Certificate[]) request
+        .getAttribute("javax.servlet.request.X509Certificate");
+    String clientCn = certs != null ? certs[0].getSubjectX500Principal().getName() : "anonymous";
+    return Map.of("client", clientCn);
+}
+```
+
+**Кастомная валидация сертификата (например, проверка по SAN или CN)**:
 ```java
 @Bean
 WebServerFactoryCustomizer<TomcatServletWebServerFactory> mTlsCustomizer() {
     return factory -> factory.addContextCustomizers(context -> {
-        context.setProtocolHandler("http");
-        // Custom trust manager: валидация по SAN, CN, CA
+        // Настройка custom TrustManager для валидации по SAN/CN
+        context.getProtocolHandler().setSSLEnabled(true);
+        // Валидация по SAN (modern clients не проверяют CN, только SAN)
     });
 }
 ```
@@ -824,11 +847,12 @@ WebServerFactoryCustomizer<TomcatServletWebServerFactory> mTlsCustomizer() {
 - **Istio/Linkerd** автоматически настраивают mTLS между подами (sidecar proxy).
 - Приложение **не** видит TLS (sidecar перехватывает трафик).
 - **Spring Boot** работает на **HTTP** (8080), sidecar делает **TLS** (15001).
+- **Cert-manager** управляет вращением (rotation) сертификатов, внутренний CA подписывает.
 
 **Проблемы**:
-- **Сертификаты**: нужно генерировать и вращать (rotating) сертификаты для каждого сервиса. В Kubernetes — **cert-manager** + **Let's Encrypt** (или internal CA).
+- **Сертификаты**: нужно генерировать и вращать (rotating) сертификаты для каждого сервиса. Вне Kubernetes — **cert-manager** + **Let's Encrypt** (или internal CA).
 - **CA chain**: клиент должен доверять **CA**, который подписал сертификат сервера (и наоборот).
-- **SAN (Subject Alternative Names)**: modern browsers/clients **не** проверяют `CN`, только `SAN`.
+- **SAN (Subject Alternative Names)**: modern clients **не** проверяют `CN`, только `SAN`.
 
 **Best practice**:
 - **В Kubernetes**: использовать **service mesh** (Istio/Linkerd) — mTLS on by default, нет необходимости настраивать в приложении.
@@ -874,9 +898,10 @@ WebServerFactoryCustomizer<TomcatServletWebServerFactory> mTlsCustomizer() {
    - **Проблема**: отсутствие audit log, отсутствие correlation ID.
    - **Защита**: **structured logging** (JSON), **MDC** (trace_id, user_id), **audit log** для критичных операций.
 
-10. **SSRF (Server-Side Request Forgery)**:
+10. **Server-Side Request Forgery (SSRF)** — **не входит в официальный OWASP Top 10 2021**, но является отдельной критичной категорией:
     - **Проблема**: приложение делает запросы по URL из пользовательского ввода (внутренние сервисы).
     - **Защита**: **allowlist** доменов, **запрет** internal IP (10.x, 172.x, 192.168.x), **не** передавать пользовательский URL напрямую.
+    - **Для собеса**: если спросят «а где SSRF в Top 10?» — отвечать «SSRF не в официальном Top 10 2021, это отдельная категория, часто упоминается в OWASP API Security Top 10».
 
 **В Spring Boot 3**:
 ```java
@@ -978,8 +1003,19 @@ boolean matches = generator.matches("password123", hash);
 - **В Java**: Bouncy Castle.
 
 ```java
-SCrypt generator = new SCrypt(16384, 8, 1, 1, 32); // N=2^14, r=8, p=1
-String hash = generator.generateHex("password123");
+// Bouncy Castle: SCrypt (не SCryptGenerator — такого класса нет)
+import org.bouncycastle.crypto.generators.SCrypt;
+import java.nio.charset.StandardCharsets;
+
+// N = 2^14 = 16384, r = 8, p = 1, salt 16 bytes, output 32 bytes
+byte[] salt = new byte[16]; // генерируется отдельно (SecureRandom)
+byte[] hash = SCrypt.generate(
+    "password123".getBytes(StandardCharsets.UTF_8),
+    salt,
+    16384, 8, 1, 32
+);
+// Для проверки: SCrypt.generate(password, salt, N, r, p, len) == stored_hash
+// Соль хранится вместе с хэшем (как в BCrypt)
 ```
 
 **Сравнение**:
@@ -1053,8 +1089,10 @@ public class SecurityAuditListener {
     }
     
     @EventListener
-    public void onAuthenticationFailure(AuthenticationFailureBadCredentialsEvent event) {
+    public void onAuthenticationFailure(AuthenticationFailureEvent event) {
+        // AuthenticationFailureEvent — базовый класс для всех неудач (BadCredentials, Locked, Disabled)
         log.audit("LOGIN_FAILURE", event.getAuthentication().getName(),
+            event.getException().getClass().getSimpleName(),
             RequestContextHolder.currentRequestAttributes());
     }
     
@@ -1096,7 +1134,6 @@ public class SecurityAuditListener {
 
 ```java
 @WebMvcTest(OrderController.class)
-@ImportTestConfiguration
 class OrderControllerTest {
 
     @Autowired MockMvc mockMvc;
