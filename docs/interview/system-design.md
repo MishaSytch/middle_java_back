@@ -1,8 +1,6 @@
 # System Design
 
-
-# System Design
-
+Интерактивная среда: [app](https://designed-to-scale.vercel.app/)
 
 ## Часть 1: Фундаментальные принципы
 
