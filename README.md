@@ -25,67 +25,61 @@
 14. [REST / HTTP](docs/interview/rest-http.md)
 15. [Тестирование (JUnit 5 / Mockito / Testcontainers)](docs/interview/testing.md)
 16. [Quarkus](docs/interview/quarkus.md) *(опционально)*
+17. [Встроенные web-серверы (Tomcat / Jetty / Undertow / Netty)](docs/interview/embedded-web-servers.md)
 
 ### Базы данных и кэширование
 
-16. [Базы данных / SQL / PostgreSQL](docs/interview/databases-sql-postgresql.md)
-17. [Транзакции](docs/interview/transactions.md)
-18. [Redis и кэширование](docs/interview/redis-caching.md)
-19. [Database Migrations](docs/interview/database-migrations.md)
+18. [Базы данных / SQL / PostgreSQL](docs/interview/databases-sql-postgresql.md)
+19. [Транзакции](docs/interview/transactions.md)
+20. [Redis и кэширование](docs/interview/redis-caching.md)
+21. [Database Migrations](docs/interview/database-migrations.md)
 
 ### Архитектура и паттерны
 
-20. [Паттерны проектирования](docs/interview/design-patterns.md)
-21. [Микросервисы](docs/interview/microservices.md)
-22. [System Design](docs/interview/system-design.md)
-23. [API Design & Documentation](docs/interview/api-design-documentation.md) *(опционально)*
+22. [Паттерны проектирования](docs/interview/design-patterns.md)
+23. [Микросервисы](docs/interview/microservices.md)
+24. [System Design](docs/interview/system-design.md)
+25. [API Design & Documentation](docs/interview/api-design-documentation.md) *(опционально)*
 
 ### Асинхронность и стримы
 
-24. [Stream API](docs/interview/stream-api.md)
-25. [CompletableFuture и асинхронность](docs/interview/completablefuture-async.md)
-26. [Реактивное программирование (WebFlux + Reactor)](docs/interview/reactive-webflux-reactor.md)
+26. [Stream API](docs/interview/stream-api.md)
+27. [CompletableFuture и асинхронность](docs/interview/completablefuture-async.md)
+28. [Реактивное программирование (WebFlux + Reactor)](docs/interview/reactive-webflux-reactor.md)
 
 ### Инфраструктура и DevOps
 
-27. [Docker / Kubernetes](docs/interview/docker-kubernetes.md)
-28. [Kafka](docs/interview/kafka.md)
-29. [RabbitMQ](docs/interview/rabbitmq.md)
-30. [CI/CD](docs/interview/cicd.md)
-31. [Git и сборка (Maven / Gradle)](docs/interview/git-build-maven-gradle.md)
+29. [Docker / Kubernetes](docs/interview/docker-kubernetes.md)
+30. [Kafka](docs/interview/kafka.md)
+31. [RabbitMQ](docs/interview/rabbitmq.md)
+32. [CI/CD](docs/interview/cicd.md)
+33. [Git и сборка (Maven / Gradle)](docs/interview/git-build-maven-gradle.md)
+34. [ClickHouse](docs/interview/clickhouse.md)
 
 ### Observability и Production
 
-32. [Память и Garbage Collection](docs/interview/memory-gc.md)
-33. [Observability & Monitoring](docs/interview/observability-monitoring.md)
-34. [Production Debugging](docs/interview/production-debugging.md)
-35. [Performance Engineering](docs/interview/performance-engineering.md)
+35. [Память и Garbage Collection](docs/interview/memory-gc.md)
+36. [Observability & Monitoring](docs/interview/observability-monitoring.md)
+37. [Production Debugging](docs/interview/production-debugging.md)
+38. [Performance Engineering](docs/interview/performance-engineering.md)
 
 ### Сети и Linux
 
-36. [Сети и протоколы](docs/interview/networking-protocols.md)
-37. [Linux: базовые вопросы](docs/interview/linux.md)
+39. [Сети и протоколы](docs/interview/networking-protocols.md)
+40. [Linux: базовые вопросы](docs/interview/linux.md)
 
 ### Cloud и современные технологии
 
-38. [Cloud-Native Java](docs/interview/cloud-native-java.md)
-39. [AI/LLM Integration](docs/interview/ai-llm-integration.md) *(опционально)*
-40. [Kotlin Interop](docs/interview/kotlin-interop.md) *(опционально)*
-41. [Supply Chain Security](docs/interview/supply-chain-security.md) *(опционально)*
-42. [Legacy Modernization](docs/interview/legacy-modernization.md) *(опционально)*
+41. [Cloud-Native Java](docs/interview/cloud-native-java.md)
+42. [AI/LLM Integration](docs/interview/ai-llm-integration.md) *(опционально)*
+43. [Kotlin Interop](docs/interview/kotlin-interop.md) *(опционально)*
+44. [Supply Chain Security](docs/interview/supply-chain-security.md) *(опционально)*
+45. [Legacy Modernization](docs/interview/legacy-modernization.md) *(опционально)*
 
 ### Тестирование (QA Middle/Middle+)
 
-43. [Тестирование и автотестирование (QA Middle/Middle+)](docs/interview/qa.md) (виды тестов, автотесты, API, БД, CI/CD, нагрузочное, security, метрики качества)
+46. [Тестирование и автотестирование (QA Middle/Middle+)](docs/interview/qa.md) (виды тестов, автотесты, API, БД, CI/CD, нагрузочное, security, метрики качества)
 
-### Иностранные компании
-
-44. [Требования в иностранных компаниях](docs/interview/foreign-companies.md) (общие ожидания, system design, coding, behavioural, visa, compensation, культура)
-45. [Облако и DevOps: AWS, GCP, Azure, Terraform, K8s](docs/interview/foreign-cloud-devops.md) (US)
-46. [Compliance и security: GDPR, PCI-DSS, SOC 2, DORA, PSD2](docs/interview/foreign-compliance-security.md) (EU/UK)
-47. [Финтех и payments: idempotency, Saga, event-driven](docs/interview/foreign-fintech-payments.md) (UK/EU)
-48. [Real-time, scale, security, mobile](docs/interview/foreign-realtime-scale.md) (Israel)
-49. [SEA и multi-country: e-commerce, ride-hailing](docs/interview/foreign-sea-multicountry.md) (Singapore)
 
 ## Оглавление — Лайв-кодинг
 
