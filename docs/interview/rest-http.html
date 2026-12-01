@@ -251,11 +251,11 @@ HTTP/2:
 | Head-of-line blocking | Да | Нет (приложение), но есть на уровне TCP | Нет (поток независим) |
 | Сжатие заголовков | Нет | Да (HPACK) | Да (QPACK) |
 | Миграция соединения | Нет | Нет | Да (UDP) |</p>
-<p><strong>Когда нужен</strong>:
-1. Мобильные устройства (смена Wi-Fi ↔ LTE без разрыва соединения).
-2. Высокая задержка (0-RTT handshake).
-3. Перегруженные сети (независимость потоков).
-4. Видео-стриминг (мультиплексирование на уровне транспорта).</p>
+<strong>Когда нужен</strong>:
+
+<ol>
+<li>Мобильные устройства (смена Wi-Fi ↔ LTE без разрыва соединения).</li><li>Высокая задержка (0-RTT handshake).</li><li>Перегруженные сети (независимость потоков).</li><li>Видео-стриминг (мультиплексирование на уровне транспорта).</li>
+</ol>
 <p><strong>Пример (cURL)</strong>:</p>
 <pre><code class="language-bash"># HTTP/3:
 curl --http3 https://example.com
@@ -501,11 +501,11 @@ public Page&lt;Product&gt; getProducts(
 <p><strong>Вывод</strong>: <strong>Pagination</strong> (<strong>page</strong>, <strong>size</strong>, <strong>sort</strong>). <strong>Filtering</strong> (<strong>category</strong>, <strong>minPrice</strong>, <strong>maxPrice</strong>). <strong>Spring Boot</strong>: <strong>@RequestParam</strong>, <strong>Pageable</strong>, <strong>PageRequest</strong>. <strong>Response</strong>: <strong>content</strong>, <strong>page</strong>, <strong>size</strong>, <strong>totalElements</strong>, <strong>totalPages</strong>, <strong>last</strong>.</p>
 <h3 id="24-api-gateway">24. Что такое API gateway и когда он нужен</h3>
 <p><strong>API gateway</strong> = <strong>single entry point</strong> для <strong>all</strong> <strong>APIs</strong> (reverse proxy).</p>
-<p><strong>Когда нужен</strong>:
-1. <strong>Multiple microservices</strong> (например: <strong>10</strong> <strong>services</strong> → <strong>1</strong> <strong>gateway</strong>).
-2. <strong>Cross-cutting concerns</strong> (<strong>auth</strong>, <strong>rate limiting</strong>, <strong>logging</strong>).
-3. <strong>Protocol translation</strong> (например: <strong>REST</strong> → <strong>gRPC</strong>).
-4. <strong>Caching</strong> (<strong>response</strong> <strong>cache</strong> на <strong>gateway</strong>).</p>
+<strong>Когда нужен</strong>:
+
+<ol>
+<li><strong>Multiple microservices</strong> (например: <strong>10</strong> <strong>services</strong> → <strong>1</strong> <strong>gateway</strong>).</li><li><strong>Cross-cutting concerns</strong> (<strong>auth</strong>, <strong>rate limiting</strong>, <strong>logging</strong>).</li><li><strong>Protocol translation</strong> (например: <strong>REST</strong> → <strong>gRPC</strong>).</li><li><strong>Caching</strong> (<strong>response</strong> <strong>cache</strong> на <strong>gateway</strong>).</li>
+</ol>
 <p><strong>Пример (Spring Cloud Gateway)</strong>:</p>
 <pre><code class="language-java">// application.yml:
 spring:
@@ -842,13 +842,13 @@ X-RateLimit-Remaining: 0
 - «Почему Token Bucket лучше Fixed Window?» → Нет burst на границе, допускает контролируемый burst до capacity.</p>
 <h3 id="29-idempotency-key-post">29. Idempotency Key: как защитить POST от дублирования</h3>
 <p><strong>Проблема:</strong> <code>POST /payments</code> отправлен, сеть потеряла ответ. Клиент повторяет запрос → <strong>два платежа</strong>.</p>
-<p><strong>Решение — Idempotency Key:</strong>
-1. Клиент генерирует уникальный UUID для операции.
-2. Передаёт в заголовке <code>Idempotency-Key: &lt;uuid&gt;</code>.
-3. Сервер проверяет Redis/БД: есть ли уже результат для этого ключа?
+<strong>Решение — Idempotency Key:</strong>
+
+<ol>
+<li>Клиент генерирует уникальный UUID для операции.</li><li>Передаёт в заголовке <code>Idempotency-Key: &lt;uuid&gt;</code>.</li><li>Сервер проверяет Redis/БД: есть ли уже результат для этого ключа?
    - <strong>Да</strong> → возвращает кэшированный ответ (не выполняет операцию повторно).
-   - <strong>Нет</strong> → выполняет операцию, сохраняет результат по ключу, возвращает.
-4. TTL ключа: обычно <strong>24 часа</strong> (после этого операция считается "забытой").</p>
+   - <strong>Нет</strong> → выполняет операцию, сохраняет результат по ключу, возвращает.</li><li>TTL ключа: обычно <strong>24 часа</strong> (после этого операция считается "забытой").</li>
+</ol>
 <pre><code class="language-java">@RestController
 public class PaymentController {
 

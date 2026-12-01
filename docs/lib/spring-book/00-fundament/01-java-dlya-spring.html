@@ -246,10 +246,11 @@ List&lt;? extends Number&gt; read = ints;     // producer: можно читат
 List&lt;? super Integer&gt; write = new ArrayList&lt;Number&gt;();  // consumer: можно писать Integer
 </code></pre>
 <p>Правило <strong>PECS</strong>: <em>Producer — Extends, Consumer — Super</em>. В Spring API вы это увидите постоянно: <code>Class&lt;? extends Annotation&gt;</code>, <code>List&lt;? extends HttpMessageConverter&lt;?&gt;&gt;</code>, <code>Supplier&lt;? extends T&gt;</code>.</p>
-<p>Ещё три вещи, которые часто спрашивают на собеседовании:
-1. <strong>Нельзя</strong> <code>new T()</code>, <code>new T[]</code>, <code>T.class</code> — стирается. Обход: передать <code>Class&lt;T&gt;</code> (так делает <code>RestClient</code>, <code>JdbcTemplate</code>).
-2. <strong>Нельзя</strong> перегрузить метод по <code>List&lt;String&gt;</code>/<code>List&lt;Integer&gt;</code> — одинаковая стёртая сигнатура.
-3. Мостовые методы (bridge methods) — компилятор генерирует их при ковариантном возврате; Spring при поиске аннотаций использует <code>BridgeMethodResolver</code>, чтобы не потерять метаданные.</p>
+Ещё три вещи, которые часто спрашивают на собеседовании:
+
+<ol>
+<li><strong>Нельзя</strong> <code>new T()</code>, <code>new T[]</code>, <code>T.class</code> — стирается. Обход: передать <code>Class&lt;T&gt;</code> (так делает <code>RestClient</code>, <code>JdbcTemplate</code>).</li><li><strong>Нельзя</strong> перегрузить метод по <code>List&lt;String&gt;</code>/<code>List&lt;Integer&gt;</code> — одинаковая стёртая сигнатура.</li><li>Мостовые методы (bridge methods) — компилятор генерирует их при ковариантном возврате; Spring при поиске аннотаций использует <code>BridgeMethodResolver</code>, чтобы не потерять метаданные.</li>
+</ol>
 <h2 id="16-restcontroller">1.6. Аннотации и мета-аннотации: как работает <code>@RestController</code></h2>
 <pre><code class="language-java">@Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)     // без RUNTIME Spring ничего не увидит
@@ -313,10 +314,11 @@ static &lt;T&gt; T withTransaction(T target, Class&lt;T&gt; iface, Tx tx) {
         });
 }
 </code></pre>
-<p>Три вывода, которые объясняют половину «граблей» Spring:
-1. <strong>Прокси — отдельный объект.</strong> Он оборачивает целевой. Контейнер отдаёт вам прокси, а не ваш класс.
-2. <strong>Внутри целевого объекта <code>this</code> — не прокси.</strong> Поэтому вызов <code>this.otherTransactionalMethod()</code> <strong>не</strong> открывает новую транзакцию (self-invocation).
-3. <strong>JDK-прокси требует интерфейс.</strong> Нет интерфейса → нужен CGLIB (подкласс). Отсюда ограничения: <code>final</code>-класс не проксируется, <code>final</code>/<code>private</code>/<code>static</code> методы не перехватываются.</p>
+Три вывода, которые объясняют половину «граблей» Spring:
+
+<ol>
+<li><strong>Прокси — отдельный объект.</strong> Он оборачивает целевой. Контейнер отдаёт вам прокси, а не ваш класс.</li><li><strong>Внутри целевого объекта <code>this</code> — не прокси.</strong> Поэтому вызов <code>this.otherTransactionalMethod()</code> <strong>не</strong> открывает новую транзакцию (self-invocation).</li><li><strong>JDK-прокси требует интерфейс.</strong> Нет интерфейса → нужен CGLIB (подкласс). Отсюда ограничения: <code>final</code>-класс не проксируется, <code>final</code>/<code>private</code>/<code>static</code> методы не перехватываются.</li>
+</ol>
 <p>CGLIB-версия (упрощённо, Spring использует встроенный форк CGLIB):</p>
 <pre><code class="language-java">Enhancer enhancer = new Enhancer();
 enhancer.setSuperclass(TaskService.class);
@@ -408,10 +410,11 @@ public class Task {
 private static final ThreadLocal&lt;Map&lt;Object, Object&gt;&gt; resources = new NamedThreadLocal&lt;&gt;(&quot;tx-resources&quot;);
 </code></pre>
 <p>Так <code>@Transactional</code> «прячет» соединение и <code>EntityManager</code> в поток: любой код в том же потоке берёт тот же ресурс. То же — <code>SecurityContextHolder</code> и <code>RequestContextHolder</code>.</p>
-<p>Следствия, которые надо запомнить намертво:
-1. <strong>Сменили поток — потеряли контекст.</strong> <code>@Async</code>, <code>parallelStream</code>, <code>CompletableFuture.supplyAsync</code>, реактивный pipeline → транзакция/пользователь/MDC не переносятся автоматически.
-2. Пулы потоков <strong>переиспользуют</strong> потоки → забытый <code>ThreadLocal</code> = утечка памяти и «пользователь из чужого запроса». Spring всегда чистит за собой; ваш код — обязан тоже (<code>try/finally { remove(); }</code>).
-3. Виртуальные потоки (Java 21+) не любят <code>ThreadLocal</code>-кэши «на поток» (их миллионы) — используйте <code>ScopedValue</code> (final в Java 25).</p>
+Следствия, которые надо запомнить намертво:
+
+<ol>
+<li><strong>Сменили поток — потеряли контекст.</strong> <code>@Async</code>, <code>parallelStream</code>, <code>CompletableFuture.supplyAsync</code>, реактивный pipeline → транзакция/пользователь/MDC не переносятся автоматически.</li><li>Пулы потоков <strong>переиспользуют</strong> потоки → забытый <code>ThreadLocal</code> = утечка памяти и «пользователь из чужого запроса». Spring всегда чистит за собой; ваш код — обязан тоже (<code>try/finally { remove(); }</code>).</li><li>Виртуальные потоки (Java 21+) не любят <code>ThreadLocal</code>-кэши «на поток» (их миллионы) — используйте <code>ScopedValue</code> (final в Java 25).</li>
+</ol>
 <p><strong>Виртуальные потоки в двух абзацах.</strong> Это дешёвые потоки, планируемые JVM поверх платформенных. Блокирующий вызов (JDBC, HTTP) «отмонтирует» виртуальный поток от носителя, освобождая OS-поток. Итог: классический «поток на запрос» Spring MVC масштабируется до десятков тысяч одновременных запросов <strong>без переписывания на реактивщину</strong>. В Boot достаточно <code>spring.threads.virtual.enabled=true</code>. Подводные камни: пулы соединений всё равно ограничены; <code>synchronized</code> вокруг блокирующего вызова до Java 24 «пиннил» носитель (в Java 24+ исправлено); <code>ThreadLocal</code>-кэши и <code>ThreadMXBean</code>-метрики ведут себя иначе. Подробно — глава 24.</p>
 <pre><code class="language-java">try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {   // preview-эволюция API, см. JDK docs
     var user  = scope.fork(() -&gt; users.load(id));

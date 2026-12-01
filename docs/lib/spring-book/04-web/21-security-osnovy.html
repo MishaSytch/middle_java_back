@@ -114,10 +114,11 @@ pre code.hljs{background:transparent;padding:0}
              AuthorizationFilter                  ← ★ собственно проверка доступа (authorizeHttpRequests)
          └─ далее DispatcherServlet → контроллер
 </code></pre>
-<p><strong>Три ключевых вывода:</strong>
-1. <strong>Security работает до MVC.</strong> Поэтому <code>@RestControllerAdvice</code> <strong>не поймает</strong> <code>AccessDeniedException</code>, брошенный <code>AuthorizationFilter</code> — ответ формируется раньше. Обработчики — <code>AuthenticationEntryPoint</code> (401) и <code>AccessDeniedHandler</code> (403).
-2. <code>SecurityContextHolder</code> — по умолчанию <code>ThreadLocal</code>. В <code>@Async</code>/виртуальных потоках контекст нужно переносить явно (<code>DelegatingSecurityContextAsyncTaskExecutor</code>, <code>TaskDecorator</code>).
-3. <code>ExceptionTranslationFilter</code> <strong>выше</strong> <code>AuthorizationFilter</code> — он и превращает исключения в HTTP-ответы.</p>
+<strong>Три ключевых вывода:</strong>
+
+<ol>
+<li><strong>Security работает до MVC.</strong> Поэтому <code>@RestControllerAdvice</code> <strong>не поймает</strong> <code>AccessDeniedException</code>, брошенный <code>AuthorizationFilter</code> — ответ формируется раньше. Обработчики — <code>AuthenticationEntryPoint</code> (401) и <code>AccessDeniedHandler</code> (403).</li><li><code>SecurityContextHolder</code> — по умолчанию <code>ThreadLocal</code>. В <code>@Async</code>/виртуальных потоках контекст нужно переносить явно (<code>DelegatingSecurityContextAsyncTaskExecutor</code>, <code>TaskDecorator</code>).</li><li><code>ExceptionTranslationFilter</code> <strong>выше</strong> <code>AuthorizationFilter</code> — он и превращает исключения в HTTP-ответы.</li>
+</ol>
 <h2 id="213-boot">21.3. Что Boot включает по умолчанию</h2>
 <p>Добавили <code>spring-boot-starter-security</code> → получили:
 * все запросы требуют аутентификации;

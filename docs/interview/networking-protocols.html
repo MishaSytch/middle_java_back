@@ -228,15 +228,16 @@ Channel pipeline = new NioServerSocketChannel(); // TCP
 </code></pre>
 <p><strong>На middle-уровне:</strong> уверенно объяснить таблицу и дать 2–3 примера для каждого.</p>
 <h3 id="3-tcp-handshake-teardown">3. Как работает TCP-соединение: handshake и teardown</h3>
-<p><strong>Three-way handshake (установка):</strong>
-1. Клиент → <code>SYN</code> (seq=x)
-2. Сервер → <code>SYN-ACK</code> (seq=y, ack=x+1)
-3. Клиент → <code>ACK</code> (ack=y+1) — соединение установлено</p>
-<p><strong>Four-way teardown (закрытие):</strong>
-1. Клиент → <code>FIN</code> (хочу закрыть)
-2. Сервер → <code>ACK</code>
-3. Сервер дописал данные → <code>FIN</code>
-4. Клиент → <code>ACK</code> — соединение закрыто (TIME_WAIT ~60с, чтобы дошли поздние пакеты)</p>
+<strong>Three-way handshake (установка):</strong>
+
+<ol>
+<li>Клиент → <code>SYN</code> (seq=x)</li><li>Сервер → <code>SYN-ACK</code> (seq=y, ack=x+1)</li><li>Клиент → <code>ACK</code> (ack=y+1) — соединение установлено</li>
+</ol>
+<strong>Four-way teardown (закрытие):</strong>
+
+<ol>
+<li>Клиент → <code>FIN</code> (хочу закрыть)</li><li>Сервер → <code>ACK</code></li><li>Сервер дописал данные → <code>FIN</code></li><li>Клиент → <code>ACK</code> — соединение закрыто (TIME_WAIT ~60с, чтобы дошли поздние пакеты)</li>
+</ol>
 <p><strong>Ключевые состояния</strong> (для сетевого debug):
 - <code>ESTABLISHED</code> — активное соединение
 - <code>TIME_WAIT</code> — клиент ждёт «остатки» (~60 с)
@@ -276,11 +277,11 @@ sequenceDiagram
 </code></pre>
 <h3 id="4-tlsssl-handshake">4. Что такое TLS/SSL handshake и как он работает</h3>
 <p>TLS (Transport Layer Security) — шифрование канала поверх TCP. <strong>TLS 1.2</strong> (классика) и <strong>TLS 1.3</strong> (быстрее, безопаснее, по умолчанию в современных браузерах).</p>
-<p><strong>TLS 1.3 handshake (упрощённо):</strong>
-1. <code>ClientHello</code> — клиент шлёт поддерживаемые cipher suites + <code>random</code>
-2. <code>ServerHello</code> + <code>Certificate</code> — сервер выбирает cipher, шлёт сертификат
-3. <code>Finished</code> от сервера — клиент проверяет подпись и шлёт <code>Finished</code>
-4. Дальше — <strong>шифрованный</strong> обмен данными (симметричное шифрование, ключи согласованы через ECDHE)</p>
+<strong>TLS 1.3 handshake (упрощённо):</strong>
+
+<ol>
+<li><code>ClientHello</code> — клиент шлёт поддерживаемые cipher suites + <code>random</code></li><li><code>ServerHello</code> + <code>Certificate</code> — сервер выбирает cipher, шлёт сертификат</li><li><code>Finished</code> от сервера — клиент проверяет подпись и шлёт <code>Finished</code></li><li>Дальше — <strong>шифрованный</strong> обмен данными (симметричное шифрование, ключи согласованы через ECDHE)</li>
+</ol>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant C as Client
@@ -359,13 +360,11 @@ sequenceDiagram
 - <strong>TXT</strong> — произвольный текст (SPF, DKIM)
 - <strong>PTR</strong> — обратный lookup (IP → имя)
 - <strong>SOA</strong> — Start of Authority (параметры зоны)</p>
-<p><strong>Как работает запрос (recursive resolution):</strong>
-1. Клиент → local DNS resolver (192.168.x.x)
-2. Resolver → root server <code>.</code> (a.root-servers.net)
-3. Root → TLD <code>.com</code> (a.gtld-servers.net)
-4. TLD → authoritative NS <code>example.com</code> (ns1.example-dns.net)
-5. NS → ответ A-записью
-6. Resolver кэширует ответ (TTL) → клиенту</p>
+<strong>Как работает запрос (recursive resolution):</strong>
+
+<ol>
+<li>Клиент → local DNS resolver (192.168.x.x)</li><li>Resolver → root server <code>.</code> (a.root-servers.net)</li><li>Root → TLD <code>.com</code> (a.gtld-servers.net)</li><li>TLD → authoritative NS <code>example.com</code> (ns1.example-dns.net)</li><li>NS → ответ A-записью</li><li>Resolver кэширует ответ (TTL) → клиенту</li>
+</ol>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant Cl as Client
@@ -646,11 +645,11 @@ iptables -A INPUT -j DROP   # всё остальное — блок
 <li><strong>IPsec</strong> — классический протокол для site-to-site (ESP, AH).</li>
 <li><strong>OpenVPN</strong> — гибкий, поддерживает TLS и IPsec.</li>
 </ul>
-<p><strong>Как работает WireGuard (упрощённо):</strong>
-1. Клиент и сервер обмениваются public keys (Diffie-Hellman)
-2. Устанавливается symmetric key
-3. Все пакеты шифруются ChaCha20-Poly1305
-4. Ноль overhead на handshake (stateless)</p>
+<strong>Как работает WireGuard (упрощённо):</strong>
+
+<ol>
+<li>Клиент и сервер обмениваются public keys (Diffie-Hellman)</li><li>Устанавливается symmetric key</li><li>Все пакеты шифруются ChaCha20-Poly1305</li><li>Ноль overhead на handshake (stateless)</li>
+</ol>
 <p><strong>Зачем VPN:</strong>
 - Шифрование трафика (WIFI в кафе, публичные сети)
 - Обход гео-блокировок
@@ -662,12 +661,13 @@ iptables -A INPUT -j DROP   # всё остальное — блок
 - Scale (ограничение по числу клиентов)</p>
 <h3 id="13-cdn">13. Что такое CDN и как он работает</h3>
 <p><strong>CDN</strong> (Content Delivery Network) — распределённая сеть edge-серверов по всему миру, которая кэширует контент ближе к пользователям.</p>
-<p><strong>Как работает:</strong>
-1. Клиент → ближайший edge (по GeoDNS)
-2. Edge проверяет кэш
+<strong>Как работает:</strong>
+
+<ol>
+<li>Клиент → ближайший edge (по GeoDNS)</li><li>Edge проверяет кэш
    - <strong>Hit</strong> — отдаёт из кэша (быстро)
-   - <strong>Miss</strong> — идёт на origin-сервер, кеширует ответ, отдаёт клиенту
-3. Дальнейшие запросы — hit (быстро)</p>
+   - <strong>Miss</strong> — идёт на origin-сервер, кеширует ответ, отдаёт клиенту</li><li>Дальнейшие запросы — hit (быстро)</li>
+</ol>
 <p><strong>Что кэшируют:</strong>
 - Статика (CSS, JS, изображения, видео)
 - HTML (если <code>Cache-Control</code> позволяет)
@@ -724,13 +724,11 @@ graph LR
 - <strong>Volume-based</strong> (L3/L4) — flood пакетов (UDP, ICMP, SYN flood). Цель — исчерпать bandwidth.
 - <strong>Protocol-based</strong> (L3/L4) — SYN flood (half-open connections), amplification (DNS, NTP reflection).
 - <strong>Application-layer</strong> (L7) — HTTP flood (много GET/POST на <code>/login</code>), Slowloris (медленные соединения), R.U.D.Y.</p>
-<p><strong>Защита (многоуровневая):</strong>
-1. <strong>CDN / DDoS protection</strong> (CloudFlare, AWS Shield) — фильтрует на edge
-2. <strong>Rate limiting</strong> — на балансировщике (nginx, APISIX)
-3. <strong>WAF rules</strong> — блокирует подозрительные patterns
-4. <strong>Anycast</strong> — распределяет трафик на множество IP (AWS, CloudFlare)
-5. <strong>Syn cookies</strong> — stateless SYN-ACK (ядро Linux)
-6. <strong>Blackholing</strong> — временно отбрасывает трафик на атакованный IP</p>
+<strong>Защита (многоуровневая):</strong>
+
+<ol>
+<li><strong>CDN / DDoS protection</strong> (CloudFlare, AWS Shield) — фильтрует на edge</li><li><strong>Rate limiting</strong> — на балансировщике (nginx, APISIX)</li><li><strong>WAF rules</strong> — блокирует подозрительные patterns</li><li><strong>Anycast</strong> — распределяет трафик на множество IP (AWS, CloudFlare)</li><li><strong>Syn cookies</strong> — stateless SYN-ACK (ядро Linux)</li><li><strong>Blackholing</strong> — временно отбрасывает трафик на атакованный IP</li>
+</ol>
 <p><strong>nginx rate limiting:</strong></p>
 <pre><code class="language-nginx">limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
 server {
@@ -840,10 +838,11 @@ asyncStub.watchOrders(filter).nextListener(order -&gt; {
 - Внутренние микросервисы → gRPC (производительность, typing)</p>
 <h3 id="16-websocket">16. Что такое WebSocket и как он работает</h3>
 <p><strong>WebSocket</strong> — full-duplex протокол поверх TCP (порт 80/443), который устанавливает одно длинное соединение и позволяет обмениваться сообщениями в обе стороны без overhead HTTP-заголовков.</p>
-<p><strong>Handshake:</strong>
-1. Клиент → HTTP GET с <code>Upgrade: websocket</code> + <code>Connection: Upgrade</code> + <code>Sec-WebSocket-Key</code>
-2. Сервер → <code>101 Switching Protocols</code> + <code>Sec-WebSocket-Accept</code>
-3. Дальше — бинарные/текстовые фреймы (не HTTP)</p>
+<strong>Handshake:</strong>
+
+<ol>
+<li>Клиент → HTTP GET с <code>Upgrade: websocket</code> + <code>Connection: Upgrade</code> + <code>Sec-WebSocket-Key</code></li><li>Сервер → <code>101 Switching Protocols</code> + <code>Sec-WebSocket-Accept</code></li><li>Дальше — бинарные/текстовые фреймы (не HTTP)</li>
+</ol>
 <p><strong>Пример (Spring WebSocket):</strong></p>
 <pre><code class="language-java">@Controller
 public class WsController {
@@ -963,12 +962,11 @@ public RouteLocator routes(RouteLocatorBuilder builder) {
 </code></pre>
 <h3 id="18-mtls">18. Что такое mTLS и зачем он нужен</h3>
 <p><strong>mTLS</strong> (mutual TLS) — расширение TLS, при котором <strong>и клиент, и сервер</strong> предъявляют сертификаты друг другу. В обычном TLS проверяется только сервер (клиент доверяет CA).</p>
-<p><strong>Как работает:</strong>
-1. ClientHello
-2. ServerHello + Certificate (сервер)
-3. <strong>CertificateRequest</strong> (сервер просит сертификат клиента)
-4. Клиент → Certificate (клиент) + CertificateVerify
-5. Дальше — шифрованный обмен</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li>ClientHello</li><li>ServerHello + Certificate (сервер)</li><li><strong>CertificateRequest</strong> (сервер просит сертификат клиента)</li><li>Клиент → Certificate (клиент) + CertificateVerify</li><li>Дальше — шифрованный обмен</li>
+</ol>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant C as Client
@@ -1071,15 +1069,15 @@ flowchart TD
 - Высокая чувствительность к latency (sidecar = overhead)
 - Команда не готова к сложности (Istio — это «зверь»)</p>
 <h3 id="20-networking-kubernetes-pod-service-ingress">20. Что такое networking в Kubernetes (Pod, Service, Ingress)</h3>
-<p><strong>Уровни сети в K8s:</strong>
-1. <strong>Pod</strong> — имеет свой IP (ClusterIP), доступен внутри кластера
-2. <strong>Service</strong> — виртуальный IP + DNS имя, балансировка между подами
+<strong>Уровни сети в K8s:</strong>
+
+<ol>
+<li><strong>Pod</strong> — имеет свой IP (ClusterIP), доступен внутри кластера</li><li><strong>Service</strong> — виртуальный IP + DNS имя, балансировка между подами
    - <code>ClusterIP</code> (по умолчанию) — только внутри кластера
    - <code>NodePort</code> — открывает порт на каждом ноде (30000-32767)
    - <code>LoadBalancer</code> — внешний cloud LB (AWS ELB, GCP LB)
-   - <code>ExternalName</code> — CNAME на внешний DNS
-3. <strong>Ingress</strong> — L7 маршрутизация (по host/path) на Service
-4. <strong>NetworkPolicy</strong> — firewall между подами (allow/deny по label)</p>
+   - <code>ExternalName</code> — CNAME на внешний DNS</li><li><strong>Ingress</strong> — L7 маршрутизация (по host/path) на Service</li><li><strong>NetworkPolicy</strong> — firewall между подами (allow/deny по label)</li>
+</ol>
 <p><strong>Пример Service + Ingress:</strong></p>
 <pre><code class="language-yaml">apiVersion: v1
 kind: Service
@@ -1137,11 +1135,11 @@ spec:
 <p><strong>DNS в K8s</strong> — CoreDNS (по умолчанию) или coredns + node-local DNS cache. Каждый Service получает DNS-запись:
 - <code>service-name.namespace.svc.cluster.local</code> → ClusterIP
 - <code>service-name.svc.cluster.local</code> (default namespace)</p>
-<p><strong>Как работает:</strong>
-1. Приложение в поде делает <code>getaddrinfo("api-svc.default.svc.cluster.local")</code>
-2. Запрос идёт на CoreDNS (Service <code>kube-dns</code> в namespace <code>kube-system</code>)
-3. CoreDNS резолвит в ClusterIP (виртуальный IP)
-4. Traffic идёт через kube-proxy (iptables/ipvs) на поды с соответствующими label</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li>Приложение в поде делает <code>getaddrinfo("api-svc.default.svc.cluster.local")</code></li><li>Запрос идёт на CoreDNS (Service <code>kube-dns</code> в namespace <code>kube-system</code>)</li><li>CoreDNS резолвит в ClusterIP (виртуальный IP)</li><li>Traffic идёт через kube-proxy (iptables/ipvs) на поды с соответствующими label</li>
+</ol>
 <p><strong>Service discovery — два подхода:</strong>
 - <strong>DNS-based</strong> (по умолчанию) — приложение резолвит имя в IP
 - <strong>Client-side</strong> — приложение опрашивает API K8s (Kube Client) и выбирает под</p>
@@ -1164,12 +1162,11 @@ spec:
 <p>Тогда <code>postgres-0.postgres.default.svc.cluster.local</code> резолвится в IP первого пода.</p>
 <h3 id="22-zero-trust-network">22. Что такое Zero Trust Network</h3>
 <p><strong>Zero Trust</strong> — модель безопасности, где <strong>никому не доверяем по умолчанию</strong> (ни внутренним пользователям, ни сервисам, ни устройствам). Каждый запрос авторизуется независимо.</p>
-<p><strong>Принципы:</strong>
-1. <strong>Never trust, always verify</strong> — каждый запрос проверяется (даже из внутренней сети)
-2. <strong>Least privilege</strong> — минимальные права
-3. <strong>Micro-segmentation</strong> — сеть разбита на зоны, между ними — firewall
-4. <strong>Assume breach</strong> — предположим, что сеть уже скомпрометирована
-5. <strong>Continuous verification</strong> — постоянная проверка (не «раз при входе»)</p>
+<strong>Принципы:</strong>
+
+<ol>
+<li><strong>Never trust, always verify</strong> — каждый запрос проверяется (даже из внутренней сети)</li><li><strong>Least privilege</strong> — минимальные права</li><li><strong>Micro-segmentation</strong> — сеть разбита на зоны, между ними — firewall</li><li><strong>Assume breach</strong> — предположим, что сеть уже скомпрометирована</li><li><strong>Continuous verification</strong> — постоянная проверка (не «раз при входе»)</li>
+</ol>
 <p><strong>Как реализовать:</strong>
 - <strong>mTLS</strong> между сервисами (service mesh)
 - <strong>Identity-based access</strong> (OAuth2, OIDC, SPIFFE)

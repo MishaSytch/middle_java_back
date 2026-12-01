@@ -187,10 +187,11 @@ static PropertySourcesPlaceholderConfigurer placeholderConfigurer() { return new
 ...
 12. @PreDestroy → DisposableBean.destroy() → @Bean(destroyMethod)
 </code></pre>
-<p><strong>Три вывода, которые стоят всей главы:</strong>
-1. <strong>Прокси создаётся на шаге 10</strong>, то есть <em>после</em> <code>@PostConstruct</code>. Значит внутри <code>@PostConstruct</code> <code>this</code> — <strong>не прокси</strong>, и <code>@Transactional</code>/<code>@Async</code> там не работают.
-2. Инъекция полей (шаг 5) происходит <strong>до</strong> <code>@PostConstruct</code> (шаг 7) — поэтому в <code>@PostConstruct</code> зависимости доступны.
-3. Aware-интерфейсы (шаг 6) вызываются до <code>@PostConstruct</code>, но <code>ApplicationContextAware</code> — через BPP на шаге 7 (порядок внутри шага важен при отладке).</p>
+<strong>Три вывода, которые стоят всей главы:</strong>
+
+<ol>
+<li><strong>Прокси создаётся на шаге 10</strong>, то есть <em>после</em> <code>@PostConstruct</code>. Значит внутри <code>@PostConstruct</code> <code>this</code> — <strong>не прокси</strong>, и <code>@Transactional</code>/<code>@Async</code> там не работают.</li><li>Инъекция полей (шаг 5) происходит <strong>до</strong> <code>@PostConstruct</code> (шаг 7) — поэтому в <code>@PostConstruct</code> зависимости доступны.</li><li>Aware-интерфейсы (шаг 6) вызываются до <code>@PostConstruct</code>, но <code>ApplicationContextAware</code> — через BPP на шаге 7 (порядок внутри шага важен при отладке).</li>
+</ol>
 <h2 id="56-beanpostprocessor">5.6. <code>BeanPostProcessor</code>: практические примеры</h2>
 <pre><code class="language-java">// 1. Валидация аннотации на этапе старта (fail-fast вместо сюрприза в рантайме)
 @Component
@@ -260,10 +261,11 @@ Map&lt;String, Object&gt; earlySingletonObjects   = new HashMap&lt;&gt;(16);    
 Map&lt;String, ObjectFactory&lt;?&gt;&gt; singletonFactories = new HashMap&lt;&gt;(16);       // 3: фабрики ранних ссылок
 Set&lt;String&gt; singletonsCurrentlyInCreation   = ...;                          // «в процессе»
 </code></pre>
-<p>Алгоритм <code>getSingleton(name)</code>:
-1. есть в <code>singletonObjects</code> → отдать;
-2. бин «в процессе создания» → искать в <code>earlySingletonObjects</code>;
-3. иначе взять фабрику из <code>singletonFactories</code>, вызвать <code>getEarlyBeanReference()</code>, положить результат в уровень 2, удалить фабрику.</p>
+Алгоритм <code>getSingleton(name)</code>:
+
+<ol>
+<li>есть в <code>singletonObjects</code> → отдать;</li><li>бин «в процессе создания» → искать в <code>earlySingletonObjects</code>;</li><li>иначе взять фабрику из <code>singletonFactories</code>, вызвать <code>getEarlyBeanReference()</code>, положить результат в уровень 2, удалить фабрику.</li>
+</ol>
 <p>Как разрешается цикл A↔B (сеттерная/полевая инъекция):</p>
 <pre><code class="language-text">create A → уровень 3: фабрика A → populate A → нужен B
    create B → populate B → нужен A → ранняя ссылка A (уровень 3→2)

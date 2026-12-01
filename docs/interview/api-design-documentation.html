@@ -96,10 +96,11 @@ pre code.hljs{background:transparent;padding:0}
 <p><strong>Клиентский код:</strong>
 - <code>openapi-generator</code> с target <code>java</code>, <code>typescript-axios</code>, <code>kotlin</code>, <code>go</code> и др.
 - В Spring Cloud: <code>spring-cloud-openfeign</code> + генерация Feign clients.</p>
-<p><strong>Стратегии:</strong>
-1. <strong>Дизайн-сначала</strong>: спецификация пишется первой (через Swagger Editor, Stoplight, Redocly), из неё генерируются и серверные, и клиентские артефакты. Подходит для публичных API, BFF.
-2. <strong>Код-сначала</strong>: код пишется первым, спецификация генерируется из него (springdoc). Подходит для внутренних API.
-3. <strong>Гибрид</strong>: спецификация вручную поддерживается как контракт, код проверяется через lint (spectral) и contract tests.</p>
+<strong>Стратегии:</strong>
+
+<ol>
+<li><strong>Дизайн-сначала</strong>: спецификация пишется первой (через Swagger Editor, Stoplight, Redocly), из неё генерируются и серверные, и клиентские артефакты. Подходит для публичных API, BFF.</li><li><strong>Код-сначала</strong>: код пишется первым, спецификация генерируется из него (springdoc). Подходит для внутренних API.</li><li><strong>Гибрид</strong>: спецификация вручную поддерживается как контракт, код проверяется через lint (spectral) и contract tests.</li>
+</ol>
 <p><strong>CI/CD интеграция:</strong> <code>openapi-generator-cli</code> в pipeline, diff спецификаций между версиями (oasdiff, oas-diff) для детекции ломающих изменений.</p>
 <h3 id="3-asyncapi-event-driven-api">3. AsyncAPI: спецификация для event-driven API</h3>
 <p>AsyncAPI — «OpenAPI для асинхронных систем». Описывает каналы (канал = topic/queue), сообщения (message format), протоколы (Kafka, AMQP, MQTT, WebSocket, SSE).</p>
@@ -149,11 +150,11 @@ message Order {
 - <code>protoc</code> + <code>protoc-gen-grpc-java</code> → Java interfaces + stubs
 - В Maven: <code>protobuf-maven-plugin</code>, в Gradle: <code>com.google.protobuf</code> plugin
 - Runtime: <code>grpc-netty-shaded</code> (server), <code>grpc-protobuf</code> (serialization)</p>
-<p><strong>4 вида вызовов:</strong>
-1. Unary (request → response)
-2. Server streaming (request → stream of responses)
-3. Client streaming (stream of requests → response)
-4. Bidirectional streaming (stream ↔ stream)</p>
+<strong>4 вида вызовов:</strong>
+
+<ol>
+<li>Unary (request → response)</li><li>Server streaming (request → stream of responses)</li><li>Client streaming (stream of requests → response)</li><li>Bidirectional streaming (stream ↔ stream)</li>
+</ol>
 <p><strong>gRPC vs REST:</strong>
 - gRPC: HTTP/2, бинарная сериализация (protobuf), сильная типизация, генерация кода, мультиплексирование
 - REST: HTTP/1.1 (или 2), JSON, читаемый человеком, tooling, нативный для браузера</p>
@@ -276,12 +277,11 @@ public RouteLocator customRoutes(RouteLocatorBuilder builder) {
 </code></pre>
 <h3 id="8-contract-testing-pact-spring-cloud-contract">8. Contract Testing: Pact, Spring Cloud Contract</h3>
 <p><strong>Проблема:</strong> в микросервисах продюсер и потребитель — разные команды/деплои. Как гарантировать, что producer не сломает consumer?</p>
-<p><strong>Pact (consumer-driven contract testing):</strong>
-1. Consumer пишет тест: «я ожидаю, что GET /orders/123 вернёт JSON с полями orderId, total»
-2. Pact записывает контракт потребителя (JSON-файл)
-3. Contract публикуется в Pact Broker
-4. CI producer: запускает provider verification — проверяет, что реальные ответы удовлетворяют все контракт потребителяs
-5. Если нет → CI producer падает</p>
+<strong>Pact (consumer-driven contract testing):</strong>
+
+<ol>
+<li>Consumer пишет тест: «я ожидаю, что GET /orders/123 вернёт JSON с полями orderId, total»</li><li>Pact записывает контракт потребителя (JSON-файл)</li><li>Contract публикуется в Pact Broker</li><li>CI producer: запускает provider verification — проверяет, что реальные ответы удовлетворяют все контракт потребителяs</li><li>Если нет → CI producer падает</li>
+</ol>
 <pre><code class="language-java">// Consumer test (Pact 4.x, Java)
 @Provider(&quot;order-service&quot;)
 @Consumer(&quot;billing-service&quot;)
@@ -365,12 +365,11 @@ Deprecation: /api/deprecation-policy
 - Изменение типа поля — ЛОМАЮЩЕЕ
 - Изменение кодов состояния — ЛОМАЮЩЕЕ
 - Добавление обязательного параметра — ЛОМАЮЩЕЕ</p>
-<p><strong>Процесс deprecation:</strong>
-1. <strong>Announce</strong>: <code>Deprecation</code> header, документация
-2. <strong>Dual-run</strong>: старая и новая версия работают параллельно
-3. <strong>Warn</strong>: логирование, alerting на использование deprecated
-4. <strong>Sunset</strong>: RFC 3298 <code>Sunset</code> header с датой
-5. <strong>Remove</strong>: удаление устаревший эндпоинт</p>
+<strong>Процесс deprecation:</strong>
+
+<ol>
+<li><strong>Announce</strong>: <code>Deprecation</code> header, документация</li><li><strong>Dual-run</strong>: старая и новая версия работают параллельно</li><li><strong>Warn</strong>: логирование, alerting на использование deprecated</li><li><strong>Sunset</strong>: RFC 3298 <code>Sunset</code> header с датой</li><li><strong>Remove</strong>: удаление устаревший эндпоинт</li>
+</ol>
 <p><strong>Практические инструменты:</strong>
 - <code>oasdiff</code> — diff OpenAPI спецификаций, детекция ломающие изменения
 - <code>spectral</code> — lint API specs, custom rules
@@ -424,12 +423,13 @@ Deprecation: /api/deprecation-policy
 - <strong>Stoplight Studio</strong> — дизайн-сначала, совместная работа, проверка, mock-серверы
 - <strong>Scalar</strong> — современная альтернатива Swagger UI
 - <strong>GitBook / Confluence</strong> — нарративная документация (туториалы, руководства)</p>
-<p><strong>Стратегии:</strong>
-1. <strong>OpenAPI-first</strong>: спецификация в репозитории, doc генерируется автоматически
-   - CI: build → generate docs → publish (GitHub Pages, S3, internal portal)
-2. <strong>Код-сначала</strong>: springdoc генерирует spec из кода, doc из spec
-   - Минус: нет контроля качества спецификации
-3. <strong>Hybrid</strong>: спецификация вручную (источник правды), код проверяется lint против спецификации</p>
+<strong>Стратегии:</strong>
+
+<ol>
+<li><strong>OpenAPI-first</strong>: спецификация в репозитории, doc генерируется автоматически
+   - CI: build → generate docs → publish (GitHub Pages, S3, internal portal)</li><li><strong>Код-сначала</strong>: springdoc генерирует spec из кода, doc из spec
+   - Минус: нет контроля качества спецификации</li><li><strong>Hybrid</strong>: спецификация вручную (источник правды), код проверяется lint против спецификации</li>
+</ol>
 <p><strong>Контент документации:</strong>
 - Getting started (auth, first request)
 - API reference (endpoints, params, responses, examples)
@@ -543,12 +543,11 @@ public class GlobalExceptionHandler {
 <p>🔗 Про глобальную обработку исключений через <code>@ControllerAdvice</code> и <code>ProblemDetail</code> в Spring Boot 3 — см. <code>spring-boot.md</code> § "@ControllerAdvice и ProblemDetail".</p>
 </blockquote>
 <h3 id="15-api-security-authentication-authorization-threat-model">15. API security: authentication, authorization, threat model</h3>
-<p><strong>Паттерны аутентификации:</strong>
-1. <strong>API Key</strong> — header <code>X-API-Key: xxx</code>, simple, для service-to-service
-2. <strong>OAuth2 Client Credentials</strong> — service-to-service, <code>client_id</code> + <code>client_secret</code> → <code>access_token</code>
-3. <strong>OAuth2 Authorization Code + PKCE</strong> — user-facing (SPA, mobile)
-4. <strong>JWT Bearer</strong> — безсостоянная аутентификация, token в <code>Authorization: Bearer &lt;jwt&gt;</code>
-5. <strong>mTLS</strong> — mutual TLS для service-to-service (Istio, Linkerd)</p>
+<strong>Паттерны аутентификации:</strong>
+
+<ol>
+<li><strong>API Key</strong> — header <code>X-API-Key: xxx</code>, simple, для service-to-service</li><li><strong>OAuth2 Client Credentials</strong> — service-to-service, <code>client_id</code> + <code>client_secret</code> → <code>access_token</code></li><li><strong>OAuth2 Authorization Code + PKCE</strong> — user-facing (SPA, mobile)</li><li><strong>JWT Bearer</strong> — безсостоянная аутентификация, token в <code>Authorization: Bearer &lt;jwt&gt;</code></li><li><strong>mTLS</strong> — mutual TLS для service-to-service (Istio, Linkerd)</li>
+</ol>
 <p><strong>Паттерны авторизации:</strong>
 - <strong>RBAC</strong> (Role-Based Access Control) — роли: admin, operator, viewer
 - <strong>ABAC</strong> (Attribute-Based) — правила: <code>tenant == request.tenant &amp;&amp; role in [admin, operator]</code>
@@ -583,23 +582,16 @@ public class GlobalExceptionHandler {
 </blockquote>
 <h3 id="16-api-design-review-api-">16. API design review: как провести ревью API-дизайна</h3>
 <p>API design review — формальная процедура оценки API-спецификации до реализации. Без ревью API накапливает несогласованные решения (разные имена полей, разные статус-коды для одной ошибки, отсутствие пагинации) — и через полгода становится «кашей».</p>
-<p><strong>Checklist (10 пунктов):</strong>
-1. <strong>Naming</strong> — консистентные имена (camelCase для JSON, snake_case для query params; ресурсы во множественном числе: <code>/orders</code>, не <code>/order</code>).
-2. <strong>URL structure</strong> — RESTful (resource-oriented): <code>GET /orders/{id}</code>, не <code>GET /getOrder?id=1</code>.
-3. <strong>HTTP methods</strong> — правильные методы: GET (read), POST (create), PUT (full update), PATCH (частичное обновление), DELETE (remove).
-4. <strong>Status codes</strong> — правильные коды: 200 (OK), 201 (Created), 204 (No Content), 400 (Bad Request), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found), 409 (Conflict), 422 (Validation Error), 429 (Rate Limited), 500 (Внутренняя ошибка сервера).
-5. <strong>Error handling</strong> — структурированные ошибки (RFC 9457 Problem Detail, см. Q14), не «500: something went wrong».
-6. <strong>Pagination</strong> — для списков: <code>?page=1&amp;size=20&amp;sort=createdAt,desc</code> или cursor-based <code>?cursor=xxx&amp;limit=20</code>.
-7. <strong>Versioning</strong> — стратегия версионирования (URI v1/v2, см. Q9).
-8. <strong>Security</strong> — auth (OAuth2, JWT), rate limiting, authorization (RBAC/ABAC).
-9. <strong>Documentation</strong> — OpenAPI 3.1 (REST) или AsyncAPI (event-driven), генерация из кода или вручную.
-10. <strong>Testing</strong> — contract tests (Pact, см. Q8), E2E tests для критичных сценариев.</p>
-<p><strong>Процесс (5 шагов):</strong>
-1. <strong>Design</strong> — разработчик/архитектор пишет API-спецификацию (OpenAPI YAML).
-2. <strong>Review</strong> — команда (2–3 ревьюера) оценивает по checklist. Ревью длится 30–60 мин.
-3. <strong>Iterate</strong> — автор вносит правки по замечаниям.
-4. <strong>Approve</strong> — архитектурный комитет / tech lead одобряет.
-5. <strong>Implement</strong> — реализация + генерация кода из спецификации.</p>
+<strong>Checklist (10 пунктов):</strong>
+
+<ol>
+<li><strong>Naming</strong> — консистентные имена (camelCase для JSON, snake_case для query params; ресурсы во множественном числе: <code>/orders</code>, не <code>/order</code>).</li><li><strong>URL structure</strong> — RESTful (resource-oriented): <code>GET /orders/{id}</code>, не <code>GET /getOrder?id=1</code>.</li><li><strong>HTTP methods</strong> — правильные методы: GET (read), POST (create), PUT (full update), PATCH (частичное обновление), DELETE (remove).</li><li><strong>Status codes</strong> — правильные коды: 200 (OK), 201 (Created), 204 (No Content), 400 (Bad Request), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found), 409 (Conflict), 422 (Validation Error), 429 (Rate Limited), 500 (Внутренняя ошибка сервера).</li><li><strong>Error handling</strong> — структурированные ошибки (RFC 9457 Problem Detail, см. Q14), не «500: something went wrong».</li><li><strong>Pagination</strong> — для списков: <code>?page=1&amp;size=20&amp;sort=createdAt,desc</code> или cursor-based <code>?cursor=xxx&amp;limit=20</code>.</li><li><strong>Versioning</strong> — стратегия версионирования (URI v1/v2, см. Q9).</li><li><strong>Security</strong> — auth (OAuth2, JWT), rate limiting, authorization (RBAC/ABAC).</li><li><strong>Documentation</strong> — OpenAPI 3.1 (REST) или AsyncAPI (event-driven), генерация из кода или вручную.</li><li><strong>Testing</strong> — contract tests (Pact, см. Q8), E2E tests для критичных сценариев.</li>
+</ol>
+<strong>Процесс (5 шагов):</strong>
+
+<ol>
+<li><strong>Design</strong> — разработчик/архитектор пишет API-спецификацию (OpenAPI YAML).</li><li><strong>Review</strong> — команда (2–3 ревьюера) оценивает по checklist. Ревью длится 30–60 мин.</li><li><strong>Iterate</strong> — автор вносит правки по замечаниям.</li><li><strong>Approve</strong> — архитектурный комитет / tech lead одобряет.</li><li><strong>Implement</strong> — реализация + генерация кода из спецификации.</li>
+</ol>
 <p><strong>Компромиссы:</strong>
 - Строгий ревью (5+ ревьюеров) — высокое качество, но медленно (1–2 недели до approval).
 - Лёгкий ревью (1–2 ревьюера) — быстро (1–2 дня), но риск пропустить несогласованность.

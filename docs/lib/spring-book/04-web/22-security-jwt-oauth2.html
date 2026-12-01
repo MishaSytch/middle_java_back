@@ -149,13 +149,11 @@ payload: {&quot;iss&quot;:&quot;https://idp/realms/app&quot;,&quot;sub&quot;:&qu
           &quot;exp&quot;:1763000000,&quot;iat&quot;:1762999100,&quot;scope&quot;:&quot;tasks.read tasks.write&quot;,
           &quot;realm_access&quot;:{&quot;roles&quot;:[&quot;USER&quot;]}}
 </code></pre>
-<p><strong>Обязательные проверки (все, не только подпись):</strong>
-1. Подпись по JWKS (<code>kid</code> → ключ), алгоритм из whitelist (<strong>никогда</strong> не доверять <code>alg</code> из токена — атака <code>alg:none</code>/HS256-with-public-key).
-2. <code>iss</code> — точное совпадение с ожидаемым издателем.
-3. <code>aud</code> — ваш API.
-4. <code>exp</code>/<code>nbf</code>/<code>iat</code> с допуском на clock skew (≤ 60 с).
-5. <code>scope</code>/<code>roles</code> — для авторизации.
-6. Тип токена (<code>typ</code>, <code>token_use</code>) — не id_token вместо access.</p>
+<strong>Обязательные проверки (все, не только подпись):</strong>
+
+<ol>
+<li>Подпись по JWKS (<code>kid</code> → ключ), алгоритм из whitelist (<strong>никогда</strong> не доверять <code>alg</code> из токена — атака <code>alg:none</code>/HS256-with-public-key).</li><li><code>iss</code> — точное совпадение с ожидаемым издателем.</li><li><code>aud</code> — ваш API.</li><li><code>exp</code>/<code>nbf</code>/<code>iat</code> с допуском на clock skew (≤ 60 с).</li><li><code>scope</code>/<code>roles</code> — для авторизации.</li><li>Тип токена (<code>typ</code>, <code>token_use</code>) — не id_token вместо access.</li>
+</ol>
 <pre><code class="language-java">@Bean
 JwtDecoder jwtDecoder(@Value(&quot;${app.security.issuer}&quot;) String issuer,
                       @Value(&quot;${app.security.audience}&quot;) String audience) {

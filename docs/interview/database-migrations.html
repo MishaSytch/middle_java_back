@@ -255,12 +255,11 @@ ALTER TABLE users DROP COLUMN phone;  -- после деплоя нового к
 - <strong>Удалить</strong> <strong>старую</strong> <strong>колонку</strong> <strong>до</strong> <strong>деплоя</strong> <strong>нового</strong> <strong>кода</strong> → <strong>500</strong>.</p>
 <h3 id="4-backwards-compatible-schema-changes">4. Backwards-compatible schema changes</h3>
 <p><strong>Backwards-compatible</strong> — <strong>изменение</strong> <strong>схемы</strong>, <strong>которое</strong> <strong>не</strong> <strong>ломает</strong> <strong>старый</strong> <strong>код</strong>.</p>
-<p><strong>Правила</strong>:
-1. <strong>Добавление</strong> <strong>колонки</strong> (nullable, <strong>с</strong> <strong>default</strong>) → <strong>безопасно</strong> (старый <strong>код</strong> <strong>не</strong> <strong>видит</strong> <strong>новую</strong> <strong>колонку</strong>).
-2. <strong>Добавление</strong> <strong>индекса</strong> → <strong>безопасно</strong> (не <strong>меняет</strong> <strong>схему</strong> <strong>данных</strong>).
-3. <strong>Переименование</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>читает</strong> <strong>старое</strong> <strong>имя</strong>).
-4. <strong>Удаление</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>читает</strong> <strong>колонку</strong>).
-5. <strong>Изменение</strong> <strong>типа</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>ожидает</strong> <strong>старый</strong> <strong>тип</strong>).</p>
+<strong>Правила</strong>:
+
+<ol>
+<li><strong>Добавление</strong> <strong>колонки</strong> (nullable, <strong>с</strong> <strong>default</strong>) → <strong>безопасно</strong> (старый <strong>код</strong> <strong>не</strong> <strong>видит</strong> <strong>новую</strong> <strong>колонку</strong>).</li><li><strong>Добавление</strong> <strong>индекса</strong> → <strong>безопасно</strong> (не <strong>меняет</strong> <strong>схему</strong> <strong>данных</strong>).</li><li><strong>Переименование</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>читает</strong> <strong>старое</strong> <strong>имя</strong>).</li><li><strong>Удаление</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>читает</strong> <strong>колонку</strong>).</li><li><strong>Изменение</strong> <strong>типа</strong> <strong>колонки</strong> → <strong>НЕ</strong> <strong>безопасно</strong> (старый <strong>код</strong> <strong>ожидает</strong> <strong>старый</strong> <strong>тип</strong>).</li>
+</ol>
 <p><strong>Как </strong>сделать<strong> </strong>backwards-compatible<strong>:
 - </strong>Переименование<strong>: </strong>expand-contract<strong> (добавить </strong>новую<strong> → мигрировать → удалить </strong>старую<strong>).
 - </strong>Удаление<strong>: </strong>expand-contract<strong> (отметить </strong>deprecated<strong> → новый </strong>код<strong> </strong>не<strong> </strong>читает<strong> → удалить).
@@ -310,10 +309,11 @@ ALTER TABLE orders DROP COLUMN price;
 - name: Deploy
   run: kubectl apply -f k8s/
 </code></pre>
-<p><strong>Порядок</strong>:
-1. <strong>Миграции</strong> <strong>БД</strong> (expand) → <strong>безопасно</strong> (старый <strong>код</strong> <strong>работает</strong>).
-2. <strong>Деплой</strong> <strong>нового</strong> <strong>кода</strong> (read <strong>новую</strong> <strong>схему</strong>).
-3. <strong>Миграции</strong> <strong>БД</strong> (contract) → <strong>удаление</strong> <strong>старой</strong> <strong>схемы</strong> (после <strong>деплоя</strong>).</p>
+<strong>Порядок</strong>:
+
+<ol>
+<li><strong>Миграции</strong> <strong>БД</strong> (expand) → <strong>безопасно</strong> (старый <strong>код</strong> <strong>работает</strong>).</li><li><strong>Деплой</strong> <strong>нового</strong> <strong>кода</strong> (read <strong>новую</strong> <strong>схему</strong>).</li><li><strong>Миграции</strong> <strong>БД</strong> (contract) → <strong>удаление</strong> <strong>старой</strong> <strong>схемы</strong> (после <strong>деплоя</strong>).</li>
+</ol>
 <p><strong>Типовые проблемы</strong>:
 - <strong>Два</strong> <strong>сервиса</strong> <strong>менеджат</strong> <strong>одну</strong> <strong>БД</strong> → <strong>конфликт</strong> <strong>миграций</strong>.
 - <strong>Решение</strong>: <strong>database-per-service</strong> (каждый <strong>сервис</strong> = <strong>своя</strong> БД).</p>
@@ -423,12 +423,11 @@ feature:
     enabled: false  # по умолчанию выключено
     batch-size: 1000
 </code></pre>
-<p><strong>Как использовать</strong>:
-1. <strong>Деплой</strong> <strong>кода</strong> <strong>с</strong> <strong>миграцией</strong> (toggle <strong>OFF</strong>).
-2. <strong>Включение</strong> <strong>toggle</strong> (через <strong>config</strong> <strong>service</strong> или <strong>env var</strong>).
-3. <strong>Миграция</strong> <strong>выполняется</strong> <strong>фоновой</strong> (batch, <strong>не</strong> <strong>блокирует</strong> <strong>приложение</strong>).
-4. <strong>Проверка</strong> <strong>прогресса</strong> (logs, <strong>metrics</strong>).
-5. <strong>Выключение</strong> <strong>toggle</strong> <strong>после</strong> <strong>завершения</strong>.</p>
+<strong>Как использовать</strong>:
+
+<ol>
+<li><strong>Деплой</strong> <strong>кода</strong> <strong>с</strong> <strong>миграцией</strong> (toggle <strong>OFF</strong>).</li><li><strong>Включение</strong> <strong>toggle</strong> (через <strong>config</strong> <strong>service</strong> или <strong>env var</strong>).</li><li><strong>Миграция</strong> <strong>выполняется</strong> <strong>фоновой</strong> (batch, <strong>не</strong> <strong>блокирует</strong> <strong>приложение</strong>).</li><li><strong>Проверка</strong> <strong>прогресса</strong> (logs, <strong>metrics</strong>).</li><li><strong>Выключение</strong> <strong>toggle</strong> <strong>после</strong> <strong>завершения</strong>.</li>
+</ol>
 <p><strong>Инструменты</strong>:
 - <strong>Spring Cloud Config</strong>: <strong>удаление</strong> <strong>toggle</strong> <strong>через</strong> <strong>config</strong> <strong>server</strong>.
 - <strong>Feature Flag</strong> <strong>сервис</strong> (LaunchDarkly, Unleash, Flagsmith).
@@ -441,16 +440,16 @@ feature:
 - <strong>Выключение</strong> <strong>после</strong> <strong>завершения</strong> (не <strong>мигрирует</strong> <strong>бесконечно</strong>).</p>
 <h3 id="9-multi-team-migrations">9. Конфликты в multi-team migrations и как их решать</h3>
 <p><strong>Проблема</strong>: несколько команд делают <strong>migrations</strong> одновременно → <strong>конфликты</strong> (версии, зависимости).</p>
-<p><strong>Типичные конфликты</strong>:
-1. <strong>Версионный</strong>: две команды создали <strong>V5</strong> → <strong>Flyway</strong> не запускает второй.
-2. <strong>Зависимый</strong>: команда A <strong>меняет</strong> таблицу, команда B <strong>read</strong> эту таблицу → <strong>incompatibility</strong>.
-3. <strong>Ordering</strong>: команды A и B <strong>меняют</strong> одну таблицу в <strong>разных</strong> migrations → <strong>race condition</strong>.</p>
-<p><strong>Решения</strong>:
-1. <strong>Один owner</strong> на <strong>schema</strong> (например: <strong>DBA team</strong> или <strong>platform team</strong>).
-2. <strong>Migrations в отдельном repo</strong> (например: <code>schema-migrations</code>), <strong>merge</strong> через <strong>PR</strong>.
-3. <strong>Sequential versions</strong>: <strong>V1</strong>, <strong>V2</strong>, <strong>V3</strong> — <strong>без дублирования</strong>.
-4. <strong>Migrations queue</strong>: <strong>CI</strong> проверяет <strong>конфликты</strong> (например: <code>flyway:info</code> на <strong>staging</strong>).
-5. <strong>Feature toggle</strong>: <strong>new schema</strong> в <strong>toggle</strong>, <strong>old schema</strong> — fallback.</p>
+<strong>Типичные конфликты</strong>:
+
+<ol>
+<li><strong>Версионный</strong>: две команды создали <strong>V5</strong> → <strong>Flyway</strong> не запускает второй.</li><li><strong>Зависимый</strong>: команда A <strong>меняет</strong> таблицу, команда B <strong>read</strong> эту таблицу → <strong>incompatibility</strong>.</li><li><strong>Ordering</strong>: команды A и B <strong>меняют</strong> одну таблицу в <strong>разных</strong> migrations → <strong>race condition</strong>.</li>
+</ol>
+<strong>Решения</strong>:
+
+<ol>
+<li><strong>Один owner</strong> на <strong>schema</strong> (например: <strong>DBA team</strong> или <strong>platform team</strong>).</li><li><strong>Migrations в отдельном repo</strong> (например: <code>schema-migrations</code>), <strong>merge</strong> через <strong>PR</strong>.</li><li><strong>Sequential versions</strong>: <strong>V1</strong>, <strong>V2</strong>, <strong>V3</strong> — <strong>без дублирования</strong>.</li><li><strong>Migrations queue</strong>: <strong>CI</strong> проверяет <strong>конфликты</strong> (например: <code>flyway:info</code> на <strong>staging</strong>).</li><li><strong>Feature toggle</strong>: <strong>new schema</strong> в <strong>toggle</strong>, <strong>old schema</strong> — fallback.</li>
+</ol>
 <p><strong>Пример</strong>:
 - <strong>Team A</strong>: <code>V5_add_column_orders.java</code> (добавляет <strong>column</strong>).
 - <strong>Team B</strong>: <code>V5_add_column_users.java</code> (добавляет <strong>column</strong>).
@@ -515,12 +514,11 @@ public OrderProjector handle(OrderCreatedV2 event) {
 <p><strong>Вывод</strong>: <strong>Kafka</strong>: <strong>Schema Registry</strong> (<strong>Avro/Protobuf</strong>, <strong>BACKWARD</strong>). <strong>Event sourcing</strong>: <strong>event version</strong> (immutable, <strong>backward-compatible</strong>), <strong>consumer</strong> read <strong>all</strong> versions, <strong>migration</strong> = <strong>replay</strong> (все <strong>events</strong> → <strong>new projector</strong>). <strong>Upgrade</strong>: <strong>new schema</strong> → <strong>registry</strong> → <strong>consumers</strong>.</p>
 <h3 id="11-data-validation-migration">11. Data validation после migration</h3>
 <p><strong>Проблема</strong>: <strong>data migration</strong> (например: <strong>rename column</strong>) → <strong>data</strong> могла <strong>повредиться</strong> (NULL, <strong>type cast</strong>).</p>
-<p><strong>Data validation</strong> = <strong>check</strong> <strong>data</strong> после <strong>migration</strong>:
-1. <strong>Count check</strong>: <strong>rows</strong> до и после (должны <strong>создавать</strong>).
-2. <strong>Checksum</strong>: <strong>MD5/SHA</strong> по <strong>rows</strong> (должны <strong>создавать</strong>).
-3. <strong>Spot check</strong>: <strong>N</strong> <strong>rows</strong> вручную (например: <strong>100</strong>).
-4. <strong>Aggregate</strong>: <strong>SUM</strong>, <strong>AVG</strong>, <strong>MIN</strong>, <strong>MAX</strong> (должны <strong>создавать</strong>).
-5. <strong>Referential integrity</strong>: <strong>FK</strong> (должны <strong>создавать</strong>).</p>
+<strong>Data validation</strong> = <strong>check</strong> <strong>data</strong> после <strong>migration</strong>:
+
+<ol>
+<li><strong>Count check</strong>: <strong>rows</strong> до и после (должны <strong>создавать</strong>).</li><li><strong>Checksum</strong>: <strong>MD5/SHA</strong> по <strong>rows</strong> (должны <strong>создавать</strong>).</li><li><strong>Spot check</strong>: <strong>N</strong> <strong>rows</strong> вручную (например: <strong>100</strong>).</li><li><strong>Aggregate</strong>: <strong>SUM</strong>, <strong>AVG</strong>, <strong>MIN</strong>, <strong>MAX</strong> (должны <strong>создавать</strong>).</li><li><strong>Referential integrity</strong>: <strong>FK</strong> (должны <strong>создавать</strong>).</li>
+</ol>
 <p><strong>Пример (PostgreSQL)</strong>:</p>
 <pre><code class="language-sql">-- Before migration:
 SELECT COUNT(*), SUM(amount) FROM orders;
@@ -563,11 +561,11 @@ public class V5_validate_orders extends BaseJavaMigration {
 <p><strong>Вывод</strong>: <strong>data validation</strong> после <strong>migration</strong> = <strong>count check</strong>, <strong>checksum</strong>, <strong>spot check</strong>, <strong>aggregate</strong>, <strong>referential integrity</strong>. <strong>Automated</strong>: <strong>Deequ</strong>, <strong>Great Expectations</strong>, <strong>dbt tests</strong>.</p>
 <h3 id="12-postgresql-mysql">12. Как мигрировать данные между СУБД (PostgreSQL → MySQL)</h3>
 <p><strong>Проблема</strong>: <strong>миграция</strong> <strong>data</strong> между <strong>СУБД</strong> (например: <strong>PostgreSQL</strong> → <strong>MySQL</strong>) → <strong>schema</strong> + <strong>data</strong> (миллионы <strong>rows</strong>).</p>
-<p><strong>Подходы</strong>:
-1. <strong>ETL</strong> (Extract, Transform, Load): <strong>script</strong> (Python, <strong>bpython</strong>) → <strong>copy</strong> <strong>data</strong>.
-2. <strong>CDC</strong> (Change Data Capture): <strong>Debezium</strong> (Kafka Connect) → <strong>stream</strong> <strong>changes</strong>.
-3. <strong>Replication</strong>: <strong>PostgreSQL</strong> <strong>logical replication</strong> → <strong>MySQL</strong> (через <strong>Debezium</strong>).
-4. <strong>Migration tool</strong>: <strong>pgloader</strong>, <strong>mydumper</strong>, <strong>mysqldump</strong>.</p>
+<strong>Подходы</strong>:
+
+<ol>
+<li><strong>ETL</strong> (Extract, Transform, Load): <strong>script</strong> (Python, <strong>bpython</strong>) → <strong>copy</strong> <strong>data</strong>.</li><li><strong>CDC</strong> (Change Data Capture): <strong>Debezium</strong> (Kafka Connect) → <strong>stream</strong> <strong>changes</strong>.</li><li><strong>Replication</strong>: <strong>PostgreSQL</strong> <strong>logical replication</strong> → <strong>MySQL</strong> (через <strong>Debezium</strong>).</li><li><strong>Migration tool</strong>: <strong>pgloader</strong>, <strong>mydumper</strong>, <strong>mysqldump</strong>.</li>
+</ol>
 <p><strong>Пример (ETL)</strong>:</p>
 <pre><code class="language-python"># extract.py
 import psycopg2, pymysql
@@ -679,28 +677,27 @@ ExecuteStatementRequest req = ExecuteStatementRequest.builder()
   .build();
 client.executeStatement(req);
 </code></pre>
-<p><strong>Blue/green (RDS)</strong>:
-1. <strong>Create</strong> <strong>green</strong> <strong>DB</strong> (copy <strong>schema</strong> + <strong>data</strong>).
-2. <strong>Apply</strong> <strong>migrations</strong> на <strong>green</strong>.
-3. <strong>Cutover</strong>: <strong>switch</strong> <strong>traffic</strong> на <strong>green</strong> (short downtime).
-4. <strong>Rollback</strong>: <strong>switch</strong> back на <strong>blue</strong> (если <strong>error</strong>).</p>
+<strong>Blue/green (RDS)</strong>:
+
+<ol>
+<li><strong>Create</strong> <strong>green</strong> <strong>DB</strong> (copy <strong>schema</strong> + <strong>data</strong>).</li><li><strong>Apply</strong> <strong>migrations</strong> на <strong>green</strong>.</li><li><strong>Cutover</strong>: <strong>switch</strong> <strong>traffic</strong> на <strong>green</strong> (short downtime).</li><li><strong>Rollback</strong>: <strong>switch</strong> back на <strong>blue</strong> (если <strong>error</strong>).</li>
+</ol>
 <p><strong>Вывод</strong>: <strong>cloud</strong> (RDS, Cloud SQL) → <strong>no SSH</strong>, <strong>no root</strong>, <strong>migrations</strong> через <strong>app</strong> (Flyway/Liquibase) или <strong>RDS Data API</strong>. <strong>Multi-AZ</strong>: <strong>migrations</strong> на <strong>primary</strong>. <strong>Blue/green</strong>: <strong>preview</strong> <strong>migration</strong>, <strong>cutover</strong> (short downtime).</p>
 <h3 id="15-disaster-recovery">15. Disaster Recovery и миграции</h3>
 <p><strong>Проблема:</strong> катастрофа (например, сбой БД) приводит к тому, что миграции не завершены, и база оказывается в неконсистентном состоянии.</p>
-<p><strong>Стратегия Disaster Recovery (DR) + миграции:</strong>
-1. <strong>Резервное копирование:</strong> автоматические бэкапы (например, RDS snapshot каждые 6 часов).
-2. <strong>Восстановление:</strong> restore из бэкапа → повторное применение миграций (idempotent).
-3. <strong>RPO (Recovery Point Objective):</strong> максимальная потеря данных (например, 15 минут).
-4. <strong>RTO (Recovery Time Objective):</strong> максимальное время восстановления (например, 1 час).</p>
+<strong>Стратегия Disaster Recovery (DR) + миграции:</strong>
+
+<ol>
+<li><strong>Резервное копирование:</strong> автоматические бэкапы (например, RDS snapshot каждые 6 часов).</li><li><strong>Восстановление:</strong> restore из бэкапа → повторное применение миграций (idempotent).</li><li><strong>RPO (Recovery Point Objective):</strong> максимальная потеря данных (например, 15 минут).</li><li><strong>RTO (Recovery Time Objective):</strong> максимальное время восстановления (например, 1 час).</li>
+</ol>
 <p><strong>Идемпотентность миграций:</strong>
 - <strong>Flyway/Liquibase</strong> — идемпотентны (если миграция уже применена, она не применяется повторно).
 - <strong>Миграции данных</strong> — должны быть идемпотентными (например, использование <code>UPSERT</code>).</p>
-<p><strong>Регламент при сбое:</strong>
-1. Сбой БД → алерт (например, через Prometheus).
-2. Восстановление из бэкапа (например, RDS restore).
-3. Flyway: <code>migrate</code> (применение неприменённых миграций).
-4. Smoke test: проверка данных (например, <code>SELECT COUNT(*)</code>).
-5. Переключение трафика на восстановленную БД.</p>
+<strong>Регламент при сбое:</strong>
+
+<ol>
+<li>Сбой БД → алерт (например, через Prometheus).</li><li>Восстановление из бэкапа (например, RDS restore).</li><li>Flyway: <code>migrate</code> (применение неприменённых миграций).</li><li>Smoke test: проверка данных (например, <code>SELECT COUNT(*)</code>).</li><li>Переключение трафика на восстановленную БД.</li>
+</ol>
 <p><strong>Цели RTO/RPO:</strong>
 | RTO | RPO | Уровень |
 |-----|-----|---------|
@@ -710,11 +707,11 @@ client.executeStatement(req);
 <p><strong>Вывод:</strong> DR + миграции — это автоматические бэкапы, восстановление, идемпотентные миграции (Flyway/Liquibase) и smoke test. Цели RTO/RPO зависят от среды: production (1 час / 15 минут), staging (6 часов / 1 час), dev (24 часа / 6 часов).</p>
 <h3 id="16">16. Обеспечение консистентности и валидация данных после миграции</h3>
 <p>Любая миграция данных (особенно с изменением типов или переименованием колонок) несёт риск повреждения данных. Процесс должен включать обязательные проверки.</p>
-<p><strong>Стратегии валидации:</strong>
-1. <strong>Count Check:</strong> сравнение количества строк до и после миграции (<code>SELECT COUNT(*)</code>).
-2. <strong>Aggregate Check:</strong> сравнение контрольных сумм агрегатов (<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>) для числовых данных.
-3. <strong>Referential Integrity:</strong> проверка, что внешние ключи (FK) не были нарушены.
-4. <strong>Spot Check:</strong> выборочная ручная или автоматическая проверка N случайных записей.</p>
+<strong>Стратегии валидации:</strong>
+
+<ol>
+<li><strong>Count Check:</strong> сравнение количества строк до и после миграции (<code>SELECT COUNT(*)</code>).</li><li><strong>Aggregate Check:</strong> сравнение контрольных сумм агрегатов (<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>) для числовых данных.</li><li><strong>Referential Integrity:</strong> проверка, что внешние ключи (FK) не были нарушены.</li><li><strong>Spot Check:</strong> выборочная ручная или автоматическая проверка N случайных записей.</li>
+</ol>
 <p><strong>Автоматизация валидации:</strong>
 - <strong>Java-миграции (Flyway):</strong> можно написать класс, наследующий <code>BaseJavaMigration</code>, который выполнит SQL-проверки и выбросит <code>MigrationException</code> при несовпадении.
 - <strong>Специализированные инструменты:</strong> для сложных пайплайнов используются <strong>Great Expectations</strong> (Python), <strong>Deequ</strong> (Spark) или <strong>dbt tests</strong> (SQL), которые запускаются после применения миграций.</p>

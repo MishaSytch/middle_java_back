@@ -1101,12 +1101,11 @@ java -XX:StartFlightRecording=duration=60s,filename=rec.jfr -jar app.jar
 # JMC (JDK Mission Control):
 # Открыть rec.jfr → Memory → Allocation (какой класс, сколько раз)
 </code></pre>
-<p><strong>Типичные источники allocation:</strong>
-1. <strong>Autoboxing:</strong> <code>Integer x = i;</code> → allocation <code>Integer</code> объекта. Решение: primitive (<code>int</code>), <code>IntStream</code>, Eclipse Collections (<code>IntIntMap</code>).
-2. <strong>Lambda capture:</strong> lambda захватывает переменную → allocation <code>LambdaForm</code> объекта. Решение: static method, или если capture final — ок (JIT оптимизирует).
-3. <strong>Stream intermediate:</strong> <code>stream().map().filter().collect()</code> → allocation на каждый элемент (Stream, Spliterator). Решение: for loop (если hot path).
-4. <strong>String creation:</strong> <code>"" + x</code>, <code>String.format</code> → allocation String. Решение: <code>StringBuilder</code>, предвычисление.
-5. <strong>Collection growth:</strong> <code>ArrayList.add</code> → resize (копирование массива). Решение: <code>new ArrayList&lt;&gt;(expectedSize)</code> (предвыделить capacity).</p>
+<strong>Типичные источники allocation:</strong>
+
+<ol>
+<li><strong>Autoboxing:</strong> <code>Integer x = i;</code> → allocation <code>Integer</code> объекта. Решение: primitive (<code>int</code>), <code>IntStream</code>, Eclipse Collections (<code>IntIntMap</code>).</li><li><strong>Lambda capture:</strong> lambda захватывает переменную → allocation <code>LambdaForm</code> объекта. Решение: static method, или если capture final — ок (JIT оптимизирует).</li><li><strong>Stream intermediate:</strong> <code>stream().map().filter().collect()</code> → allocation на каждый элемент (Stream, Spliterator). Решение: for loop (если hot path).</li><li><strong>String creation:</strong> <code>"" + x</code>, <code>String.format</code> → allocation String. Решение: <code>StringBuilder</code>, предвычисление.</li><li><strong>Collection growth:</strong> <code>ArrayList.add</code> → resize (копирование массива). Решение: <code>new ArrayList&lt;&gt;(expectedSize)</code> (предвыделить capacity).</li>
+</ol>
 <p><strong>Оптимизация:</strong></p>
 <pre><code class="language-java">// ❌ Autoboxing: Integer объекты (16+ байт на элемент)
 Map&lt;Integer, Integer&gt; map = new HashMap&lt;&gt;();
@@ -1132,12 +1131,11 @@ for (Item item : items) {
 - <strong>Object count</strong> (after GC): если растёт — memory leak (объекты не собираются).
 - <strong>GC frequency:</strong> если Young GC каждые 10 сек — allocation слишком высокий, оптимизировать.
 - <strong>Top allocating classes:</strong> async-profiler (<code>-e alloc</code>) → flame graph → топ-5 классов по allocation.</p>
-<p><strong>Практический чек-лист:</strong>
-1. Замерить allocation rate (JFR, GC log) — baseline.
-2. async-profiler (<code>-e alloc</code>) → flame graph → топ-5 аллокаторов.
-3. Для каждого: можно ли заменить на primitive, for loop, предвыделение?
-4. Bench (JMH) до/после — замерить эффект.
-5. Load test — проверить в production-условиях.</p>
+<strong>Практический чек-лист:</strong>
+
+<ol>
+<li>Замерить allocation rate (JFR, GC log) — baseline.</li><li>async-profiler (<code>-e alloc</code>) → flame graph → топ-5 аллокаторов.</li><li>Для каждого: можно ли заменить на primitive, for loop, предвыделение?</li><li>Bench (JMH) до/после — замерить эффект.</li><li>Load test — проверить в production-условиях.</li>
+</ol>
 <p><strong>Follow-up (что спросит интервьюер):</strong>
 - «Как найти топ-5 источников allocation?» → async-profiler (<code>-e alloc -d 30 &lt;pid&gt;</code>) → flame graph → широкие блоки наверху = топ аллокаторы. Или JFR (Memory → Allocation) → сортировка по классу.
 - «Почему stream allocates больше, чем for loop?» → Stream создаёт объекты: <code>Stream</code>, <code>Spliterator</code>, lambda (для <code>map</code>, <code>filter</code>). For loop — нет промежуточных объектов. Для hot path (1M+ элементов) — for loop быстрее.
@@ -1183,11 +1181,11 @@ jcmd &lt;pid&gt; JFR.dump filename=rec.jfr
 - <strong>Regex</strong> (Pattern, Matcher): если complex pattern в hot loop. Оптимизация: предкомпиляция Pattern, simplification.
 - <strong>String operations:</strong> <code>split</code>, <code>replaceAll</code> (regex-based), <code>concat</code> (allocation). Оптимизация: <code>StringBuilder</code>, <code>indexOf</code>.
 - <strong>Lock contention</strong> (synchronized, ReentrantLock): профиль <code>-e lock</code> → где блокировки. Оптимизация: уменьшить critical section, lock-free.</p>
-<p><strong>Оптимизация после профилирования:</strong>
-1. Найти топ-5 горячих методов (flame graph → широкие блоки).
-2. Для каждого: можно ли избежать (cache, batch, async, оптимизация алгоритма)?
-3. Bench (JMH) до/после — замерить эффект.
-4. Load test — проверить в production-условиях.</p>
+<strong>Оптимизация после профилирования:</strong>
+
+<ol>
+<li>Найти топ-5 горячих методов (flame graph → широкие блоки).</li><li>Для каждого: можно ли избежать (cache, batch, async, оптимизация алгоритма)?</li><li>Bench (JMH) до/после — замерить эффект.</li><li>Load test — проверить в production-условиях.</li>
+</ol>
 <p><strong>Follow-up (что спросит интервьюер):</strong>
 - «Чем async-profiler отличается от JFR?» → async-profiler: sampling (1000 Hz), flame graph, low overhead (&lt; 1%). JFR: continuous recording (не sampling), детальные данные (GC, allocation, lock), built-in. Для quick check — async-profiler, для deep dive — JFR.
 - «Как найти lock contention?» → async-profiler (<code>-e lock</code>) → flame graph → блокировки (сynchronized, ReentrantLock). JFR (Locks) → какие мониторы, сколько времени. Thread dump (<code>jstack</code>) → BLOCKED потоки.
@@ -1208,8 +1206,10 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
 # - Dominator Tree (какой объект занимает больше всего)
 # - GC Root Paths (почему объект не собран — ссылка от GC root)
 </code></pre>
-<p><strong>Типичные утечки:</strong>
-1. <strong>ThreadLocal не очищен:</strong> в thread pool значение живёт до смерти потока (а поток живёт долго).
+<strong>Типичные утечки:</strong>
+
+<ol>
+<li><strong>ThreadLocal не очищен:</strong> в thread pool значение живёт до смерти потока (а поток живёт долго).
    <code>java
    // ✅ Fix: remove в finally
    try {
@@ -1217,11 +1217,8 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
        // работа
    } finally {
        context.remove();  // обязательно
-   }</code>
-2. <strong>Collection растёт без bound:</strong> <code>static List cache = new ArrayList&lt;&gt;();</code> → добавить limit (Caffeine, LRU, size cap).
-3. <strong>Listener не deregistered:</strong> <code>eventBus.addListener(l);</code> без <code>removeListener(l)</code> → listener живёт, держит reference.
-4. <strong>Inner class → outer:</strong> анонимный класс держит reference на outer → если inner живёт долго (в коллекции) → outer тоже не собирается.
-5. <strong>Cached result (static Map):</strong> <code>static Map&lt;Key, Result&gt; cache</code> → TTL, size limit, или Caffeine (auto-eviction).</p>
+   }</code></li><li><strong>Collection растёт без bound:</strong> <code>static List cache = new ArrayList&lt;&gt;();</code> → добавить limit (Caffeine, LRU, size cap).</li><li><strong>Listener не deregistered:</strong> <code>eventBus.addListener(l);</code> без <code>removeListener(l)</code> → listener живёт, держит reference.</li><li><strong>Inner class → outer:</strong> анонимный класс держит reference на outer → если inner живёт долго (в коллекции) → outer тоже не собирается.</li><li><strong>Cached result (static Map):</strong> <code>static Map&lt;Key, Result&gt; cache</code> → TTL, size limit, или Caffeine (auto-eviction).</li>
+</ol>
 <p><strong>Мониторинг:</strong>
 - <strong>Heap usage</strong> (Prometheus): <code>jvm_memory_used_bytes{area="heap"}</code> — если растёт без GC → leak.
 - <strong>GC frequency:</strong> если Young GC чаще 1/мин — allocation высокий; если Full GC чаще 1/5 мин — утечка.
@@ -1313,13 +1310,11 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 - <strong>Cold cache</strong> (первый запрос — DB, не cache) → первый запрос медленнее (cache miss).
 - <strong>Context switching</strong> (если много потоков) → OS переключает контекст, добавляет latency.
 - <strong>Network jitter</strong> (packet loss, retransmit) → сетевые задержки (TCP retransmit = 200 мс+).</p>
-<p><strong>Как снизить p99:</strong>
-1. <strong>GC:</strong> ZGC (pause &lt; 1 мс) вместо G1 (200 мс) — уменьшает GC-induced tail.
-2. <strong>Lock contention:</strong> async-profiler (<code>-e lock</code>) → найти hot lock → уменьшить critical section, или lock-free (Atomic, ConcurrentHashMap).
-3. <strong>Cold cache:</strong> прогрев (preload hot keys в Caffeine при старте), <strong>TTL jitter</strong> (чтобы кэш не истекал все ключи одновременно — thundering herd).
-4. <strong>Batch:</strong> 100 запросов → 1 batch (JDBC <code>executeBatch</code>, HTTP batching) — меньше round-trips.
-5. <strong>Connection pool:</strong> HikariCP (fast), проверить <code>hikaricp_connections_waiting</code> (если &gt; 0 — увеличить пул или оптимизировать запросы).
-6. <strong>Async:</strong> не блокировать request thread (CompletableFuture, reactive) — параллельные запросы, меньше waiting.</p>
+<strong>Как снизить p99:</strong>
+
+<ol>
+<li><strong>GC:</strong> ZGC (pause &lt; 1 мс) вместо G1 (200 мс) — уменьшает GC-induced tail.</li><li><strong>Lock contention:</strong> async-profiler (<code>-e lock</code>) → найти hot lock → уменьшить critical section, или lock-free (Atomic, ConcurrentHashMap).</li><li><strong>Cold cache:</strong> прогрев (preload hot keys в Caffeine при старте), <strong>TTL jitter</strong> (чтобы кэш не истекал все ключи одновременно — thundering herd).</li><li><strong>Batch:</strong> 100 запросов → 1 batch (JDBC <code>executeBatch</code>, HTTP batching) — меньше round-trips.</li><li><strong>Connection pool:</strong> HikariCP (fast), проверить <code>hikaricp_connections_waiting</code> (если &gt; 0 — увеличить пул или оптимизировать запросы).</li><li><strong>Async:</strong> не блокировать request thread (CompletableFuture, reactive) — параллельные запросы, меньше waiting.</li>
+</ol>
 <p><strong>Мониторинг (Micrometer + Prometheus):</strong></p>
 <pre><code class="language-java">// Micrometer: Timer с percentiles
 Timer timer = Timer.builder(&quot;http.request&quot;)
@@ -1480,17 +1475,18 @@ try (Scope scope = span.makeCurrent()) {
 - «Как связать logs с traces?» → <code>trace_id</code> в MDC (logs) → каждый лог содержит <code>trace_id</code> → в APM: search logs by <code>trace_id</code> (Grafana Loki: filter by <code>trace_id</code>). OpenTelemetry: <code>trace_id</code> в MDC автоматически.</p>
 <h3 id="24-performance-regression-testing">24. Performance regression testing: как не сломать производительность</h3>
 <p><strong>Проблема:</strong> новый код → медленнее (регрессия), но только заметили в production. Регрессия производительности — частая проблема: оптимизация одного метода может ухудшить другой, изменение алгоритма может увеличить allocation.</p>
-<p><strong>Решение:</strong>
-1. <strong>Load test в CI</strong>:
+<strong>Решение:</strong>
+
+<ol>
+<li><strong>Load test в CI</strong>:
    - <strong>Gatling</strong> / <strong>k6</strong>: 1000 users, 5 мин.
    - <strong>Assert</strong>: p99 &lt; 500 ms, error rate &lt; 1%.
-   - <strong>Fail build</strong> при регрессии.
-2. <strong>Baseline</strong>:
+   - <strong>Fail build</strong> при регрессии.</li><li><strong>Baseline</strong>:
    - Сохранить metrics (p50, p99, throughput) для main branch.
-   - Сравнить PR с baseline (если p99 &gt; 10% хуже — alert).
-3. <strong>JMH в CI</strong>:
+   - Сравнить PR с baseline (если p99 &gt; 10% хуже — alert).</li><li><strong>JMH в CI</strong>:
    - Critical methods (serialization, parsing): JMH bench в CI.
-   - <strong>Assert</strong>: throughput &gt; baseline × 0.9 (10% tolerance).</p>
+   - <strong>Assert</strong>: throughput &gt; baseline × 0.9 (10% tolerance).</li>
+</ol>
 <p><strong>Пример (Gatling + CI):</strong></p>
 <pre><code class="language-scala">// Gatling (Scala):
 class ApiPerfTest extends Simulation {
@@ -1535,25 +1531,24 @@ java -jar app.jar --logging.level.org.springframework=DEBUG
 - <strong>Class loading</strong>: 5000 классов × 1 ms = 5 сек.
 - <strong>DB connection</strong>: 5 сек (сеть).
 - <strong>Caching</strong>: прогрев кэша (Redis, Elasticsearch).</p>
-<p><strong>Оптимизация:</strong>
-1. <strong>GraalVM Native Image</strong> (AOT):
+<strong>Оптимизация:</strong>
+
+<ol>
+<li><strong>GraalVM Native Image</strong> (AOT):
    - <strong>Startup</strong>: 100 ms (vs 30 сек JVM).
    - <strong>Memory</strong>: 50 MB (vs 500 MB JVM).
    - <strong>Downside</strong>: build time (10 мин), not all libraries supported.
-   - <strong>Spring Boot 3</strong>: <code>@BuildProperty("spring.aot.processed", "true")</code>.
-2. <strong>CDS (Class Data Sharing)</strong>:
+   - <strong>Spring Boot 3</strong>: <code>@BuildProperty("spring.aot.processed", "true")</code>.</li><li><strong>CDS (Class Data Sharing)</strong>:
    - Pre-load classes (shared archive).
    - <code>java -XX:ArchiveClassesAtExit=app.jsa -jar app.jar</code> (1-й запуск).
-   - <code>java -XX:SharedArchiveFile=app.jsa -jar app.jar</code> (2-й запуск, быстрее).
-3. <strong>Lazy initialization</strong>:
+   - <code>java -XX:SharedArchiveFile=app.jsa -jar app.jar</code> (2-й запуск, быстрее).</li><li><strong>Lazy initialization</strong>:
    - <code>spring.main.lazy-initialization=true</code> — все beans лениво (first use).
-   - <strong>Downside</strong>: first request медленнее.
-4. <strong>Reduced beans</strong>:
+   - <strong>Downside</strong>: first request медленнее.</li><li><strong>Reduced beans</strong>:
    - Удалить неиспользуемые beans (<code>@ConditionalOnProperty</code>, <code>@Profile</code>).
-   - <strong>AOT processing</strong> (Spring Boot 3): анализ графа зависимостей, unused beans не создаются.
-5. <strong>DB connection pool</strong>:
+   - <strong>AOT processing</strong> (Spring Boot 3): анализ графа зависимостей, unused beans не создаются.</li><li><strong>DB connection pool</strong>:
    - <code>HikariCP</code>: <code>initializationFailTimeout=1</code> (не ждать DB при startup).
-   - <strong>Lazy</strong>: <code>spring.datasource.hikari.initialization-fail-timeout=1</code>.</p>
+   - <strong>Lazy</strong>: <code>spring.datasource.hikari.initialization-fail-timeout=1</code>.</li>
+</ol>
 <p><strong>Метрики:</strong>
 - <strong>Startup time</strong> (Prometheus: <code>jvm_start_time_seconds</code>).
 - <strong>Bean creation time</strong> (Spring Boot diagnostics).
@@ -1668,12 +1663,11 @@ mapper.writeValueAsString(obj);  // compact (по умолчанию)
 - <strong>Gson</strong>: проще (reflection), но медленнее (no streaming, no DTO projection).
 - <strong>Jackson</strong>: быстрее (streaming, DTO), но complex (configuration).
 - <strong>Выбор:</strong> для hot path — Jackson (streaming, DTO), для простого кода — Gson.</p>
-<p><strong>Оптимизация Jackson (чек-лист):</strong>
-1. <strong>Object reuse:</strong> статический <code>ObjectMapper</code> (не <code>new ObjectMapper()</code> per request).
-2. <strong>DTO:</strong> только нужные поля (без лишних, без entity).
-3. <strong>Streaming:</strong> <code>JsonParser</code> (не парсить весь JSON в объект).
-4. <strong>Compact:</strong> без pretty print (default).
-5. <strong>Field naming:</strong> короткие имена (<code>id</code>, <code>ts</code> вместо <code>createdAt</code>).</p>
+<strong>Оптимизация Jackson (чек-лист):</strong>
+
+<ol>
+<li><strong>Object reuse:</strong> статический <code>ObjectMapper</code> (не <code>new ObjectMapper()</code> per request).</li><li><strong>DTO:</strong> только нужные поля (без лишних, без entity).</li><li><strong>Streaming:</strong> <code>JsonParser</code> (не парсить весь JSON в объект).</li><li><strong>Compact:</strong> без pretty print (default).</li><li><strong>Field naming:</strong> короткие имена (<code>id</code>, <code>ts</code> вместо <code>createdAt</code>).</li>
+</ol>
 <p><strong>Оптимизация Protobuf:</strong>
 - <strong><code>toByteString()</code></strong> (lazy evaluation) вместо <code>toByteArray()</code> (копирует).
 - <strong>gRPC:</strong> auto (framework оптимизирует serialization).

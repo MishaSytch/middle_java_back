@@ -193,16 +193,14 @@ Map&lt;String, List&lt;Employee&gt;&gt; byDept = groupBy(employees, Employee::de
 Map&lt;String, List&lt;Order&gt;&gt; byCustomer = groupBy(orders, Order::customer);
 </code></pre>
 <p>Функция-ключ — единственная точка различия. Проверить: поведение сохранено, дженерик не «переусложнён» (одна ответственность).</p>
-<p><a id="r22-t8"></a>
+<a id="r22-t8"></a>
 <strong>8. [Рефакторинг] Разбор god-метода (ход рассуждений)</strong>
 Дан метод <code>processRequest(...)</code> на 300 строк: валидация, авторизация, тарификация, запись в БД, уведомления, логи — всё в одном.
 Шаги, которые ожидают услышать:
-1. Выделить «абзацы» по пустым строкам/комментариям — кандидаты в Extract Method.
-2. Именовать каждый по глаголу бизнес-действия: <code>validate</code>, <code>authorize</code>, <code>charge</code>, <code>persist</code>, <code>notify</code>.
-3. Ввести объект-контекст (record <code>RequestContext</code>), чтобы не таскать 10 параметров.
-4. Побочные эффекты (логи, метрики) — декораторами/перехватчиками, а не внутрь логики.
-5. Разные уровни абстракции не смешивать: метод либо оркестрирует, либо делает работу.
-6. После каждого шага — тесты зелёные (малые безопасные шажки, не «перепишем всё»).</p>
+
+<ol>
+<li>Выделить «абзацы» по пустым строкам/комментариям — кандидаты в Extract Method.</li><li>Именовать каждый по глаголу бизнес-действия: <code>validate</code>, <code>authorize</code>, <code>charge</code>, <code>persist</code>, <code>notify</code>.</li><li>Ввести объект-контекст (record <code>RequestContext</code>), чтобы не таскать 10 параметров.</li><li>Побочные эффекты (логи, метрики) — декораторами/перехватчиками, а не внутрь логики.</li><li>Разные уровни абстракции не смешивать: метод либо оркестрирует, либо делает работу.</li><li>После каждого шага — тесты зелёные (малые безопасные шажки, не «перепишем всё»).</li>
+</ol>
 <pre><code class="language-java">Response processRequest(Request r) {
     RequestContext ctx = validate(r);          // бросает IllegalArgumentException
     authorize(ctx);

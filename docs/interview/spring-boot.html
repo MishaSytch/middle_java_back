@@ -294,17 +294,19 @@ flowchart TB
 - <code>ApplicationContextAware.setApplicationContext(ApplicationContext)</code> — бин получает ссылку на ApplicationContext.</p>
 <p>Вызовы выполняются в порядке: BeanNameAware → BeanFactoryAware → ApplicationContextAware.</p>
 <p><strong>4. BeanPostProcessor.postProcessBeforeInitialization()</strong> — вызывается для <strong>каждого</strong> зарегистрированного BeanPostProcessor. Обратите внимание: обработка <code>@Autowired</code> и <code>@Value</code> <strong>НЕ</strong> происходит здесь — она выполняется раньше, на этапе 2 (Property Population), через <code>postProcessProperties()</code> (см. выше). На этапе 4 работает <code>CommonAnnotationBeanPostProcessor</code>, который перехватывает и вызывает <strong><code>@PostConstruct</code></strong> (JSR-250) — именно поэтому <code>@PostConstruct</code> фактически запускается внутри этого шага, а не как отдельный пункт инициализации.</p>
-<p><strong>5. Initialization</strong> — собственно инициализация бина. Вызывается <strong>по порядку</strong>:
-1. <code>@PostConstruct</code>-аннотированный метод (JSR-250). Технически он запускается на <strong>предыдущем</strong> шаге (4) — внутри <code>CommonAnnotationBeanPostProcessor.postProcessBeforeInitialization()</code>, но по смыслу относится к началу инициализации.
-2. <code>afterPropertiesSet()</code> — если бин реализует <code>InitializingBean</code>.
-3. Custom init-method — метод, указанный в <code>@Bean(initMethod = "...")</code> или XML <code>&lt;bean init-method="..."&gt;</code>.</p>
+<strong>5. Initialization</strong> — собственно инициализация бина. Вызывается <strong>по порядку</strong>:
+
+<ol>
+<li><code>@PostConstruct</code>-аннотированный метод (JSR-250). Технически он запускается на <strong>предыдущем</strong> шаге (4) — внутри <code>CommonAnnotationBeanPostProcessor.postProcessBeforeInitialization()</code>, но по смыслу относится к началу инициализации.</li><li><code>afterPropertiesSet()</code> — если бин реализует <code>InitializingBean</code>.</li><li>Custom init-method — метод, указанный в <code>@Bean(initMethod = "...")</code> или XML <code>&lt;bean init-method="..."&gt;</code>.</li>
+</ol>
 <p>Используются для загрузки кэша, открытия соединений, проверки конфигурации.</p>
 <p><strong>6. BeanPostProcessor.postProcessAfterInitialization()</strong> — вызывается для <strong>каждого</strong> BeanPostProcessor, после инициализации. Ключевой момент: именно здесь <strong>Spring AOP</strong> оборачивает бин в прокси (если есть <code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code> и т.д.). Возвращаемый объект может отличаться от исходного (прокси вместо оригинала).</p>
 <p><strong>7. Ready for use</strong> — бин полностью инициализирован и доступен для использования. Контейнер возвращает этот экземпляр при <code>getBean()</code>. Для singleton — один экземпляр на весь контекст.</p>
-<p><strong>8. Destruction</strong> — при закрытии контекста (<code>context.close()</code> / shutdown hook):
-1. <code>@PreDestroy</code>-аннотированный метод (JSR-250).
-2. <code>destroy()</code> — если бин реализует <code>DisposableBean</code>.
-3. Custom destroy-method — <code>@Bean(destroyMethod = "...")</code> или XML <code>&lt;bean destroy-method="..."&gt;</code>.</p>
+<strong>8. Destruction</strong> — при закрытии контекста (<code>context.close()</code> / shutdown hook):
+
+<ol>
+<li><code>@PreDestroy</code>-аннотированный метод (JSR-250).</li><li><code>destroy()</code> — если бин реализует <code>DisposableBean</code>.</li><li>Custom destroy-method — <code>@Bean(destroyMethod = "...")</code> или XML <code>&lt;bean destroy-method="..."&gt;</code>.</li>
+</ol>
 <p>Используются для освобождения ресурсов: закрытие соединений, остановка потоков, очистка кэша. Для <strong>prototype</strong> scope контейнер <strong>не</strong> вызывает destruction (бин не отслеживается после создания).</p>
 <pre><code class="language-java">@Service
 public class OrderService {
@@ -544,10 +546,11 @@ public class TransactionAspect {
 }
 </code></pre>
 <h3 id="17-transactional">17. Что делает аннотация @Transactional</h3>
-<p><code>@Transactional</code> — декларативная аннотация Spring, которая оборачивает выполнение метода в <strong>транзакцию</strong>. Spring через AOP-прокси автоматически:
-1.  Открывает транзакцию перед вызовом метода.
-2.  Выполняет метод.
-3.  Выполняет <code>commit</code>, если метод завершился успешно, или <code>rollback</code>, если возникло unchecked-исключение (по умолчанию).</p>
+<code>@Transactional</code> — декларативная аннотация Spring, которая оборачивает выполнение метода в <strong>транзакцию</strong>. Spring через AOP-прокси автоматически:
+
+<ol>
+<li>Открывает транзакцию перед вызовом метода.</li><li>Выполняет метод.</li><li>Выполняет <code>commit</code>, если метод завершился успешно, или <code>rollback</code>, если возникло unchecked-исключение (по умолчанию).</li>
+</ol>
 <p>Разработчик избавляется от ручного управления транзакциями (<code>begin</code>, <code>commit</code>, <code>rollback</code>).</p>
 <pre><code class="language-java">@Service
 public class OrderService {
@@ -624,11 +627,11 @@ public class OrderService {
 }
 </code></pre>
 <h3 id="19-self-invocation">19. Как решить проблему с self-invocation</h3>
-<p>Основные решения:
-1.  <strong>Разделить на разные бины</strong> (рекомендуемый): вынести метод с <code>@Transactional</code> в отдельный сервис и внедрить его в вызывающий класс.
-2.  <strong>Внедрить самого себя (self-injection)</strong>: внедрить прокси своего бина через <code>@Autowired</code> (или <code>@Lazy</code>) и вызывать метод через прокси-ссылку.
-3.  <strong>Использовать <code>AopContext.currentProxy()</code></strong>: получить текущий прокси и вызвать метод через него (требует <code>@EnableAspectJAutoProxy(exposeProxy = true)</code>).
-4.  <strong>Перейти на AspectJ</strong> (без прокси): режим <code>@EnableTransactionManagement(mode = AdviceMode.ASPECTJ)</code> компилирует/загружает аспекты в байт-код, и self-invocation работает.</p>
+Основные решения:
+
+<ol>
+<li><strong>Разделить на разные бины</strong> (рекомендуемый): вынести метод с <code>@Transactional</code> в отдельный сервис и внедрить его в вызывающий класс.</li><li><strong>Внедрить самого себя (self-injection)</strong>: внедрить прокси своего бина через <code>@Autowired</code> (или <code>@Lazy</code>) и вызывать метод через прокси-ссылку.</li><li><strong>Использовать <code>AopContext.currentProxy()</code></strong>: получить текущий прокси и вызвать метод через него (требует <code>@EnableAspectJAutoProxy(exposeProxy = true)</code>).</li><li><strong>Перейти на AspectJ</strong> (без прокси): режим <code>@EnableTransactionManagement(mode = AdviceMode.ASPECTJ)</code> компилирует/загружает аспекты в байт-код, и self-invocation работает.</li>
+</ol>
 <p>На практике чаще всего выбирают <strong>разделение на разные бины</strong> как наиболее чистый архитектурный подход.</p>
 <pre><code class="language-java">// ✅ Решение 1: Разделить на разные бины
 @Service
@@ -1912,11 +1915,11 @@ flowchart TD
     class J n9
     class K n9
 </pre>
-<p><strong>Graceful shutdown</strong>: при остановке (SIGTERM, <code>application.stop()</code>) Spring:
-1. Останавливает принимать новые HTTP-запросы.
-2. Даёт время активным запросам завершиться (<code>server.shutdown=graceful</code>).
-3. Вызывает <code>@PreDestroy</code> для всех бинов.
-4. Закрывает пулы потоков, соединения с БД, Kafka-консьюмеры.</p>
+<strong>Graceful shutdown</strong>: при остановке (SIGTERM, <code>application.stop()</code>) Spring:
+
+<ol>
+<li>Останавливает принимать новые HTTP-запросы.</li><li>Даёт время активным запросам завершиться (<code>server.shutdown=graceful</code>).</li><li>Вызывает <code>@PreDestroy</code> для всех бинов.</li><li>Закрывает пулы потоков, соединения с БД, Kafka-консьюмеры.</li>
+</ol>
 <pre><code class="language-properties">server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=30s
 </code></pre>
@@ -2026,10 +2029,11 @@ flowchart LR
     class D n1
     class E n3
 </pre>
-<p>Сценарий:
-1. Метод <code>createOrder()</code> в транзакции: сохраняет заказ + публикует событие.
-2. Если транзакция закоммитится — слушатель <code>@TransactionalEventListener</code> выполнится.
-3. Если транзакция откатится — слушатель не выполнится (событие «потеряется»).</p>
+Сценарий:
+
+<ol>
+<li>Метод <code>createOrder()</code> в транзакции: сохраняет заказ + публикует событие.</li><li>Если транзакция закоммитится — слушатель <code>@TransactionalEventListener</code> выполнится.</li><li>Если транзакция откатится — слушатель не выполнится (событие «потеряется»).</li>
+</ol>
 <pre><code class="language-java">@Component
 public class OrderTransactionalListener {
 
@@ -2197,11 +2201,11 @@ flowchart TD
 - «Почему для логирования запросов чаще Filter?» → Filter видит запрос до Spring (включает raw headers, body), работает для всех запросов.</p>
 <h3 id="56-restcontroller-httpmessageconverters">56. @RestController и HttpMessageConverters</h3>
 <p><strong><code>@RestController</code></strong> = <code>@Controller</code> + <code>@ResponseBody</code>. Каждый метод контроллера автоматически сериализует результат через <code>HttpMessageConverter</code> в тело HTTP-ответа (без view resolution).</p>
-<p><strong>Механизм выбора конвертера:</strong>
-1. Spring смотрит <code>Content-Type</code> (для запроса) или <code>Accept</code> (для ответа).
-2. Смотрит тип объекта (для <code>@RequestBody</code> — целевой класс, для ответа — тип возвращаемого значения).
-3. Идёт по списку зарегистрированных <code>HttpMessageConverter</code> и ищет первый, который поддерживает и тип, и media type.
-4. Если не найден → <code>HttpMediaTypeNotSupportedException</code> (415 для запроса, 406 для ответа).</p>
+<strong>Механизм выбора конвертера:</strong>
+
+<ol>
+<li>Spring смотрит <code>Content-Type</code> (для запроса) или <code>Accept</code> (для ответа).</li><li>Смотрит тип объекта (для <code>@RequestBody</code> — целевой класс, для ответа — тип возвращаемого значения).</li><li>Идёт по списку зарегистрированных <code>HttpMessageConverter</code> и ищет первый, который поддерживает и тип, и media type.</li><li>Если не найден → <code>HttpMediaTypeNotSupportedException</code> (415 для запроса, 406 для ответа).</li>
+</ol>
 <p><strong>Стандартные конвертеры (в порядке приоритета):</strong>
 - <code>MappingJackson2HttpMessageConverter</code> — JSON (Jackson). Поддерживает <code>application/json</code>, <code>application/*+json</code>.
 - <code>StringHttpMessageConverter</code> — <code>text/plain</code>, <code>text/html</code>.

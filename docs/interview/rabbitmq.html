@@ -571,10 +571,11 @@ flowchart LR
     class QA n0
     class QB n1
 </pre>
-<p><strong>Как работает:</strong>
-1. На каждом кластере включается <strong>federation plugin</strong>.
-2. Создаётся <strong>federation link</strong> — «мост» между двумя очередями.
-3. Консьюмер на upstream очереди забирает сообщения и пересылает их в downstream очередь.</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li>На каждом кластере включается <strong>federation plugin</strong>.</li><li>Создаётся <strong>federation link</strong> — «мост» между двумя очередями.</li><li>Консьюмер на upstream очереди забирает сообщения и пересылает их в downstream очередь.</li>
+</ol>
 <p><strong>Конфигурация:</strong></p>
 <pre><code class="language-yaml"># rabbitmq.conf (Cluster B — downstream)
 federation.upstream.cluster_a = amqp://guest:guest@cluster-a
@@ -687,11 +688,11 @@ sequenceDiagram
     Client-&gt;&gt;Client: match by correlationId
     end
 </pre>
-<p><strong>Как работает:</strong>
-1. Клиент создаёт <strong>exclusive, auto-delete reply-очередь</strong> (unique name).
-2. Клиент публикует сообщение в <strong>request exchange</strong> с <code>replyTo</code> = имя reply-очереди и <code>correlationId</code> (уникальный идентификатор запроса).
-3. Сервер читает из request-очереди, обрабатывает, публикует ответ в очередь из <code>replyTo</code> с тем же <code>correlationId</code>.
-4. Клиент слушает reply-очередь, находит ответ по <code>correlationId</code>.</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li>Клиент создаёт <strong>exclusive, auto-delete reply-очередь</strong> (unique name).</li><li>Клиент публикует сообщение в <strong>request exchange</strong> с <code>replyTo</code> = имя reply-очереди и <code>correlationId</code> (уникальный идентификатор запроса).</li><li>Сервер читает из request-очереди, обрабатывает, публикует ответ в очередь из <code>replyTo</code> с тем же <code>correlationId</code>.</li><li>Клиент слушает reply-очередь, находит ответ по <code>correlationId</code>.</li>
+</ol>
 <pre><code class="language-java">// Spring AMQP RPC-клиент (упрощённо)
 @Service
 public class RpcClient {

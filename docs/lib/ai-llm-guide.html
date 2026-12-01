@@ -178,10 +178,11 @@ pre code.hljs{background:transparent;padding:0}
 <hr />
 <p><a id="s0"></a></p>
 <h2 id="0">0. Как работать с пособием</h2>
-<p><strong>План на три вечера:</strong>
-1. Разделы 1–3 + блок задач A. Цель — понимать, что LLM — это сервис, и собрать RAG pipeline.
-2. Разделы 4–8 + блок B и C. Цель — function calling, streaming, guardrails, cost.
-3. Разделы 9–11 + блок D и E. Цель — testing, agents, production resilience.</p>
+<strong>План на три вечера:</strong>
+
+<ol>
+<li>Разделы 1–3 + блок задач A. Цель — понимать, что LLM — это сервис, и собрать RAG pipeline.</li><li>Разделы 4–8 + блок B и C. Цель — function calling, streaming, guardrails, cost.</li><li>Разделы 9–11 + блок D и E. Цель — testing, agents, production resilience.</li>
+</ol>
 <p><strong>Правило:</strong> для каждого раздела — не просто прочитать, а прогнать пример в IDE (Spring AI + Ollama локально). LLM-код невозможно «понять глазами» без реального вывода.</p>
 <h3 id="_2">Песочница</h3>
 <p>Все примеры используют Spring Boot 3.3+ + Spring AI 1.0 + Ollama (локальная модель <code>llama3.1:8b</code>). Для production примеры — OpenAI/Anthropic.</p>
@@ -866,11 +867,11 @@ public class LlmRateLimiter {
 </code></pre>
 <h3 id="84-dailyweekly-caps-alerting">8.4. Бюджетирование: daily/weekly caps + alerting</h3>
 <p><strong>Бюджет</strong> (budget) — потолок на расходы на LLM за период. Без бюджета один «зациклившийся» агент или ошибка может сжечь месячный бюджет за час.</p>
-<p><strong>Стратегии:</strong>
-1. <strong>Daily cap</strong> (дневной потолок): суммарная стоимость на день ≤ X$. При 80% — алерт, при 100% — отказ (или деградация на дешёвую модель)
-2. <strong>Per-user cap</strong> (потолок на пользователя): каждый пользователь — свой лимит (free: $1/день, pro: $10/день)
-3. <strong>Per-feature cap</strong> (потолок на фичу): дорогая фича (агент) — отдельный бюджет, не «съедает» бюджет всего сервиса
-4. <strong>Weekly cap</strong> (недельный потолок): защита от «растущих» расходов (каждый день в пределах дневного, но неделя — выше недельного)</p>
+<strong>Стратегии:</strong>
+
+<ol>
+<li><strong>Daily cap</strong> (дневной потолок): суммарная стоимость на день ≤ X$. При 80% — алерт, при 100% — отказ (или деградация на дешёвую модель)</li><li><strong>Per-user cap</strong> (потолок на пользователя): каждый пользователь — свой лимит (free: $1/день, pro: $10/день)</li><li><strong>Per-feature cap</strong> (потолок на фичу): дорогая фича (агент) — отдельный бюджет, не «съедает» бюджет всего сервиса</li><li><strong>Weekly cap</strong> (недельный потолок): защита от «растущих» расходов (каждый день в пределах дневного, но неделя — выше недельного)</li>
+</ol>
 <pre><code class="language-java">@Component
 public class BudgetGuard {
     private final RedisTemplate&lt;String, Object&gt; redis;
@@ -976,11 +977,11 @@ Arbitrary&lt;String&gt; longTexts() {
 </code></pre>
 <h3 id="95-llm-as-judge">9.5. Калибровка LLM-as-judge (как проверить, что оценщик адекватен)</h3>
 <p><strong>Калибровка</strong> — проверка, что LLM-оценщик <em>согласен с человеком</em>. Без калибровки вы доверяете «мнению» другой модели, которое может быть системно смещено.</p>
-<p><strong>Процесс:</strong>
-1. Взять 30–50 ответов и <strong>оценить их вручную</strong> (команда из 2–3 человек, среднее)
-2. Прогнать те же ответы через LLM-as-judge
-3. Посчитать <strong>корреляцию</strong> (Pearson/Spearman) между человеческими и машинными оценками
-4. Если корреляция &lt; 0.7 — judge ненадёжен, нужен новый prompt или другая модель</p>
+<strong>Процесс:</strong>
+
+<ol>
+<li>Взять 30–50 ответов и <strong>оценить их вручную</strong> (команда из 2–3 человек, среднее)</li><li>Прогнать те же ответы через LLM-as-judge</li><li>Посчитать <strong>корреляцию</strong> (Pearson/Spearman) между человеческими и машинными оценками</li><li>Если корреляция &lt; 0.7 — judge ненадёжен, нужен новый prompt или другая модель</li>
+</ol>
 <p><strong>Типичные смещения (bias) и как их ловить:</strong>
 - <strong>Length bias</strong> (смещение по длине): judge любит длинные ответы. Проверка: сравнить оценки короткого точного и длинного «вода» ответа
 - <strong>Position bias</strong> (смещение по позиции): в A/B-сравнении judge любит первый вариант. Проверка: поменять местами A и B — если оценка меняется, есть bias
@@ -1092,12 +1093,11 @@ for (String step : parseSteps(plan)) {
 <p><strong>Практика 2026:</strong> multi-agent — overkill (избыточность) для большинства задач. Single agent (один агент) + инструменты покрывает 90%.</p>
 <h3 id="104-timeout">10.4. Отмена и timeout агента (как остановить зависший цикл)</h3>
 <p>Агент может «зависнуть»: LLM зацикливается (вызывает один и тот же инструмент), или инструмент долго отвечает. Нужны механизмы остановки.</p>
-<p><strong>Механизмы:</strong>
-1. <strong>MaxSteps</strong> (максимум итераций): жёсткий лимит на число циклов (5, 10, 20)
-2. <strong>Total timeout</strong> (общий таймаут): на <em>весь</em> agent execution — 30–60 с. Если не успел — отмена
-3. <strong>Per-step timeout</strong> (таймаут на шаг): каждый LLM-вызов — 10 с, каждый tool call — 5 с
-4. <strong>Token budget</strong> (бюджет токенов): если сожжено X токенов — стоп
-5. <strong>Loop detection</strong> (детекция зацикливания): если LLM вызывает <em>один и тот же</em> инструмент с <em>одинаковыми</em> аргументами 2+ раза — предупреждение/стоп</p>
+<strong>Механизмы:</strong>
+
+<ol>
+<li><strong>MaxSteps</strong> (максимум итераций): жёсткий лимит на число циклов (5, 10, 20)</li><li><strong>Total timeout</strong> (общий таймаут): на <em>весь</em> agent execution — 30–60 с. Если не успел — отмена</li><li><strong>Per-step timeout</strong> (таймаут на шаг): каждый LLM-вызов — 10 с, каждый tool call — 5 с</li><li><strong>Token budget</strong> (бюджет токенов): если сожжено X токенов — стоп</li><li><strong>Loop detection</strong> (детекция зацикливания): если LLM вызывает <em>один и тот же</em> инструмент с <em>одинаковыми</em> аргументами 2+ раза — предупреждение/стоп</li>
+</ol>
 <pre><code class="language-java">// Loop detection: отслеживать повторяющиеся вызовы
 Set&lt;String&gt; seenCalls = new HashSet&lt;&gt;();
 for (var tc : resp.getToolCalls()) {
@@ -1468,17 +1468,11 @@ void goldenSet(String question, String keyword, double minScore) {
 <li>Security: OWASP LLM01-10 checklist, PII redaction, no secrets in prompt, tool access control.</li>
 <li>Availability: multi-provider (OpenAI + Ollama local), circuit breaker, graceful degradation.</li>
 </ul>
-<p><strong>E2.</strong> Проблемы в <code>BadAIService</code>:
-1. <strong>Prompt injection</strong>: <code>userInput</code> concat в prompt без validation — пользователь может переопределить instructions.
-2. <strong>Temperature 0.9 + maxTokens 10000</strong>: дорого и nondeterministic для production. Нет <code>maxTokens</code> limit на input.
-3. <strong>No timeout</strong>: <code>client.call()</code> без timeout → если LLM hang — thread заблокирована навсегда.
-4. <strong>No error handling</strong>: если API down → exception propagate, нет fallback.
-5. <strong>Infinite loop risk</strong>: <code>for (i &lt; 100)</code> — LLM может вызвать tools 100 раз = 100 LLM calls = огромный cost. Нет <code>tokenBudget</code>.
-6. <strong>No tool access control</strong>: <code>allTools()</code> — все tools для всех users. Dangerous tools (delete, admin) доступны.
-7. <strong>No observability</strong>: нет logging, нет metrics, нет tracing.
-8. <strong>No input validation</strong>: нет length limit, нет injection detection.
-9. <strong>No caching</strong>: одинаковые запросы → одинаковые LLM calls → переплата.
-10. <strong>String concatenation в prompt</strong>: XSS-подобная проблема (special chars в userInput ломают prompt structure).</p>
+<strong>E2.</strong> Проблемы в <code>BadAIService</code>:
+
+<ol>
+<li><strong>Prompt injection</strong>: <code>userInput</code> concat в prompt без validation — пользователь может переопределить instructions.</li><li><strong>Temperature 0.9 + maxTokens 10000</strong>: дорого и nondeterministic для production. Нет <code>maxTokens</code> limit на input.</li><li><strong>No timeout</strong>: <code>client.call()</code> без timeout → если LLM hang — thread заблокирована навсегда.</li><li><strong>No error handling</strong>: если API down → exception propagate, нет fallback.</li><li><strong>Infinite loop risk</strong>: <code>for (i &lt; 100)</code> — LLM может вызвать tools 100 раз = 100 LLM calls = огромный cost. Нет <code>tokenBudget</code>.</li><li><strong>No tool access control</strong>: <code>allTools()</code> — все tools для всех users. Dangerous tools (delete, admin) доступны.</li><li><strong>No observability</strong>: нет logging, нет metrics, нет tracing.</li><li><strong>No input validation</strong>: нет length limit, нет injection detection.</li><li><strong>No caching</strong>: одинаковые запросы → одинаковые LLM calls → переплата.</li><li><strong>String concatenation в prompt</strong>: XSS-подобная проблема (special chars в userInput ломают prompt structure).</li>
+</ol>
 <hr />
 <h2 id="16">16. Проверка себя: что вы теперь умеете</h2>
 <ul>

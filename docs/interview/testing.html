@@ -559,11 +559,11 @@ class UserRepositoryIT {
     }
 }
 </code></pre>
-<p><strong>Лучшие практики:</strong>
-1. <strong><code>withReuse(true)</code></strong> — локально контейнер не удаляется между запусками (экономит 30-60 сек). Включить <code>testcontainers.reuse.enable=true</code> в <code>~/.testcontainers.properties</code>. В CI — выключить (изолированность).
-2. <strong>Специализированные модули</strong> — <code>KafkaContainer</code>, <code>RedisContainer</code>, <code>PostgreSQLContainer</code> вместо <code>GenericContainer</code>: встроенные wait strategies + удобные методы (<code>getBootstrapServers()</code>, <code>getRedisURI()</code>).
-3. <strong>Инициализация схемы</strong> — <code>.withInitScript("schema.sql")</code> или Flyway/Liquibase в контейнере.
-4. <strong>Singleton-контейнер</strong> — <code>static</code> + один контейнер на весь прогон тестов, не на каждый тест.</p>
+<strong>Лучшие практики:</strong>
+
+<ol>
+<li><strong><code>withReuse(true)</code></strong> — локально контейнер не удаляется между запусками (экономит 30-60 сек). Включить <code>testcontainers.reuse.enable=true</code> в <code>~/.testcontainers.properties</code>. В CI — выключить (изолированность).</li><li><strong>Специализированные модули</strong> — <code>KafkaContainer</code>, <code>RedisContainer</code>, <code>PostgreSQLContainer</code> вместо <code>GenericContainer</code>: встроенные wait strategies + удобные методы (<code>getBootstrapServers()</code>, <code>getRedisURI()</code>).</li><li><strong>Инициализация схемы</strong> — <code>.withInitScript("schema.sql")</code> или Flyway/Liquibase в контейнере.</li><li><strong>Singleton-контейнер</strong> — <code>static</code> + один контейнер на весь прогон тестов, не на каждый тест.</li>
+</ol>
 <h3 id="21-spring-boot-springboottest-webmvctest-datajpatest-jsontest">21. Какие срезы тестов есть в Spring Boot (@SpringBootTest, @WebMvcTest, @DataJpaTest, @JsonTest)</h3>
 <p><strong>Тестовые срезы (test slices)</strong> поднимают только нужную часть Spring-контекста, что ускоряет тесты в разы:</p>
 <ul>
@@ -856,10 +856,11 @@ class OrderConsumerIT {
 </table>
 <h3 id="30-mutation-testing-pitest">30. Mutation Testing (Pitest)</h3>
 <p><strong>Идея:</strong> тесты хороши не когда код покрыт, а когда они <strong>падают</strong> при внесении мутаций (маленьких ошибок) в код.</p>
-<p><strong>Pitest</strong> — Java-инструмент мутационного тестирования:
-1. Вносит "мутанты" в код: <code>+</code> → <code>-</code>, <code>&gt;</code> → <code>&lt;=</code>, <code>return x</code> → <code>return null</code>, удаление <code>if</code>, инверсия условий.
-2. Запускает тесты против каждого мутанта.
-3. Если тест <strong>падает</strong> → мутант <strong>убит</strong> (хорошо). Если проходит → мутант <strong>выжил</strong> (тесты слабые).</p>
+<strong>Pitest</strong> — Java-инструмент мутационного тестирования:
+
+<ol>
+<li>Вносит "мутанты" в код: <code>+</code> → <code>-</code>, <code>&gt;</code> → <code>&lt;=</code>, <code>return x</code> → <code>return null</code>, удаление <code>if</code>, инверсия условий.</li><li>Запускает тесты против каждого мутанта.</li><li>Если тест <strong>падает</strong> → мутант <strong>убит</strong> (хорошо). Если проходит → мутант <strong>выжил</strong> (тесты слабые).</li>
+</ol>
 <pre><code class="language-xml">&lt;!-- PIT Maven plugin --&gt;
 &lt;plugin&gt;
     &lt;groupId&gt;org.pitest&lt;/groupId&gt;

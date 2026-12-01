@@ -136,12 +136,11 @@ int timeout = 30;        // ваша версия
 int timeout = 60;        // входящая версия
 &gt;&gt;&gt;&gt;&gt;&gt;&gt; feature-retry
 </code></pre>
-<p>Процесс разрешения:
-1. <code>git merge feature</code> (или <code>git rebase main</code>) — Git сообщает о конфликтах.
-2. <code>git status</code> — список конфликтных файлов.
-3. Открыть файл, выбрать правильный вариант (обе стороны, одна, новый код), удалить маркеры.
-4. <code>git add file</code> — пометить разрешённым.
-5. <code>git commit</code> (merge) или <code>git rebase --continue</code> (rebase). Прервать: <code>git merge --abort</code> / <code>git rebase --abort</code>.</p>
+Процесс разрешения:
+
+<ol>
+<li><code>git merge feature</code> (или <code>git rebase main</code>) — Git сообщает о конфликтах.</li><li><code>git status</code> — список конфликтных файлов.</li><li>Открыть файл, выбрать правильный вариант (обе стороны, одна, новый код), удалить маркеры.</li><li><code>git add file</code> — пометить разрешённым.</li><li><code>git commit</code> (merge) или <code>git rebase --continue</code> (rebase). Прервать: <code>git merge --abort</code> / <code>git rebase --abort</code>.</li>
+</ol>
 <pre><code class="language-bash">git checkout --ours file.txt    # взять нашу версию целиком
 git checkout --theirs file.txt  # взять их версию целиком
 git diff --name-only --diff-filter=U   # только конфликтные файлы
@@ -637,8 +636,10 @@ mvn dependency:analyze
 [INFO] \- com.example:lib:1.0
 [INFO]    \- org.springframework:spring-core:5.3.19  ← CONFLICT
 </code></pre>
-<p><strong>Решение</strong>:
-1. <strong>Exclude</strong>:
+<strong>Решение</strong>:
+
+<ol>
+<li><strong>Exclude</strong>:
    <code>xml
    &lt;dependency&gt;
      &lt;groupId&gt;com.example&lt;/groupId&gt;
@@ -649,9 +650,8 @@ mvn dependency:analyze
          &lt;artifactId&gt;spring-core&lt;/artifactId&gt;
        &lt;/exclusion&gt;
      &lt;/exclusions&gt;
-   &lt;/dependency&gt;</code>
-2. <strong>Dependency management</strong> (BOM).
-3. <strong>Override</strong> (explicit version).</p>
+   &lt;/dependency&gt;</code></li><li><strong>Dependency management</strong> (BOM).</li><li><strong>Override</strong> (explicit version).</li>
+</ol>
 <p><strong>Вывод</strong>: <strong>Dependency tree</strong>: <strong>mvn dependency:tree</strong> (Maven), <strong>./gradlew dependencies</strong> (Gradle). <strong>Конфликт</strong>: <strong>2</strong> <strong>разных</strong> <strong>версии</strong>. <strong>Решение</strong>: <strong>exclude</strong>, <strong>BOM</strong>, <strong>override</strong>.</p>
 <h3 id="20-reproducible-build">20. Что такое reproducible build и почему он важен</h3>
 <p><strong>Reproducible build</strong> = <strong>1</strong> <strong>source</strong> → <strong>1</strong> <strong>binary</strong> (не <strong>N</strong> <strong>разных</strong> <strong>binary</strong>).</p>
@@ -659,10 +659,11 @@ mvn dependency:analyze
 - <strong>1</strong> <strong>source</strong> → <strong>N</strong> <strong>build</strong> → <strong>N</strong> <strong>разных</strong> <strong>binary</strong> (timestamp, file order).
 - <strong>CI/CD</strong>: <strong>1</strong> <strong>build</strong> в <strong>CI</strong> → <strong>deploy</strong> в <strong>prod</strong> (но <strong>binary</strong> <strong>разный</strong>).
 - <strong>Security</strong>: <strong>audit</strong> <strong>binary</strong> (но <strong>binary</strong> <strong>не</strong> <strong>reproducible</strong> → <strong>audit</strong> <strong>не</strong> <strong>валиден</strong>).</p>
-<p><strong>Причины не-reproducible</strong>:
-1. <strong>Timestamp</strong> (например: <strong>MANIFEST.MF</strong>).
-2. <strong>File order</strong> (например: <strong>JAR</strong> file order).
-3. <strong>Path</strong> (например: <strong>absolute path</strong> в <strong>JAR</strong>).</p>
+<strong>Причины не-reproducible</strong>:
+
+<ol>
+<li><strong>Timestamp</strong> (например: <strong>MANIFEST.MF</strong>).</li><li><strong>File order</strong> (например: <strong>JAR</strong> file order).</li><li><strong>Path</strong> (например: <strong>absolute path</strong> в <strong>JAR</strong>).</li>
+</ol>
 <p><strong>Maven reproducible</strong>:</p>
 <pre><code class="language-bash"># Set fixed timestamp:
 mvn clean package -Dproject.build.outputTimestamp=2024-01-01T00:00:00Z

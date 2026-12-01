@@ -79,13 +79,11 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="spring-security">Spring Security</h1>
 <h3 id="1-spring-security">1. Что такое Spring Security и какова его архитектура</h3>
 <p><strong>Spring Security</strong> — фреймворк аутентификации и авторизации для Spring-приложений, построенный поверх <strong>цепочки сервлетных фильтров</strong>. Ключевая идея: перед тем как запрос дойдёт до вашего контроллера, он проходит через упорядоченный набор фильтров (<code>SecurityFilterChain</code>), каждый из которых решает свою задачу.</p>
-<p>Основные фильтры (в порядке работы):
-1. <strong>SecurityContextHolderFilter</strong> (Spring Security 6; ранее <code>SecurityContextPersistenceFilter</code>) — загрузка контекста безопасности (кто я?) из сессии/токена;
-2. <strong>CorsFilter</strong> — обработка CORS;
-3. <strong>CsrfFilter</strong> — проверка CSRF-токена;
-4. <strong>UsernamePasswordAuthenticationFilter</strong> — обработка формы логина (или кастомный фильтр для JWT);
-5. <strong>ExceptionTranslationFilter</strong> — превращение исключений безопасности в 401/403;
-6. <strong>AuthorizationFilter</strong> (Spring Security 6; ранее <code>FilterSecurityInterceptor</code>, deprecated) — финальная проверка прав доступа через <code>AuthorizationManager</code>.</p>
+Основные фильтры (в порядке работы):
+
+<ol>
+<li><strong>SecurityContextHolderFilter</strong> (Spring Security 6; ранее <code>SecurityContextPersistenceFilter</code>) — загрузка контекста безопасности (кто я?) из сессии/токена;</li><li><strong>CorsFilter</strong> — обработка CORS;</li><li><strong>CsrfFilter</strong> — проверка CSRF-токена;</li><li><strong>UsernamePasswordAuthenticationFilter</strong> — обработка формы логина (или кастомный фильтр для JWT);</li><li><strong>ExceptionTranslationFilter</strong> — превращение исключений безопасности в 401/403;</li><li><strong>AuthorizationFilter</strong> (Spring Security 6; ранее <code>FilterSecurityInterceptor</code>, deprecated) — финальная проверка прав доступа через <code>AuthorizationManager</code>.</li>
+</ol>
 <blockquote>
 <p><strong>Spring Security 6:</strong> <code>FilterSecurityInterceptor</code> и <code>AccessDecisionManager</code> устарели (deprecated) и заменены на <code>AuthorizationFilter</code> + <code>AuthorizationManager</code>. Аналогично, <code>SecurityContextPersistenceFilter</code> (делал лишние вызовы к репозиторию сессий) заменён на <code>SecurityContextHolderFilter</code>, который просто читает контекст и не сохраняет его в <code>HttpSession</code> — идеально для stateless (JWT).</p>
 </blockquote>
@@ -455,14 +453,16 @@ sequenceDiagram
 <li>Провайдер проверяет: <code>SHA256(code_verifier) == code_challenge</code>? Да → выдаёт <code>access_token</code> + <code>refresh_token</code>.</li>
 </ol>
 <p><strong>Зачем PKCE</strong>: без него злоумышленник, перехватив <code>code</code> (например, через custom scheme <code>myapp://</code>), мог бы обменять его на токен. С PKCE обмен без <code>code_verifier</code> невозможен.</p>
-<p><strong>Client Credentials</strong> (service-to-service, без пользователя):
-1. Клиент шлёт <code>/token</code> с <code>grant_type=client_credentials&amp;client_id=...&amp;client_secret=...&amp;scope=...</code>.
-2. Провайдер проверяет credentials → выдаёт <code>access_token</code> (без <code>refresh_token</code>).
-3. Используется для машинных вызовов (API-to-API), не для пользователей.</p>
-<p><strong>Device Code</strong> (устройства без браузера: TV, IoT):
-1. Клиент шлёт <code>/device_authorization</code> с <code>client_id</code> → получает <code>device_code</code>, <code>user_code</code>, <code>verification_uri</code>.
-2. Пользователь вводит <code>user_code</code> на другом устройстве (с браузером).
-3. Клиент поллит <code>/token</code> с <code>grant_type=urn:ietf:params:oauth:grant-type:device_code&amp;device_code=...</code> до получения токена (с exponential backoff по <code>interval</code>).</p>
+<strong>Client Credentials</strong> (service-to-service, без пользователя):
+
+<ol>
+<li>Клиент шлёт <code>/token</code> с <code>grant_type=client_credentials&amp;client_id=...&amp;client_secret=...&amp;scope=...</code>.</li><li>Провайдер проверяет credentials → выдаёт <code>access_token</code> (без <code>refresh_token</code>).</li><li>Используется для машинных вызовов (API-to-API), не для пользователей.</li>
+</ol>
+<strong>Device Code</strong> (устройства без браузера: TV, IoT):
+
+<ol>
+<li>Клиент шлёт <code>/device_authorization</code> с <code>client_id</code> → получает <code>device_code</code>, <code>user_code</code>, <code>verification_uri</code>.</li><li>Пользователь вводит <code>user_code</code> на другом устройстве (с браузером).</li><li>Клиент поллит <code>/token</code> с <code>grant_type=urn:ietf:params:oauth:grant-type:device_code&amp;device_code=...</code> до получения токена (с exponential backoff по <code>interval</code>).</li>
+</ol>
 <p><strong>Сравнение</strong>:
 | Флоу | Клиент | Пользователь | Сценарий |
 |---|---|---|---|

@@ -429,11 +429,11 @@ sequenceDiagram
     end
 </pre>
 <h3 id="18-deadlock">18. Какие условия необходимы для возникновения deadlock</h3>
-<p>Для возникновения deadlock должны одновременно выполняться <strong>четыре условия (условия Коффмана)</strong>:
-1.  <strong>Взаимное исключение (Mutual Exclusion)</strong>: ресурс может быть занят только одним потоком.
-2.  <strong>Удержание и ожидание (Hold and Wait)</strong>: поток удерживает хотя бы один ресурс и ожидает другие.
-3.  <strong>Отсутствие принудительного освобождения (No Preemption)</strong>: ресурс не может быть отобран у потока; он освобождается только добровольно.
-4.  <strong>Циклическое ожидание (Circular Wait)</strong>: существует замкнутая цепочка потоков, каждый из которых ожидает ресурс, удерживаемый следующим в цепочке.</p>
+Для возникновения deadlock должны одновременно выполняться <strong>четыре условия (условия Коффмана)</strong>:
+
+<ol>
+<li><strong>Взаимное исключение (Mutual Exclusion)</strong>: ресурс может быть занят только одним потоком.</li><li><strong>Удержание и ожидание (Hold and Wait)</strong>: поток удерживает хотя бы один ресурс и ожидает другие.</li><li><strong>Отсутствие принудительного освобождения (No Preemption)</strong>: ресурс не может быть отобран у потока; он освобождается только добровольно.</li><li><strong>Циклическое ожидание (Circular Wait)</strong>: существует замкнутая цепочка потоков, каждый из которых ожидает ресурс, удерживаемый следующим в цепочке.</li>
+</ol>
 <h3 id="19-deadlock">19. Как предотвратить deadlock</h3>
 <p>Самый распространённый и надёжный способ — <strong>упорядочивание захвата блокировок (lock ordering)</strong>. Если все потоки захватывают несколько блокировок <strong>в одном и том же глобальном порядке</strong>, циклическое ожидание становится невозможным. Другие подходы:
 - <strong>Таймауты</strong>: использовать <code>tryLock()</code> с таймаутом; если блокировку не удалось получить за отведённое время, отказаться от удержания уже захваченных блокировок и повторить попытку позже.
@@ -699,11 +699,11 @@ sequenceDiagram
 - <strong><code>workQueue</code></strong>: очередь задач, если все core-потоки заняты.
 - <strong><code>threadFactory</code></strong>: фабрика создания потоков (можно задать имена).
 - <strong><code>handler</code></strong>: <strong>RejectionPolicy</strong> — что делать при переполнении (очередь полна и потоков <code>maximumPoolSize</code>).</p>
-<p><strong>Алгоритм принятия задачи:</strong>
-1. Если активных потоков <strong>меньше <code>corePoolSize</code></strong> — создаётся <strong>новый core-поток</strong>.
-2. Если core-потоки заняты — задача ставится в <strong><code>workQueue</code></strong>.
-3. Если очередь <strong>полна</strong> и активных потоков <strong>меньше <code>maximumPoolSize</code></strong> — создаётся <strong>временный (non-core) поток</strong>.
-4. Если очередь полна и потоков <strong><code>maximumPoolSize</code></strong> — вызывается <strong><code>RejectionHandler</code></strong> (по умолчанию <code>AbortPolicy</code> — бросает <code>RejectedExecutionException</code>; есть <code>CallerRunsPolicy</code>, <code>DiscardPolicy</code>, <code>DiscardOldestPolicy</code>).</p>
+<strong>Алгоритм принятия задачи:</strong>
+
+<ol>
+<li>Если активных потоков <strong>меньше <code>corePoolSize</code></strong> — создаётся <strong>новый core-поток</strong>.</li><li>Если core-потоки заняты — задача ставится в <strong><code>workQueue</code></strong>.</li><li>Если очередь <strong>полна</strong> и активных потоков <strong>меньше <code>maximumPoolSize</code></strong> — создаётся <strong>временный (non-core) поток</strong>.</li><li>Если очередь полна и потоков <strong><code>maximumPoolSize</code></strong> — вызывается <strong><code>RejectionHandler</code></strong> (по умолчанию <code>AbortPolicy</code> — бросает <code>RejectedExecutionException</code>; есть <code>CallerRunsPolicy</code>, <code>DiscardPolicy</code>, <code>DiscardOldestPolicy</code>).</li>
+</ol>
 <p><strong>Почему пул не всегда <code>corePoolSize</code></strong>: если очередь переполнена и потоков меньше <code>maximumPoolSize</code>, пул создаёт дополнительные потоки. Это позволяет временно увеличить параллелизм при пиковой нагрузке.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram

@@ -702,12 +702,11 @@ ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
 <p><strong>Rolling update</strong> — самая распространённая стратегия в Kubernetes (дефолт для <code>Deployment</code>). <strong>Blue-Green</strong> и <strong>Canary</strong> часто используются с Istio / Service Mesh для точного управления трафиком.</p>
 <h3 id="18-blue-green-deployment">18. Как работает Blue-Green deployment</h3>
 <p><strong>Blue-Green</strong> — стратегия, при которой существует <strong>две идентичные</strong> среды (назовём их «синяя» и «зелёная»). В любой момент одна среда обслуживает <strong>100% реального трафика</strong>, а другая — простаивает или используется для тестирования.</p>
-<p>Как работает:
-1. <strong>Синяя</strong> среда — текущая production.
-2. Новый релиз <strong>деплоится в зелёную</strong> среду.
-3. Прогоняются <strong>smoke-тесты</strong> и, при необходимости, <strong>ручная проверка</strong>.
-4. <strong>Переключение</strong>: load balancer направляет 100% трафика на зелёную среду.
-5. Синяя среда становится «резервной». При необходимости можно <strong>откатиться</strong> мгновенно, переключив трафик обратно.</p>
+Как работает:
+
+<ol>
+<li><strong>Синяя</strong> среда — текущая production.</li><li>Новый релиз <strong>деплоится в зелёную</strong> среду.</li><li>Прогоняются <strong>smoke-тесты</strong> и, при необходимости, <strong>ручная проверка</strong>.</li><li><strong>Переключение</strong>: load balancer направляет 100% трафика на зелёную среду.</li><li>Синяя среда становится «резервной». При необходимости можно <strong>откатиться</strong> мгновенно, переключив трафик обратно.</li>
+</ol>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
     LB[Load Balancer]

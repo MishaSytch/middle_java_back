@@ -193,12 +193,11 @@ flowchart LR
 - <code>kafka-client</code> / <code>smallrye-reactive-messaging-kafka</code> — Kafka.
 - <code>security</code> / <code>oidc</code> / <code>jwt</code> — security.
 - <code>micrometer</code> / <code>opentelemetry</code> — observability.</p>
-<p><strong>Как работает:</strong>
-1. <strong>Build-time processing</strong>: Quarkus AOT-обработчик анализирует классы приложения и расширения.
-2. <strong>Bean discovery</strong>: генерируется BeanArchiveProcessor (регистрация CDI beans).
-3. <strong>Static initialization</strong>: анализируются <code>@Inject</code>, <code>@Observes</code>, <code>@ApplicationScoped</code>.
-4. <strong>Code generation</strong>: генерируется static initialization code (без рефлексии в рантайме).
-5. <strong>Native image</strong>: AOT processing + GraalVM native-image компиляция.</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li><strong>Build-time processing</strong>: Quarkus AOT-обработчик анализирует классы приложения и расширения.</li><li><strong>Bean discovery</strong>: генерируется BeanArchiveProcessor (регистрация CDI beans).</li><li><strong>Static initialization</strong>: анализируются <code>@Inject</code>, <code>@Observes</code>, <code>@ApplicationScoped</code>.</li><li><strong>Code generation</strong>: генерируется static initialization code (без рефлексии в рантайме).</li><li><strong>Native image</strong>: AOT processing + GraalVM native-image компиляция.</li>
+</ol>
 <p><strong>Показатели:</strong>
 - <strong>Build time</strong>: 10-30 сек (JVM), 10-30 мин (native).
 - <strong>Memory footprint</strong>: ~20-50 MB (native), ~100-300 MB (JVM).
@@ -222,12 +221,11 @@ flowchart LR
 - <strong>Live config reload</strong>: изменение <code>application.properties</code> → применение изменений на лету.
 - <strong>Dev UI</strong> (<code>http://localhost:8080/q/dev</code>): просмотр бинов, конфигурации, routes, extensions.
 - <strong>Live reload для тестов</strong>: запуск JUnit-тестов без перезапуска приложения.</p>
-<p><strong>Как работает hot-reload:</strong>
-1. Quarkus dev mode запускает приложение в dev-класслоадере.
-2. При изменении файла: перекомпиляция → замена класса в classloader → обновление CDI-бинов.
-3. <strong>Singleton-бины</strong>: при изменении класса Quarkus пересоздаёт экземпляр (с потерей состояния).
-4. <strong>Request-scoped бины</strong>: новый экземпляр на каждый запрос (состояние не теряется).
-5. Для native image: dev mode не работает.</p>
+<strong>Как работает hot-reload:</strong>
+
+<ol>
+<li>Quarkus dev mode запускает приложение в dev-класслоадере.</li><li>При изменении файла: перекомпиляция → замена класса в classloader → обновление CDI-бинов.</li><li><strong>Singleton-бины</strong>: при изменении класса Quarkus пересоздаёт экземпляр (с потерей состояния).</li><li><strong>Request-scoped бины</strong>: новый экземпляр на каждый запрос (состояние не теряется).</li><li>Для native image: dev mode не работает.</li>
+</ol>
 <p><strong>Когда dev mode не работает:</strong>
 - Изменение CDI scopes (нужен полный перезапуск).
 - Изменение конфигурации, влияющей на classpath.
@@ -243,19 +241,19 @@ mvn quarkus:dev -Dquarkus.profile=dev
 - «Что происходит при изменении request-scoped бина?» → Новый экземпляр на каждый запрос (состояние не теряется).</p>
 <h3 id="5-aot-processing">5. Как работает AOT processing</h3>
 <p><strong>AOT (Ahead-Of-Time) processing</strong> — генерация статического кода в момент сборки, который исполняется без рефлексии в рантайме.</p>
-<p><strong>Процесс:</strong>
-1. <strong>Compilation</strong>: Maven/Gradle компилирует Java-код.
-2. <strong>Build-time processing</strong>: Quarkus extension анализирует:
+<strong>Процесс:</strong>
+
+<ol>
+<li><strong>Compilation</strong>: Maven/Gradle компилирует Java-код.</li><li><strong>Build-time processing</strong>: Quarkus extension анализирует:
    - CDI beans (<code>@ApplicationScoped</code>, <code>@RequestScoped</code>, <code>@Singleton</code>).
    - REST endpoints (<code>@GET</code>, <code>@POST</code>, <code>@Path</code>).
    - Database entities (<code>@Entity</code>, <code>@Table</code>).
    - Configuration properties (<code>@ConfigProperty</code>).
-   - Event listeners (<code>@Observes</code>).
-3. <strong>Static code generation</strong>:
+   - Event listeners (<code>@Observes</code>).</li><li><strong>Static code generation</strong>:
    - Для каждого CDI bean: генерируется конструктор + injection-код.
    - Для REST endpoints: генерируется route-mapping код.
-   - Для configuration: генерируется property-binding код.
-4. <strong>Native Image</strong> (опционально): GraalVM native-image компилирует AOT-код в нативный binary.</p>
+   - Для configuration: генерируется property-binding код.</li><li><strong>Native Image</strong> (опционально): GraalVM native-image компилирует AOT-код в нативный binary.</li>
+</ol>
 <p><strong>Отличия:</strong>
 - <strong>Quarkus</strong>: AOT — обязательный (нет рефлексии в рантайме).
 - <strong>Spring Boot</strong>: AOT — опциональный (можно работать в JVM mode с рефлексией).</p>
@@ -298,11 +296,11 @@ flowchart LR
 - <strong>JNI</strong>: ограниченная поддержка.
 - <strong>Debugging</strong>: сложнее (native binary, нет JVM tools).
 - <strong>GC</strong>: Generational GC, не JVM GC.</p>
-<p><strong>Как работает:</strong>
-1. <strong>Build-time</strong>: Quarkus AOT processing генерирует статический код.
-2. <strong>Analysis</strong>: GraalVM native-image анализирует reachable classes, methods, fields.
-3. <strong>Compilation</strong>: код компилируется в нативный binary (ELF/Mach-O).
-4. <strong>Runtime</strong>: no class loading, no JIT, no reflection (кроме декларированного).</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li><strong>Build-time</strong>: Quarkus AOT processing генерирует статический код.</li><li><strong>Analysis</strong>: GraalVM native-image анализирует reachable classes, methods, fields.</li><li><strong>Compilation</strong>: код компилируется в нативный binary (ELF/Mach-O).</li><li><strong>Runtime</strong>: no class loading, no JIT, no reflection (кроме декларированного).</li>
+</ol>
 <p><strong>Reachability metadata:</strong></p>
 <pre><code class="language-json">{
   &quot;name&quot;: &quot;com.example.MyClass&quot;,
@@ -1683,12 +1681,11 @@ public class OrderService {
 - «Как использовать MDC?» → <code>MDC.put("orderId", req.id())</code>.</p>
 <h3 id="36-property-sources">36. Property sources и их порядок</h3>
 <p>Quarkus использует MicroProfile Config с несколькими property sources:</p>
-<p><strong>Порядок priority (от высшего к низшему):</strong>
-1. <strong>System properties</strong> (<code>-Dkey=value</code>)
-2. <strong>Environment variables</strong> (<code>KEY=value</code>)
-3. <strong>application.properties</strong> (в <code>src/main/resources</code>)
-4. <strong>application.properties</strong> (в <code>src/test/resources</code>)
-5. <strong>Hardcoded defaults</strong> (в коде)</p>
+<strong>Порядок priority (от высшего к низшему):</strong>
+
+<ol>
+<li><strong>System properties</strong> (<code>-Dkey=value</code>)</li><li><strong>Environment variables</strong> (<code>KEY=value</code>)</li><li><strong>application.properties</strong> (в <code>src/main/resources</code>)</li><li><strong>application.properties</strong> (в <code>src/test/resources</code>)</li><li><strong>Hardcoded defaults</strong> (в коде)</li>
+</ol>
 <p><strong>Пример:</strong></p>
 <pre><code class="language-properties"># application.properties
 app.timeout=60

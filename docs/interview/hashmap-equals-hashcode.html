@@ -216,11 +216,11 @@ for (String word : words) {
 <h3 id="18-rehashing-hashmap">18. Когда происходит rehashing в HashMap</h3>
 <p>Rehashing (resize) происходит, когда количество элементов в HashMap <strong>превышает порог</strong> <code>threshold = capacity × loadFactor</code>. Например, при capacity 16 и loadFactor 0.75 порог равен 12; при добавлении 13-го элемента произойдет resize. Также resize может инициироваться при treeify, если <code>capacity &lt; MIN_TREEIFY_CAPACITY</code> (64).</p>
 <h3 id="19-rehashing">19. Что происходит при rehashing</h3>
-<p>При resize HashMap:
-1.  Создает <strong>новый массив bucket'ов</strong> удвоенной capacity (<code>newCap = oldCap &lt;&lt; 1</code>).
-2.  Пересчитывает новый порог (<code>threshold = newCap × loadFactor</code>).
-3.  <strong>Переносит все существующие узлы</strong> в новый массив. В Java 8+ это оптимизировано: для каждого узла проверяется, изменился ли его индекс. Если <code>(e.hash &amp; oldCap) == 0</code>, элемент остается на том же индексе; иначе переходит на индекс <code>oldIndex + oldCap</code>. Это позволяет избежать полного пересчета хеша и переиспользовать старые цепочки.
-4.  Старый массив отбрасывается.</p>
+При resize HashMap:
+
+<ol>
+<li>Создает <strong>новый массив bucket'ов</strong> удвоенной capacity (<code>newCap = oldCap &lt;&lt; 1</code>).</li><li>Пересчитывает новый порог (<code>threshold = newCap × loadFactor</code>).</li><li><strong>Переносит все существующие узлы</strong> в новый массив. В Java 8+ это оптимизировано: для каждого узла проверяется, изменился ли его индекс. Если <code>(e.hash &amp; oldCap) == 0</code>, элемент остается на том же индексе; иначе переходит на индекс <code>oldIndex + oldCap</code>. Это позволяет избежать полного пересчета хеша и переиспользовать старые цепочки.</li><li>Старый массив отбрасывается.</li>
+</ol>
 <h3 id="20-get-put-hashmap">20. Какова временная сложность операций get() и put() в HashMap</h3>
 <p>В <strong>среднем случае</strong> — <strong>O(1)</strong>. Благодаря равномерному распределению хешей и load factor 0.75 большинство bucket'ов содержат 0 или 1 элемент, и поиск/вставка выполняются за константное время. В <strong>худшем случае</strong> — <strong>O(log n)</strong> в Java 8+ (если bucket превратился в дерево) или <strong>O(n)</strong> (если bucket — связный список, что возможно при неудачных хешах или в старых версиях).</p>
 <h3 id="21-on">21. Когда временная сложность может стать O(n)</h3>

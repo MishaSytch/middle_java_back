@@ -375,15 +375,16 @@ long result = pool.invoke(new SumTask(array, 0, array.length));
 </code></pre>
 <p>Есть перегрузка с <code>mergeFunction</code> (для разрешения коллизий) и <code>mapSupplier</code> (для выбора реализации <code>Map</code>, например <code>LinkedHashMap::new</code>).</p>
 <h3 id="28-map">28. Что делать при коллизиях ключей при сборке в Map</h3>
-<p>По умолчанию <code>Collectors.toMap</code> при коллизии ключей выбрасывает <code>IllegalStateException: Duplicate key</code>. Варианты решения:
-1.  <strong>Указать merge-функцию</strong> — третьим аргументом, которая решает, какое значение оставить:
+По умолчанию <code>Collectors.toMap</code> при коллизии ключей выбрасывает <code>IllegalStateException: Duplicate key</code>. Варианты решения:
+
+<ol>
+<li><strong>Указать merge-функцию</strong> — третьим аргументом, которая решает, какое значение оставить:
     <code>java
     Collectors.toMap(Person::getName, Person::getAge, (a, b) -&gt; a)</code>
-    Можно выбрать первое (<code>(a, b) -&gt; a</code>), последнее (<code>(a, b) -&gt; b</code>), сложить (<code>Integer::sum</code>) и т.д.
-2.  <strong>Использовать <code>groupingBy</code></strong> — если нужно сгруппировать значения в коллекцию по ключу:
+    Можно выбрать первое (<code>(a, b) -&gt; a</code>), последнее (<code>(a, b) -&gt; b</code>), сложить (<code>Integer::sum</code>) и т.д.</li><li><strong>Использовать <code>groupingBy</code></strong> — если нужно сгруппировать значения в коллекцию по ключу:
     <code>java
-    Collectors.groupingBy(Person::getName, Collectors.mapping(Person::getAge, Collectors.toList()))</code>
-3.  <strong>Указать supplier</strong> — четвёртым аргументом, чтобы выбрать реализацию <code>Map</code> (например, <code>LinkedHashMap::new</code> для сохранения порядка).</p>
+    Collectors.groupingBy(Person::getName, Collectors.mapping(Person::getAge, Collectors.toList()))</code></li><li><strong>Указать supplier</strong> — четвёртым аргументом, чтобы выбрать реализацию <code>Map</code> (например, <code>LinkedHashMap::new</code> для сохранения порядка).</li>
+</ol>
 <h3 id="29-optional-stream">29. Как работать с Optional в Stream</h3>
 <p><code>Optional</code> и Stream хорошо сочетаются:
 - <strong><code>findFirst()</code>/<code>findAny()</code>/<code>max()</code>/<code>min()</code>/<code>reduce()</code> без identity</strong> возвращают <code>Optional&lt;T&gt;</code> — это безопасный способ представить «возможно, отсутствующий» результат.

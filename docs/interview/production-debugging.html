@@ -129,16 +129,15 @@ JFR.beginEvent()
 - <strong>JDK Mission Control</strong> (JDK 11+) — UI для анализа <code>.jfr</code>.
 - <strong>JFR</strong> CLI: <code>jfr print recording.jfr</code> (text dump).
 - <strong>Grafana</strong> + JFR exporter (опционально).</p>
-<p>Типовой workflow:
-1. <strong>Обнаружение</strong> проблемы (metrics: CPU &gt; 80%, GC pause &gt; 500 ms).
-2. <strong>Запуск</strong> JFR (<code>jcmd &lt;pid&gt; JFR.start duration=60s</code>).
-3. <strong>Сбор</strong> recording (<code>.jfr</code>).
-4. <strong>Анализ</strong> в JDK Mission Control:
+Типовой workflow:
+
+<ol>
+<li><strong>Обнаружение</strong> проблемы (metrics: CPU &gt; 80%, GC pause &gt; 500 ms).</li><li><strong>Запуск</strong> JFR (<code>jcmd &lt;pid&gt; JFR.start duration=60s</code>).</li><li><strong>Сбор</strong> recording (<code>.jfr</code>).</li><li><strong>Анализ</strong> в JDK Mission Control:
    - <strong>CPU</strong> flame graph (какие методы глубже).
    - <strong>GC</strong> timeline (какие GC чаще).
    - <strong>Allocation</strong> (какие объекты создаются чаще).
-   - <strong>Lock contention</strong> (какие monitors блокируют).
-5. <strong>Оптимизация</strong> + повторная проверка.</p>
+   - <strong>Lock contention</strong> (какие monitors блокируют).</li><li><strong>Оптимизация</strong> + повторная проверка.</li>
+</ol>
 <p>Итог: JFR — стандарт для production debugging в Java. Overhead ~1–2%, бесплатно (JDK 11+), записывает CPU/GC/allocation/lock/I/O. Анализ в JDK Mission Control.</p>
 <h3 id="2-async-profiler-cpuallocationlock-profiling">2. Что такое async-profiler и как использовать CPU/allocation/lock profiling</h3>
 <p>async-profiler — высокоточный профайлер для JVM (Linux, macOS, Windows) с минимальным overhead. На Linux использует eBPF, иначе — perf_events, для сэмплирования стеков CPU. Генерирует flame graphs (HTML) и collapsed stacks (текст).</p>
@@ -183,12 +182,11 @@ jcmd &lt;pid&gt; JFR.start duration=30s filename=cpu.jfr
 - <strong>Высота</strong> = глубина вызова (стек).
 - <strong>Красный</strong> = hot (много CPU), зелёный = холодный.
 - <strong>Клик</strong> на полосу → фильтр (показать только этот метод и дети).</p>
-<p>Типовой workflow:
-1. <strong>Обнаружение</strong> высокого CPU (metrics: CPU &gt; 80%).
-2. <strong>Запуск</strong> async-profiler (<code>./async-profiler/profile -d 30 -f cpu.html &lt;pid&gt;</code>).
-3. <strong>Открыть</strong> <code>cpu.html</code> в браузере.
-4. <strong>Найти</strong> самые широкие полосы (hot methods).
-5. <strong>Оптимизация</strong> + повторная проверка.</p>
+Типовой workflow:
+
+<ol>
+<li><strong>Обнаружение</strong> высокого CPU (metrics: CPU &gt; 80%).</li><li><strong>Запуск</strong> async-profiler (<code>./async-profiler/profile -d 30 -f cpu.html &lt;pid&gt;</code>).</li><li><strong>Открыть</strong> <code>cpu.html</code> в браузере.</li><li><strong>Найти</strong> самые широкие полосы (hot methods).</li><li><strong>Оптимизация</strong> + повторная проверка.</li>
+</ol>
 <p>Важные нюансы:
 - <strong><code>-e alloc</code></strong> — on-the-fly allocation (не heap dump).
 - <strong><code>-e wall</code></strong> — wall-clock (включает wait, I/O, GC).
@@ -264,14 +262,11 @@ sysenv
 # 14. Log (просмотр логов в реальном времени)
 log
 </code></pre>
-<p>Типовой workflow:
-1. <strong>Прикрепить</strong> к процессу: <code>./as.sh &lt;pid&gt;</code>.
-2. <strong>Dashboard</strong>: <code>dashboard</code> (CPU, memory, GC).
-3. <strong>Найти</strong> hot методы: <code>thread -n 3</code> (top 3 по CPU).
-4. <strong>Просмотреть</strong> метод: <code>watch com.myapp.OrderService processOrder '{params, returnObj}' -x 2</code>.
-5. <strong>Trace</strong> внутри метода: <code>trace com.myapp.OrderService processOrder</code>.
-6. <strong>Профилировать</strong>: <code>profiler start</code> → <code>profiler stop --format html</code>.
-7. <strong>Декомпилировать</strong> класс: <code>jad com.myapp.OrderService</code>.</p>
+Типовой workflow:
+
+<ol>
+<li><strong>Прикрепить</strong> к процессу: <code>./as.sh &lt;pid&gt;</code>.</li><li><strong>Dashboard</strong>: <code>dashboard</code> (CPU, memory, GC).</li><li><strong>Найти</strong> hot методы: <code>thread -n 3</code> (top 3 по CPU).</li><li><strong>Просмотреть</strong> метод: <code>watch com.myapp.OrderService processOrder '{params, returnObj}' -x 2</code>.</li><li><strong>Trace</strong> внутри метода: <code>trace com.myapp.OrderService processOrder</code>.</li><li><strong>Профилировать</strong>: <code>profiler start</code> → <code>profiler stop --format html</code>.</li><li><strong>Декомпилировать</strong> класс: <code>jad com.myapp.OrderService</code>.</li>
+</ol>
 <p>Итог: Arthas — универсальный production-инструмент диагностики. Не требует остановки приложения. Flame graph (через <code>profiler</code>), watch/<code>trace</code>/<code>stack</code> для методов, <code>thread</code> для deadlock/CPU. Дополняет JFR/async-profiler (JFR — непрерывная запись, Arthas — интерактивная диагностика).</p>
 <h3 id="4-heap-dump-eclipse-mat-oql-dominator-tree-path-to-gc-roots">4. Как анализировать heap dump: Eclipse MAT, OQL, Dominator Tree, Path to GC Roots</h3>
 <p>Heap dump — снимок кучи: фотография всех живых объектов. Анализ heap dump — ключевой инструмент поиска утечек памяти.</p>
@@ -307,14 +302,11 @@ SELECT * FROM INSTANCEOF com.myapp.Order WHERE status = &quot;PENDING&quot;
 -- 5. Топ-10 классов по count
 SELECT class, COUNT(*) FROM * GROUP BY class ORDER BY COUNT(*) DESC LIMIT 10
 </code></pre>
-<p>Типовой workflow (поиск утечки):
-1. Получить heap dump.
-2. <strong>Открыть</strong> в MAT.
-3. <strong>Leak Suspects</strong> → топ подозрительные объекты.
-4. <strong>Dominator Tree</strong> → найти объект с большим retained heap.
-5. <strong>Path to GC Roots</strong> → почему объект не собран.
-6. <strong>OQL</strong> → детальный анализ (например, все Order с status PENDING).
-7. <strong>Найти</strong> root cause (например, static map не очистить).</p>
+Типовой workflow (поиск утечки):
+
+<ol>
+<li>Получить heap dump.</li><li><strong>Открыть</strong> в MAT.</li><li><strong>Leak Suspects</strong> → топ подозрительные объекты.</li><li><strong>Dominator Tree</strong> → найти объект с большим retained heap.</li><li><strong>Path to GC Roots</strong> → почему объект не собран.</li><li><strong>OQL</strong> → детальный анализ (например, все Order с status PENDING).</li><li><strong>Найти</strong> root cause (например, static map не очистить).</li>
+</ol>
 <p>Пример (утечка):
 - <strong>Leak Suspects</strong>: <code>java.util.HashMap</code> (retained 500 MB).
 - <strong>Dominator Tree</strong>: <code>HashMap</code> (500 MB) → дети: 10 000 Order объектов.
@@ -360,14 +352,11 @@ kill -3 &lt;pid&gt;  # dump в stdout (log файл)
 - <strong>Java 21</strong>: virtual threads могут пинниться к carrier thread при <code>synchronized</code> или native call.
 - <strong>Признак</strong> в thread dump: много virtual threads в <code>RUNNABLE</code> с одним carrier thread.
 - <strong>Диагностика</strong>: JFR (<code>jdk.VirtualThreadPinned</code> event).</p>
-<p>Типовой workflow (диагностика):
-1. <strong>Обнаружение</strong> проблемы (CPU &gt; 80%, задержки).
-2. <strong>Снять</strong> thread dump (<code>jstack &lt;pid&gt;</code>).
-3. <strong>Найти</strong> BLOCKED потоки (<code>grep -A 20 "BLOCKED" thread_dump.txt</code>).
-4. <strong>Найти</strong> deadlock (<code>grep -A 30 "deadlock" thread_dump.txt</code>).
-5. <strong>Найти</strong> hot методы (RUNNABLE с глубоким стеком).
-6. <strong>Сравнить</strong> несколько thread dump (разница в 5–10 сек).
-7. Root cause + фикс.</p>
+Типовой workflow (диагностика):
+
+<ol>
+<li><strong>Обнаружение</strong> проблемы (CPU &gt; 80%, задержки).</li><li><strong>Снять</strong> thread dump (<code>jstack &lt;pid&gt;</code>).</li><li><strong>Найти</strong> BLOCKED потоки (<code>grep -A 20 "BLOCKED" thread_dump.txt</code>).</li><li><strong>Найти</strong> deadlock (<code>grep -A 30 "deadlock" thread_dump.txt</code>).</li><li><strong>Найти</strong> hot методы (RUNNABLE с глубоким стеком).</li><li><strong>Сравнить</strong> несколько thread dump (разница в 5–10 сек).</li><li>Root cause + фикс.</li>
+</ol>
 <p>Антипаттерны:
 - Один thread dump — недостаточно: нужно 2–3 с интервалом 5–10 секунд.
 - <strong>BLOCKED</strong> не всегда проблема (может быть нормальным wait).
@@ -463,12 +452,11 @@ jinfo -flag MaxHeapSize &lt;pid&gt;
 # 3. Установить flag (без перезапуска)
 jinfo -flag:+UseG1GC &lt;pid&gt;
 </code></pre>
-<p>Типовой workflow:
-1. <strong>jcmd</strong> <pid> help (список команд).
-2. <strong>jcmd</strong> <pid> GC.heap_info (состояние heap).
-3. <strong>jstack</strong> <pid> (thread dump).
-4. <strong>jcmd</strong> <pid> GC.heap_dump (heap dump).
-5. <strong>jcmd</strong> <pid> JFR.start (JFR recording).</p>
+Типовой workflow:
+
+<ol>
+<li><strong>jcmd</strong> <pid> help (список команд).</li><li><strong>jcmd</strong> <pid> GC.heap_info (состояние heap).</li><li><strong>jstack</strong> <pid> (thread dump).</li><li><strong>jcmd</strong> <pid> GC.heap_dump (heap dump).</li><li><strong>jcmd</strong> <pid> JFR.start (JFR recording).</li>
+</ol>
 <p>Итог: jcmd — универсальная утилита (Java 9+), заменяет jmap/jstack/jstat/jinfo. Используй jcmd для всего, jstack для thread dump (быстрее).</p>
 <h3 id="7-strace-perf-java-">7. Как использовать strace и perf для диагностики Java-приложений</h3>
 <p>strace — low-level tracing системных вызовов (Linux). perf — CPU profiling (eBPF/perf_events).</p>
@@ -705,26 +693,22 @@ jvm_memory_used_bytes{area=&quot;nonheap&quot;, id=&quot;Metaspace&quot;}
 | Длинные GC pause (&gt; 500 ms) | Большая куча, Old Gen заполнен | jstat -gc (размер Old Gen), JFR (GC timeline) |
 | Рост Metaspace | Classloader leak | jcmd <pid> GC.class_histogram (много классов) |
 | ОOM Java Heap Space | Утечка | heap dump + MAT (Path to GC Roots) |</p>
-<p>Типовой workflow:
-1. <strong>jstat -gc</strong> <pid> 1000 10 (GC-метрики).
-2. <strong>jcmd</strong> <pid> GC.heap_info (состояние heap).
-3. <strong>jmap -histo</strong> <pid> (класс histogram).
-4. <strong>heap dump</strong> + MAT (Leak Suspects, Dominator Tree).
-5. <strong>JFR</strong> (GC timeline).
-6. <strong>Root cause</strong> + fix.</p>
+Типовой workflow:
+
+<ol>
+<li><strong>jstat -gc</strong> <pid> 1000 10 (GC-метрики).</li><li><strong>jcmd</strong> <pid> GC.heap_info (состояние heap).</li><li><strong>jmap -histo</strong> <pid> (класс histogram).</li><li><strong>heap dump</strong> + MAT (Leak Suspects, Dominator Tree).</li><li><strong>JFR</strong> (GC timeline).</li><li><strong>Root cause</strong> + fix.</li>
+</ol>
 <p>Итог: GC-метрики (jstat, jcmd, Prometheus) + heap histogram (jmap) + heap dump (MAT) — основные инструменты для диагностики памяти. Типовой workflow: jstat → jcmd → jmap → heap dump → MAT → root cause.</p>
 <h3 id="11-incident-response-p1p2p3">11. Incident response: как реагировать на P1/P2/P3 инциденты</h3>
 <p>Классификация:
 - <strong>P1 (Critical)</strong> — система недоступна для всех (99%+ пользователей). SLA: реакция &lt; 5 мин, митигация &lt; 30 мин. Пример: БД упала, API отдаёт 500 на всё.
 - <strong>P2 (High)</strong> — деградация: 5–20% пользователей или критичная фича. SLA: реакция &lt; 15 мин, митигация &lt; 2 часа. Пример: p99 &gt; 5 сек, error rate 5%.
 - <strong>P3 (Medium)</strong> — минорная проблема: 1–5% пользователей, некритичная часть. SLA: реакция &lt; 1 час, фикс &lt; 24 часа. Пример: ошибка логирования, мелкий UI-bug.</p>
-<p>Процесс (P1):
-1. <strong>Detect</strong> (5 мин): алерт (PagerDuty) → on-call инженер → триаж: что сломано, масштаб, влияние.
-2. <strong>Mitigate</strong> (30 мин): rollback (если виноват деплой), feature flag (отключить фичу), rate limit (защита от перегрузки), scale (добавить поды).
-3. <strong>Diagnose</strong> (параллельно): логи, метрики, трассы → root cause.
-4. <strong>Communicate</strong>: статус-страница (пользователям), Slack (команде), war room (если P1).
-5. <strong>Resolve</strong>: фикс + верификация (метрики в норме).
-6. <strong>Post-mortem</strong> (24–48 часов): blameless, 5 Whys, action items.</p>
+Процесс (P1):
+
+<ol>
+<li><strong>Detect</strong> (5 мин): алерт (PagerDuty) → on-call инженер → триаж: что сломано, масштаб, влияние.</li><li><strong>Mitigate</strong> (30 мин): rollback (если виноват деплой), feature flag (отключить фичу), rate limit (защита от перегрузки), scale (добавить поды).</li><li><strong>Diagnose</strong> (параллельно): логи, метрики, трассы → root cause.</li><li><strong>Communicate</strong>: статус-страница (пользователям), Slack (команде), war room (если P1).</li><li><strong>Resolve</strong>: фикс + верификация (метрики в норме).</li><li><strong>Post-mortem</strong> (24–48 часов): blameless, 5 Whys, action items.</li>
+</ol>
 <p>Комманды (production):</p>
 <pre><code class="language-bash"># Triage:
 kubectl get pods -n prod | grep -v Running  # какие поды не Running
@@ -783,11 +767,11 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
 -Xlog:gc*,gc+heap=debug:file=gc.log
 # Если old gen не уменьшается после full GC → leak
 </code></pre>
-<p>Типичные причины:
-1. Утечка памяти (ThreadLocal, коллекция без лимита) → heap dump → Dominator Tree.
-2. Heap слишком мал (allocation rate выше ёмкости) → увеличить heap или оптимизировать allocation.
-3. Крупный объект графа (например JSON на 10 MB) → streaming, по-куски (chunked processing).
-4. Metaspace (слишком много классов, динамические прокси) → <code>-XX:MaxMetaspaceSize</code>, проверить загрузку классов.</p>
+Типичные причины:
+
+<ol>
+<li>Утечка памяти (ThreadLocal, коллекция без лимита) → heap dump → Dominator Tree.</li><li>Heap слишком мал (allocation rate выше ёмкости) → увеличить heap или оптимизировать allocation.</li><li>Крупный объект графа (например JSON на 10 MB) → streaming, по-куски (chunked processing).</li><li>Metaspace (слишком много классов, динамические прокси) → <code>-XX:MaxMetaspaceSize</code>, проверить загрузку классов.</li>
+</ol>
 <p>Мониторинг (Prometheus):</p>
 <pre><code class="language-promql"># Heap usage:
 jvm_memory_used_bytes{area=&quot;heap&quot;} / jvm_memory_max_bytes{area=&quot;heap&quot;}
@@ -849,11 +833,11 @@ Found one Java-level deadlock:
   waiting for lock &lt;0x00000000eab3c100&gt;
   held by &quot;Thread-1&quot;
 </code></pre>
-<p>Решение:
-1. <strong>Lock ordering</strong>: все потоки захватывают lock'и в одном порядке (A → B, не B → A).
-2. <strong>Timeout</strong>: <code>tryLock(timeout)</code> — если не удалось → rollback, retry.
-3. <strong>Reduce locks</strong>: один lock на critical section (не два).
-4. <strong>Lock-free</strong>: Atomic (CAS), ConcurrentLinkedQueue.</p>
+Решение:
+
+<ol>
+<li><strong>Lock ordering</strong>: все потоки захватывают lock'и в одном порядке (A → B, не B → A).</li><li><strong>Timeout</strong>: <code>tryLock(timeout)</code> — если не удалось → rollback, retry.</li><li><strong>Reduce locks</strong>: один lock на critical section (не два).</li><li><strong>Lock-free</strong>: Atomic (CAS), ConcurrentLinkedQueue.</li>
+</ol>
 <p>Мониторинг:
 - <strong>Thread dump</strong> каждые 5 мин (если CPU = 0% и no logs) → поиск deadlock.
 - <strong>JMX</strong>: <code>ThreadMXBean.findDeadlockedThreads()</code> → alert.</p>
@@ -881,8 +865,10 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
 # 4. JFR (allocation profile):
 # Какой класс создаёт больше всего объектов
 </code></pre>
-<p>Типичные утечки:
-1. <strong>ThreadLocal</strong>:
+Типичные утечки:
+
+<ol>
+<li><strong>ThreadLocal</strong>:
    <code>java
    // Утечка:
    static ThreadLocal&lt;Context&gt; ctx = new ThreadLocal&lt;&gt;();
@@ -895,8 +881,7 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
        // work
    } finally {
        ctx.remove();
-   }</code>
-2. <strong>Коллекция без лимита</strong>:
+   }</code></li><li><strong>Коллекция без лимита</strong>:
    <code>java
    // Утечка:
    static List&lt;String&gt; cache = new ArrayList&lt;&gt;();
@@ -905,8 +890,7 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
    static Cache&lt;String, String&gt; cache = Caffeine.newBuilder()
        .maximumSize(10_000)
        .expireAfterWrite(Duration.ofHours(1))
-       .build();</code>
-3. <strong>Listener не отписан</strong>:
+       .build();</code></li><li><strong>Listener не отписан</strong>:
    <code>java
    // Утечка:
    eventBus.addListener(listener);  // не удалён
@@ -916,8 +900,7 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
        // work
    } finally {
        eventBus.removeListener(listener);
-   }</code>
-4. <strong>Вложенный класс держит внешний (inner → outer)</strong>:
+   }</code></li><li><strong>Вложенный класс держит внешний (inner → outer)</strong>:
    <code>java
    // Утечка:
    class Outer {
@@ -925,7 +908,8 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
        void register() {
        }
    }
-   // Fix: static-вложенный класс, или явное очищение ссылки</code></p>
+   // Fix: static-вложенный класс, или явное очищение ссылки</code></li>
+</ol>
 <p>Мониторинг:</p>
 <pre><code class="language-promql"># Old gen usage:
 jvm_memory_used_bytes{area=&quot;heap&quot;, id=&quot;G1 Old Gen&quot;}
@@ -962,16 +946,16 @@ jstack &lt;pid&gt; | grep -A 30 &quot;nid=0x&lt;hex&gt;&quot;
 jcmd &lt;pid&gt; JFR.start duration=30s filename=cpu.jfr
 # JMC: CPU tab → hot methods
 </code></pre>
-<p>Типичные причины:
-1. Бесконечный цикл (while true без break) → thread dump: один поток в цикле.
-2. CPU-тяжёлые вычисления (regex, разбор строк) → flame graph: горячий метод.
-3. Lock contention (спиннинг) → профиль <code>-e lock</code>: кто держит lock.
-4. Частый GC → GC log: pause, allocation rate.</p>
-<p>Решение:
-1. Бесконечный цикл: исправить условие выхода.
-2. CPU-тяжёлое: оптимизировать (кэш, батчи, асинхронность) или масштабировать (больше CPU).
-3. Lock contention: сократить критическую секцию, lock-free (Atomic).
-4. GC: ZGC (pause &lt; 1 ms), увеличить heap, уменьшить allocation.</p>
+Типичные причины:
+
+<ol>
+<li>Бесконечный цикл (while true без break) → thread dump: один поток в цикле.</li><li>CPU-тяжёлые вычисления (regex, разбор строк) → flame graph: горячий метод.</li><li>Lock contention (спиннинг) → профиль <code>-e lock</code>: кто держит lock.</li><li>Частый GC → GC log: pause, allocation rate.</li>
+</ol>
+Решение:
+
+<ol>
+<li>Бесконечный цикл: исправить условие выхода.</li><li>CPU-тяжёлое: оптимизировать (кэш, батчи, асинхронность) или масштабировать (больше CPU).</li><li>Lock contention: сократить критическую секцию, lock-free (Atomic).</li><li>GC: ZGC (pause &lt; 1 ms), увеличить heap, уменьшить allocation.</li>
+</ol>
 <p>Мониторинг:</p>
 <pre><code class="language-promql"># CPU per process:
 process_cpu_seconds_total{app=&quot;api&quot;}
@@ -1018,10 +1002,11 @@ traceroute &lt;host&gt;  # где bottleneck
 # 4. Java: JFR (Socket I/O):
 # Socket read/write time
 </code></pre>
-<p>Решение:
-1. Диск: SSD вместо HDD, кэш (Caffeine, Redis), batch I/O (меньше системных вызовов).
-2. Сеть: переиспользование соединений (keep-alive, пул), сжатие (gzip), CDN (ближе к пользователю).
-3. I/O-ограничение: асинхронный I/O (CompletableFuture, Virtual Threads) — не блокировать поток.</p>
+Решение:
+
+<ol>
+<li>Диск: SSD вместо HDD, кэш (Caffeine, Redis), batch I/O (меньше системных вызовов).</li><li>Сеть: переиспользование соединений (keep-alive, пул), сжатие (gzip), CDN (ближе к пользователю).</li><li>I/O-ограничение: асинхронный I/O (CompletableFuture, Virtual Threads) — не блокировать поток.</li>
+</ol>
 <p>Мониторинг:</p>
 <pre><code class="language-promql"># Disk I/O:
 node_disk_io_time_seconds_total
@@ -1125,11 +1110,11 @@ psql -c &quot;SELECT * FROM pg_stat_activity;&quot;
 psql -c &quot;SELECT pid, now() - query_start AS duration, query FROM pg_stat_activity WHERE state = 'active' ORDER BY duration DESC;&quot;
 # Если query &gt; 10 сек → bottleneck
 </code></pre>
-<p>Причины:
-1. Пул слишком мал (max = 10, а одновременных запросов 100) → увеличить <code>maximum-pool-size</code>.
-2. Медленные запросы (10 сек на запрос) → оптимизировать (индекс, запрос).
-3. Утечка соединений (транзакция не закрыта) → проверить код (try-with-resources).
-4. БД не справляется → масштабирование (реплика, шардирование).</p>
+Причины:
+
+<ol>
+<li>Пул слишком мал (max = 10, а одновременных запросов 100) → увеличить <code>maximum-pool-size</code>.</li><li>Медленные запросы (10 сек на запрос) → оптимизировать (индекс, запрос).</li><li>Утечка соединений (транзакция не закрыта) → проверить код (try-with-resources).</li><li>БД не справляется → масштабирование (реплика, шардирование).</li>
+</ol>
 <p>Решение:</p>
 <pre><code class="language-yaml"># HikariCP config:
 spring:
@@ -1181,11 +1166,11 @@ kafka-consumer-groups --describe --group my-group
 # - &quot;Processing message&quot; (slow?)
 # - &quot;Exception&quot; (error?)
 </code></pre>
-<p>Причины:
-1. Потребитель слишком медленный (обработка &gt; 1 сек на сообщение) → батчи, параллельная обработка.
-2. Слишком много партиций (100 партиций на 10 потребителей) → overhead ребалансов.
-3. Ошибка в приложении потребителя (исключение → retry → lag) → исправить ошибку.
-4. Брокер Kafka не справляется (сеть, диск) → масштабировать брокеры.</p>
+Причины:
+
+<ol>
+<li>Потребитель слишком медленный (обработка &gt; 1 сек на сообщение) → батчи, параллельная обработка.</li><li>Слишком много партиций (100 партиций на 10 потребителей) → overhead ребалансов.</li><li>Ошибка в приложении потребителя (исключение → retry → lag) → исправить ошибку.</li><li>Брокер Kafka не справляется (сеть, диск) → масштабировать брокеры.</li>
+</ol>
 <p>Решение:</p>
 <pre><code class="language-java">// 1. Batch processing:
 @KafkaListener(topics = &quot;orders&quot;, batch = &quot;true&quot;)
@@ -1248,12 +1233,11 @@ kubectl exec &lt;pod&gt; -- ping &lt;service-ip&gt;
 kubectl exec &lt;pod&gt; -- ip route
 # Если роутинга нет → проблема CNI
 </code></pre>
-<p>Причины:
-1. CoreDNS упал (под не в Running) → <code>kubectl get pods -n kube-system</code>.
-2. У сервиса нет endpoints (нет ready-подов) → <code>kubectl get pods -l app=service-a</code>.
-3. NetworkPolicy запрещает трафик → проверить правила.
-4. Проблема CNI (Calico, Cilium) → логи, перезапуск.
-5. Перегрузка сети (bandwidth) → <code>iftop</code>, масштабирование.</p>
+Причины:
+
+<ol>
+<li>CoreDNS упал (под не в Running) → <code>kubectl get pods -n kube-system</code>.</li><li>У сервиса нет endpoints (нет ready-подов) → <code>kubectl get pods -l app=service-a</code>.</li><li>NetworkPolicy запрещает трафик → проверить правила.</li><li>Проблема CNI (Calico, Cilium) → логи, перезапуск.</li><li>Перегрузка сети (bandwidth) → <code>iftop</code>, масштабирование.</li>
+</ol>
 <p>Решение:</p>
 <pre><code class="language-bash"># CoreDNS:
 kubectl rollout restart deployment/coredns -n kube-system
@@ -1302,11 +1286,11 @@ public Order createOrder(CreateOrderRequest req) {
     // ...
 }
 </code></pre>
-<p>Дашборды (Grafana):
-1. <strong>Overview</strong>: error rate, latency p99, throughput, CPU, память.
-2. <strong>JVM</strong>: GC pause, heap usage, число потоков.
-3. <strong>БД</strong>: latency запросов, пул соединений, медленные запросы.
-4. <strong>Kafka</strong>: consumer lag, throughput, ребалансы.</p>
+Дашборды (Grafana):
+
+<ol>
+<li><strong>Overview</strong>: error rate, latency p99, throughput, CPU, память.</li><li><strong>JVM</strong>: GC pause, heap usage, число потоков.</li><li><strong>БД</strong>: latency запросов, пул соединений, медленные запросы.</li><li><strong>Kafka</strong>: consumer lag, throughput, ребалансы.</li>
+</ol>
 <p>Алерты (Alertmanager):</p>
 <pre><code class="language-yaml"># Prometheus rules:
 groups:
@@ -1345,12 +1329,11 @@ groups:
 - «А как связать с логами?» → <code>trace_id</code> в MDC → Loki (поиск по <code>trace_id</code>).
 - «А как синтетический мониторинг?» → Grafana Synthetic (каждую минуту: health check).</p>
 <h3 id="22-post-mortem-blameless-lessons">22. Как провести post-mortem (blameless) и извлечь lessons</h3>
-<p>Процесс:
-1. Собрать данные (таймлайн, метрики, логи, алерты).
-2. Написать черновик (таймлайн, root cause, влияние).
-3. Review (команда, 30-минутная встреча).
-4. Опубликовать (внутренний wiki, Slack).
-5. Action items (исполнитель, дедлайн).</p>
+Процесс:
+
+<ol>
+<li>Собрать данные (таймлайн, метрики, логи, алерты).</li><li>Написать черновик (таймлайн, root cause, влияние).</li><li>Review (команда, 30-минутная встреча).</li><li>Опубликовать (внутренний wiki, Slack).</li><li>Action items (исполнитель, дедлайн).</li>
+</ol>
 <p>Шаблон:</p>
 <pre><code class="language-markdown"># Post-mortem: API down (2024-01-15)
 
@@ -1444,11 +1427,11 @@ API был недоступен 30 мин (10:00–10:30). Причина: OOM �
 - Tracing (OpenTelemetry): <code>trace_id</code> через все сервисы — где bottleneck.
 - Метрики (Prometheus): latency по спанам (p50, p99).
 - Логи: <code>trace_id</code> → корреляция.</p>
-<p>Решение (по bottleneck):
-1. Сеть: CDN (ближе к пользователю), сжатие (gzip).
-2. API: оптимизация (кэш, асинхронность, батчи).
-3. БД: индексы, оптимизация запросов, пул соединений.
-4. Внешнее API: таймауты, retry, асинхронность.</p>
+Решение (по bottleneck):
+
+<ol>
+<li>Сеть: CDN (ближе к пользователю), сжатие (gzip).</li><li>API: оптимизация (кэш, асинхронность, батчи).</li><li>БД: индексы, оптимизация запросов, пул соединений.</li><li>Внешнее API: таймауты, retry, асинхронность.</li>
+</ol>
 <p>Мониторинг:</p>
 <pre><code class="language-promql"># Latency по спанам (tracing):
 # Jaeger / Tempo: длительность спана
@@ -1539,10 +1522,11 @@ jstack &lt;pid&gt;
    nativeMethod();  // блокирующий native-вызов → pinned
    // Хорошо:
    // Обернуть в platform-поток или сделать асинхронным</code></p>
-<p>Решение:
-1. Заменить synchronized на <code>ReentrantLock</code> (или lock-free).
-2. Блокирующий native-код — вынести в platform-поток (если не обойтись).
-3. Мониторинг: JFR (Virtual Threads), алерт, если pinned &gt; 10.</p>
+Решение:
+
+<ol>
+<li>Заменить synchronized на <code>ReentrantLock</code> (или lock-free).</li><li>Блокирующий native-код — вынести в platform-поток (если не обойтись).</li><li>Мониторинг: JFR (Virtual Threads), алерт, если pinned &gt; 10.</li>
+</ol>
 <p>Мониторинг:</p>
 <pre><code class="language-promql"># Virtual threads (JMX / Micrometer):
 jvm_virtual_threads_count

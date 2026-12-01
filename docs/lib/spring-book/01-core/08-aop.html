@@ -225,10 +225,11 @@ class TaskService {
     public TaskId create(CreateTaskRequest req) { ... }
 }
 </code></pre>
-<p>Три обязательных правила <code>@Around</code>:
-1. Возвращайте результат <code>proceed()</code> (иначе метод «вернёт null»).
-2. Пробрасывайте исключение (иначе сломаете rollback-правила транзакций).
-3. Сигнатура: <code>Object method(ProceedingJoinPoint pjp) throws Throwable</code>.</p>
+Три обязательных правила <code>@Around</code>:
+
+<ol>
+<li>Возвращайте результат <code>proceed()</code> (иначе метод «вернёт null»).</li><li>Пробрасывайте исключение (иначе сломаете rollback-правила транзакций).</li><li>Сигнатура: <code>Object method(ProceedingJoinPoint pjp) throws Throwable</code>.</li>
+</ol>
 <h2 id="86-pointcut-">8.6. Pointcut-выражения: полный рабочий набор</h2>
 <table>
 <thead>
@@ -380,19 +381,19 @@ class TaskService {
 }
 </code></pre>
 <p>Причина: <code>this</code> — целевой объект, а не прокси. Вызов не проходит через цепочку интерсепторов.</p>
-<p>Четыре решения (в порядке предпочтения):
-1. <strong>Рефакторинг:</strong> вынести <code>create</code> в другой бин (<code>TaskCreator</code>) — чище всего и лучше для дизайна.
-2. <strong>Само-инъекция через прокси:</strong>
+Четыре решения (в порядке предпочтения):
+
+<ol>
+<li><strong>Рефакторинг:</strong> вынести <code>create</code> в другой бин (<code>TaskCreator</code>) — чище всего и лучше для дизайна.</li><li><strong>Само-инъекция через прокси:</strong>
    <code>java
    @Service
    class TaskService {
        private final ObjectProvider&lt;TaskService&gt; self;
        void bulk(List&lt;CreateTaskRequest&gt; reqs) { reqs.forEach(r -&gt; self.getObject().create(r)); }
-   }</code>
-3. <strong><code>AopContext.currentProxy()</code></strong> — требует <code>exposeProxy = true</code>, «грязно» и связывает код с Spring:
+   }</code></li><li><strong><code>AopContext.currentProxy()</code></strong> — требует <code>exposeProxy = true</code>, «грязно» и связывает код с Spring:
    <code>java
-   ((TaskService) AopContext.currentProxy()).create(req);</code>
-4. <strong>AspectJ weaving</strong> — если таких мест много и рефакторинг невозможен.</p>
+   ((TaskService) AopContext.currentProxy()).create(req);</code></li><li><strong>AspectJ weaving</strong> — если таких мест много и рефакторинг невозможен.</li>
+</ol>
 <p>🪤 Тот же механизм объясняет: <code>@Transactional</code> на <code>private</code>/<code>final</code>/<code>static</code> методе не работает; <code>@Async</code> внутри того же класса не работает; <code>@Cacheable</code> при внутреннем вызове не кэширует.</p>
 <h2 id="810-proxyable-4x">8.10. Управление типом прокси: <code>@Proxyable</code> <strong>[4.x]</strong></h2>
 <p>Framework 7 унифицировал дефолт (CGLIB для всех proxy-процессоров, включая <code>@Async</code>) и добавил точечный контроль:</p>

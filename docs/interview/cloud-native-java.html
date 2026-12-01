@@ -267,10 +267,11 @@ public class OrderHandler implements RequestHandler&lt;OrderRequest, OrderRespon
 - <strong>Spot Instances</strong>: <strong>временные</strong> <strong>инстансы</strong> (до <strong>90%</strong> <strong>скидка</strong>), <strong>но</strong> <strong>могут</strong> <strong>завершиться</strong> <strong>в</strong> <strong>любой</strong> <strong>момент</strong> (2 мин <strong>предупреждение</strong>).
   - <strong>Когда</strong>: <strong>batch</strong> <strong>обработки</strong>, <strong>CI/CD</strong>, <strong>test environments</strong>.
   - <strong>Риск</strong>: <strong>потеря</strong> <strong>инстанса</strong> → <strong>нужен</strong> <strong>retry</strong> / <strong>checkpoint</strong>.</p>
-<p><strong>Practices</strong>:
-1. <strong>Visibility</strong>: <strong>понимать</strong> <strong>где</strong> <strong>уходит</strong> <strong>деньги</strong> (tagging, cost allocation).
-2. <strong>Optimization</strong>: <strong>right-sizing</strong>, <strong>spot</strong>, <strong>reserved</strong>.
-3. <strong>Operation</strong>: <strong>мониторинг</strong> <strong>затрат</strong> (alerts при <strong>превышении</strong> <strong>бюджета</strong>).</p>
+<strong>Practices</strong>:
+
+<ol>
+<li><strong>Visibility</strong>: <strong>понимать</strong> <strong>где</strong> <strong>уходит</strong> <strong>деньги</strong> (tagging, cost allocation).</li><li><strong>Optimization</strong>: <strong>right-sizing</strong>, <strong>spot</strong>, <strong>reserved</strong>.</li><li><strong>Operation</strong>: <strong>мониторинг</strong> <strong>затрат</strong> (alerts при <strong>превышении</strong> <strong>бюджета</strong>).</li>
+</ol>
 <p><strong>В Kubernetes</strong>:
 - <strong>Vertical Pod Autoscaler (VPA)</strong>: <strong>автоматически</strong> <strong>подбирает</strong> <strong>requests/limits</strong>.
 - <strong>Cluster Autoscaler</strong>: <strong>добавляет/убирает</strong> <strong>ноды</strong> под <strong>нагрузку</strong>.
@@ -282,19 +283,11 @@ public class OrderHandler implements RequestHandler&lt;OrderRequest, OrderRespon
 - <strong>Spot</strong> для <strong>non-critical</strong> (batch, test, dev).</p>
 <h3 id="6-12-factor-app">6. 12-Factor App методология</h3>
 <p><strong>12-Factor App</strong> — <strong>методология</strong> <strong>построения</strong> <strong>cloud-ready</strong> <strong>приложений</strong> (Heroku, 2011).</p>
-<p><strong>12 факторов</strong>:
-1. <strong>Codebase</strong>: <strong>один</strong> <strong>код</strong> <strong>в</strong> <strong>репозитории</strong>, <strong>много</strong> <strong>деплоев</strong> (dev, staging, prod).
-2. <strong>Dependencies</strong>: <strong>явно</strong> <strong>декларированные</strong> (Maven/Gradle), <strong>не</strong> <strong>имплиcit</strong> (system-wide).
-3. <strong>Config</strong>: <strong>хранится</strong> в <strong>окружении</strong> (env vars), <strong>не</strong> в <strong>коде</strong>.
-4. <strong>Backing Services</strong>: <strong>attach</strong> <strong>ресурсы</strong> (БД, Redis) через <strong>handle</strong> (env var), <strong>не</strong> <strong>hardcoded</strong>.
-5. <strong>Build, Ship, Run</strong>: <strong>чёткое</strong> <strong>разделение</strong> <strong>build</strong> (jar) и <strong>run</strong> (deploy), <strong>минимум</strong> <strong>различий</strong>.
-6. <strong>Exec</strong>: <strong>запуск</strong> как <strong>stateless</strong> <strong>процесс</strong> (no in-memory state).
-7. <strong>Port Binding</strong>: <strong>сервис</strong> <strong>привязывается</strong> к <strong>порту</strong> через <strong>config</strong> (не <strong>hardcoded</strong>).
-8. <strong>Concurrency</strong>: <strong>масштабирование</strong> через <strong>процессы</strong> (не <strong>threads</strong>).
-9. <strong>Disposability</strong>: <strong>быстрый</strong> <strong>старт</strong> и <strong>graceful</strong> <strong>shutdown</strong> (минимум <strong>downtime</strong>).
-10. <strong>Dev/Prod Parity</strong>: <strong>минимум</strong> <strong>различий</strong> <strong>между</strong> <strong>dev</strong> и <strong>prod</strong> (Docker, env vars).
-11. <strong>Logs</strong>: <strong>логи</strong> — <strong>поток</strong> <strong>событий</strong> (stdout), <strong>не</strong> <strong>файлы</strong> (собираются <strong>инфраструктурой</strong>).
-12. <strong>Admin Processes</strong>: <strong>админ</strong> <strong>задачи</strong> (migrations, scripts) — <strong>одноразовые</strong> <strong>процессы</strong> в <strong>том же</strong> <strong>окружении</strong>.</p>
+<strong>12 факторов</strong>:
+
+<ol>
+<li><strong>Codebase</strong>: <strong>один</strong> <strong>код</strong> <strong>в</strong> <strong>репозитории</strong>, <strong>много</strong> <strong>деплоев</strong> (dev, staging, prod).</li><li><strong>Dependencies</strong>: <strong>явно</strong> <strong>декларированные</strong> (Maven/Gradle), <strong>не</strong> <strong>имплиcit</strong> (system-wide).</li><li><strong>Config</strong>: <strong>хранится</strong> в <strong>окружении</strong> (env vars), <strong>не</strong> в <strong>коде</strong>.</li><li><strong>Backing Services</strong>: <strong>attach</strong> <strong>ресурсы</strong> (БД, Redis) через <strong>handle</strong> (env var), <strong>не</strong> <strong>hardcoded</strong>.</li><li><strong>Build, Ship, Run</strong>: <strong>чёткое</strong> <strong>разделение</strong> <strong>build</strong> (jar) и <strong>run</strong> (deploy), <strong>минимум</strong> <strong>различий</strong>.</li><li><strong>Exec</strong>: <strong>запуск</strong> как <strong>stateless</strong> <strong>процесс</strong> (no in-memory state).</li><li><strong>Port Binding</strong>: <strong>сервис</strong> <strong>привязывается</strong> к <strong>порту</strong> через <strong>config</strong> (не <strong>hardcoded</strong>).</li><li><strong>Concurrency</strong>: <strong>масштабирование</strong> через <strong>процессы</strong> (не <strong>threads</strong>).</li><li><strong>Disposability</strong>: <strong>быстрый</strong> <strong>старт</strong> и <strong>graceful</strong> <strong>shutdown</strong> (минимум <strong>downtime</strong>).</li><li><strong>Dev/Prod Parity</strong>: <strong>минимум</strong> <strong>различий</strong> <strong>между</strong> <strong>dev</strong> и <strong>prod</strong> (Docker, env vars).</li><li><strong>Logs</strong>: <strong>логи</strong> — <strong>поток</strong> <strong>событий</strong> (stdout), <strong>не</strong> <strong>файлы</strong> (собираются <strong>инфраструктурой</strong>).</li><li><strong>Admin Processes</strong>: <strong>админ</strong> <strong>задачи</strong> (migrations, scripts) — <strong>одноразовые</strong> <strong>процессы</strong> в <strong>том же</strong> <strong>окружении</strong>.</li>
+</ol>
 <p><strong>Пример (Spring Boot)</strong>:</p>
 <pre><code class="language-properties"># .env (или Kubernetes ConfigMap):
 DB_HOST=prod-db.example.com
@@ -583,10 +576,11 @@ public interface OrdersClient {
 <p><strong>Вывод</strong>: <strong>Service discovery</strong> = <strong>нахождение</strong> <strong>microservices</strong> (IP + port). <strong>Client-side</strong> (Eureka, Consul): <strong>client</strong> спрашивает <strong>registry</strong>. <strong>Server-side</strong> (K8s Service, NGINX): <strong>load balancer</strong> спрашивает <strong>registry</strong>. <strong>K8s</strong>: <strong>DNS</strong> (service name) → <strong>ClusterIP</strong> → <strong>Pod</strong>.</p>
 <h3 id="11-circuit-breaker">11. Что такое circuit breaker и как его настроить</h3>
 <p><strong>Circuit breaker</strong> = паттерн <strong>защиты</strong> от <strong>cascade failure</strong> (когда <strong>1</strong> <strong>service</strong> <strong>падает</strong> → <strong>все</strong> <strong>services</strong> <strong>падают</strong>).</p>
-<p><strong>Состояния</strong>:
-1. <strong>Closed</strong> (норма): <strong>requests</strong> <strong>pass</strong> → <strong>service</strong>.
-2. <strong>Open</strong> (сработал): <strong>requests</strong> <strong>fail fast</strong> (не <strong>pass</strong>).
-3. <strong>Half-open</strong> (testing): <strong>N</strong> <strong>requests</strong> <strong>pass</strong> → <strong>service</strong> (test <strong>recovery</strong>).</p>
+<strong>Состояния</strong>:
+
+<ol>
+<li><strong>Closed</strong> (норма): <strong>requests</strong> <strong>pass</strong> → <strong>service</strong>.</li><li><strong>Open</strong> (сработал): <strong>requests</strong> <strong>fail fast</strong> (не <strong>pass</strong>).</li><li><strong>Half-open</strong> (testing): <strong>N</strong> <strong>requests</strong> <strong>pass</strong> → <strong>service</strong> (test <strong>recovery</strong>).</li>
+</ol>
 <p><strong>Порог</strong>:
 - <strong>Failure count</strong> &gt; <strong>N</strong> (например: <strong>5</strong>) → <strong>Open</strong>.
 - <strong>Wait time</strong> (например: <strong>30 сек</strong>) → <strong>Half-open</strong>.
@@ -638,12 +632,11 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s  # 30s timeout
 </code></pre>
-<p><strong>Flow</strong>:
-1. <strong>Stop accepting new requests</strong> (не <strong>reject</strong> <strong>in-flight</strong>).
-2. <strong>Wait</strong> для <strong>in-flight requests</strong> (например: <strong>30 сек</strong>).
-3. <strong>Close DB connections</strong> (например: <strong>HikariCP</strong>).
-4. <strong>Flush logs</strong> (например: <strong>Logback</strong>).
-5. <strong>Exit</strong> (process <strong>terminated</strong>).</p>
+<strong>Flow</strong>:
+
+<ol>
+<li><strong>Stop accepting new requests</strong> (не <strong>reject</strong> <strong>in-flight</strong>).</li><li><strong>Wait</strong> для <strong>in-flight requests</strong> (например: <strong>30 сек</strong>).</li><li><strong>Close DB connections</strong> (например: <strong>HikariCP</strong>).</li><li><strong>Flush logs</strong> (например: <strong>Logback</strong>).</li><li><strong>Exit</strong> (process <strong>terminated</strong>).</li>
+</ol>
 <p><strong>@PreDestroy</strong>:</p>
 <pre><code class="language-java">@Component
 public class ShutdownHook {
@@ -741,11 +734,11 @@ spec:
 - <strong>Config</strong> в <strong>code</strong> (hardcode) → <strong>hard to change</strong>.
 - <strong>Config</strong> в <strong>file</strong> (например: <strong>application.yml</strong>) → <strong>hard to update</strong> (restart).
 - <strong>Secrets</strong> в <strong>code</strong> → <strong>security risk</strong>.</p>
-<p><strong>Подходы</strong>:
-1. <strong>Env vars</strong> (12-factor): <strong><code>DB_URL=...</code></strong>, <strong><code>DB_PASS=...</code></strong>.
-2. <strong>Config server</strong> (Spring Cloud Config): <strong>centralized</strong> config (Git-based).
-3. <strong>Secrets manager</strong> (AWS Secrets Manager, Vault): <strong>secrets</strong> (DB password, API keys).
-4. <strong>Feature flags</strong> (LaunchDarkly, Unleash): <strong>dynamic</strong> config (без <strong>restart</strong>).</p>
+<strong>Подходы</strong>:
+
+<ol>
+<li><strong>Env vars</strong> (12-factor): <strong><code>DB_URL=...</code></strong>, <strong><code>DB_PASS=...</code></strong>.</li><li><strong>Config server</strong> (Spring Cloud Config): <strong>centralized</strong> config (Git-based).</li><li><strong>Secrets manager</strong> (AWS Secrets Manager, Vault): <strong>secrets</strong> (DB password, API keys).</li><li><strong>Feature flags</strong> (LaunchDarkly, Unleash): <strong>dynamic</strong> config (без <strong>restart</strong>).</li>
+</ol>
 <p><strong>Spring Cloud Config</strong>:</p>
 <pre><code class="language-yaml"># application.yml:
 spring:
@@ -829,11 +822,11 @@ scrape_configs:
 <p><strong>Вывод</strong>: <strong>Cloud-native logging</strong> = <strong>structured</strong> (JSON) + <strong>stdout</strong> + <strong>centralized</strong> (Loki, ELK). <strong>Spring Boot</strong>: <strong>logback</strong> + <strong>LogstashEncoder</strong>. <strong>Metrics</strong>: <strong>Micrometer</strong> + <strong>Prometheus</strong> (/<strong>actuator/prometheus</strong>). <strong>K8s</strong>: <strong>Prometheus</strong> <strong>scrape</strong> (pod <strong>labels</strong>).</p>
 <h3 id="16-service-mesh">16. Что такое service mesh и когда он нужен</h3>
 <p><strong>Service mesh</strong> = <strong>инфраструктурный</strong> <strong>слой</strong> для <strong>управления</strong> <strong>коммуникацией</strong> между <strong>сервисами</strong>.</p>
-<p><strong>Когда нужен:</strong>
-1. <strong>N</strong> <strong>сервисов</strong> → <strong>N×N</strong> <strong>connections</strong> (управление <strong>сложное</strong>).
-2. <strong>mTLS</strong> (mutual TLS) между <strong>сервисами</strong>.
-3. <strong>Traffic management</strong> (canary, blue/green).
-4. <strong>Observability</strong> (traces, metrics, logs).</p>
+<strong>Когда нужен:</strong>
+
+<ol>
+<li><strong>N</strong> <strong>сервисов</strong> → <strong>N×N</strong> <strong>connections</strong> (управление <strong>сложное</strong>).</li><li><strong>mTLS</strong> (mutual TLS) между <strong>сервисами</strong>.</li><li><strong>Traffic management</strong> (canary, blue/green).</li><li><strong>Observability</strong> (traces, metrics, logs).</li>
+</ol>
 <p><strong>Компоненты</strong>:
 - <strong>Sidecar</strong> (например: <strong>Envoy</strong>) — <strong>proxy</strong> рядом с <strong>сервисом</strong>.
 - <strong>Control plane</strong> (например: <strong>Istiod</strong>) — <strong>управление</strong> <strong>sidecar</strong>.
@@ -861,12 +854,11 @@ spec:
 <p><strong>Вывод</strong>: <strong>Service mesh</strong> = <strong>инфраструктурный</strong> <strong>слой</strong> для <strong>управления</strong> <strong>коммуникацией</strong> между <strong>сервисами</strong>. <strong>Компоненты</strong>: <strong>sidecar</strong> (Envoy), <strong>control plane</strong> (Istiod). <strong>Когда нужен</strong>: <strong>N</strong> <strong>сервисов</strong>, <strong>mTLS</strong>, <strong>traffic management</strong>, <strong>observability</strong>.</p>
 <h3 id="17-canary-deployment">17. Что такое canary deployment и как его настроить</h3>
 <p><strong>Canary deployment</strong> = <strong>постепенное</strong> <strong>развертывание</strong> <strong>нового</strong> <strong>verсии</strong> (10% <strong>трафика</strong> → <strong>new</strong> <strong>version</strong>).</p>
-<p><strong>Process</strong>:
-1. <strong>Deploy</strong> <strong>new</strong> <strong>version</strong> (10% <strong>подов</strong>).
-2. <strong>Route</strong> <strong>10%</strong> <strong>трафика</strong> на <strong>new</strong> <strong>version</strong>.
-3. <strong>Monitor</strong> (metrics, errors).
-4. <strong>Increase</strong> <strong>traffic</strong> (20%, 50%, 100%).
-5. <strong>Rollback</strong> (если <strong>errors</strong>).</p>
+<strong>Process</strong>:
+
+<ol>
+<li><strong>Deploy</strong> <strong>new</strong> <strong>version</strong> (10% <strong>подов</strong>).</li><li><strong>Route</strong> <strong>10%</strong> <strong>трафика</strong> на <strong>new</strong> <strong>version</strong>.</li><li><strong>Monitor</strong> (metrics, errors).</li><li><strong>Increase</strong> <strong>traffic</strong> (20%, 50%, 100%).</li><li><strong>Rollback</strong> (если <strong>errors</strong>).</li>
+</ol>
 <p><strong>K8s</strong>:</p>
 <pre><code class="language-yaml"># Deployment (canary):
 apiVersion: apps/v1
@@ -904,12 +896,11 @@ spec:
 <p><strong>Вывод</strong>: <strong>Canary deployment</strong> = <strong>постепенное</strong> <strong>развертывание</strong> <strong>нового</strong> <strong>verсии</strong> (10% → 100%). <strong>Process</strong>: <strong>deploy</strong> → <strong>route</strong> → <strong>monitor</strong> → <strong>increase</strong> → <strong>rollback</strong>. <strong>K8s</strong>: <strong>Deployment</strong> (canary <strong>подов</strong>). <strong>Istio</strong>: <strong>VirtualService</strong> (weight).</p>
 <h3 id="18-bluegreen-deployment-canary">18. Что такое blue/green deployment и чем он отличается от canary</h3>
 <p><strong>Blue/green deployment</strong> = <strong>2</strong> <strong>полных</strong> <strong>окружения</strong> (blue = <strong>current</strong>, green = <strong>new</strong>).</p>
-<p><strong>Process</strong>:
-1. <strong>Blue</strong> = <strong>current</strong> <strong>version</strong> (100% <strong>трафика</strong>).
-2. <strong>Green</strong> = <strong>new</strong> <strong>version</strong> (deploy).
-3. <strong>Test</strong> <strong>green</strong> (smoke tests).
-4. <strong>Switch</strong> <strong>traffic</strong> на <strong>green</strong> (100%).
-5. <strong>Rollback</strong> = <strong>switch</strong> back на <strong>blue</strong>.</p>
+<strong>Process</strong>:
+
+<ol>
+<li><strong>Blue</strong> = <strong>current</strong> <strong>version</strong> (100% <strong>трафика</strong>).</li><li><strong>Green</strong> = <strong>new</strong> <strong>version</strong> (deploy).</li><li><strong>Test</strong> <strong>green</strong> (smoke tests).</li><li><strong>Switch</strong> <strong>traffic</strong> на <strong>green</strong> (100%).</li><li><strong>Rollback</strong> = <strong>switch</strong> back на <strong>blue</strong>.</li>
+</ol>
 <p><strong>Canary vs Blue/Green</strong>:
 | Фича | Canary | Blue/Green |
 |------|--------|------------|

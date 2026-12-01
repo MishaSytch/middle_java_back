@@ -488,10 +488,11 @@ class OrderProviderTests {
 </tr>
 </tbody>
 </table>
-<p><strong>Как находить Bounded Contexts:</strong>
-1. <strong>Event Storming</strong> (буря событий): наклеить события на стену, сгруппировать по смыслу → каждая группа = потенциальный контекст.
-2. <strong>Ubiquitous Language</strong> (универсальный язык — общий словарь домена): где один термин имеет разные определения → граница контекста.
-3. <strong>Доменные правила</strong>: где правила меняются → граница контекста.</p>
+<strong>Как находить Bounded Contexts:</strong>
+
+<ol>
+<li><strong>Event Storming</strong> (буря событий): наклеить события на стену, сгруппировать по смыслу → каждая группа = потенциальный контекст.</li><li><strong>Ubiquitous Language</strong> (универсальный язык — общий словарь домена): где один термин имеет разные определения → граница контекста.</li><li><strong>Доменные правила</strong>: где правила меняются → граница контекста.</li>
+</ol>
 <p><strong>В микросервисах:</strong>
 - Один сервис = один контекст (ideally — в идеале).
 - API Gateway = Shared Kernel или Open Host Service.
@@ -615,10 +616,11 @@ redis.opsForValue().set(&quot;lock:inventory&quot;, token + &quot;:&quot; + requ
 <h3 id="29-api-composition-pattern">29. API Composition pattern</h3>
 <p>API Composition (составление API) — паттерн, при котором один API-запрос собирает данные из нескольких микросервисов и возвращает единый ответ. Клиент получает один запрос вместо N.</p>
 <p>Проблема: клиент (браузер, мобильное приложение) делает N запросов к N сервисам → N round-trips (сетевых обращений туда-обратно) — медленно, сложно на клиенте (нужно самостоятельно собирать ответ из N отдельных JSON).</p>
-<p>Решение: BFF (Backend For Frontend, бэкенд для фронтенда) или отдельный API Composition сервис:
-1. Клиент делает один запрос к BFF.
-2. BFF параллельно вызывает N микросервисов (не последовательно — это главное для скорости).
-3. BFF составляет единый ответ и возвращает клиенту.</p>
+Решение: BFF (Backend For Frontend, бэкенд для фронтенда) или отдельный API Composition сервис:
+
+<ol>
+<li>Клиент делает один запрос к BFF.</li><li>BFF параллельно вызывает N микросервисов (не последовательно — это главное для скорости).</li><li>BFF составляет единый ответ и возвращает клиенту.</li>
+</ol>
 <p>Пример:</p>
 <pre><code>Клиент: GET /orders/123
 BFF:
@@ -916,10 +918,11 @@ service:
       processors: [batch]
       exporters: [otlp/elk]
 </code></pre>
-<p>Корреляция в Grafana Explore (поиск по данным):
-1. Metrics: p95 latency вырос → клик на метрику → переход к traces (по времени).
-2. Traces: медленный span → клик на span → переход к logs (по trace_id и времени).
-3. Logs: строка с ERROR → клик на trace_id → переход к traces.</p>
+Корреляция в Grafana Explore (поиск по данным):
+
+<ol>
+<li>Metrics: p95 latency вырос → клик на метрику → переход к traces (по времени).</li><li>Traces: медленный span → клик на span → переход к logs (по trace_id и времени).</li><li>Logs: строка с ERROR → клик на trace_id → переход к traces.</li>
+</ol>
 <p>Best practice:
 - OTel SDK + auto-instrumentation (Java agent) в каждом сервисе.
 - OTel Collector (DaemonSet в Kubernetes — по одному агенту на нод) — batching (пакетирование), sampling (выборочная выборка — не все spans, а по правилу), routing (маршрутизация в нужные бэкенды).

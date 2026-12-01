@@ -199,11 +199,11 @@ public void incrementViews(long videoId) {
 <p>Выбор TTL — компромисс: слишком длинный — устаревшие данные и рост памяти; слишком короткий — постоянные miss и нагрузка на БД. Практика: TTL = несколько минут для «горячих» справочников, часы — для стабильных данных; плюс <strong>джиттер</strong> (например, 10 ± 2 минуты), чтобы ключи не истекали синхронно и не вызывали штампед.</p>
 <h3 id="6-cache-stampede">6. Что такое Cache Stampede (скачок кэша — «толпа» запросов после истечения ключа) и как с ним бороться</h3>
 <p><strong>Cache stampede (thundering herd)</strong> — ситуация: «горячий» ключ истекает, и сотни параллельных запросов одновременно видят miss и идут в БД с одним и тем же тяжёлым запросом. БД получает всплеск нагрузки, деградирует, таймауты множат retries — каскадный сбой.</p>
-<p>Способы борьбы:
-1. <strong>Мьютекс/блокировка на пересчёт</strong>: один запрос берёт лок (например, <code>SET key:lock NX EX 5</code>), пересчитывает значение и пишет в кэш; остальные коротко ждут или возвращают старое значение.
-2. <strong>Прогрев заранее (early recomputation)</strong>: хранить логическое время истечения внутри значения; когда до реального TTL осталось 10%, один из запросов асинхронно обновляет кэш, пока все продолжают читать старое значение (перенос перерасчёта в фон).
-3. <strong>Никогда не истекающий ключ + инвалидация при записи</strong> — для данных, которые меняются редко.
-4. <strong>Rate limiting / bulkhead</strong> на обращения к БД как страховка.</p>
+Способы борьбы:
+
+<ol>
+<li><strong>Мьютекс/блокировка на пересчёт</strong>: один запрос берёт лок (например, <code>SET key:lock NX EX 5</code>), пересчитывает значение и пишет в кэш; остальные коротко ждут или возвращают старое значение.</li><li><strong>Прогрев заранее (early recomputation)</strong>: хранить логическое время истечения внутри значения; когда до реального TTL осталось 10%, один из запросов асинхронно обновляет кэш, пока все продолжают читать старое значение (перенос перерасчёта в фон).</li><li><strong>Никогда не истекающий ключ + инвалидация при записи</strong> — для данных, которые меняются редко.</li><li><strong>Rate limiting / bulkhead</strong> на обращения к БД как страховка.</li>
+</ol>
 <pre><code class="language-java">public User getUser(long id) {
     String key = &quot;user:&quot; + id;
     User u = redis.get(key);
@@ -222,11 +222,11 @@ public void incrementViews(long videoId) {
 </code></pre>
 <h3 id="7-cache-penetration-null-">7. Что такое cache penetration (пробитие кэша) и кэширование null-значений</h3>
 <p><strong>Cache penetration</strong> — запросы к данным, которых <strong>не существует</strong>: их нет ни в кэше, ни в БД. Каждый такой запрос всегда проходит до БД (miss), и атакующий может забить БД миллионами запросов несуществующих id.</p>
-<p>Защиты:
-1. <strong>Кэшировать пустой результат</strong> — положить в кэш маркер отсутствия с коротким TTL (30–60 сек): следующий запрос такого id получит быстрый «нет».
-2. <strong>Bloom filter</strong> перед кэшем — вероятностная структура: «id точно отсутствует в наборе» отсекает запрос до БД.
-3. <strong>Валидация входных данных</strong> — id по формату (диапазоны, UUID) отбрасываются на входе.
-4. <strong>Rate limiting</strong> по клиенту/IP.</p>
+Защиты:
+
+<ol>
+<li><strong>Кэшировать пустой результат</strong> — положить в кэш маркер отсутствия с коротким TTL (30–60 сек): следующий запрос такого id получит быстрый «нет».</li><li><strong>Bloom filter</strong> перед кэшем — вероятностная структура: «id точно отсутствует в наборе» отсекает запрос до БД.</li><li><strong>Валидация входных данных</strong> — id по формату (диапазоны, UUID) отбрасываются на входе.</li><li><strong>Rate limiting</strong> по клиенту/IP.</li>
+</ol>
 <pre><code class="language-java">private static final User ABSENT = new User(); // маркер-пустышка
 
 public Optional&lt;User&gt; getUser(long id) {
@@ -277,10 +277,11 @@ public class ProductService {
 }
 </code></pre>
 <p>Подводные камни: <strong>self-invocation</strong> (внутренний вызов <code>this.get()</code> идёт мимо прокси — кэш не работает, та же проблема, что у <code>@Transactional</code>); аннотации не работают на <code>private</code>-методах; <code>null</code> по умолчанию не кэшируется; ключ по умолчанию — <code>SimpleKey(аргументы)</code>, для объектов-аргументов нужен корректный <code>equals/hashCode</code> или SpEL-ключ.</p>
-<p><strong>Критические подводные камни Spring Cache:</strong>
-1. <strong>Генерация ключей:</strong> По умолчанию Spring использует <code>SimpleKey</code>, создавая ключи вида <code>SimpleKey [123]</code>. Это делает ручную отладку и инвалидацию сложной. <strong>Всегда</strong> явно указывай <code>key = "#id"</code> или <code>key = "#user.login"</code>.
-2. <strong>Сериализация:</strong> По умолчанию Spring может использовать JDK-сериализацию, которая хрупка к изменениям классов и создаёт нечитаемые ключи в Redis. Обязательно настраивай <code>GenericJackson2JsonRedisSerializer</code> или <code>StringRedisSerializer</code>.
-3. <strong>Кэширование null:</strong> По умолчанию Spring не кэширует <code>null</code>. Если метод вернул <code>null</code> (запись не найдена), следующий запрос снова пойдёт в БД (риск Cache Penetration). Включай <code>cache-null-values = true</code> и задавай короткий TTL для таких записей.</p>
+<strong>Критические подводные камни Spring Cache:</strong>
+
+<ol>
+<li><strong>Генерация ключей:</strong> По умолчанию Spring использует <code>SimpleKey</code>, создавая ключи вида <code>SimpleKey [123]</code>. Это делает ручную отладку и инвалидацию сложной. <strong>Всегда</strong> явно указывай <code>key = "#id"</code> или <code>key = "#user.login"</code>.</li><li><strong>Сериализация:</strong> По умолчанию Spring может использовать JDK-сериализацию, которая хрупка к изменениям классов и создаёт нечитаемые ключи в Redis. Обязательно настраивай <code>GenericJackson2JsonRedisSerializer</code> или <code>StringRedisSerializer</code>.</li><li><strong>Кэширование null:</strong> По умолчанию Spring не кэширует <code>null</code>. Если метод вернул <code>null</code> (запись не найдена), следующий запрос снова пойдёт в БД (риск Cache Penetration). Включай <code>cache-null-values = true</code> и задавай короткий TTL для таких записей.</li>
+</ol>
 <h3 id="10-redis-spring-boot-ttl">10. Как настроить Redis в Spring Boot и какой TTL задать ключам</h3>
 <p>Конфигурация подключения и сериализации:</p>
 <pre><code class="language-yaml">spring:
@@ -393,10 +394,11 @@ if (lock.tryLock()) {
 <p>Все три ключа выше гарантированно попадут в <strong>один и тот же слот</strong> и на один узел кластера, что позволяет безопасно выполнять над ними атомарные операции или <code>MGET</code>, не нарушая архитектуру Cluster.</p>
 <h3 id="15-cache-warming-cold-start">15. Что такое Cache Warming и как избежать Cold Start</h3>
 <p><strong>Проблема Cold Start:</strong> после перезапуска приложения или сбоя Redis кэш пуст. Первый же всплеск трафика приводит к массовым <code>cache miss</code>, обрушивая нагрузку на БД (thundering herd).</p>
-<p><strong>Стратегии прогрева (Cache Warming):</strong>
-1. <strong>Eager Loading (при старте):</strong> Использование <code>@EventListener(ApplicationReadyEvent.class)</code> для загрузки самых «горячих» данных (например, топ-1000 товаров) в кэш сразу после подъёма приложения.
-2. <strong>Фоновый прогрев (Scheduled):</strong> Периодический <code>@Scheduled</code>-джоб, который обновляет кэш до того, как истечёт TTL.
-3. <strong>Lazy Loading с защитой:</strong> Если прогрев невозможен, используем паттерн с мьютексом (см. вопрос 6 про Cache Stampede), чтобы только один поток шёл в БД, а остальные ждали или получали устаревшее, но валидное значение.</p>
+<strong>Стратегии прогрева (Cache Warming):</strong>
+
+<ol>
+<li><strong>Eager Loading (при старте):</strong> Использование <code>@EventListener(ApplicationReadyEvent.class)</code> для загрузки самых «горячих» данных (например, топ-1000 товаров) в кэш сразу после подъёма приложения.</li><li><strong>Фоновый прогрев (Scheduled):</strong> Периодический <code>@Scheduled</code>-джоб, который обновляет кэш до того, как истечёт TTL.</li><li><strong>Lazy Loading с защитой:</strong> Если прогрев невозможен, используем паттерн с мьютексом (см. вопрос 6 про Cache Stampede), чтобы только один поток шёл в БД, а остальные ждали или получали устаревшее, но валидное значение.</li>
+</ol>
 <p><strong>Пример (Eager loading):</strong></p>
 <pre><code class="language-java">@Component
 public class CacheWarmer {
@@ -442,16 +444,17 @@ public Product getProduct(Long id) {
 <p><strong>Trade-off:</strong>
 - <strong>Короткий TTL</strong> (например, 1 минута): данные свежие, но hit rate низкий, нагрузка на БД высокая.
 - <strong>Длинный TTL</strong> (например, 1 час): hit rate высокий, но данные могут быть устаревшими.</p>
-<p><strong>Как выбрать TTL:</strong>
-1. <strong>Волатильность данных:</strong> как часто данные меняются?
+<strong>Как выбрать TTL:</strong>
+
+<ol>
+<li><strong>Волатильность данных:</strong> как часто данные меняются?
    - Редко (справочные данные: валюты, страны) → длинный TTL (1 час / 24 часа).
-   - Часто (остатки на складе, курсы акций) → короткий TTL (1 минута) + инвалидация при записи.
-2. <strong>Бизнес-требования:</strong> насколько важна актуальность?
+   - Часто (остатки на складе, курсы акций) → короткий TTL (1 минута) + инвалидация при записи.</li><li><strong>Бизнес-требования:</strong> насколько важна актуальность?
    - Критично (платежи, баланс) → короткий TTL (1 минута).
-   - Не критично (описание товара, страница) → длинный TTL (1 час).
-3. <strong>Нагрузка на БД:</strong> сколько запросов допустимо?
+   - Не критично (описание товара, страница) → длинный TTL (1 час).</li><li><strong>Нагрузка на БД:</strong> сколько запросов допустимо?
    - Низкая (read-heavy) → длинный TTL (1 час).
-   - Высокая (write-heavy) → короткий TTL (1 минута).</p>
+   - Высокая (write-heavy) → короткий TTL (1 минута).</li>
+</ol>
 <p><strong>Примеры:</strong>
 | Ключ | TTL | Почему |
 |------|-----|--------|
@@ -502,11 +505,11 @@ redis:
 <p><strong>Вывод:</strong> При memory pressure Redis применяет eviction policy. Для кэша — <code>allkeys-lru</code> (или <code>allkeys-lfu</code>). Для сессий (ключи с TTL) — <code>volatile-lru</code>. Для критичных данных — <code>noeviction</code> (но записи будут ошибкой). LRU проще, LFU точнее.</p>
 <h3 id="18-redis-streams">18. Как работать с Redis Streams и когда их использовать</h3>
 <p><strong>Redis Streams</strong> — это append-only log (журнал), похожий на Kafka, но работающий в памяти.</p>
-<p><strong>Когда использовать:</strong>
-1. <strong>Лёгкое месседжирование</strong> — когда Kafka избыточна, но нужна очередь сообщений.
-2. <strong>Consumer groups</strong> — несколько потребителей читают один stream (каждый получает свою порцию сообщений).
-3. <strong>At-least-once delivery</strong> — сообщение не теряется (можно перепутывать, но не терять).
-4. <strong>В памяти</strong> — быстрее Kafka, но без персистентности (если Redis упадёт — данные потеряны).</p>
+<strong>Когда использовать:</strong>
+
+<ol>
+<li><strong>Лёгкое месседжирование</strong> — когда Kafka избыточна, но нужна очередь сообщений.</li><li><strong>Consumer groups</strong> — несколько потребителей читают один stream (каждый получает свою порцию сообщений).</li><li><strong>At-least-once delivery</strong> — сообщение не теряется (можно перепутывать, но не терять).</li><li><strong>В памяти</strong> — быстрее Kafka, но без персистентности (если Redis упадёт — данные потеряны).</li>
+</ol>
 <p><strong>Пример:</strong></p>
 <pre><code class="language-java">// Producer:
 Jedis jedis = new Jedis(&quot;localhost&quot;);
@@ -629,10 +632,11 @@ spec:
 <p><strong>Решение:</strong> Комбинация локального in-memory кэша (L1) и распределённого (L2).
 - <strong>L1 (Caffeine):</strong> хранит данные 5–10 секунд. Защищает от микро-всплесков и многократных запросов одного и того же объекта в рамках одного JVM.
 - <strong>L2 (Redis):</strong> хранит данные 5–10 минут. Обеспечивает согласованность между разными инстансами приложения.</p>
-<p><strong>Как работает:</strong>
-1. Запрос → проверяем Caffeine (Hit? → возвращаем).
-2. Miss в Caffeine → проверяем Redis (Hit? → кладём в Caffeine, возвращаем).
-3. Miss в Redis → идём в БД → кладём в Redis → кладём в Caffeine → возвращаем.</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li>Запрос → проверяем Caffeine (Hit? → возвращаем).</li><li>Miss в Caffeine → проверяем Redis (Hit? → кладём в Caffeine, возвращаем).</li><li>Miss в Redis → идём в БД → кладём в Redis → кладём в Caffeine → возвращаем.</li>
+</ol>
 <p><strong>Проблема инвалидации:</strong> при обновлении данных нужно инвалидировать ключ и в Redis, и (через шину сообщений, например, Redis Pub/Sub или Kafka) во всех инстансах Caffeine, чтобы избежать рассинхрона. Библиотека <strong>Caffeine + Redisson</strong> или <strong>JetCache</strong> упрощают эту настройку в Spring.</p>
 </main>
 </div>

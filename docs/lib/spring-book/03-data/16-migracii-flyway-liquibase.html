@@ -126,10 +126,11 @@ pre code.hljs{background:transparent;padding:0}
 └── R__tasks_search_view.sql        # repeatable: применяется при изменении checksum
 </code></pre>
 <p>Правила имён: <code>V&lt;версия&gt;__&lt;описание&gt;.sql</code> (два подчёркивания!), версия — числа с точками/подчёркиваниями (<code>V1_1__...</code>). Repeatable — <code>R__...</code>, выполняются после всех versioned, при изменении содержимого.</p>
-<p>Flyway создаёт таблицу <code>flyway_schema_history</code>: версия, описание, checksum, время, success. При старте:
-1. сравнивает применённые миграции с найденными;
-2. <code>validate</code> — падает при расхождении checksum/пропущенных версиях;
-3. применяет новые по порядку, каждая — в своей транзакции (если БД поддерживает транзакционный DDL — PostgreSQL да, MySQL нет).</p>
+Flyway создаёт таблицу <code>flyway_schema_history</code>: версия, описание, checksum, время, success. При старте:
+
+<ol>
+<li>сравнивает применённые миграции с найденными;</li><li><code>validate</code> — падает при расхождении checksum/пропущенных версиях;</li><li>применяет новые по порядку, каждая — в своей транзакции (если БД поддерживает транзакционный DDL — PostgreSQL да, MySQL нет).</li>
+</ol>
 <h3 id="_1">Подключение</h3>
 <p><strong>[4.x]</strong></p>
 <pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-flyway&lt;/artifactId&gt;&lt;/dependency&gt;

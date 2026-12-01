@@ -384,13 +384,11 @@ String handle(Result&lt;String&gt; result) {
 - Kotlin остаётся preferred для Android
 - Для Spring: оба языка excellent, выбор по team preference
 - Trend: новые проекты — Kotlin, legacy — Java, mixed — common</p>
-<p><strong>Decision framework:</strong>
-1. Is it Android? → Kotlin
-2. Is it new project? → Kotlin (если team OK)
-3. Is it legacy Java? → Stay Java (migration cost)
-4. Is it Spring? → Either, team preference
-5. Is it performance-critical? → Java (AOT, tuning)
-6. Is it data-heavy? → Kotlin (data classes) или Java records</p>
+<strong>Decision framework:</strong>
+
+<ol>
+<li>Is it Android? → Kotlin</li><li>Is it new project? → Kotlin (если team OK)</li><li>Is it legacy Java? → Stay Java (migration cost)</li><li>Is it Spring? → Either, team preference</li><li>Is it performance-critical? → Java (AOT, tuning)</li><li>Is it data-heavy? → Kotlin (data classes) или Java records</li>
+</ol>
 <h3 id="8-kotlin-null-safety-interop-platform-types">8. Kotlin null-safety в interop: platform types</h3>
 <p><strong>Platform types</strong> — типы, пришедшие из Java, компилятор Kotlin не может гарантировать их null-safety.</p>
 <pre><code class="language-kotlin">// Java метод возвращает String (может быть null)

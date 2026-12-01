@@ -278,11 +278,11 @@ SELECT * FROM accounts WHERE id = ? FOR UPDATE;
 <li><strong>Choreography (Хореография):</strong> Сервисы общаются через <strong>события</strong> (Kafka/NATS). Каждый сервис слушает событие и делает свой шаг. Минус: сложно отследить общий статус (нет центрального координатора).</li>
 <li><strong>Orchestration (Оркестрация):</strong> Есть <strong>центральный координатор</strong> (Saga Orchestrator), который командует сервисам, что делать, и вызывает компенсацию при сбое. Плюс: проще отслеживать статус, минус: координатор — single point of failure.</li>
 </ul>
-<p><strong>Пример Saga (заказ):</strong>
-1. <code>OrderService</code> создаёт заказ (локальная транзакция).
-2. <code>PaymentService</code> списывает оплату (локальная транзакция).
-3. <code>InventoryService</code> резервирует товар (локальная транзакция).
-4. Если шаг 3 провалился → компенсирующие: <code>PaymentService</code> возвращает оплату, <code>OrderService</code> отменяет заказ.</p>
+<strong>Пример Saga (заказ):</strong>
+
+<ol>
+<li><code>OrderService</code> создаёт заказ (локальная транзакция).</li><li><code>PaymentService</code> списывает оплату (локальная транзакция).</li><li><code>InventoryService</code> резервирует товар (локальная транзакция).</li><li>Если шаг 3 провалился → компенсирующие: <code>PaymentService</code> возвращает оплату, <code>OrderService</code> отменяет заказ.</li>
+</ol>
 <p><strong>2. Паттерн Transactional Outbox (самый надёжный для event-driven)</strong></p>
 <p><strong>Проблема (Dual Write Problem):</strong> сохранить сущность в БД <strong>и</strong> отправить событие в Kafka <strong>атомарно</strong> невозможно — это две разные системы, локальная ACID-транзакция их не покрывает.</p>
 <p><strong>Решение:</strong>

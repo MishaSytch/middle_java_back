@@ -288,11 +288,11 @@ RedisCacheManagerBuilderCustomizer ttlPerCache() {
 </tbody>
 </table>
 <h3 id="cache-stampede-thundering-herd">Cache stampede (thundering herd)</h3>
-<p>TTL истёк → 500 параллельных запросов идут в БД за одним значением. Решения:
-1. <code>@Cacheable(sync = true)</code> — локально только один поток считает (в Caffeine работает; в Redis — <strong>не</strong> распределённая блокировка!).
-2. Распределённая блокировка (Redis SETNX) на пересчёт.
-3. Probabilistic early expiration / <code>refreshAfterWrite</code>.
-4. Никогда не ставьте одинаковый TTL всем ключам — добавляйте jitter.</p>
+TTL истёк → 500 параллельных запросов идут в БД за одним значением. Решения:
+
+<ol>
+<li><code>@Cacheable(sync = true)</code> — локально только один поток считает (в Caffeine работает; в Redis — <strong>не</strong> распределённая блокировка!).</li><li>Распределённая блокировка (Redis SETNX) на пересчёт.</li><li>Probabilistic early expiration / <code>refreshAfterWrite</code>.</li><li>Никогда не ставьте одинаковый TTL всем ключам — добавляйте jitter.</li>
+</ol>
 <h3 id="_1">Инвалидация</h3>
 <ul>
 <li><strong>TTL</strong> — самый надёжный «самоочистка»-механизм. Начинайте с него.</li>

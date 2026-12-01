@@ -681,17 +681,11 @@ public class OrderSaga {
 - <strong>Events</strong> — сервисы реагируют на события
 - <strong>No orchestrator</strong> — distributed</p>
 <h3 id="20">20. Какие новые паттерны появились с микросервисами</h3>
-<p><strong>Паттерны:</strong>
-1. <strong>API Gateway</strong> — единая точка входа
-2. <strong>Circuit Breaker</strong> — защита от cascade failure
-3. <strong>Saga</strong> — distributed transaction
-4. <strong>Event Sourcing</strong> — история изменений
-5. <strong>CQRS</strong> — разделение чтения и записи
-6. <strong>Service Discovery</strong> — поиск сервисов
-7. <strong>Load Balancer</strong> — балансировка нагрузки
-8. <strong>Rate Limiter</strong> — ограничение запросов
-9. <strong>Retry</strong> — повторная попытка
-10. <strong>Bulkhead</strong> — изоляция ресурсов</p>
+<strong>Паттерны:</strong>
+
+<ol>
+<li><strong>API Gateway</strong> — единая точка входа</li><li><strong>Circuit Breaker</strong> — защита от cascade failure</li><li><strong>Saga</strong> — distributed transaction</li><li><strong>Event Sourcing</strong> — история изменений</li><li><strong>CQRS</strong> — разделение чтения и записи</li><li><strong>Service Discovery</strong> — поиск сервисов</li><li><strong>Load Balancer</strong> — балансировка нагрузки</li><li><strong>Rate Limiter</strong> — ограничение запросов</li><li><strong>Retry</strong> — повторная попытка</li><li><strong>Bulkhead</strong> — изоляция ресурсов</li>
+</ol>
 <p><strong>Когда использовать:</strong>
 - <strong>API Gateway</strong> — multiple services
 - <strong>Circuit Breaker</strong> — dependency failure
@@ -700,10 +694,11 @@ public class OrderSaga {
 - <strong>CQRS</strong> — different read/write models</p>
 <h3 id="21-chain-of-responsibility-spring">21. Что такое Chain of Responsibility и где он используется в Spring</h3>
 <p><strong>Chain of Responsibility (Цепочка обязанностей)</strong> — поведенческий паттерн, позволяющий передавать запрос последовательно по цепочке обработчиков. Каждый обработчик решает, может ли он обработать запрос, и если да — обрабатывает, либо передаёт следующему.</p>
-<p><strong>Где используется в Spring / Java:</strong>
-1. <strong>Spring Security Filter Chain</strong>: <code>SecurityFilterChain</code> — это классическая цепочка фильтров (<code>CorsFilter</code>, <code>CsrfFilter</code>, <code>UsernamePasswordAuthenticationFilter</code>, <code>AuthorizationFilter</code>). Запрос проходит через них по порядку.
-2. <strong>Servlet Filters</strong>: стандартный механизм Java EE для предварительной и последующей обработки HTTP-запросов.
-3. <strong>Exception Handling</strong>: цепочка <code>HandlerExceptionResolver</code> в Spring MVC пытается найти обработчик для выброшенного исключения.</p>
+<strong>Где используется в Spring / Java:</strong>
+
+<ol>
+<li><strong>Spring Security Filter Chain</strong>: <code>SecurityFilterChain</code> — это классическая цепочка фильтров (<code>CorsFilter</code>, <code>CsrfFilter</code>, <code>UsernamePasswordAuthenticationFilter</code>, <code>AuthorizationFilter</code>). Запрос проходит через них по порядку.</li><li><strong>Servlet Filters</strong>: стандартный механизм Java EE для предварительной и последующей обработки HTTP-запросов.</li><li><strong>Exception Handling</strong>: цепочка <code>HandlerExceptionResolver</code> в Spring MVC пытается найти обработчик для выброшенного исключения.</li>
+</ol>
 <p><strong>Преимущества:</strong>
 - Разделение ответственности: каждый обработчик делает одну вещь.
 - Гибкость: можно динамически добавлять, удалять или менять порядок обработчиков (например, через <code>@Order</code> в Spring).</p>

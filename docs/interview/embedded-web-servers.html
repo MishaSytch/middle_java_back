@@ -286,11 +286,11 @@ flowchart TB
     keep-alive-timeout: 60000  # таймаут keep-alive соединения (мс, default 60s)
     max-keep-alive-requests: 200 # max запросов на keep-alive соединение (default 200)
 </code></pre>
-<p><strong>Что происходит при исчерпании пула:</strong>
-1. Все 200 worker threads заняты.
-2. Новые запросы ждут в <strong>accept-count</strong> очереди (default 100).
-3. Если accept-count исчерпан → <code>Connection refused</code> (клиент получает ошибку).
-4. <strong>Решение:</strong> увеличить <code>max</code> (но не безгранично — каждый thread = ~1MB stack), или сделать обработчики non-blocking (WebFlux / virtual threads).</p>
+<strong>Что происходит при исчерпании пула:</strong>
+
+<ol>
+<li>Все 200 worker threads заняты.</li><li>Новые запросы ждут в <strong>accept-count</strong> очереди (default 100).</li><li>Если accept-count исчерпан → <code>Connection refused</code> (клиент получает ошибку).</li><li><strong>Решение:</strong> увеличить <code>max</code> (но не безгранично — каждый thread = ~1MB stack), или сделать обработчики non-blocking (WebFlux / virtual threads).</li>
+</ol>
 <pre><code class="language-java">// Customizer для тонкой настройки (Spring Boot 3):
 @Bean
 TomcatConnectorCustomizer tomcatCustomizer() {

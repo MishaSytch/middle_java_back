@@ -956,10 +956,11 @@ WITH RECURSIVE category_tree AS (
 )
 SELECT * FROM category_tree ORDER BY path;
 </code></pre>
-<p><strong>Как работает:</strong>
-1. <strong>Базовый случай</strong>: находит все корневые категории (depth=0, path=[id]).
-2. <strong>Рекурсивный шаг</strong>: для каждой уже найденной категории находит её детей (depth+1, path дополняется id ребёнка).
-3. Процесс продолжается, пока не будут найдены все уровни дерева.</p>
+<strong>Как работает:</strong>
+
+<ol>
+<li><strong>Базовый случай</strong>: находит все корневые категории (depth=0, path=[id]).</li><li><strong>Рекурсивный шаг</strong>: для каждой уже найденной категории находит её детей (depth+1, path дополняется id ребёнка).</li><li>Процесс продолжается, пока не будут найдены все уровни дерева.</li>
+</ol>
 <p><strong><code>path</code> как массив</strong> — позволяет:
 - Вычислять <strong>глубину</strong> вложенности (<code>depth</code>).
 - Строить <strong>путь</strong> от корня до узла (<code>path = [1, 5, 12]</code>).

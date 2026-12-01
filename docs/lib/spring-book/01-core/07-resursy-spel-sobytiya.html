@@ -226,10 +226,11 @@ void call() throws IOException { ... }
 </code></pre>
 <h3 id="spel_1">⚙️ Безопасность SpEL — обязательно к прочтению</h3>
 <p><code>StandardEvaluationContext</code> даёт доступ к <code>T(...)</code>, конструкторам, бинам → <strong>выполнение произвольного кода</strong>. Если выражение приходит извне (пользовательский ввод, БД, конфиг от клиента) — это RCE.</p>
-<p>Правила:
-1. Для недоверенных выражений — <strong><code>SimpleEvaluationContext</code></strong> (нет <code>T()</code>, нет конструкторов, нет bean-резолвера, только свойства/коллекции).
-2. Framework 7: <strong>лимит операций 10 000</strong> по умолчанию (<code>spring.expression.maxOperations</code>) — защита от DoS через «тяжёлые» выражения; с 7.0.9 <code>SimpleEvaluationContext</code> не компилирует выражения (можно включить <code>withCompilationSupported()</code> осознанно).
-3. Никогда не собирайте выражение конкатенацией с пользовательским вводом. Передавайте значения <strong>переменными</strong> (<code>#var</code>), а не текстом.</p>
+Правила:
+
+<ol>
+<li>Для недоверенных выражений — <strong><code>SimpleEvaluationContext</code></strong> (нет <code>T()</code>, нет конструкторов, нет bean-резолвера, только свойства/коллекции).</li><li>Framework 7: <strong>лимит операций 10 000</strong> по умолчанию (<code>spring.expression.maxOperations</code>) — защита от DoS через «тяжёлые» выражения; с 7.0.9 <code>SimpleEvaluationContext</code> не компилирует выражения (можно включить <code>withCompilationSupported()</code> осознанно).</li><li>Никогда не собирайте выражение конкатенацией с пользовательским вводом. Передавайте значения <strong>переменными</strong> (<code>#var</code>), а не текстом.</li>
+</ol>
 <pre><code class="language-java">var safe = SimpleEvaluationContext.forReadOnlyDataBinding().withRootObject(dto).build();
 parser.parseExpression(&quot;title&quot;).getValue(safe, String.class);
 </code></pre>
@@ -307,10 +308,11 @@ class MailOnCommit {
 </tr>
 </tbody>
 </table>
-<p>🪤 <strong>Три грабли <code>@TransactionalEventListener</code>:</strong>
-1. <strong>Нет транзакции → слушатель не вызовется вообще.</strong> Для «работать и без транзакции» — <code>fallbackExecution = true</code>.
-2. В <code>AFTER_COMMIT</code> транзакция уже завершена: запись в БД внутри слушателя <strong>не</strong> будет в той же транзакции. Нужна новая — <code>@Transactional(propagation = REQUIRES_NEW)</code>.
-3. Слушатель выполняется в том же потоке → долгое действие блокирует ответ пользователю. Комбинируйте с <code>@Async</code> (и не забудьте про потерю контекста).</p>
+🪤 <strong>Три грабли <code>@TransactionalEventListener</code>:</strong>
+
+<ol>
+<li><strong>Нет транзакции → слушатель не вызовется вообще.</strong> Для «работать и без транзакции» — <code>fallbackExecution = true</code>.</li><li>В <code>AFTER_COMMIT</code> транзакция уже завершена: запись в БД внутри слушателя <strong>не</strong> будет в той же транзакции. Нужна новая — <code>@Transactional(propagation = REQUIRES_NEW)</code>.</li><li>Слушатель выполняется в том же потоке → долгое действие блокирует ответ пользователю. Комбинируйте с <code>@Async</code> (и не забудьте про потерю контекста).</li>
+</ol>
 <p>🎯 <strong>Продакшн-паттерн:</strong> событие «после коммита» + <code>@Async</code> + гарантированная доставка. Проблема: между коммитом и обработкой процесс может умереть → событие потеряно. Решение — <strong>transactional outbox</strong>: писать событие в таблицу в той же транзакции и обрабатывать отдельным воркером. В Spring это готовый <code>Spring Modulith Event Publication Registry</code> (или своя таблица + <code>@Scheduled</code>). Это ровно тот ответ, который ждут на middle+ собеседовании.</p>
 <h3 id="_5">Порядок и асинхронность</h3>
 <pre><code class="language-java">@Bean(name = &quot;applicationEventMulticaster&quot;)

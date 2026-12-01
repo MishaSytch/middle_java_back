@@ -83,10 +83,11 @@ pre code.hljs{background:transparent;padding:0}
 <strong>Цель:</strong> понимать, откуда берутся все бины «сами», уметь объяснить модуляризацию Boot 4 и написать собственный production-grade стартер.</p>
 </blockquote>
 <h2 id="91-boot">9.1. Что такое Boot на самом деле</h2>
-<p>Boot = <strong>три вещи</strong>:
-1. <strong>Стартеры</strong> — согласованные наборы зависимостей (BOM + «пакеты фич»).
-2. <strong>Автоконфигурация</strong> — условные <code>@Configuration</code>, которые создают бины «если пользователь не сделал сам».
-3. <strong>Production-ready обвязка</strong> — actuator, метрики, health, упаковка, buildpacks, graceful shutdown.</p>
+Boot = <strong>три вещи</strong>:
+
+<ol>
+<li><strong>Стартеры</strong> — согласованные наборы зависимостей (BOM + «пакеты фич»).</li><li><strong>Автоконфигурация</strong> — условные <code>@Configuration</code>, которые создают бины «если пользователь не сделал сам».</li><li><strong>Production-ready обвязка</strong> — actuator, метрики, health, упаковка, buildpacks, graceful shutdown.</li>
+</ol>
 <p>Никакой генерации кода, никакого «своего контейнера». Всё — обычные Spring-бины.</p>
 <pre><code class="language-java">@SpringBootApplication
 // = @SpringBootConfiguration (@Configuration)
@@ -270,10 +271,11 @@ public class DataSourceAutoConfiguration {
 </tbody>
 </table>
 <p><strong>«Classic» стартеры</strong> — мост для миграции: <code>spring-boot-starter-classic</code> и <code>spring-boot-starter-test-classic</code> дают все модули сразу (как в 3.x), но без транзитивных сторонних зависимостей. Стратегия: сначала переехать на classic, починить импорты, затем убрать classic и добавить точные стартеры.</p>
-<p>🪤 <strong>Три ловушки модуляризации:</strong>
-1. Технологии без стартера в 3.x (Flyway, Liquibase, Kafka) теперь <strong>требуют</strong> стартер — иначе автоконфигурации просто нет в classpath.
-2. <code>@WithMockUser</code>/<code>@WithUserDetails</code> не работают без <code>spring-boot-starter-security-test</code>.
-3. Пакеты изменились: <code>org.springframework.boot.autoconfigure.web.servlet.*</code> → <code>org.springframework.boot.webmvc.autoconfigure.*</code> и т. п. IDE починит импорты, но <code>spring.factories</code>/reflection-строки — нет.</p>
+🪤 <strong>Три ловушки модуляризации:</strong>
+
+<ol>
+<li>Технологии без стартера в 3.x (Flyway, Liquibase, Kafka) теперь <strong>требуют</strong> стартер — иначе автоконфигурации просто нет в classpath.</li><li><code>@WithMockUser</code>/<code>@WithUserDetails</code> не работают без <code>spring-boot-starter-security-test</code>.</li><li>Пакеты изменились: <code>org.springframework.boot.autoconfigure.web.servlet.*</code> → <code>org.springframework.boot.webmvc.autoconfigure.*</code> и т. п. IDE починит импорты, но <code>spring.factories</code>/reflection-строки — нет.</li>
+</ol>
 <h2 id="95-condition-report">9.5. Как читать condition report</h2>
 <pre><code class="language-bash">java -jar app.jar --debug
 </code></pre>
@@ -293,12 +295,11 @@ Exclusions:
 -----------
     org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration
 </code></pre>
-<p>Алгоритм разбирательства «почему нет бина X»:
-1. Есть ли модуль/стартер в classpath? (<code>dependency:tree</code>)
-2. Найдите автоконфигурацию в report: Positive/Negative/Exclusions/Unconditional.
-3. Если Negative — читайте, какое условие не прошло.
-4. Если Positive, но бина нет — значит <code>@ConditionalOnMissingBean</code> увидел <strong>ваш</strong> бин (или бин другой автоконфигурации).
-5. <code>/actuator/conditions</code>, <code>/actuator/beans</code> — то же в рантайме.</p>
+Алгоритм разбирательства «почему нет бина X»:
+
+<ol>
+<li>Есть ли модуль/стартер в classpath? (<code>dependency:tree</code>)</li><li>Найдите автоконфигурацию в report: Positive/Negative/Exclusions/Unconditional.</li><li>Если Negative — читайте, какое условие не прошло.</li><li>Если Positive, но бина нет — значит <code>@ConditionalOnMissingBean</code> увидел <strong>ваш</strong> бин (или бин другой автоконфигурации).</li><li><code>/actuator/conditions</code>, <code>/actuator/beans</code> — то же в рантайме.</li>
+</ol>
 <h2 id="96-production-">9.6. Свой стартер: полный production-пример</h2>
 <p>Задача: стартер <code>feature-flags</code>, который даёт бин <code>FeatureFlags</code>, читающий флаги из свойств, с метриками и health-индикатором.</p>
 <h3 id="_2">Структура (два модуля — канонический подход)</h3>
@@ -408,18 +409,17 @@ public class FeatureFlagsAutoConfiguration {
 </code></pre>
 <p>🎯 Это <strong>обязательный</strong> тест для стартера: он проверяет главное свойство автоконфигурации — «отступать», когда пользователь определил свой бин. Есть также <code>WebApplicationContextRunner</code>, <code>ReactiveApplicationContextRunner</code>.</p>
 <h2 id="97">9.7. Как правильно кастомизировать чужую автоконфигурацию</h2>
-<p>Порядок предпочтения:
-1. <strong>Свойства</strong> (<code>application.yml</code>) — 90 % случаев.
-2. <strong><code>*Customizer</code>-бины</strong> — точки расширения, которые Boot специально оставил:
+Порядок предпочтения:
+
+<ol>
+<li><strong>Свойства</strong> (<code>application.yml</code>) — 90 % случаев.</li><li><strong><code>*Customizer</code>-бины</strong> — точки расширения, которые Boot специально оставил:
    <code>java
    @Bean JsonMapperBuilderCustomizer jacksonCustomizer() {           // [4.x]
        return builder -&gt; builder.disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
    }
    @Bean RestClientCustomizer restClientCustomizer() { return b -&gt; b.requestInterceptor(new CorrelationIdInterceptor()); }
-   @Bean TomcatConnectorCustomizer tomcat() { return c -&gt; c.setProperty("relaxedQueryChars", "[]"); }</code>
-3. <strong>Свой бин того же типа</strong> — автоконфигурация отступит (<code>@ConditionalOnMissingBean</code>).
-4. <strong><code>BeanPostProcessor</code></strong> — хирургическое вмешательство, когда нет ни свойств, ни кастомайзера.
-5. <strong><code>exclude</code> автоконфигурации + своя конфигурация</strong> — крайний случай, документируйте причину.</p>
+   @Bean TomcatConnectorCustomizer tomcat() { return c -&gt; c.setProperty("relaxedQueryChars", "[]"); }</code></li><li><strong>Свой бин того же типа</strong> — автоконфигурация отступит (<code>@ConditionalOnMissingBean</code>).</li><li><strong><code>BeanPostProcessor</code></strong> — хирургическое вмешательство, когда нет ни свойств, ни кастомайзера.</li><li><strong><code>exclude</code> автоконфигурации + своя конфигурация</strong> — крайний случай, документируйте причину.</li>
+</ol>
 <p>🪤 Никогда не «переопределяйте» автоконфигурацию копипастой её исходников: при апгрейде вы разойдётесь с фреймворком.</p>
 <h2 id="98-dev-experience-boot">9.8. Dev-experience: что даёт Boot помимо автоконфига</h2>
 <table>

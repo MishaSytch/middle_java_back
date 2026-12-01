@@ -1442,11 +1442,11 @@ sequenceDiagram
     end
 </pre>
 <p><strong>Схема (сага + микросервисы):</strong></p>
-<p><strong>Распределённая транзакция (сага):</strong>
-1. Сервис заказов: создать заказ (статус <code>PENDING</code>)
-2. Сервис инвентаря: зарезервировать запас (успех → <code>RESERVED</code>, сбой → откат)
-3. Сервис платежей: обработать платёж (успех → <code>PAID</code>, сбой → компенсация: освободить запас, отменить заказ)
-4. Событие: <code>order.completed</code> → Kafka → сервис уведомлений</p>
+<strong>Распределённая транзакция (сага):</strong>
+
+<ol>
+<li>Сервис заказов: создать заказ (статус <code>PENDING</code>)</li><li>Сервис инвентаря: зарезервировать запас (успех → <code>RESERVED</code>, сбой → откат)</li><li>Сервис платежей: обработать платёж (успех → <code>PAID</code>, сбой → компенсация: освободить запас, отменить заказ)</li><li>Событие: <code>order.completed</code> → Kafka → сервис уведомлений</li>
+</ol>
 <p><strong>Узкие места:</strong>
 - Black Friday (10× нагрузка): автоскейлинг (Kubernetes HPA — добавить поды), ограничение частоты (Bucket4j + Redis), CDN (кэш каталога)
 - Платёжный API (внешний, задержка 1 сек): асинхронно (очередь Kafka, не блокирует основной ответ) + таймаут (5 сек) + повтор (3 раза, экспоненциальная задержка)
@@ -1847,11 +1847,12 @@ flowchart LR
     CON --&gt;|&quot;upsert&quot;| RM
     CON --&gt;|&quot;check&quot;| IDEM
 </pre>
-<p><strong>Паттерн отправочной очереди (Transactional Outbox):</strong>
+<strong>Паттерн отправочной очереди (Transactional Outbox):</strong>
 Чтобы гарантировать атомарность записи в БД и публикации события, используется паттерн Transactional Outbox:
-1. В той же <code>@Transactional</code>, где сохраняется бизнес-сущность, сохраняется запись в таблицу <code>outbox_events</code>
-2. Отдельный процесс (Debezium через CDC, читающий журнал предзаписи PostgreSQL, или простой Spring <code>@Scheduled</code> опросник) забирает события из этой таблицы и отправляет их в Kafka
-3. После успешной отправки в Kafka запись в <code>outbox_events</code> помечается как <code>processed</code> или удаляется</p>
+
+<ol>
+<li>В той же <code>@Transactional</code>, где сохраняется бизнес-сущность, сохраняется запись в таблицу <code>outbox_events</code></li><li>Отдельный процесс (Debezium через CDC, читающий журнал предзаписи PostgreSQL, или простой Spring <code>@Scheduled</code> опросник) забирает события из этой таблицы и отправляет их в Kafka</li><li>После успешной отправки в Kafka запись в <code>outbox_events</code> помечается как <code>processed</code> или удаляется</li>
+</ol>
 <p>Это гарантирует семантику Exactly-Once доставки на уровне приложения, устраняя проблему двойной записи.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram

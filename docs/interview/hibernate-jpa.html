@@ -87,10 +87,11 @@ pre code.hljs{background:transparent;padding:0}
 <blockquote>
 <p>⚠️ <strong>Опасность JOIN FETCH с несколькими коллекциями (Декартово произведение):</strong>
 Если в одном запросе сделать <code>JOIN FETCH</code> для двух коллекций <code>@OneToMany</code> одновременно, SQL-запрос вернёт <strong>декартово произведение</strong> строк. Например: <code>User</code> с 10 ролями и 100 заказов → <code>JOIN FETCH u.roles JOIN FETCH u.orders</code> вернёт <strong>1000 строк</strong> (10 × 100). <strong>БД</strong> возвращает раздутый результат (1000 строк по сети), <strong>Hibernate</strong> дедуплицирует сущности в L1-кэше (отбрасывает дубликаты в памяти), но объём данных из БД уже потрачен.</p>
-<p><strong>Решения:</strong>
-1. Загружать коллекции <strong>по отдельности</strong>: <code>JOIN FETCH</code> для одной + <code>@BatchSize</code> или отдельный запрос для второй.
-2. Использовать <code>@EntityGraph</code> для одной коллекции, а вторую грузить через <code>@BatchSize</code>.
-3. В редких случаях — <code>SELECT DISTINCT</code> в JPQL, но это не решает проблему объёма данных из БД (только количество строк в результате).</p>
+<strong>Решения:</strong>
+
+<ol>
+<li>Загружать коллекции <strong>по отдельности</strong>: <code>JOIN FETCH</code> для одной + <code>@BatchSize</code> или отдельный запрос для второй.</li><li>Использовать <code>@EntityGraph</code> для одной коллекции, а вторую грузить через <code>@BatchSize</code>.</li><li>В редких случаях — <code>SELECT DISTINCT</code> в JPQL, но это не решает проблему объёма данных из БД (только количество строк в результате).</li>
+</ol>
 </blockquote>
 <h3 id="2-lazy-eager">2. В чём разница между Lazy и Eager загрузкой</h3>
 <ul>
@@ -190,11 +191,11 @@ stateDiagram-v2
 - Допускают некоторую задержку актуальности (eventual consistency).</p>
 <p>Не стоит кэшировать сущности с высокой частотой записи или данными, критичными к свежести (например, баланс счёта).</p>
 <h3 id="11">11. Как настроить кэш второго уровня</h3>
-<p>Настройка включает несколько шагов:
-1. <strong>Включить</strong> кэш в конфигурации Hibernate (свойство <code>hibernate.cache.use_second_level_cache = true</code>).
-2. <strong>Указать провайдера</strong> кэша (например, EhCache, Caffeine, Infinispan, Redisson) через <code>hibernate.cache.region.factory_class</code>.
-3. <strong>Пометить сущности</strong>, которые должны кэшироваться, аннотацией <code>@Cache</code> (из <code>org.hibernate.annotations</code>), указав стратегию конкурентного доступа (<code>CacheConcurrencyStrategy</code>), например <code>READ_ONLY</code>, <code>READ_WRITE</code>, <code>NONSTRICT_READ_WRITE</code> или <code>TRANSACTIONAL</code>.
-4. При необходимости настроить <strong>кэш запросов</strong> (<code>hibernate.cache.use_query_cache = true</code>) для кэширования результатов конкретных запросов.</p>
+Настройка включает несколько шагов:
+
+<ol>
+<li><strong>Включить</strong> кэш в конфигурации Hibernate (свойство <code>hibernate.cache.use_second_level_cache = true</code>).</li><li><strong>Указать провайдера</strong> кэша (например, EhCache, Caffeine, Infinispan, Redisson) через <code>hibernate.cache.region.factory_class</code>.</li><li><strong>Пометить сущности</strong>, которые должны кэшироваться, аннотацией <code>@Cache</code> (из <code>org.hibernate.annotations</code>), указав стратегию конкурентного доступа (<code>CacheConcurrencyStrategy</code>), например <code>READ_ONLY</code>, <code>READ_WRITE</code>, <code>NONSTRICT_READ_WRITE</code> или <code>TRANSACTIONAL</code>.</li><li>При необходимости настроить <strong>кэш запросов</strong> (<code>hibernate.cache.use_query_cache = true</code>) для кэширования результатов конкретных запросов.</li>
+</ol>
 <blockquote>
 <p><strong>Query Cache — главная ловушка:</strong>
 Query Cache кэширует <strong>только идентификаторы (ID)</strong> корневых сущностей, а не сами объекты. Для <strong>entity queries</strong> (<code>FROM User</code>) кэшируются ID пользователей. Для <strong>collection queries</strong> (<code>FROM Order o JOIN o.items</code>) кэшируются ID заказов, а элементы коллекции (<code>items</code>) загружаются отдельно. Чтобы получить данные по ID, Hibernate всё равно обращается к L2-кэшу (или к БД, если там нет). Поэтому Query Cache <strong>имеет смысл только в паре с включённым L2-кэшем</strong>. Без L2-кэша Query Cache просто сэкономит один <code>SELECT ... WHERE id IN (...)</code>, но не избавит от чтения самих сущностей.</p>
@@ -227,10 +228,11 @@ public class WideEntity {
 <p><strong>Trade-off:</strong> небольшой оверхед при генерации SQL (анализ изменённых полей), но выигрыш в runtime значительный для широких таблиц. Для узких сущностей (5–10 полей) разница минимальна.</p>
 </blockquote>
 <h3 id="13-flush-hibernate">13. Как работает механизм flush в Hibernate</h3>
-<p><strong>Flush</strong> — это процесс синхронизации состояния <code>Persistence Context</code> с базой данных. Во время flush Hibernate:
-1. Выполняет <strong>dirty checking</strong> для всех управляемых сущностей.
-2. Генерирует и выполняет <strong>SQL-запросы</strong> (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) для всех новых, изменённых и удалённых сущностей.
-3. Синхронизирует состояние сессии с БД, но <strong>не завершает транзакцию</strong> (commit происходит отдельно).</p>
+<strong>Flush</strong> — это процесс синхронизации состояния <code>Persistence Context</code> с базой данных. Во время flush Hibernate:
+
+<ol>
+<li>Выполняет <strong>dirty checking</strong> для всех управляемых сущностей.</li><li>Генерирует и выполняет <strong>SQL-запросы</strong> (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) для всех новых, изменённых и удалённых сущностей.</li><li>Синхронизирует состояние сессии с БД, но <strong>не завершает транзакцию</strong> (commit происходит отдельно).</li>
+</ol>
 <p>Flush может происходить автоматически (перед выполнением запроса, затрагивающего те же таблицы, или при commit транзакции) или вызываться вручную через <code>EntityManager.flush()</code>.</p>
 <h3 id="14-persist-merge">14. В чём разница между persist() и merge()</h3>
 <ul>
@@ -355,10 +357,11 @@ User findUserWithOrders(@Param(&quot;id&quot;) Long id);
 <blockquote>
 <p><strong>Декартово произведение при нескольких коллекциях:</strong>
 <code>JOIN FETCH u.roles JOIN FETCH u.orders</code> для User с 10 ролями и 100 заказов вернёт <strong>1000 строк</strong> из БД (10 × 100). Hibernate дедуплицирует объекты в L1-кэше, но объём данных из сети всё равно раздут.</p>
-<p><strong>Решения:</strong>
-1. <strong>Два запроса</strong>: <code>JOIN FETCH</code> для одной коллекции + отдельный запрос (или <code>@BatchSize</code>) для второй.
-2. <strong><code>@EntityGraph</code></strong> для одной коллекции + <code>@BatchSize</code> для второй.
-3. <strong>DTO-проекция</strong>: если нужны только поля из двух коллекций, лучше написать JPQL с <code>JOIN</code> (без <code>FETCH</code>) и маппингом в DTO.</p>
+<strong>Решения:</strong>
+
+<ol>
+<li><strong>Два запроса</strong>: <code>JOIN FETCH</code> для одной коллекции + отдельный запрос (или <code>@BatchSize</code>) для второй.</li><li><strong><code>@EntityGraph</code></strong> для одной коллекции + <code>@BatchSize</code> для второй.</li><li><strong>DTO-проекция</strong>: если нужны только поля из двух коллекций, лучше написать JPQL с <code>JOIN</code> (без <code>FETCH</code>) и маппингом в DTO.</li>
+</ol>
 </blockquote>
 <p><strong>Пагинация + JOIN FETCH (классическая ошибка):</strong>
 Комбинация <code>Pageable</code> (LIMIT/OFFSET) с <code>JOIN FETCH</code> коллекции приводит к <strong>неверным результатам</strong>: пагинация применяется к декартовому произведению строк, а не к корневой сущности. Например, <code>PageRequest.of(0, 10)</code> + <code>JOIN FETCH u.orders</code> вернёт 10 строк из JOIN (а не 10 пользователей).</p>

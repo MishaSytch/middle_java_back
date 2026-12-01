@@ -267,12 +267,11 @@ updates:
     format: 'sarif'
     output: 'trivy-results.sarif'
 </code></pre>
-<p><strong>Процесс:</strong>
-1. <strong>Scan</strong> (сканирование): в CI, на каждый PR и каждую сборку.
-2. <strong>Report</strong> (отчёт): dashboard (Snyk, GitHub Security).
-3. <strong>Triage</strong> (триаж — приоритизация): CVSS score, exploitability (эксплойтабельность — насколько легкоexploit), business impact (влияние на бизнес).
-4. <strong>Patch</strong> (патч): Dependabot PR или manual update (ручное обновление).
-5. <strong>Verify</strong> (верификация): re-scan (повторное сканирование), confirm fix (подтверждение исправления).</p>
+<strong>Процесс:</strong>
+
+<ol>
+<li><strong>Scan</strong> (сканирование): в CI, на каждый PR и каждую сборку.</li><li><strong>Report</strong> (отчёт): dashboard (Snyk, GitHub Security).</li><li><strong>Triage</strong> (триаж — приоритизация): CVSS score, exploitability (эксплойтабельность — насколько легкоexploit), business impact (влияние на бизнес).</li><li><strong>Patch</strong> (патч): Dependabot PR или manual update (ручное обновление).</li><li><strong>Verify</strong> (верификация): re-scan (повторное сканирование), confirm fix (подтверждение исправления).</li>
+</ol>
 <h3 id="6-cve-management-cve">6. CVE management (управление CVE — уязвимостями): приоритизация, стратегия патчинга</h3>
 <p><strong>CVE (Common Vulnerabilities and Exposures — общие уязвимости и угрозы):</strong> уникальный идентификатор для уязвимости (например, CVE-2024-1234).</p>
 <p><strong>Prioritization (приоритизация):</strong>
@@ -283,11 +282,11 @@ updates:
   - <strong>Low</strong> (низкая): 0.1-3.9
 - <strong>EPSS</strong> (Exploit Prediction Scoring System — система прогноза эксплойта): вероятность публичного exploit в 30 дней (0-1).
 - <strong>Business context</strong> (бизнес-контекст): используется ли эта зависимость в critical path (критическом пути — основной бизнес-процесс)?</p>
-<p><strong>Patching strategy (стратегия патчинга):</strong>
-1. <strong>Critical (CVSS 9+, EPSS &gt; 0.5)</strong>: patch within 24-48h (патч в течение 24-48 часов).
-2. <strong>High (CVSS 7-8.9)</strong>: patch within 1 week (в течение 1 недели).
-3. <strong>Medium (CVSS 4-6.9)</strong>: patch within 1 month (в течение 1 месяца).
-4. <strong>Low (CVSS 0.1-3.9)</strong>: patch quarterly (квартально).</p>
+<strong>Patching strategy (стратегия патчинга):</strong>
+
+<ol>
+<li><strong>Critical (CVSS 9+, EPSS &gt; 0.5)</strong>: patch within 24-48h (патч в течение 24-48 часов).</li><li><strong>High (CVSS 7-8.9)</strong>: patch within 1 week (в течение 1 недели).</li><li><strong>Medium (CVSS 4-6.9)</strong>: patch within 1 month (в течение 1 месяца).</li><li><strong>Low (CVSS 0.1-3.9)</strong>: patch quarterly (квартально).</li>
+</ol>
 <p><strong>Process (процесс):</strong>
 - <strong>Alert</strong> (алерт): Snyk, Dependabot, GitHub Security.
 - <strong>Triage</strong> (триаж): security team (команда безопасности) — is it real? (реальная ли уязвимость?) impact? (какое влияние?)
@@ -573,12 +572,11 @@ License compliance: 100%
 Reproducible build rate: 80% (target: 100%)
 </code></pre>
 <h3 id="20-incident-response-supply-chain">20. Incident response: что делать, если обнаружена уязвимость в supply chain</h3>
-<p><strong>Процесс:</strong>
-1. <strong>Detect</strong> — обнаружение (SCA, Snyk, Dependabot)
-2. <strong>Assess</strong> — оценка (severity, exploitability, impact)
-3. <strong>Mitigate</strong> — митигация (patch, rollback, WAF)
-4. <strong>Notify</strong> — уведомление (stakeholders, customers)
-5. <strong>Post-mortem</strong> — разбор (что произошло, как предотвратить)</p>
+<strong>Процесс:</strong>
+
+<ol>
+<li><strong>Detect</strong> — обнаружение (SCA, Snyk, Dependabot)</li><li><strong>Assess</strong> — оценка (severity, exploitability, impact)</li><li><strong>Mitigate</strong> — митигация (patch, rollback, WAF)</li><li><strong>Notify</strong> — уведомление (stakeholders, customers)</li><li><strong>Post-mortem</strong> — разбор (что произошло, как предотвратить)</li>
+</ol>
 <p><strong>Пример:</strong></p>
 <pre><code>CVE-2024-1234 (HIGH) in log4j 2.14.1
 Impact: RCE (Remote Code Execution)

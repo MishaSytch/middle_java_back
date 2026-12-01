@@ -1156,12 +1156,11 @@ public class MetricsConfig {
 <p>WAL (write-ahead log):
 - Обеспечивает crash safety: если Prometheus упадёт, WAL восстанавливает head.
 - Truncate — после compaction (24 ч).</p>
-<p>Поток запроса:
-1. Парсинг PromQL.
-2. Inverted index (найти series).
-3. Чтение chunks (head + on-disk).
-4. Декодирование (Gorilla).
-5. Агрегация (sum, rate, etc).</p>
+Поток запроса:
+
+<ol>
+<li>Парсинг PromQL.</li><li>Inverted index (найти series).</li><li>Чтение chunks (head + on-disk).</li><li>Декодирование (Gorilla).</li><li>Агрегация (sum, rate, etc).</li>
+</ol>
 <p>Настройка производительности:
 - <code>--storage.tsdb.retention.time</code> — период хранения.
 - <code>--web.enable-remote-write-receiver</code> — remote write для Thanos.

@@ -336,11 +336,11 @@ public class Task {
 t.getOwner().getName();                      // 💥 LazyInitializationException
 </code></pre>
 <p>Причина: прокси-коллекция/связь требует открытого persistence context.</p>
-<p><strong>Четыре решения (в порядке правильности):</strong>
-1. <strong>Загрузить нужное внутри транзакции</strong> — <code>@EntityGraph</code> или <code>join fetch</code> (см. ниже).
-2. <strong>DTO-проекция</strong> — сразу выбрать нужные поля запросом (лучший вариант для чтения).
-3. Работать в границах транзакции (сервис возвращает DTO, а не сущность).
-4. <code>spring.jpa.open-in-view=true</code> — <strong>антипаттерн</strong>, см. ниже.</p>
+<strong>Четыре решения (в порядке правильности):</strong>
+
+<ol>
+<li><strong>Загрузить нужное внутри транзакции</strong> — <code>@EntityGraph</code> или <code>join fetch</code> (см. ниже).</li><li><strong>DTO-проекция</strong> — сразу выбрать нужные поля запросом (лучший вариант для чтения).</li><li>Работать в границах транзакции (сервис возвращает DTO, а не сущность).</li><li><code>spring.jpa.open-in-view=true</code> — <strong>антипаттерн</strong>, см. ниже.</li>
+</ol>
 <h3 id="open-in-view">🎯 <code>open-in-view</code>: почему выключают</h3>
 <p>По умолчанию Boot держит <code>EntityManager</code> открытым <strong>на весь HTTP-запрос</strong> (OSIV). Плюсы: нет <code>LazyInitializationException</code>. Минусы:
 * соединение удерживается всё время запроса (включая рендеринг JSON) → пул исчерпан под нагрузкой;

@@ -266,19 +266,18 @@ classDiagram
 }
 </code></pre>
 <h3 id="27">27. Как правильно удалять элементы во время итерации</h3>
-<p>Правильные способы:
-1.  <strong>Через <code>Iterator.remove()</code></strong> — единственный безопасный способ удаления при обходе fail-fast коллекций:
+Правильные способы:
+
+<ol>
+<li><strong>Через <code>Iterator.remove()</code></strong> — единственный безопасный способ удаления при обходе fail-fast коллекций:
     <code>java
     Iterator&lt;String&gt; it = list.iterator();
     while (it.hasNext()) {
         if (it.next().equals("x")) it.remove();
-    }</code>
-2.  <strong>Через <code>removeIf()</code></strong> (Java 8+) — самый лаконичный способ:
+    }</code></li><li><strong>Через <code>removeIf()</code></strong> (Java 8+) — самый лаконичный способ:
     <code>java
-    list.removeIf(s -&gt; s.equals("x"));</code>
-3.  <strong>Через <code>Collection.removeIf</code> / <code>Map</code>-специфичные методы</strong> (<code>entrySet().removeIf(...)</code>).
-4.  <strong>Собрать элементы для удаления в отдельную коллекцию</strong>, а затем удалить после цикла (если нельзя использовать <code>Iterator.remove()</code>).
-5.  Для <strong>конкурентных коллекций</strong> (<code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>) удаление напрямую во время итерации допустимо — fail-safe итераторы это выдерживают.</p>
+    list.removeIf(s -&gt; s.equals("x"));</code></li><li><strong>Через <code>Collection.removeIf</code> / <code>Map</code>-специфичные методы</strong> (<code>entrySet().removeIf(...)</code>).</li><li><strong>Собрать элементы для удаления в отдельную коллекцию</strong>, а затем удалить после цикла (если нельзя использовать <code>Iterator.remove()</code>).</li><li>Для <strong>конкурентных коллекций</strong> (<code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>) удаление напрямую во время итерации допустимо — fail-safe итераторы это выдерживают.</li>
+</ol>
 <h3 id="28-comparable-comparator">28. Что такое Comparable и Comparator</h3>
 <ul>
 <li><strong><code>Comparable&lt;T&gt;</code></strong> — интерфейс, определяющий <strong>естественный порядок</strong> объектов. Содержит один метод <code>int compareTo(T other)</code>. Класс, реализующий <code>Comparable</code>, может быть отсортирован «по умолчанию» (<code>Collections.sort(list)</code>, <code>TreeSet</code>, <code>TreeMap</code>). Возвращает отрицательное число, 0 или положительное число (меньше, равно, больше).</li>

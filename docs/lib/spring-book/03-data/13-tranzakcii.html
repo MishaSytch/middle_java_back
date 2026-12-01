@@ -323,10 +323,11 @@ public void applyDiscount(Order o) { ... }
               ├─ triggerAfterCommit / triggerAfterCompletion
               └─ cleanupAfterCompletion: unbind ресурсов, resume приостановленной tx
 </code></pre>
-<p><strong>Три следствия, которые надо знать наизусть:</strong>
-1. Ресурсы живут в <strong><code>ThreadLocal</code></strong> → смена потока (<code>@Async</code>, <code>CompletableFuture</code>, <code>parallelStream</code>) = <strong>другая транзакция</strong> (или её отсутствие).
-2. Прокси создаётся <code>BeanPostProcessor</code> <strong>после</strong> <code>@PostConstruct</code> → в <code>@PostConstruct</code> транзакций нет.
-3. <code>@Transactional</code> работает через <strong>вызов на прокси</strong> → self-invocation не перехватывается.</p>
+<strong>Три следствия, которые надо знать наизусть:</strong>
+
+<ol>
+<li>Ресурсы живут в <strong><code>ThreadLocal</code></strong> → смена потока (<code>@Async</code>, <code>CompletableFuture</code>, <code>parallelStream</code>) = <strong>другая транзакция</strong> (или её отсутствие).</li><li>Прокси создаётся <code>BeanPostProcessor</code> <strong>после</strong> <code>@PostConstruct</code> → в <code>@PostConstruct</code> транзакций нет.</li><li><code>@Transactional</code> работает через <strong>вызов на прокси</strong> → self-invocation не перехватывается.</li>
+</ol>
 <h2 id="137-">13.7. «Транзакция не работает»: полный чек-лист причин</h2>
 <table>
 <thead>

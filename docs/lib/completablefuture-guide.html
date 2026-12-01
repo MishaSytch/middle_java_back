@@ -183,10 +183,11 @@ pre code.hljs{background:transparent;padding:0}
 <hr />
 <p><a id="s0"></a></p>
 <h2 id="0">0. Как работать с пособием</h2>
-<p><strong>План на три вечера:</strong>
-1. Разделы 1–6 + блок задач A и B. Цель — свободно писать цепочки и не путать <code>thenApply</code>/<code>thenCompose</code>.
-2. Разделы 7–9 + блок C. Цель — понимать, где выполняется код, и не терять исключения.
-3. Раздел 10 + блок D и E. Цель — собрать агрегатор с таймаутами, ретраями и лимитами и уметь его тестировать.</p>
+<strong>План на три вечера:</strong>
+
+<ol>
+<li>Разделы 1–6 + блок задач A и B. Цель — свободно писать цепочки и не путать <code>thenApply</code>/<code>thenCompose</code>.</li><li>Разделы 7–9 + блок C. Цель — понимать, где выполняется код, и не терять исключения.</li><li>Раздел 10 + блок D и E. Цель — собрать агрегатор с таймаутами, ретраями и лимитами и уметь его тестировать.</li>
+</ol>
 <p><strong>Правило:</strong> каждый пример запускайте сами. Асинхронный код невозможно «понять глазами» — интуиция врёт именно там, где всё выглядит очевидно.</p>
 <h3 id="_2">Песочница</h3>
 <p>Все примеры ниже используют одни и те же вспомогательные методы. Создайте класс и кладите примеры внутрь него как методы (или в <code>main</code>).</p>
@@ -343,11 +344,11 @@ return new Card(product, price, stock, rating);
 [io-12] строю DTO
 [main] Карточка: ТОВАР-42
 </code></pre>
-<p>Построчно:
-1. <code>supplyAsync(supplier, executor)</code> — «выполни это в пуле и верни future результата». Вызов <strong>возвращается сразу</strong>, тело ещё не выполнено.
-2. <code>thenApply(fn)</code> — «когда результат будет, прогони его через функцию». Обратите внимание: <code>thenApply</code> выполнился <strong>в том же потоке <code>io-12</code></strong>, а не в <code>main</code> и не в новом потоке.
-3. Цепочка возвращает <strong>новый</strong> future. Исходный не мутирует.
-4. <code>join()</code> — блокировка до готовности. Здесь она уместна: <code>main</code> — граница программы. Внутри бизнес-логики <code>join</code> почти всегда признак ошибки дизайна.</p>
+Построчно:
+
+<ol>
+<li><code>supplyAsync(supplier, executor)</code> — «выполни это в пуле и верни future результата». Вызов <strong>возвращается сразу</strong>, тело ещё не выполнено.</li><li><code>thenApply(fn)</code> — «когда результат будет, прогони его через функцию». Обратите внимание: <code>thenApply</code> выполнился <strong>в том же потоке <code>io-12</code></strong>, а не в <code>main</code> и не в новом потоке.</li><li>Цепочка возвращает <strong>новый</strong> future. Исходный не мутирует.</li><li><code>join()</code> — блокировка до готовности. Здесь она уместна: <code>main</code> — граница программы. Внутри бизнес-логики <code>join</code> почти всегда признак ошибки дизайна.</li>
+</ol>
 <blockquote>
 <p>⚠️ <strong>Первые грабли.</strong> <code>supplyAsync</code> без второго аргумента уходит в <code>ForkJoinPool.commonPool()</code> — общий на всю JVM пул с числом потоков <code>ядра − 1</code>. Для блокирующих сетевых вызовов он не предназначен (раздел 7). В этом пособии <strong>везде передаём свой executor</strong>.</p>
 </blockquote>
@@ -560,10 +561,11 @@ CompletableFuture.completedFuture(&quot;X&quot;)
 [main] thenApply на уже готовой future
 </code></pre>
 <p><em>(Вывод получен с <code>-Djava.util.concurrent.ForkJoinPool.common.parallelism=3</code>. На машине с двумя ядрами параллельность commonPool равна 1, и вместо <code>commonPool-worker-1</code> вы увидите отдельный поток <code>Thread-N</code> — см. §7.1.)</em></p>
-<p><strong>Три правила, которые надо знать наизусть:</strong>
-1. <code>thenXxx</code> (без <code>Async</code>) выполняется в потоке, который <strong>завершил</strong> предыдущую стадию.
-2. Если предыдущая стадия <strong>уже завершена</strong> на момент подписки — в потоке, который <strong>вызвал</strong> <code>thenXxx</code> (в примере — <code>main</code>).
-3. <code>thenXxxAsync</code> всегда уходит в executor: явный или <code>commonPool</code>.</p>
+<strong>Три правила, которые надо знать наизусть:</strong>
+
+<ol>
+<li><code>thenXxx</code> (без <code>Async</code>) выполняется в потоке, который <strong>завершил</strong> предыдущую стадию.</li><li>Если предыдущая стадия <strong>уже завершена</strong> на момент подписки — в потоке, который <strong>вызвал</strong> <code>thenXxx</code> (в примере — <code>main</code>).</li><li><code>thenXxxAsync</code> всегда уходит в executor: явный или <code>commonPool</code>.</li>
+</ol>
 <p><strong>Четвёртое правило, о котором почти никто не знает (проверено экспериментом).</strong> <code>join()</code> и <code>get()</code> внутри себя вызывают <code>postComplete()</code> — то есть «помогают» разобрать очередь подписчиков. Поэтому не-Async колбэк иногда выполняется <strong>в потоке, вызвавшем <code>join</code></strong>, а не в том, который завершил future: это гонка. Замер: 300 прогонов «подписка → завершение из другого потока → join» дали 297 выполнений в потоке-завершителе и <strong>3 в <code>main</code></strong>; в варианте без <code>join</code> (ожидание на <code>CountDownLatch</code>) — 300 из 300 в завершителе.</p>
 <p>Практический вывод: <strong>никогда не полагайтесь на конкретный поток</strong> для не-Async колбэка. Он может оказаться на потоке Netty/HTTP-клиента, на потоке, завершившем стадию, или на вашем потоке из <code>join</code>. Если поток важен (тяжёлый расчёт, блокирующий вызов, контекст) — только <code>thenApplyAsync(fn, свойПул)</code>.</p>
 <h3 id="53-thencompose">5.3. <code>thenCompose</code> — когда следующий шаг тоже асинхронный</h3>
@@ -904,11 +906,11 @@ CompletableFuture.supplyAsync(() -&gt; load(), contextAware(IO))
 CompletableFuture&lt;Double&gt; rating = api.rating(id)
         .completeOnTimeout(0.0, 300, TimeUnit.MILLISECONDS);  // вернёт дефолт
 </code></pre>
-<p>Четыре факта, которые надо помнить (все проверены):
-1. Оба метода <strong>мутируют ту же самую future и возвращают <code>this</code></strong>, а не копию. <code>api.rating(id).completeOnTimeout(...)</code> меняет future, которую вам вернул клиент, — если она где-то расшарена, дефолт увидят все.
-2. Они <strong>не останавливают работу</strong>. Задача доработает и потратит ресурсы; результат просто будет проигнорирован.
-3. <code>orTimeout</code> даёт <code>TimeoutException</code>, обёрнутый в <code>CompletionException</code> при <code>join</code>.
-4. <code>get(50, MS)</code> ведёт себя иначе: он не меняет future, а лишь ограничивает <strong>ваше</strong> ожидание. Future остаётся живой, и позже её можно использовать.</p>
+Четыре факта, которые надо помнить (все проверены):
+
+<ol>
+<li>Оба метода <strong>мутируют ту же самую future и возвращают <code>this</code></strong>, а не копию. <code>api.rating(id).completeOnTimeout(...)</code> меняет future, которую вам вернул клиент, — если она где-то расшарена, дефолт увидят все.</li><li>Они <strong>не останавливают работу</strong>. Задача доработает и потратит ресурсы; результат просто будет проигнорирован.</li><li><code>orTimeout</code> даёт <code>TimeoutException</code>, обёрнутый в <code>CompletionException</code> при <code>join</code>.</li><li><code>get(50, MS)</code> ведёт себя иначе: он не меняет future, а лишь ограничивает <strong>ваше</strong> ожидание. Future остаётся живой, и позже её можно использовать.</li>
+</ol>
 <p>Разница на практике:</p>
 <pre><code class="language-java">// «Мне нужен ответ ИЛИ дефолт через 300 мс» — completeOnTimeout
 // «Мне нужен ответ ИЛИ ошибка через 500 мс» — orTimeout
@@ -1068,10 +1070,11 @@ interface ShopApi {
 </tr>
 </tbody>
 </table>
-<p>Три принципа, которые здесь зашиты:
-1. <strong>Разделяйте критичные и некритичные источники.</strong> Для некритичных — таймаут + дефолт, для критичных — честная ошибка.
-2. <strong>Таймаут на источник + общий бюджет.</strong> Иначе 5 источников по 300 мс «легально» съедят 1.5 с.
-3. <strong>Никаких <code>join</code> до <code>allOf</code>.</strong> <code>join</code> внутри <code>thenApply</code> после <code>allOf</code> безопасен: всё уже готово.</p>
+Три принципа, которые здесь зашиты:
+
+<ol>
+<li><strong>Разделяйте критичные и некритичные источники.</strong> Для некритичных — таймаут + дефолт, для критичных — честная ошибка.</li><li><strong>Таймаут на источник + общий бюджет.</strong> Иначе 5 источников по 300 мс «легально» съедят 1.5 с.</li><li><strong>Никаких <code>join</code> до <code>allOf</code>.</strong> <code>join</code> внутри <code>thenApply</code> после <code>allOf</code> безопасен: всё уже готово.</li>
+</ol>
 <h3 id="102-retry-backoff">10.2. Retry с экспоненциальным backoff</h3>
 <pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;T&gt; retry(Supplier&lt;CompletableFuture&lt;T&gt;&gt; action,
                                       int maxAttempts,

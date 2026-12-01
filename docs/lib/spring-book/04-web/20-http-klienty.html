@@ -294,13 +294,11 @@ public Receipt charge(...) { ... }
   waitDurationInOpenState: 10s
   permittedNumberOfCallsInHalfOpenState: 5
 </code></pre>
-<p>🪤 <strong>Правила retry, которые нарушают чаще всего:</strong>
-1. Retry <strong>только</strong> для идемпотентных операций (GET, PUT, DELETE) или с идемпотентным ключом. Retry POST без ключа = двойное списание.
-2. Retry <strong>не</strong> на 4xx (кроме 408/429) — это ошибка запроса, повтор не поможет.
-3. Экспоненциальный backoff <strong>+ jitter</strong>, иначе синхронный «залп» от всех инстансов.
-4. Ограниченный бюджет повторов (retry budget), иначе retry усиливает аварию (retry storm).
-5. Retry снаружи транзакции (глава 13).
-6. Общий дедлайн запроса: суммарное время попыток &lt; таймаута клиента, который вас вызвал.</p>
+🪤 <strong>Правила retry, которые нарушают чаще всего:</strong>
+
+<ol>
+<li>Retry <strong>только</strong> для идемпотентных операций (GET, PUT, DELETE) или с идемпотентным ключом. Retry POST без ключа = двойное списание.</li><li>Retry <strong>не</strong> на 4xx (кроме 408/429) — это ошибка запроса, повтор не поможет.</li><li>Экспоненциальный backoff <strong>+ jitter</strong>, иначе синхронный «залп» от всех инстансов.</li><li>Ограниченный бюджет повторов (retry budget), иначе retry усиливает аварию (retry storm).</li><li>Retry снаружи транзакции (глава 13).</li><li>Общий дедлайн запроса: суммарное время попыток &lt; таймаута клиента, который вас вызвал.</li>
+</ol>
 <h2 id="205">20.5. Наблюдаемость клиентских вызовов</h2>
 <p>Boot автоматически инструментирует <code>RestClient</code>/<code>RestTemplate</code>/<code>WebClient</code>, если в контексте есть <code>ObservationRegistry</code>:</p>
 <pre><code class="language-text">http.client.requests{method,uri,status,outcome,clientName}   — метрики + трейс-спан

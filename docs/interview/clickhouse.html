@@ -369,11 +369,11 @@ ORDER BY (toDate(request_time), path);
 -- ORDER BY = sort key = primary key
 -- Данные физически сортированы по (date, path)
 </code></pre>
-<p><strong>Как работает PRIMARY KEY:</strong>
-1. <strong>Сортировка</strong>: данные физически сортированы по ORDER BY.
-2. <strong>Блоки</strong>: каждые ~8192 строки — блок с метаданными (min/max значений).
-3. <strong>Поиск</strong>: при <code>WHERE date = '2024-01-01' AND path = '/api'</code> — ClickHouse читает только релевантные блоки (по min/max метаданным).
-4. <strong>Не точечный</strong>: PRIMARY KEY ускоряет агрегацию, но не точечный поиск (для точечного — SKIP index).</p>
+<strong>Как работает PRIMARY KEY:</strong>
+
+<ol>
+<li><strong>Сортировка</strong>: данные физически сортированы по ORDER BY.</li><li><strong>Блоки</strong>: каждые ~8192 строки — блок с метаданными (min/max значений).</li><li><strong>Поиск</strong>: при <code>WHERE date = '2024-01-01' AND path = '/api'</code> — ClickHouse читает только релевантные блоки (по min/max метаданным).</li><li><strong>Не точечный</strong>: PRIMARY KEY ускоряет агрегацию, но не точечный поиск (для точечного — SKIP index).</li>
+</ol>
 <p><strong>Индексы-ускорители (secondary indexes):</strong></p>
 <table>
 <thead>
@@ -870,10 +870,13 @@ SELECT
     memory_usage
 FROM system.processes;
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как оптимизировать медленный запрос?» → 1. Только нужные колонки. 2. MV / AggregatingMergeTree. 3. PRIMARY KEY + индексы. 4. Увеличить max_threads / max_memory_usage.
+<strong>Follow-up (что спросит интервьюер):</strong>
+- «Как оптимизировать медленный запрос?» → 
+<ol>
+<li>Только нужные колонки.</li><li>MV / AggregatingMergeTree.</li><li>PRIMARY KEY + индексы.</li><li>Увеличить max_threads / max_memory_usage.
 - «Что такое index_granularity?» → Размер гранулы (по умолчанию 8192 строки). Меньше = точнее, но больше overhead.
-- «Как диагностировать OOM?» → <code>system.query_log</code>: <code>memory_usage &gt; max_memory_usage</code>. Решение: увеличить max_memory_usage или оптимизировать запрос.</p>
+- «Как диагностировать OOM?» → <code>system.query_log</code>: <code>memory_usage &gt; max_memory_usage</code>. Решение: увеличить max_memory_usage или оптимизировать запрос.</li>
+</ol>
 <hr />
 <h3 id="10-java-spring-boot">10. Интеграция с Java / Spring Boot</h3>
 <p><strong>ClickHouse — не заменяет RDBMS: интеграция через JDBC / HTTP / Kafka.</strong></p>

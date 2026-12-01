@@ -304,10 +304,11 @@ dependencies { implementation(&quot;org.postgresql:postgresql:42.7.8&quot;) }
 ./gradlew dependencies --configuration runtimeClasspath
 ./gradlew dependencyInsight --dependency jackson-databind
 </code></pre>
-<p><strong>Три правила, которые спасают недели отладки:</strong>
-1. Никогда не смешивайте major-версии Spring-проектов между линейками (Framework 6.2 + Boot 4 = гарантированный <code>NoSuchMethodError</code>).
-2. Не задавайте версии Spring-артефактов руками. Вообще. Только через BOM.
-3. Сторонние библиотеки, которых нет в BOM (Spring Cloud, Testcontainers-экзотика, MapStruct), версионируйте сами и проверяйте совместимость по их матрицам.</p>
+<strong>Три правила, которые спасают недели отладки:</strong>
+
+<ol>
+<li>Никогда не смешивайте major-версии Spring-проектов между линейками (Framework 6.2 + Boot 4 = гарантированный <code>NoSuchMethodError</code>).</li><li>Не задавайте версии Spring-артефактов руками. Вообще. Только через BOM.</li><li>Сторонние библиотеки, которых нет в BOM (Spring Cloud, Testcontainers-экзотика, MapStruct), версионируйте сами и проверяйте совместимость по их матрицам.</li>
+</ol>
 <h2 id="35-spring-cloud">3.5. Spring Cloud: отдельный поезд</h2>
 <p>Spring Cloud живёт в собственной нумерации release train и <strong>привязан к minor Boot</strong>:</p>
 <table>

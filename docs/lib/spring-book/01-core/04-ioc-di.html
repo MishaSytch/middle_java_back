@@ -89,11 +89,11 @@ pre code.hljs{background:transparent;padding:0}
     private final MailSender mail = new SmtpMailSender(&quot;smtp.corp.local&quot;, 25);
 }
 </code></pre>
-<p>Что здесь плохо:
-1. <code>TaskService</code> <strong>знает конкретные реализации</strong> и способ их создания → замена реализации = правка класса.
-2. <strong>Невозможно протестировать</strong> без реальной БД и SMTP.
-3. Жизненный цикл (пулы, закрытие ресурсов) размазан по коду.
-4. Конфигурация зашита в код → разные среды требуют перекомпиляции.</p>
+Что здесь плохо:
+
+<ol>
+<li><code>TaskService</code> <strong>знает конкретные реализации</strong> и способ их создания → замена реализации = правка класса.</li><li><strong>Невозможно протестировать</strong> без реальной БД и SMTP.</li><li>Жизненный цикл (пулы, закрытие ресурсов) размазан по коду.</li><li>Конфигурация зашита в код → разные среды требуют перекомпиляции.</li>
+</ol>
 <p>Инверсия управления (IoC) переворачивает зависимость: не сервис создаёт зависимости, а <strong>внешний контейнер</strong> создаёт сервис и передаёт зависимости. DI (Dependency Injection) — конкретный приём реализации IoC.</p>
 <pre><code class="language-java">@Service
 class TaskService {
@@ -258,12 +258,11 @@ public @interface Payments {}
 BillingService(@Payments RestClient client) { ... }
 </code></pre>
 <p><strong>Дженерики как квалификаторы:</strong> <code>Handler&lt;TaskCreated&gt;</code> и <code>Handler&lt;TaskDeleted&gt;</code> — разные типы для контейнера. Это позволяет вообще обойтись без строк и <code>@Primary</code>.</p>
-<p>🎯 <strong>Порядок разрешения зависимости</strong> (упрощённо, <code>DefaultListableBeanFactory#doResolveDependency</code>):
-1. <code>@Qualifier</code>/кастомный квалификатор → фильтр кандидатов;
-2. <code>@Primary</code>;
-3. <code>@Priority</code> (<code>jakarta.annotation.Priority</code>, меньшее значение — выше);
-4. совпадение имени параметра/поля с именем бина (fallback);
-5. иначе <code>NoUniqueBeanDefinitionException</code>.</p>
+🎯 <strong>Порядок разрешения зависимости</strong> (упрощённо, <code>DefaultListableBeanFactory#doResolveDependency</code>):
+
+<ol>
+<li><code>@Qualifier</code>/кастомный квалификатор → фильтр кандидатов;</li><li><code>@Primary</code>;</li><li><code>@Priority</code> (<code>jakarta.annotation.Priority</code>, меньшее значение — выше);</li><li>совпадение имени параметра/поля с именем бина (fallback);</li><li>иначе <code>NoUniqueBeanDefinitionException</code>.</li>
+</ol>
 <h2 id="45">4.5. Скоупы</h2>
 <table>
 <thead>
@@ -316,10 +315,11 @@ BillingService(@Payments RestClient client) { ... }
 class RequestContext { /* ... */ }
 </code></pre>
 <p><strong>Зачем <code>proxyMode</code>:</strong> синглтон создаётся один раз — если в него инжектить request-бин напрямую, он «залипнет» на первом запросе. Scoped proxy подставляет прокси, который на каждом вызове достаёт актуальный экземпляр из текущего запроса.</p>
-<p>🪤 <strong>Три главные грабли скоупов:</strong>
-1. <code>prototype</code> в синглтоне <strong>не</strong> даёт новый экземпляр на каждый вызов метода — инъекция происходит один раз. Решения: <code>ObjectProvider&lt;T&gt;</code>, <code>@Lookup</code>, scoped proxy.
-2. Для <code>prototype</code> Spring <strong>не вызывает destroy</strong> — контейнер не отслеживает жизненный цикл после выдачи. Ресурсы закрываете вы.
-3. Request/session-скоуп вне запроса (например, в <code>@Scheduled</code> или <code>@Async</code>) → <code>BeanCreationException: Scope 'request' is not active</code>.</p>
+🪤 <strong>Три главные грабли скоупов:</strong>
+
+<ol>
+<li><code>prototype</code> в синглтоне <strong>не</strong> даёт новый экземпляр на каждый вызов метода — инъекция происходит один раз. Решения: <code>ObjectProvider&lt;T&gt;</code>, <code>@Lookup</code>, scoped proxy.</li><li>Для <code>prototype</code> Spring <strong>не вызывает destroy</strong> — контейнер не отслеживает жизненный цикл после выдачи. Ресурсы закрываете вы.</li><li>Request/session-скоуп вне запроса (например, в <code>@Scheduled</code> или <code>@Async</code>) → <code>BeanCreationException: Scope 'request' is not active</code>.</li>
+</ol>
 <pre><code class="language-java">@Service
 @RequiredArgsConstructor
 class ReportService {
@@ -378,13 +378,11 @@ class WarmupCache implements InitializingBean, DisposableBean {
 @Service class B { B(A a) {} }      // ❌ BeanCurrentlyInCreationException
 </code></pre>
 <p>Boot по умолчанию <strong>запрещает</strong> циклы (<code>spring.main.allow-circular-references=false</code>). Это правильно: цикл — почти всегда признак неверного разделения ответственности.</p>
-<p>Как лечить (в порядке предпочтения):
-1. <strong>Выделить третью сущность</strong>, содержащую общую логику (чаще всего это и есть настоящее решение).
-2. <strong>События</strong> (<code>ApplicationEventPublisher</code>) вместо прямого вызова — разворачивает зависимость.
-3. <code>ObjectProvider&lt;B&gt;</code> — откладывает разрешение до первого использования.
-4. <code>@Lazy</code> на одном из параметров — инжектит прокси.
-5. Сеттерная инъекция — работает, но маскирует дизайн-проблему.
-6. <code>allow-circular-references=true</code> — <strong>последнее средство</strong>, техдолг с комментарием и тикетом.</p>
+Как лечить (в порядке предпочтения):
+
+<ol>
+<li><strong>Выделить третью сущность</strong>, содержащую общую логику (чаще всего это и есть настоящее решение).</li><li><strong>События</strong> (<code>ApplicationEventPublisher</code>) вместо прямого вызова — разворачивает зависимость.</li><li><code>ObjectProvider&lt;B&gt;</code> — откладывает разрешение до первого использования.</li><li><code>@Lazy</code> на одном из параметров — инжектит прокси.</li><li>Сеттерная инъекция — работает, но маскирует дизайн-проблему.</li><li><code>allow-circular-references=true</code> — <strong>последнее средство</strong>, техдолг с комментарием и тикетом.</li>
+</ol>
 <p>🎯 Почему сеттерный цикл разрешим, а конструкторный — нет, и почему <code>@Async</code>-бин в цикле может всё сломать — разбираем в главе 5 (три уровня кэша синглтонов).</p>
 <h2 id="48">4.8. Профили и условия (кратко)</h2>
 <pre><code class="language-java">@Bean @Profile(&quot;local&quot;)  DataSource h2() { ... }
@@ -404,13 +402,11 @@ class TaskService {
 </code></pre>
 <p>Framework 7 и Boot 4 размечены JSpecify; IDE и Kotlin теперь видят nullability дженериков и массивов. Практический эффект: Kotlin-код, который раньше компилировался с «platform types», может начать требовать <code>?.</code> или <code>!!</code>. Это не регресс — это найденные потенциальные NPE. <strong>[3.5]</strong> используются <code>org.springframework.lang.Nullable/NonNull</code> (в 7 они deprecated).</p>
 <h2 id="410-di">4.10. 🧪 Практика: рефакторинг в DI</h2>
-<p>Возьмите класс с <code>new</code> внутри (например, сервис, создающий <code>HttpClient</code> и <code>ObjectMapper</code>) и:
-1. Вынесите обе зависимости в <code>@Bean</code>-методы конфигурации.
-2. Переведите сервис на конструкторную инъекцию с <code>final</code>-полями.
-3. Напишите юнит-тест <strong>без</strong> Spring: подставьте фейки.
-4. Добавьте второй <code>NotificationChannel</code> и убедитесь, что <code>List&lt;NotificationChannel&gt;</code> приходит в порядке <code>@Order</code>.
-5. Сделайте намеренный цикл A↔B, получите ошибку, исправьте через событие.
-6. Сделайте request-scoped бин и убедитесь, что без <code>proxyMode</code> он «залипает».</p>
+Возьмите класс с <code>new</code> внутри (например, сервис, создающий <code>HttpClient</code> и <code>ObjectMapper</code>) и:
+
+<ol>
+<li>Вынесите обе зависимости в <code>@Bean</code>-методы конфигурации.</li><li>Переведите сервис на конструкторную инъекцию с <code>final</code>-полями.</li><li>Напишите юнит-тест <strong>без</strong> Spring: подставьте фейки.</li><li>Добавьте второй <code>NotificationChannel</code> и убедитесь, что <code>List&lt;NotificationChannel&gt;</code> приходит в порядке <code>@Order</code>.</li><li>Сделайте намеренный цикл A↔B, получите ошибку, исправьте через событие.</li><li>Сделайте request-scoped бин и убедитесь, что без <code>proxyMode</code> он «залипает».</li>
+</ol>
 <h2 id="411-10-di">4.11. 🪤 Топ-10 граблей DI</h2>
 <ol>
 <li>Класс вне пакета сканирования → бин не найден.</li>
@@ -432,13 +428,11 @@ class TaskService {
 <li>[ ] Циклов нет; если есть — есть тикет и план устранения.</li>
 <li>[ ] Тяжёлая инициализация — в правильном хуке.</li>
 </ul>
-<p><strong>Вопросы:</strong>
-1. Чем <code>ApplicationContext</code> отличается от <code>BeanFactory</code> (три отличия)?
-2. Почему конструкторная инъекция лучше полевой (четыре аргумента)?
-3. Что делает <code>@Primary</code>, а что <code>@Order</code>?
-4. Как получить новый prototype-экземпляр на каждый вызов метода синглтона?
-5. Почему <code>@PostConstruct</code> не подходит для «приложение полностью готово»?
-6. Как ведёт себя <code>Optional&lt;T&gt;</code> при отсутствии бина, а как <code>ObjectProvider&lt;T&gt;</code>?</p>
+<strong>Вопросы:</strong>
+
+<ol>
+<li>Чем <code>ApplicationContext</code> отличается от <code>BeanFactory</code> (три отличия)?</li><li>Почему конструкторная инъекция лучше полевой (четыре аргумента)?</li><li>Что делает <code>@Primary</code>, а что <code>@Order</code>?</li><li>Как получить новый prototype-экземпляр на каждый вызов метода синглтона?</li><li>Почему <code>@PostConstruct</code> не подходит для «приложение полностью готово»?</li><li>Как ведёт себя <code>Optional&lt;T&gt;</code> при отсутствии бина, а как <code>ObjectProvider&lt;T&gt;</code>?</li>
+</ol>
 <hr />
 <p><strong>Назад:</strong> <a href="../00-fundament/03-ekosistema-versii-bom.html">Глава 3</a> · <strong>Дальше:</strong> <a href="05-kontejner-vnutri.html">Глава 5. Контейнер изнутри →</a></p>
 </main>

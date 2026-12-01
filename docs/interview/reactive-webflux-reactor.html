@@ -182,12 +182,11 @@ hot.tryEmitNext(3); // A: 3, B: 3
 <p><strong>Почему это важно:</strong> если вы используете Cold Publisher для получения данных из внешнего API и подписываетесь на него дважды, вы сделаете <strong>два реальных HTTP-запроса</strong>. Чтобы избежать этого, нужно превратить его в Hot с помощью <code>.cache()</code> или <code>.share()</code>.</p>
 <h3 id="4-backpressure">4. Что такое backpressure и как он работает</h3>
 <p><strong>Backpressure (обратное давление)</strong> — механизм, при котором <strong>подписчик управляет темпом</strong> издателя. Это ключевое отличие от «просто пуш» (callback'ов, listen-ер'ов).</p>
-<p><strong>Протокол (Reactive Streams):</strong>
-1. Подписчик вызывает <code>Subscriber.onSubscribe(Subscription s)</code>.
-2. Подписчик отправляет <code>s.request(n)</code> — «доставь мне n элементов».
-3. Издатель доставляет <strong>не больше</strong> <code>n</code> элементов через <code>onNext</code>.
-4. Подписчик вызывает <code>request(n)</code> снова, когда готов ещё.
-5. Издатель завершается <code>onComplete</code> или ошибается <code>onError</code>.</p>
+<strong>Протокол (Reactive Streams):</strong>
+
+<ol>
+<li>Подписчик вызывает <code>Subscriber.onSubscribe(Subscription s)</code>.</li><li>Подписчик отправляет <code>s.request(n)</code> — «доставь мне n элементов».</li><li>Издатель доставляет <strong>не больше</strong> <code>n</code> элементов через <code>onNext</code>.</li><li>Подписчик вызывает <code>request(n)</code> снова, когда готов ещё.</li><li>Издатель завершается <code>onComplete</code> или ошибается <code>onError</code>.</li>
+</ol>
 <p><strong>Стратегии Reactor (когда подписчик не успевает):</strong>
 - <strong><code>onBackpressureBuffer()</code></strong> — накапливает в памяти всё, что не принято (риск OOM).
 - <strong><code>onBackpressureBuffer(n)</code></strong> — буфер на n элементов, дальше <strong><code>onError</code></strong> (BackpressureError).
@@ -269,10 +268,11 @@ Mono.just(&quot;data&quot;)
 - <strong>Односторонность</strong>: от подписчика → к издателю. <strong>Нельзя</strong> передать данные обратно (вниз) через Context — для этого нужны <strong><code>Mono</code>/<code>Flux</code> как значения</strong>.
 - <strong>Изоляция подписок</strong>: каждая подписка имеет <strong>свой</strong> Context; две подписки на тот же <code>Flux</code> <strong>не</strong> разделяют Context.
 - <strong>Только в пределах цепочки</strong>: если <code>Flux</code> создаётся вне цепочки и подписывается из другого места, Context из <strong>этой</strong> подписки <strong>не</strong> виден.</p>
-<p><strong>Типичные сценарии</strong>:
-1. <strong>OpenTelemetry trace context</strong>: Spring WebFlux автоматически кладёт trace id в <code>Context</code>; любой <code>Mono.fromCallable()</code> внутри может взять его и передать в свой tracing.
-2. <strong>Tenant routing</strong>: <code>db.query(..., Context.current().get(TENANT_KEY))</code>.
-3. <strong>Metrics/labels</strong>: <code>Micrometer.observation(...)</code> использует Context.</p>
+<strong>Типичные сценарии</strong>:
+
+<ol>
+<li><strong>OpenTelemetry trace context</strong>: Spring WebFlux автоматически кладёт trace id в <code>Context</code>; любой <code>Mono.fromCallable()</code> внутри может взять его и передать в свой tracing.</li><li><strong>Tenant routing</strong>: <code>db.query(..., Context.current().get(TENANT_KEY))</code>.</li><li><strong>Metrics/labels</strong>: <code>Micrometer.observation(...)</code> использует Context.</li>
+</ol>
 <p><strong>Частая ошибка</strong>: <code>Context.current()</code> <strong>внутри</strong> <code>Mono.fromCallable()</code> <strong>не</strong> видит контекст подписки, если callable выполнен на <strong>другом</strong> Scheduler'е и <strong>до</strong> того, как подписка «подняла» контекст. Решение: передать контекст явным параметром или использовать <code>deferContextual</code>.</p>
 <pre><code class="language-java">// ❌ Не работает — Context.current() пустой внутри callable
 Mono.fromCallable(() -&gt; db.query(Context.current().get(&quot;tenant&quot;)))

@@ -126,12 +126,11 @@ PaymentProcessor processor = processorType.equals(&quot;legacy&quot;)
 <p><strong>Когда что:</strong>
 - <strong>Strangler Fig</strong>: большие монолиты, много независимых доменов (business domains — бизнес-доменов).
 - <strong>Branch by Abstraction</strong>: конкретные компоненты внутри монолита, а не весь монолит сразу.</p>
-<p><strong>Практика:</strong>
-1. Идентифицировать bounded contexts (ограниченные контексты — границы бизнес-доменов, DDD — Domain-Driven Design).
-2. Определить, что выносить первым (низкая сложность, high value — высокая ценность для бизнеса).
-3. Ввести API gateway (шлюз — единая точка входа, которая маршрутизирует запросы).
-4. Постепенно выносить сервисы.
-5. Monolith → «dumb» router (глупый роутер — просто перенаправляет, без логики) → удаление.</p>
+<strong>Практика:</strong>
+
+<ol>
+<li>Идентифицировать bounded contexts (ограниченные контексты — границы бизнес-доменов, DDD — Domain-Driven Design).</li><li>Определить, что выносить первым (низкая сложность, high value — высокая ценность для бизнеса).</li><li>Ввести API gateway (шлюз — единая точка входа, которая маршрутизирует запросы).</li><li>Постепенно выносить сервисы.</li><li>Monolith → «dumb» router (глупый роутер — просто перенаправляет, без логики) → удаление.</li>
+</ol>
 <h3 id="2-shared-db-database-per-service">2. Миграция базы данных: от shared DB (общей БД) к database-per-service (БД на сервис)</h3>
 <p><strong>Проблема:</strong> монолит = одна общая БД (shared database). Микросервисы = каждая должна иметь свою БД (data ownership — принцип, что сервис владеет своими данными и никто другой не может читать/писать его БД напрямую).</p>
 <p><strong>Стратегии:</strong></p>
@@ -219,12 +218,11 @@ PaymentProcessor processor = processorType.equals(&quot;legacy&quot;)
 <li>Постепенная замена legacy кода.</li>
 <li><strong>Feature toggle</strong> (переключатель фич) для <strong>gradual rollout</strong> (постепенное развёртывание).</li>
 </ol>
-<p><strong>Практика:</strong>
-1. Написать characterization tests (покрыть текущее поведение).
-2. Идентифицировать boundaries (границы доменов, DDD).
-3. Ввести abstractions (интерфейсы).
-4. Refactor incrementally (рефакторинг инкрементально — небольшими PR).
-5. Verify (верифицировать — тесты, monitoring — мониторинг).</p>
+<strong>Практика:</strong>
+
+<ol>
+<li>Написать characterization tests (покрыть текущее поведение).</li><li>Идентифицировать boundaries (границы доменов, DDD).</li><li>Ввести abstractions (интерфейсы).</li><li>Refactor incrementally (рефакторинг инкрементально — небольшими PR).</li><li>Verify (верифицировать — тесты, monitoring — мониторинг).</li>
+</ol>
 <p><strong>Anti-patterns (антипаттерны — что НЕ делать):</strong>
 - <strong>Big-bang rewrite</strong> (полная переписывание с нуля — слишком рискованно, долгий таймлайн, нет value до завершения).
 - Refactoring без тестов (high risk — высокий риск сломать).
@@ -367,12 +365,11 @@ public class LegacyBankingAdapter implements BankingProvider {
 <li>Verify end-to-end behavior (проверить сквозное поведение — от входа до выхода).</li>
 <li><strong>Tools</strong>: <code>RestAssured</code>, <code>Testcontainers</code>.</li>
 </ol>
-<p><strong>Практика:</strong>
-1. Идентифицировать critical paths (критические пути — high value, high risk).
-2. Написать characterization tests (покрыть текущее поведение).
-3. Refactor (рефакторинг — small changes — небольшие изменения).
-4. Verify (верифицировать — tests pass — тесты проходят).
-5. Add new tests (добавить новые тесты — TDD для new features — новых фич).</p>
+<strong>Практика:</strong>
+
+<ol>
+<li>Идентифицировать critical paths (критические пути — high value, high risk).</li><li>Написать characterization tests (покрыть текущее поведение).</li><li>Refactor (рефакторинг — small changes — небольшие изменения).</li><li>Verify (верифицировать — tests pass — тесты проходят).</li><li>Add new tests (добавить новые тесты — TDD для new features — новых фич).</li>
+</ol>
 <p><strong>Metrics (метрики):</strong>
 - <strong>Coverage</strong> (покрытие): % legacy code covered by characterization tests (доля legacy-кода, покрытого тестами).
 - <strong>Mutation score</strong> (мутационный счёт): % mutations killed (доля уничтоженных мутаций).
@@ -435,16 +432,16 @@ public class LegacyBankingAdapter implements BankingProvider {
 - <strong>API design</strong> (проектирование API): breaking changes (ломающие изменения — изменения контракта, которые требуют обновления клиентов).
 - <strong>Team coordination</strong> (координация команд): monolith team (команда монолита) + new service team (команда нового сервиса).</p>
 <h3 id="8-monolith-microservices-incremental-vs-big-bang">8. Миграция с monolith на microservices: incremental vs big-bang</h3>
-<p><strong>Incremental (рекомендуется):</strong>
-1. <strong>Identify</strong> — найти границы доменов
-2. <strong>Extract</strong> — вынести один сервис
-3. <strong>Test</strong> — прогнать тесты
-4. <strong>Deploy</strong> — задеплоить сервис
-5. <strong>Migrate</strong> — переместить traffic</p>
-<p><strong>Big-bang (не рекомендуется):</strong>
-1. <strong>Rewrite</strong> — переписать всё
-2. <strong>Test</strong> — прогнать тесты
-3. <strong>Deploy</strong> — задеплоить</p>
+<strong>Incremental (рекомендуется):</strong>
+
+<ol>
+<li><strong>Identify</strong> — найти границы доменов</li><li><strong>Extract</strong> — вынести один сервис</li><li><strong>Test</strong> — прогнать тесты</li><li><strong>Deploy</strong> — задеплоить сервис</li><li><strong>Migrate</strong> — переместить traffic</li>
+</ol>
+<strong>Big-bang (не рекомендуется):</strong>
+
+<ol>
+<li><strong>Rewrite</strong> — переписать всё</li><li><strong>Test</strong> — прогнать тесты</li><li><strong>Deploy</strong> — задеплоить</li>
+</ol>
 <p><strong>Почему incremental:</strong>
 - <strong>Lower risk</strong> — можно откатиться
 - <strong>Continuous value</strong> — каждый сервис = ценность
@@ -469,11 +466,11 @@ Stage 4:
 - <strong>Monolith</strong> — старый код (постепенно уменьшается)</p>
 <h3 id="10-branch-by-abstraction-legacy-">10. Branch by Abstraction: как абстрагировать legacy-код</h3>
 <p><strong>Проблема:</strong> legacy-код тесно связан с инфраструктурой.</p>
-<p><strong>Решение:</strong>
-1. <strong>Create abstraction</strong> — создать интерфейс
-2. <strong>Implement legacy</strong> — реализовать через legacy
-3. <strong>Implement new</strong> — реализовать через new
-4. <strong>Switch</strong> — переключить на new</p>
+<strong>Решение:</strong>
+
+<ol>
+<li><strong>Create abstraction</strong> — создать интерфейс</li><li><strong>Implement legacy</strong> — реализовать через legacy</li><li><strong>Implement new</strong> — реализовать через new</li><li><strong>Switch</strong> — переключить на new</li>
+</ol>
 <pre><code class="language-java">// 1. Abstraction:
 public interface PaymentProcessor {
     void processPayment(Order order);
@@ -504,12 +501,11 @@ public class PaymentConfig {
 </code></pre>
 <h3 id="11-database-per-service-shared-db">11. Database-per-service: как мигрировать от shared DB</h3>
 <p><strong>Проблема:</strong> shared DB = все сервисы читают/пишут в одну БД.</p>
-<p><strong>Решение:</strong>
-1. <strong>Identify</strong> — найти границы данных
-2. <strong>Create</strong> — создать новую БД для сервиса
-3. <strong>Migrate</strong> — переместить данные
-4. <strong>Sync</strong> — синхронизировать (если нужно)
-5. <strong>Switch</strong> — переключить сервис на новую БД</p>
+<strong>Решение:</strong>
+
+<ol>
+<li><strong>Identify</strong> — найти границы данных</li><li><strong>Create</strong> — создать новую БД для сервиса</li><li><strong>Migrate</strong> — переместить данные</li><li><strong>Sync</strong> — синхронизировать (если нужно)</li><li><strong>Switch</strong> — переключить сервис на новую БД</li>
+</ol>
 <p><strong>Инструменты:</strong>
 - <strong>CDC</strong> (Change Data Capture) — Debezium, Maxwell
 - <strong>Replication</strong> — PostgreSQL logical replication
@@ -556,10 +552,11 @@ public class LegacyPaymentAdapter {
 </code></pre>
 <h3 id="14-characterization-tests-legacy-">14. Characterization tests: как покрыть legacy-код тестами</h3>
 <p><strong>Проблема:</strong> legacy-код не имеет тестов.</p>
-<p><strong>Решение:</strong>
-1. <strong>Record</strong> — записать вход/выход legacy-функции
-2. <strong>Assert</strong> — проверить, что выход совпадает
-3. <strong>Refactor</strong> — refactoring с сохранением behavior</p>
+<strong>Решение:</strong>
+
+<ol>
+<li><strong>Record</strong> — записать вход/выход legacy-функции</li><li><strong>Assert</strong> — проверить, что выход совпадает</li><li><strong>Refactor</strong> — refactoring с сохранением behavior</li>
+</ol>
 <pre><code class="language-java">// Characterization test:
 @Test
 public void testLegacyFunction() {
@@ -580,23 +577,22 @@ public void testLegacyFunction() {
 - <strong>Testcontainers</strong> — real DB</p>
 <h3 id="15-domain-extraction">15. Domain extraction: как выделить домен из монолита</h3>
 <p><strong>Проблема:</strong> монолит = все домены в одном коде.</p>
-<p><strong>Решение:</strong>
-1. <strong>Identify</strong> — найти границы доменов (DDD)
-2. <strong>Extract</strong> — вынести один домен
-3. <strong>Test</strong> — прогнать тесты
-4. <strong>Deploy</strong> — задеплоить домен</p>
+<strong>Решение:</strong>
+
+<ol>
+<li><strong>Identify</strong> — найти границы доменов (DDD)</li><li><strong>Extract</strong> — вынести один домен</li><li><strong>Test</strong> — прогнать тесты</li><li><strong>Deploy</strong> — задеплоить домен</li>
+</ol>
 <p><strong>DDD (Domain-Driven Design):</strong>
 - <strong>Bounded Context</strong> — граница домена
 - <strong>Aggregate</strong> — сущность домена
 - <strong>Entity</strong> — объект с идентификатором
 - <strong>Value Object</strong> — объект без идентификатора</p>
 <h3 id="16-migration-testing">16. Migration testing: как проверить, что миграция не сломала систему</h3>
-<p><strong>План:</strong>
-1. <strong>Unit tests</strong> — проверка отдельных функций
-2. <strong>Integration tests</strong> — проверка интеграции
-3. <strong>E2E tests</strong> — проверка end-to-end
-4. <strong>Load tests</strong> — проверка нагрузки
-5. <strong>Chaos tests</strong> — проверка отказов</p>
+<strong>План:</strong>
+
+<ol>
+<li><strong>Unit tests</strong> — проверка отдельных функций</li><li><strong>Integration tests</strong> — проверка интеграции</li><li><strong>E2E tests</strong> — проверка end-to-end</li><li><strong>Load tests</strong> — проверка нагрузки</li><li><strong>Chaos tests</strong> — проверка отказов</li>
+</ol>
 <p><strong>Инструменты:</strong>
 - <strong>JUnit 5</strong> — unit tests
 - <strong>Spring Boot Test</strong> — integration tests
@@ -604,11 +600,11 @@ public void testLegacyFunction() {
 - <strong>Gatling</strong> — load tests
 - <strong>Chaos Monkey</strong> — chaos tests</p>
 <h3 id="17-rollback-strategy">17. Rollback strategy: как откатиться, если миграция пошла не так</h3>
-<p><strong>План:</strong>
-1. <strong>Backup</strong> — сделать бэкап данных
-2. <strong>Deploy</strong> — задеплоить new version
-3. <strong>Test</strong> — прогнать smoke tests
-4. <strong>Rollback</strong> — откатиться на old version (если нужно)</p>
+<strong>План:</strong>
+
+<ol>
+<li><strong>Backup</strong> — сделать бэкап данных</li><li><strong>Deploy</strong> — задеплоить new version</li><li><strong>Test</strong> — прогнать smoke tests</li><li><strong>Rollback</strong> — откатиться на old version (если нужно)</li>
+</ol>
 <p><strong>Инструменты:</strong>
 - <strong>Kubernetes</strong> — rollback deployment
 - <strong>Database</strong> — restore from backup
@@ -628,13 +624,11 @@ Mean time to recovery: 2 hours (target: &lt; 1 hour)
 Change failure rate: 10% (target: &lt; 5%)
 </code></pre>
 <h3 id="19-legacy-modernization-roadmap">19. Legacy modernization roadmap: как спланировать модернизацию</h3>
-<p><strong>Roadmap:</strong>
-1. <strong>Assess</strong> — оценить текущее состояние
-2. <strong>Plan</strong> — спланировать модернизацию
-3. <strong>Extract</strong> — вынести домены
-4. <strong>Modernize</strong> — модернизировать
-5. <strong>Test</strong> — прогнать тесты
-6. <strong>Deploy</strong> — задеплоить</p>
+<strong>Roadmap:</strong>
+
+<ol>
+<li><strong>Assess</strong> — оценить текущее состояние</li><li><strong>Plan</strong> — спланировать модернизацию</li><li><strong>Extract</strong> — вынести домены</li><li><strong>Modernize</strong> — модернизировать</li><li><strong>Test</strong> — прогнать тесты</li><li><strong>Deploy</strong> — задеплоить</li>
+</ol>
 <p><strong>Временные рамки:</strong>
 - <strong>Assess</strong> — 1-2 недели
 - <strong>Plan</strong> — 2-4 недели
