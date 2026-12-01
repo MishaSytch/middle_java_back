@@ -1,0 +1,2782 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Design</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>System Design</h1>
+</header>
+<main>
+<h1 id="system-design">System Design</h1>
+<p>Разбор проектирования систем на уровне middle+: фундаментальные принципы (CAP, масштабирование, балансировка), базовые компоненты (БД, кэши, очереди), классические системы (e-commerce, чат, поиск, дашборд), продвинутые архитектуры (событийная, мультиаренда, ML).</p>
+<p>Интерактивная платформа: <a href="https://designed-to-scale.vercel.app/">app</a></p>
+<hr />
+<h2 id="1">Часть 1: Фундаментальные принципы</h2>
+<h3 id="1_1">1. Общие принципы проектирования: как оценить нагрузку и выбрать архитектуру</h3>
+<p>Первое, что нужно сделать при проектировании любой системы, — оценить нагрузку: сколько запросов в секунду (QPS), каков объём данных, как быстро он растёт. Без этого невозможно выбрать архитектуру. Архитектуру (монолит или микросервисы) выбирают под нагрузку, а не наоборот — не потому что микросервисы «модные», а потому что один сервис не вытягивает.</p>
+<p><strong>Расчёт QPS:</strong></p>
+<pre><code>QPS = DAU × запросы/пользователь/день / 86400 × пиковый коэффициент
+Пример: 1M DAU × 50 запросов/день / 86400 × 5 = 290 QPS (среднее), 1450 QPS (пик)
+</code></pre>
+<p><strong>Оценка объёма данных:</strong></p>
+<pre><code>Объём = размер записи × количество записей × рост/год
+Пример: 100 байт × 1M записей × 10× рост = 10 ГБ/год
+</code></pre>
+<p><strong>Архитектурные паттерны:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Паттерн</th>
+<th>Когда</th>
+<th>Плюсы</th>
+<th>Минусы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Монолит</strong></td>
+<td>До 10K QPS, &lt; 10 разработчиков</td>
+<td>Просто (1 деплой, 1 БД), отладка в одном процессе</td>
+<td>Не масштабируется горизонтально</td>
+</tr>
+<tr>
+<td><strong>Модульный монолит</strong></td>
+<td>10K–50K QPS, модульная структура</td>
+<td>Изоляция модулей, простой деплой</td>
+<td>Всё ещё один процесс</td>
+</tr>
+<tr>
+<td><strong>Микросервисы</strong></td>
+<td>&gt; 50K QPS, &gt; 10 разработчиков</td>
+<td>Масштабируемость, независимый деплой</td>
+<td>N БД, N деплоев, распределённая трассировка</td>
+</tr>
+<tr>
+<td><strong>Serverless</strong></td>
+<td>Переменная нагрузка, event-driven</td>
+<td>Масштабируется автоматически, оплата за использование</td>
+<td>Cold start, vendor lock</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef mono fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef micro fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef scale fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph MONO [&quot;Монолит (до 10K QPS)&quot;]
+        direction TB
+        APP[&quot;App&lt;br/&gt;1 процесс, 1 БД&quot;]
+        DB[(&quot;PostgreSQL&lt;br/&gt;1 instance&quot;)]
+    end
+    class APP mono
+    class DB mono
+
+    subgraph MICRO [&quot;Микросервисы (&gt; 50K QPS)&quot;]
+        direction TB
+        LB[&quot;Load Balancer&quot;]
+        S1[&quot;Service 1&lt;br/&gt;1K QPS&quot;]
+        S2[&quot;Service 2&lt;br/&gt;1K QPS&quot;]
+        S3[&quot;Service 3&lt;br/&gt;1K QPS&quot;]
+        DB1[(&quot;DB 1&quot;)]
+        DB2[(&quot;DB 2&quot;)]
+        DB3[(&quot;DB 3&quot;)]
+    end
+    class LB scale
+    class S1 micro
+    class S2 micro
+    class S3 micro
+    class DB1 micro
+    class DB2 micro
+    class DB3 micro
+
+    MONO --&gt;|&quot;Нагрузка &gt; 10K QPS&lt;br/&gt;или &gt; 10 разработчиков&quot;| MICRO
+    LB --&gt; S1
+    LB --&gt; S2
+    LB --&gt; S3
+    S1 --&gt; DB1
+    S2 --&gt; DB2
+    S3 --&gt; DB3
+</pre>
+<p><strong>Кэширование на каждом уровне:</strong>
+- <strong>CDN</strong> (статика: CSS, JS, изображения): hit rate 90–95%, latency 1–5 мс
+- <strong>Redis</strong> (горячие данные: сессии, кэш): latency 0.1–1 мс, throughput 100K–1M req/s
+- <strong>БД</strong> (источник правды): latency 1–10 мс, throughput 10K–100K req/s</p>
+<p><strong>Асинхронность:</strong>
+- Некритичные операции (email, push, уведомления) — через Kafka или очередь
+- Latency основного ответа не зависит от скорости асинхронных операций
+- Throughput: Kafka 1M+ msg/s, latency 1–10 мс</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Монолит при 100K QPS — не масштабируется, один узел = bottleneck
+- ✅ Монолит на старте — просто, быстро, дешевле
+- ❌ Микросервисы на старте — сложность, N БД, распределённая трассировка
+- ✅ Микросервисы при 50K+ QPS — масштабируемость, независимый деплой</p>
+<p><strong>Лучшая практика:</strong>
+- Начинать с монолита; переходить на микросервисы только когда нагрузка требует (&gt; 50K QPS или &gt; 10 разработчиков)
+- Кэширование: CDN (статика) → Redis (горячие данные) → БД (источник правды)
+- Асинхронность: email / push / уведомления — через Kafka, не блокируя основной ответ</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как оценить QPS для новой системы?» → DAU × запросы/пользователь/день / 86400 × пиковый коэффициент (обычно 3–5). Пример: 1M DAU × 50 запросов/день / 86400 × 5 = 1450 QPS (пик).
+- «Когда переходить на микросервисы?» → &gt; 50K QPS или &gt; 10 разработчиков. Монолит масштабируется вертикально (до 10K QPS), микросервисы — горизонтально (без ограничений).
+- «Как выбрать кэширование?» → CDN (статика, 90% hit rate), Redis (горячие данные, 0.1–1 мс), БД (источник правды). Инвалидация: TTL + delete (не update).</p>
+<hr />
+<h3 id="2-cap-pacelc">2. Компромиссы: задержка против пропускной способности, теоремы CAP и PACELC</h3>
+<p><strong>Задержка против пропускной способности</strong></p>
+<p>Задержка (latency) — время отклика одного запроса. Измеряется в перцентилях: p50 (медиана), p95 (95% запросов быстрее), p99 (99% запросов быстрее). Для SLA важнее p99, а не p50 — если 99% запросов быстрее 500 мс, но 1% дольше 5 секунд, пользователи это заметят.</p>
+<p>Пропускная способность (throughput) — сколько запросов система обрабатывает в секунду (QPS или RPS).</p>
+<p>Компромисс: быстрая обработка одного запроса (низкая задержка) означает меньше параллельных запросов (низкая пропускная способность). И наоборот. Пример: синхронная валидация (каждый запрос ждёт проверки — низкая задержка, низкая пропускная) против асинхронной очереди (запрос сразу принят, проверка идёт фоном — высокая пропускная, но пользователь не знает результат сразу).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef sync fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef async fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef metric fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph SYNC [&quot;Синхронная обработка&quot;]
+        direction LR
+        C1[&quot;Client&quot;]
+        S1[&quot;Service&lt;br/&gt;validation 100 мс&quot;]
+        R1[&quot;Response&lt;br/&gt;p99 = 150 мс&quot;]
+    end
+    class C1 metric
+    class S1 sync
+    class R1 metric
+
+    subgraph ASYNC [&quot;Асинхронная обработка&quot;]
+        direction LR
+        C2[&quot;Client&quot;]
+        S2[&quot;Service&lt;br/&gt;accept 10 мс&quot;]
+        Q[&quot;Queue&lt;br/&gt;Kafka&quot;]
+        P[&quot;Processor&lt;br/&gt;100 мс&quot;]
+        R2[&quot;Response&lt;br/&gt;p99 = 20 мс&quot;]
+    end
+    class C2 metric
+    class S2 async
+    class Q async
+    class P async
+    class R2 metric
+
+    C1 --&gt;|&quot;запрос&quot;| S1
+    S1 --&gt;|&quot;ответ&quot;| R1
+    C2 --&gt;|&quot;запрос&quot;| S2
+    S2 --&gt;|&quot;202 Accepted&quot;| R2
+    S2 --&gt;|&quot;enqueue&quot;| Q
+    Q --&gt;|&quot;process&quot;| P
+</pre>
+<p><strong>Теорема CAP</strong></p>
+<p>При разбиении сети (некоторые узлы не видят другие — оптоволокно рвётся, узлы гаснут, межрегиональные линки обрываются) нельзя одновременно обеспечить и консистентность, и доступность. Нужно выбрать одно:</p>
+<ul>
+<li><strong>C (консистентность)</strong>: все реплики одинаковы всегда — каждый читает последние записанные данные.</li>
+<li><strong>A (доступность)</strong>: каждый запрос получает ответ — даже если данные устарели.</li>
+</ul>
+<p><strong>Теорема PACELC</strong> — расширение CAP, учитывающее задержку даже без разбиения сети: при разбиении выбирать доступность или консистентность; в остальном (сеть цела) — выбирать скорость ответа или консистентность. Даже в здоровой сети есть компромисс между скоростью и свежестью данных.</p>
+<table>
+<thead>
+<tr>
+<th>Система</th>
+<th>При разбиении</th>
+<th>В здоровой сети</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PostgreSQL</strong> (синхронная репликация)</td>
+<td><strong>C</strong> — нет ответа, пока не подтвердили все реплики</td>
+<td><strong>C</strong> — высокая задержка из-за ожидания реплик</td>
+</tr>
+<tr>
+<td><strong>Cassandra</strong></td>
+<td><strong>A</strong> — отвечает даже с устаревшими данными</td>
+<td><strong>L</strong> — низкая задержка, конечная консистентность</td>
+</tr>
+<tr>
+<td><strong>etcd</strong> (алгоритм Raft, требуется большинство)</td>
+<td><strong>C</strong> — недоступна, если потеряно большинство узлов</td>
+<td><strong>C</strong> — консистентность</td>
+</tr>
+<tr>
+<td><strong>Kafka</strong></td>
+<td><strong>A</strong> — данные на одной реплике, другие могут быть потеряны</td>
+<td><strong>L</strong> — низкая задержка, асинхронная репликация</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Quorum-консистентность (Cassandra):</strong>
+- <strong>RF (Replication Factor)</strong>: количество реплик (обычно 3)
+- <strong>R (Read Quorum)</strong>: количество реплик, которые нужно прочитать
+- <strong>W (Write Quorum)</strong>: количество реплик, которые нужно подтвердить запись
+- <strong>Сильная консистентность</strong>: <code>R + W &gt; RF</code> (например, <code>R=2, W=2, RF=3</code>)
+- <strong>Конечная консистентность</strong>: <code>R + W &lt;= RF</code> (например, <code>R=1, W=1, RF=3</code>)</p>
+<p><strong>Семантика согласованности:</strong>
+- <strong>Strong</strong>: все ноды видят одинаковые данные одновременно (PostgreSQL, etcd)
+- <strong>Eventual</strong>: данные «сходятся» через некоторое время (Cassandra, DynamoDB)
+- <strong>Causal</strong>: причины и следствия сохраняются (Kafka: порядок внутри партиции)
+- <strong>Read-your-writes</strong>: пользователь видит свои же записи (Redis: single-node)
+- <strong>Monotonic reads</strong>: чтение не «откатывается» назад (Redis, PostgreSQL)</p>
+<p><strong>Когда что:</strong>
+- <strong>C</strong>: финансы (баланс должен быть точным), инвентарь (нельзя продать больше, чем есть)
+- <strong>A</strong>: лента новостей (пользователь должен видеть что-то, даже устаревшее), каталог товаров (товары доступны всегда)
+- <strong>PACELC Else=L</strong>: Kafka, Cassandra — в здоровой сети жертвуют свежестью ради скорости
+- <strong>PACELC Else=C</strong>: PostgreSQL, etcd — даже в здоровой сети ждут подтверждения реплик</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Выбрать A для финансов — потеря денег (устаревший баланс)
+- ✅ Выбрать C для финансов — надёжно, но медленно (+100 мс на commit)
+- ❌ Выбрать C для ленты новостей — простой при отказе реплики
+- ✅ Выбрать A для ленты новостей — всегда доступна, конечная консистентность</p>
+<p><strong>Лучшая практика:</strong>
+- Финансы / инвентарь → <strong>C</strong> (PostgreSQL, синхронная репликация)
+- Лента / каталог → <strong>A</strong> (Cassandra, конечная консистентность)
+- Для SLA — p99 (не p50): 99% запросов быстрее X мс</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «CAP: что выбрать для заказа?» → <strong>C</strong> (нельзя продать больше, чем есть; лучше нет ответа, чем устаревший инвентарь). PostgreSQL + синхронная репликация.
+- «PACELC Else — что значит?» → Даже в здоровой сети компромисс: Kafka (L — быстро, конечная) vs PostgreSQL (C — точно, медленно).
+- «Quorum-консистентность: как настроить?» → <code>R + W &gt; RF</code> для strong consistency (например, <code>R=2, W=2, RF=3</code>). Для eventual: <code>R=1, W=1</code>.</p>
+<hr />
+<h3 id="3">3. Паттерны масштабирования: горизонтальное масштабирование, шардирование, консистентное хеширование</h3>
+<p><strong>Горизонтальное масштабирование</strong></p>
+<p>Добавление узлов (серверов, подов) вместо апгрейда одной машины (вертикальное масштабирование: больше CPU/памяти). Безсостоянные сервисы (не хранят данные между запросами) масштабируются просто: балансировщик распределяет запросы по очереди. Сервисы с состоянием (сессии, соединения привязаны к узлу) требуют либо «липких сессий» (балансировщик направляет одного пользователя всегда на один узел), либо выноса состояния наружу (в Redis, чтобы любой узел мог его прочитать).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef lb fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef node fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef state fill:#ecfdf5,stroke:#059669,stroke-width:2px
+
+    LB[&quot;Load Balancer&lt;br/&gt;10K QPS&quot;]
+    N1[&quot;Node 1&lt;br/&gt;3K QPS&quot;]
+    N2[&quot;Node 2&lt;br/&gt;3K QPS&quot;]
+    N3[&quot;Node 3&lt;br/&gt;4K QPS&quot;]
+    R[(&quot;Redis&lt;br/&gt;Sessions&lt;br/&gt;1M req/s&quot;)]
+
+    LB --&gt; N1
+    LB --&gt; N2
+    LB --&gt; N3
+    N1 --&gt;|&quot;read/write&quot;| R
+    N2 --&gt;|&quot;read/write&quot;| R
+    N3 --&gt;|&quot;read/write&quot;| R
+
+    class LB lb
+    class N1 node
+    class N2 node
+    class N3 node
+    class R state
+</pre>
+<p><strong>Шардирование</strong></p>
+<p>Разбиение данных на N шардов, каждый из которых — отдельная инстанс базы данных. Ключ шардирования (поле, по которому данные распределяются): <code>user_id</code>, <code>order_id</code>, <code>tenant_id</code>. Выбор ключа критичен — от него зависит равномерность нагрузки.</p>
+<p>Стратегии распределения:
+- <strong>Хеш</strong>: <code>key % N</code> — равномерное распределение, но при добавлении узла перераспределяется почти весь диапазон
+- <strong>Диапазон</strong>: user_id 0–9999 на шард 0, 10000–19999 на шард 1 — просто, но горячая точка (последний шард получает больше)
+- <strong>Географическая</strong>: данные пользователей из EU на EU-шардах — низкая задержка, но перекрёстный запрос (EU → US) медленный</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef router fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef shard fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+
+    R[&quot;Router&lt;br/&gt;user_id % N&quot;]
+    S0[&quot;Shard 0&lt;br/&gt;users 0-9999&quot;]
+    S1[&quot;Shard 1&lt;br/&gt;users 10000-19999&quot;]
+    S2[&quot;Shard 2&lt;br/&gt;users 20000-29999&quot;]
+
+    R --&gt;|&quot;user_id=5000&quot;| S0
+    R --&gt;|&quot;user_id=15000&quot;| S1
+    R --&gt;|&quot;user_id=25000&quot;| S2
+
+    class R router
+    class S0 shard
+    class S1 shard
+    class S2 shard
+</pre>
+<p>Проблемы:
+- <strong>Перекрёстный запрос</strong> (затрагивает данные нескольких шардов): медленно (N запросов + объединение). Решение: выбирать ключ так, чтобы большинство запросов попадало в один шард
+- <strong>Ребалансировка</strong> (при добавлении/удалении шарда): нужно перенести данные. Варианты: остановка системы или двойная запись (пишем в старый и новый шард одновременно, потом отключаем старый)
+- <strong>Горячая точка</strong> (один шард получает непропорционально больше нагрузки): например, VIP-пользователь с 1M постов. Решение: вторичное разбиение горячего шарда или salt (<code>user_id + salt</code>)</p>
+<p><strong>Консистентное хеширование</strong></p>
+<p>Проблема обычного хеширования: при добавлении узла N→N+1 перераспределяется почти весь диапазон данных (каждый ключ меняет <code>key % N</code>).</p>
+<p>Решение: представить хеш-пространство как кольцо (0 … 2³²). Узлы размещаются на кольце по их хешу. Ключ направляется на следующий узел по кольцу (по часовой). При добавлении узла перераспределяется только сегмент между новой и предыдущей узловой (~1/N данных). Каждый ключ дублируется на K последующих узлах — отказ одного узла не теряет данные.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef node fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef key fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph RING [&quot;Хеш-кольцо (0 → 2^32 → 0)&quot;]
+        direction TB
+        A[&quot;Node A&lt;br/&gt;hash=100&quot;]
+        B[&quot;Node B&lt;br/&gt;hash=500&quot;]
+        C[&quot;Node C&lt;br/&gt;hash=900&quot;]
+    end
+    class A node
+    class B node
+    class C node
+
+    K1[&quot;Key hash=300&quot;]
+    K2[&quot;Key hash=1000&quot;]
+
+    K1 --&gt;|&quot;next node&quot;| B
+    K2 --&gt;|&quot;wrap around&quot;| A
+
+    class K1 key
+    class K2 key
+</pre>
+<p>Примеры систем: Cassandra, DynamoDB, Memcached.</p>
+<p><strong>Когда что:</strong>
+- Безсостоянные API: горизонтальное масштабирование (балансировщик + N узлов) — достаточно
+- БД: шардирование (по user_id/tenant_id) + реплики для чтения — для разгрузки мастера
+- Кэш / хранилище (Cassandra, Memcached): консистентное хеширование — минимум перераспределения при масштабировании</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Вертикальное масштабирование при 100K QPS — один узел = bottleneck, дорого
+- ✅ Горизонтальное масштабирование — масштабируется бесконечно, но нужно бессостояние
+- ❌ Обычное хеширование (<code>key % N</code>) — при добавлении узла перераспределяется почти весь диапазон
+- ✅ Консистентное хеширование — минимум перераспределения (1/N)</p>
+<p><strong>Лучшая практика:</strong>
+- Безсостоянные API: горизонтальное масштабирование (балансировщик + N узлов)
+- БД: шардирование по user_id/tenant_id + реплики для чтения
+- Кэш / хранилище: консистентное хеширование</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Перекрёстный запрос — как оптимизировать?» → Выбирать ключ шардирования так, чтобы большинство запросов попадало в один шард. Или денормализация (дублировать данные в нескольких шардах).
+- «Ребалансировка — как?» → Двойная запись (пишем в старый и новый шард одновременно, потом отключаем старый). Или stop-the-world (остановка системы на 5–30 мин).
+- «Горячая точка — как решить?» → Вторичное разбиение горячего шарда или salt (<code>user_id + salt</code> — 100 salt-значений, нагрузка распределяется).</p>
+<hr />
+<h3 id="4-">4. Балансировка нагрузки: по очереди, по числу соединений, хеш-кольцо</h3>
+<p><strong>По очереди (Round-Robin)</strong></p>
+<p>Запросы распределяются циклически: первый → узел A, второй → узел B, третий → узел C, четвёртый → узел A и т.д. Просто и равномерно — если узлы одинаковые. Минус: не учитывает реальную нагрузку — быстрая узлова получает столько же запросов, сколько медленная, и медленная становится узким местом.</p>
+<p><strong>По числу активных соединений (Least Connections)</strong></p>
+<p>Новый запрос направляется на узел с минимальным числом активных соединений. Учитывает нагрузку: быстрая узлова, быстрее обрабатывающая, берёт больше запросов (у неё меньше «зависших»). Минус: нужно знать состояние узлов в реальном времени (проверка здоровья, метрики) — сложнее в реализации.</p>
+<p><strong>Хеш-кольцо (Consistent Hashing)</strong></p>
+<p>Ключ (например, <code>user_id</code>) направляется на узел по кольцу (см. Q3). Минимум перераспределения при добавлении/удалении узла (только 1/N ключей). Минус: горячая точка, если распределение ключей не равномерное.</p>
+<p><strong>Взвешенный по очереди (Weighted Round-Robin)</strong></p>
+<p>Узлы с разной мощностью (CPU, память) получают разный вес. Узел A (вес 2) получает вдвое больше запросов, чем узел B (вес 1).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef lb fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef node fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+
+    LB[&quot;Load Balancer&lt;br/&gt;10K QPS&quot;]
+    A[&quot;Node A&lt;br/&gt;weight=2&lt;br/&gt;4K QPS&quot;]
+    B[&quot;Node B&lt;br/&gt;weight=1&lt;br/&gt;2K QPS&quot;]
+    C[&quot;Node C&lt;br/&gt;weight=1&lt;br/&gt;2K QPS&quot;]
+    D[&quot;Node D&lt;br/&gt;weight=2&lt;br/&gt;4K QPS&quot;]
+
+    LB --&gt;|&quot;req 1,3,5...&quot;| A
+    LB --&gt;|&quot;req 2&quot;| B
+    LB --&gt;|&quot;req 4&quot;| C
+    LB --&gt;|&quot;req 6,8...&quot;| D
+
+    class LB lb
+    class A node
+    class B node
+    class C node
+    class D node
+</pre>
+<p><strong>В Kubernetes:</strong>
+- <strong>Service</strong> (виртуальный IP внутри кластера): по очереди по подам
+- <strong>Ingress</strong> (входная точка кластера — Nginx, Traefik): по очереди, по числу соединений, хеш по IP клиента (липкие сессии)
+- <strong>Service Mesh</strong> (слой сетевых прокси между сервисами, например Istio): по очереди, по числу соединений, хеш-кольцо, случайно</p>
+<p><strong>Проверка здоровья узлов:</strong>
+- <strong>Активная</strong>: балансировщик сам опрашивает узел — HTTP GET /health, проверка TCP-соединения
+- <strong>Пассивная</strong>: балансировщик следит за результатами реальных запросов — ошибки 5xx, таймаут, сброс соединения
+- При отказе: узел исключается из пула до восстановления (заданный интервал + повторы)</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef lb fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef healthy fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef unhealthy fill:#fde8e8,stroke:#dc2626,stroke-width:2px
+
+    LB[&quot;Load Balancer&quot;]
+    H1[&quot;Node 1&lt;br/&gt;healthy&lt;br/&gt;GET /health 200&quot;]
+    H2[&quot;Node 2&lt;br/&gt;healthy&lt;br/&gt;GET /health 200&quot;]
+    U1[&quot;Node 3&lt;br/&gt;unhealthy&lt;br/&gt;GET /health 500&lt;br/&gt;3 failed checks&quot;]
+
+    LB --&gt; H1
+    LB --&gt; H2
+    LB -.-&gt;|&quot;excluded&quot;| U1
+
+    class LB lb
+    class H1 healthy
+    class H2 healthy
+    class U1 unhealthy
+</pre>
+<p><strong>Компромиссы:</strong>
+- ❌ Round-robin для разных узлов — медленный узел становится bottleneck
+- ✅ Least-connections — учитывает нагрузку
+- ❌ Хеш-кольцо с неравномерными ключами — горячая точка
+- ✅ Хеш-кольцо с virtual nodes — равномерное распределение</p>
+<p><strong>Лучшая практика:</strong>
+- Kubernetes Service: по очереди по подам
+- Ingress (Nginx, Traefik): по очереди, по числению соединений, хеш по IP (липкие сессии)
+- Проверка здоровья: активная (HTTP GET /health) + пассивная (5xx, таймаут, сброс)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Липкие сессии — зачем?» → Сервисы с состоянием (соединения привязаны к узлу): WebSocket, аутентификация по сессии. Балансировщик направляет одного пользователя всегда на один узел (хеш по IP или session_id).
+- «Проверка здоровья: активная vs пассивная?» → Активная: балансировщик сам опрашивает (GET /health). Пассивная: следит за реальными запросами (5xx, таймаут). При отказе: узел исключается из пула до восстановления.
+- «Как выбрать стратегию балансировки?» → Одинаковые узлы: round-robin. Разные узлы: weighted round-robin или least-connections. Состояние: consistent hashing (минимум перераспределения).</p>
+<hr />
+<h3 id="5-slaslo">5. Доступность: SLA/SLO, мультирегиональность, восстановление после катастрофы</h3>
+<p><strong>SLA</strong> (соглашение об уровне сервиса) — публичный контракт с клиентом. Например, 99.9% доступности = до 43.8 минут простоя в месяц. Нарушение SLA → финансовые штрафы. <strong>SLO</strong> (внутренняя цель) — более строгая внутренняя цель, например 99.95% = 21.9 мин/мес. Смысл: работать к SLO, чтобы не дойти до SLA. <strong>Бюджет ошибок</strong> = 100% − SLO — сколько простоя/ошибок разрешено в месяц. Бюджет исчерпан → мораторий на новые фичи, фокус на надёжность.</p>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Downtime/год</th>
+<th>Downtime/мес</th>
+<th>Пример SLA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>99%</td>
+<td>3.65 дней</td>
+<td>43.8 мин</td>
+<td>Внутренние системы</td>
+</tr>
+<tr>
+<td>99.9%</td>
+<td>8.76 часов</td>
+<td>4.38 мин</td>
+<td>SaaS (обычный)</td>
+</tr>
+<tr>
+<td>99.99%</td>
+<td>52.6 мин</td>
+<td>4.38 мин</td>
+<td>SaaS (критичный)</td>
+</tr>
+<tr>
+<td>99.999%</td>
+<td>5.26 мин</td>
+<td>0.44 мин</td>
+<td>Финансы, телеком</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Мультирегиональное развёртывание:</strong></p>
+<ul>
+<li><strong>Активный-активный</strong>: оба региона принимают трафик одновременно. Глобальный балансировщик + DNS anycast (один IP-адрес, обслуживаемый несколькими узлами в разных местах, запрос идёт в ближайший). Синхронизация данных в реальном времени через двустороннюю репликацию (данные копируются в обе стороны)</li>
+<li><strong>Активный-пассивный</strong>: один регион активен, второй — горячий резерв (полностью развёрнут и синхронизирован, но не принимает трафик). Автоматическое переключение при отказе активного (5–30 мин)</li>
+<li>Активный-активный лучше (нет простоя при переключении), но сложнее: конфликты репликации (два региона одновременно пишут одну запись), задержка между регионами (50–200 мс)</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef active fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef standby fill:#f3f4f6,stroke:#6b7280,stroke-width:2px
+    classDef dns fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph AA [&quot;Active-Active (RTO ≈ 0)&quot;]
+        direction LR
+        D1[&quot;DNS Anycast&quot;]
+        EU[&quot;EU Region&lt;br/&gt;50% traffic&lt;br/&gt;10K QPS&quot;]
+        US[&quot;US Region&lt;br/&gt;50% traffic&lt;br/&gt;10K QPS&quot;]
+        R[&quot;Replication&lt;br/&gt;bidirectional&lt;br/&gt;50-200 мс&quot;]
+    end
+    class D1 dns
+    class EU active
+    class US active
+    class R standby
+
+    subgraph AP [&quot;Active-Passive (RTO = 5-30 мин)&quot;]
+        direction LR
+        D2[&quot;DNS&quot;]
+        EU2[&quot;EU Region&lt;br/&gt;100% traffic&lt;br/&gt;20K QPS&quot;]
+        US2[&quot;US Region&lt;br/&gt;standby&lt;br/&gt;0 QPS&quot;]
+    end
+    class D2 dns
+    class EU2 active
+    class US2 standby
+
+    D1 --&gt; EU
+    D1 --&gt; US
+    EU &lt;--&gt;|&quot;sync&quot;| R
+    R &lt;--&gt;|&quot;sync&quot;| US
+    D2 --&gt; EU2
+    D2 -.-&gt;|&quot;failover&quot;| US2
+</pre>
+<p><strong>Восстановление после катастрофы:</strong></p>
+<ul>
+<li><strong>RTO</strong> (целевое время восстановления): сколько времени система может быть недоступна после сбоя. RTO = 15 мин → через 15 мин после сбоя система должна работать</li>
+<li><strong>RPO</strong> (целевая точка восстановления): сколько данных можно потерять. RPO = 1 мин → при восстановлении данные будут не старше 1 минуты</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>RTO</th>
+<th>RPO</th>
+<th>Стоимость</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — Бэкапы</td>
+<td>Часы</td>
+<td>Периодичность бэкапов</td>
+<td>Низкая</td>
+</tr>
+<tr>
+<td>2 — Горячий резерв</td>
+<td>15 мин</td>
+<td>1 мин (асинхронная репликация)</td>
+<td>Средняя</td>
+</tr>
+<tr>
+<td>3 — Active-Active</td>
+<td>≈ 0</td>
+<td>≈ 0 (синхронная репликация)</td>
+<td>Высокая</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Синхронизация данных между регионами:</strong>
+- <strong>Синхронная</strong> (сильная консистентность): все реплики подтверждают запись до ответа. Медленно (до 50–200 мс задержка между регионами), но данные не теряются
+- <strong>Асинхронная</strong> (конечная консистентность): данные «сходятся» через некоторое время. Быстро, но есть окно, когда реплики расходятся. Для разрешения конфликтов: CRDT (структуры данных, где операции коммутативны, конфликты разрешаются автоматически) или «последняя запись выигрывает» (по метке времени)</p>
+<p><strong>Chaos Engineering:</strong>
+- <strong>LitmusChaos</strong> (Kubernetes): намеренно гасить поды, удалять диски, симулировать сетевые задержки
+- <strong>Chaos Monkey</strong> (Netflix): случайное убийство инстансов в production
+- Цель: проверить, что система переживает отказ (RTO/RPO соответствуют заявленным)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Active-Active для некритичных систем — дорого (2 активных региона)
+- ✅ Active-Passive для большинства — дешевле, проще
+- ❌ Асинхронная репликация для финансов — потеря данных (RPO &gt; 0)
+- ✅ Синхронная репликация для финансов — RPO = 0, но +100 мс на commit</p>
+<p><strong>Лучшая практика:</strong>
+- Active-Passive для большинства систем (дешевле, проще оперировать)
+- Active-Active для критичных систем (финансы, здравоохранение) — где простой = большие деньги
+- RTO/RPO определяются бизнесом (сколько готовы платить за простой), а не техникой
+- Chaos engineering: тестирование отказов каждые 3 месяца</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «RTO vs RPO?» → RTO = время простоя (5 мин), RPO = потеря данных (1 мин). RTO = 5 мин + RPO = 0 → active-active + синхронная репликация.
+- «Конфликты репликации — как решить?» → «Последняя запись выигрывает» (по метке времени) или CRDT (для счётчиков, множеств).
+- «Как проверить RTO/RPO?» → Chaos engineering: намеренно гасить регион, замерить время переключения (RTO) и потерю данных (RPO).</p>
+<hr />
+<h2 id="2">Часть 2: Базовые компоненты архитектуры</h2>
+<h3 id="6-oltp-olap-newsql-nosql">6. Выбор базы данных: OLTP, OLAP, NewSQL, NoSQL</h3>
+<p><strong>OLTP</strong> (обработка онлайн-транзакций) — много коротких транзакций: вставка, обновление, удаление. Нормализованные таблицы (устранение дублирования, третья нормальная форма), индексы, свойства ACID (атомарность, консистентность, изоляция, долговечность). Примеры: PostgreSQL, MySQL, Oracle. Применение: CRM, электронная коммерция, банковские системы — любые системы с транзакциями.</p>
+<p><strong>OLAP</strong> (обработка онлайн-анализа) — мало, но сложных запросов: выборка с соединениями таблиц, группировка, агрегации. Денормализация (намеренное дублирование данных для скорости чтения): звёздная схема (факт-таблица в центре, размерные таблицы вокруг) или схема «снежинка» (размерные таблицы дополнительно нормализованы). Столбцовое хранилище: данные хранятся по столбцам, а не по строкам — при агрегации по одному столбцу читается только этот столбец. Примеры: ClickHouse, Redshift, Snowflake, BigQuery. Применение: аналитика, отчёты, бизнес-аналитика.</p>
+<p><strong>NewSQL</strong> (гибридные базы) — комбинация свойств OLTP (атомарность, консистентность, изоляция, долговечность) и горизонтального масштабирования NoSQL. Примеры: CockroachDB, Spanner (Google), YugabyteDB, TiDB. Применение: финансы (транзакции + масштаб), IoT (масштаб + транзакции).</p>
+<p><strong>NoSQL</strong> (не реляционные базы, без фиксированной схемы):
+- Документная (хранит JSON-документы, гибкая схема): MongoDB — контент, каталог
+- Ключ-значение (просто, быстро): Redis, DynamoDB — кэш, сессии
+- Столбцовая (оптимизирована для агрегаций): Cassandra, HBase — большие объёмы, аналитика
+- Графовая (хранит связи между объектами): Neo4j — социальные сети, рекомендации</p>
+<p><strong>Векторные БД</strong> (для ML/AI):
+- <strong>pgvector</strong> (PostgreSQL extension): 1M–100M векторов, HNSW-индекс
+- <strong>Milvus</strong>: 1B+ векторов, distributed, ANN (HNSW, IVF)
+- <strong>Weaviate</strong>: 1B+ векторов, GraphQL API, hybrid search (вектор + full-text)</p>
+<p><strong>Временные БД</strong> (time-series):
+- <strong>TimescaleDB</strong> (PostgreSQL extension): SQL-запросы, hypertables (автоматическое партиционирование)
+- <strong>InfluxDB</strong>: time-series native, retention policies, downsampling</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>OLTP</th>
+<th>OLAP</th>
+<th>NewSQL</th>
+<th>NoSQL</th>
+<th>Векторные</th>
+<th>Временные</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Транзакции</td>
+<td>ACID</td>
+<td>Нет (или слабые)</td>
+<td>ACID</td>
+<td>Зависит</td>
+<td>Нет</td>
+<td>Нет</td>
+</tr>
+<tr>
+<td>Масштабирование</td>
+<td>Вертикальное</td>
+<td>Вертикальное</td>
+<td>Горизонтальное</td>
+<td>Горизонтальное</td>
+<td>Горизонтальное</td>
+<td>Горизонтальное</td>
+</tr>
+<tr>
+<td>Схема</td>
+<td>Фиксированная (нормализованная)</td>
+<td>Денормализованная</td>
+<td>Фиксированная</td>
+<td>Гибкая</td>
+<td>Векторы</td>
+<td>Time-series</td>
+</tr>
+<tr>
+<td>Запросы</td>
+<td>Простые (по первичному ключу)</td>
+<td>Сложные (соединения, группировка)</td>
+<td>Простые + SQL</td>
+<td>Зависит</td>
+<td>ANN (ближайшие соседи)</td>
+<td>Агрегации по времени</td>
+</tr>
+<tr>
+<td>Пример</td>
+<td>PostgreSQL</td>
+<td>ClickHouse</td>
+<td>CockroachDB</td>
+<td>MongoDB</td>
+<td>pgvector, Milvus</td>
+<td>TimescaleDB</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef oltp fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef olap fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef cdc fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef hybrid fill:#f3f4f6,stroke:#6b7280,stroke-width:2px
+
+    subgraph HYBRID [&quot;Гибридная архитектура (OLTP + OLAP)&quot;]
+        direction TB
+        APP[&quot;App&lt;br/&gt;10K QPS&quot;]
+        PG[(&quot;PostgreSQL&lt;br/&gt;OLTP&lt;br/&gt;ACID, 10K QPS&quot;)]
+        K[(&quot;Kafka&lt;br/&gt;CDC&lt;br/&gt;1M msg/s&quot;)]
+        CH[(&quot;ClickHouse&lt;br/&gt;OLAP&lt;br/&gt;100K QPS, 100 TB&quot;)]
+        DZ[&quot;Debezium&lt;br/&gt;CDC (WAL → Kafka)&quot;]
+    end
+    class APP hybrid
+    class PG oltp
+    class K cdc
+    class CH olap
+    class DZ cdc
+
+    APP --&gt;|&quot;read/write&quot;| PG
+    PG --&gt;|&quot;WAL&quot;| DZ
+    DZ --&gt;|&quot;events&quot;| K
+    K --&gt;|&quot;consume&quot;| CH
+</pre>
+<p><strong>Когда что:</strong>
+- <strong>OLTP</strong>: транзакции (заказы, платежи, инвентарь) — важна атомарность и скорость одиночных операций
+- <strong>OLAP</strong>: аналитика (отчёты, ML) — нужны сложные запросы по большим объёмам
+- <strong>NewSQL</strong>: нужны и транзакции, и горизонтальное масштабирование (финансы, IoT)
+- <strong>NoSQL</strong>: гибкая схема (контент, каталог), высокая нагрузка (кэш, сессии), когда реляционная модель не нужна
+- <strong>Векторные</strong>: ML/AI (поиск по похожим документам, рекомендации, image search)
+- <strong>Временные</strong>: мониторинг, метрики, IoT (агрегации по времени, retention)</p>
+<p><strong>Гибрид (самый частый паттерн в продакшене):</strong>
+- OLTP (PostgreSQL) для транзакций + OLAP (ClickHouse) для аналитики
+- Захват изменений (CDC): PostgreSQL → Kafka → ClickHouse — изменения в OLTP-базе автоматически попадают в OLAP
+- Latency: OLTP 1–10 мс, OLAP 10–100 мс, CDC 1–5 сек (конечная консистентность)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ OLTP для аналитики — медленно (нормализованные таблицы, соединения)
+- ✅ OLAP для аналитики — быстро (денормализация, столбцовое хранилище)
+- ❌ NoSQL для транзакций — нет ACID (или слабые транзакции)
+- ✅ NewSQL для транзакций + масштаб — ACID + горизонтальное масштабирование</p>
+<p><strong>Лучшая практика:</strong>
+- OLTP + OLAP: PostgreSQL (транзакции) + ClickHouse (аналитика) + CDC (Debezium: PostgreSQL → Kafka → ClickHouse)
+- NewSQL — для финансов / IoT (транзакции + масштаб)
+- NoSQL — для кэша (Redis), контента (MongoDB), больших объёмов (Cassandra)
+- Векторные — для ML/AI (pgvector для 1M–100M, Milvus для 1B+)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «OLTP vs OLAP — когда что?» → OLTP: заказы, платежи, инвентарь (ACID, простые запросы). OLAP: отчёты, ML (сложные запросы по большим объёмам, денормализация).
+- «Захват изменений — как работает?» → Debezium читает WAL PostgreSQL → Kafka → ClickHouse (асинхронная синхронизация, 1–5 сек latency).
+- «Векторные БД — когда применять?» → ML/AI: поиск по похожим документам, рекомендации, image search. pgvector (1M–100M), Milvus (1B+).</p>
+<hr />
+<h3 id="7">7. Стратегии кэширования: кэширование сбоку, запись через кэш, запись с отсрочкой, скачок кэша</h3>
+<p><strong>Кэширование сбоку (Cache-Aside)</strong> — приложение само управляет кэшем:
+1. Чтение: проверить кэш → нет → прочитать из БД → записать в кэш → вернуть
+2. Запись: записать в БД → <strong>удалить</strong> из кэша (не обновлять — иначе два потока одновременно пишут, и кэш может остаться в неконсистентном состоянии)</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant App as App
+    participant Cache as Redis (0.1 мс)
+    participant DB as PostgreSQL (5 мс)
+
+    rect rgb(245,248,255)
+    Note over App,DB: 1. Чтение (Cache-Aside)
+    App-&gt;&gt;Cache: GET user:123
+    alt Cache hit
+        Cache--&gt;&gt;App: User {id:123, name:Alice}
+    else Cache miss
+        Cache--&gt;&gt;App: null
+        App-&gt;&gt;DB: SELECT * FROM users WHERE id=123
+        DB--&gt;&gt;App: User {id:123, name:Alice}
+        App-&gt;&gt;Cache: SET user:123 (TTL 30 мин)
+        App--&gt;&gt;App: return User
+    end
+    end
+
+    rect rgb(255,252,240)
+    Note over App,DB: 2. Запись (Cache-Aside)
+    App-&gt;&gt;DB: UPDATE users SET name='Bob' WHERE id=123
+    DB--&gt;&gt;App: OK
+    App-&gt;&gt;Cache: DELETE user:123 (не UPDATE!)
+    end
+</pre>
+<p><strong>Запись через кэш (Write-Through)</strong> — кэш и БД обновляются одновременно через координирующий компонент. Чтение всегда актуально (кэш никогда не отстаёт от БД). Минус: медленная запись (две записи — в кэш и в БД).</p>
+<p><strong>Запись с отсрочкой (Write-Behind / Write-Back)</strong> — запись идёт только в кэш; БД обновляется асинхронно, позже (пакетом). Быстрая запись, но потеря данных при отказе кэша до сброса накопленных изменений в БД.</p>
+<p><strong>Скачок кэша (Cache Stampede)</strong> — «горячий» ключ (высокая частота чтения) истекает → N параллельных запросов одновременно видят промах → все идут в БД с одним и тем же тяжёлым запросом → БД получает всплеск нагрузки.</p>
+<p>Решения:
+- <strong>Один запрос в БД, остальные ждут</strong> (single-flight): только один поток читает из БД, остальные блокируются до результата
+- <strong>Случайное смещение срока жизни</strong> (TTL jitter): ключи истекают в разное время (30 мин ± 5 мин), а не синхронно
+- <strong>Мягкий срок жизни</strong> (Soft TTL): формально ключ «истёк», но при чтении возвращается старое значение, а в фоне асинхронно обновляется (не блокирует читателя)</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef stampede fill:#fde8e8,stroke:#dc2626,stroke-width:2px
+    classDef solution fill:#ecfdf5,stroke:#059669,stroke-width:2px
+
+    subgraph STAMPED [&quot;Скачок кэша (проблема)&quot;]
+        direction TB
+        K[&quot;Key expires&lt;br/&gt;TTL=0&quot;]
+        R1[&quot;Request 1&lt;br/&gt;cache miss&quot;]
+        R2[&quot;Request 2&lt;br/&gt;cache miss&quot;]
+        R3[&quot;Request 3&lt;br/&gt;cache miss&quot;]
+        DB[(&quot;PostgreSQL&lt;br/&gt;10K QPS spike&quot;)]
+    end
+    class K stampede
+    class R1 stampede
+    class R2 stampede
+    class R3 stampede
+    class DB stampede
+
+    subgraph SOLUTION [&quot;Single-flight (решение)&quot;]
+        direction TB
+        K2[&quot;Key expires&lt;br/&gt;TTL=0&quot;]
+        R4[&quot;Request 1&lt;br/&gt;cache miss&lt;br/&gt;→ DB (5 мс)&quot;]
+        R5[&quot;Request 2&lt;br/&gt;wait (lock)&quot;]
+        R6[&quot;Request 3&lt;br/&gt;wait (lock)&quot;]
+        DB2[(&quot;PostgreSQL&lt;br/&gt;1 QPS (normal)&quot;)]
+    end
+    class K2 solution
+    class R4 solution
+    class R5 solution
+    class R6 solution
+    class DB2 solution
+
+    R1 --&gt; DB
+    R2 --&gt; DB
+    R3 --&gt; DB
+    R4 --&gt; DB2
+    R5 -.-&gt;|&quot;waits&quot;| R4
+    R6 -.-&gt;|&quot;waits&quot;| R4
+</pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Кэширование сбоку</th>
+<th>Запись через кэш</th>
+<th>Запись с отсрочкой</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Чтение</td>
+<td>Кэш → БД (при промахе)</td>
+<td>Кэш (всегда актуально)</td>
+<td>Кэш</td>
+</tr>
+<tr>
+<td>Запись</td>
+<td>БД → удалить из кэша</td>
+<td>Кэш + БД одновременно</td>
+<td>Только кэш (БД позже)</td>
+</tr>
+<tr>
+<td>Сложность</td>
+<td>Низкая</td>
+<td>Средняя</td>
+<td>Высокая</td>
+</tr>
+<tr>
+<td>Консистентность</td>
+<td>Конечная (до удаления)</td>
+<td>Сильная (синхронно)</td>
+<td>Конечная (до сброса)</td>
+</tr>
+<tr>
+<td>Потеря данных</td>
+<td>Нет</td>
+<td>Нет</td>
+<td>Да (при отказе кэша)</td>
+</tr>
+<tr>
+<td>Latency чтения</td>
+<td>0.1 мс (hit) / 5 мс (miss)</td>
+<td>0.1 мс</td>
+<td>0.1 мс</td>
+</tr>
+<tr>
+<td>Latency записи</td>
+<td>5 мс + delete</td>
+<td>10 мс (2 записи)</td>
+<td>0.1 мс</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Компромиссы:</strong>
+- ❌ Обновлять кэш (не удалять) — гонка (два потока одновременно пишут)
+- ✅ Удалять кэш (не обновлять) — при следующем чтении пересчитываем
+- ❌ Кэширование сбоку для критичных данных — окно устаревания (до удаления)
+- ✅ Write-through для критичных данных — сильная консистентность</p>
+<p><strong>Лучшая практика:</strong>
+- Кэширование сбоку — для большинства сценариев, стандарт в Spring Cache
+- Запись через кэш — для критичных данных (финансы, инвентарь), где чтение устаревших данных недопустимо
+- Single-flight + TTL jitter — обязательная защита от скачка для «горячих» ключей</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Скачок кэша — как решить?» → Single-flight (один запрос в БД, остальные ждут) + TTL jitter (30 мин ± 5 мин).
+- «Запись: удалить или обновить?» → Удалять (не обновлять) — чтобы не было гонки (два потока одновременно пишут).
+- «Какой TTL выбрать?» → Зависит от нагрузки: 1 мин (частые обновления), 30 мин (редкие обновления), 1 день (почти не меняется). TTL jitter (± 20%) для избежания синхронного истечения.</p>
+<hr />
+<h3 id="8-kafka-rabbitmq-pulsar">8. Очереди сообщений: Kafka, RabbitMQ, Pulsar</h3>
+<p><strong>Kafka</strong> (распределённый лог-ориентированный брокер) — сообщения хранятся в приписываемом журнале, потребители читают по смещению (смещение), а не удаляют. Партиция (раздел лога, внутри которого порядок сохраняется) по теме. Пропускная способность очень высокая (1M+ сообщений/с). Хранение по умолчанию 7 дней → повторное прочтение: потребитель может перечитать сообщения с любого смещения. Применение: потоковая обработка событий, сбор логов, захват изменений в БД. Минус: высокая задержка (сообщения отправляются пачками для пропускной способности), не подходит для запрос-ответ в реальном времени.</p>
+<p><strong>RabbitMQ</strong> (классический брокер на основе очередей) — сообщение доставляется одному потребителю и удаляется после подтверждения. Пропускная способность средняя (100K сообщений/с). Маршрутизация через «обменник» (exchange) с типами: точное совпадение ключа, паттерн (например, <code>order.*</code>), рассылка во все очереди, по заголовкам. Применение: очереди задач (асинхронная обработка), удалённый вызов (запрос-ответ через очередь), уведомления. Минус: нет повторного прочтения (сообщение удалено после подтверждения), меньше пропускная способность.</p>
+<p><strong>Pulsar</strong> (гибридный брокер от Apache) — поддерживает и лог-модель (как Kafka), и очередную (как RabbitMQ). Пропускная способность высокая. Хранилище разделено на вычислительный и хранилищный слои (bookkeeper — распределённое журналируемое хранилище) → хранилище масштабируется независимо от вычислений. Применение: нужен и стриминг, и очереди. Минус: моложе (меньше экосистема), сложнее оперировать (bookkeeper — отдельный компонент).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Kafka</th>
+<th>RabbitMQ</th>
+<th>Pulsar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Модель</td>
+<td>Журнал (партиция)</td>
+<td>Очередь (обменник)</td>
+<td>Журнал + очередь (гибрид)</td>
+</tr>
+<tr>
+<td>Пропускная способность</td>
+<td>1M+ сообщ/с</td>
+<td>100K сообщ/с</td>
+<td>500K+ сообщ/с</td>
+</tr>
+<tr>
+<td>Задержка</td>
+<td>Высокая (пакеты, 1–10 мс)</td>
+<td>Низкая (0.1–1 мс)</td>
+<td>Низкая (0.1–1 мс)</td>
+</tr>
+<tr>
+<td>Повторное прочтение</td>
+<td>Да (хранение 7 дней)</td>
+<td>Нет</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Маршрутизация</td>
+<td>Тема (партиция)</td>
+<td>Обменник (гибкий)</td>
+<td>Тема (гибкий)</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>At-least-once (повтор)</td>
+<td>At-least-once (ack)</td>
+<td>At-least-once (ack)</td>
+</tr>
+<tr>
+<td>Ordering</td>
+<td>Per-partition (глобальный порядок)</td>
+<td>Per-queue (локальный)</td>
+<td>Per-partition (глобальный)</td>
+</tr>
+<tr>
+<td>DLQ</td>
+<td>Да (dead letter topic)</td>
+<td>Да (dead letter exchange)</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Применение</td>
+<td>Стриминг, захват изменений</td>
+<td>Очереди задач, RPC</td>
+<td>Гибрид</td>
+</tr>
+<tr>
+<td>Экосистема</td>
+<td>Огромная</td>
+<td>Огромная</td>
+<td>Растёт</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef kafka fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef rabbit fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef consumer fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph KAFKA [&quot;Kafka (лог-модель)&quot;]
+        direction TB
+        P[&quot;Producer&lt;br/&gt;1M msg/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;100 партиций&lt;br/&gt;10K msg/s/партиция&quot;)]
+        C1[&quot;Consumer 1&lt;br/&gt;partition 0-33&quot;]
+        C2[&quot;Consumer 2&lt;br/&gt;partition 34-66&quot;]
+        C3[&quot;Consumer 3&lt;br/&gt;partition 67-99&quot;]
+    end
+    class P kafka
+    class K kafka
+    class C1 consumer
+    class C2 consumer
+    class C3 consumer
+
+    subgraph RABBIT [&quot;RabbitMQ (очередная модель)&quot;]
+        direction TB
+        P2[&quot;Producer&lt;br/&gt;100K msg/s&quot;]
+        EX[&quot;Exchange&lt;br/&gt;type: topic&quot;]
+        Q1[&quot;Queue 1&lt;br/&gt;10K msg/s&quot;]
+        Q2[&quot;Queue 2&lt;br/&gt;10K msg/s&quot;]
+        C4[&quot;Consumer 1&quot;]
+        C5[&quot;Consumer 2&quot;]
+    end
+    class P2 rabbit
+    class EX rabbit
+    class Q1 rabbit
+    class Q2 rabbit
+    class C4 consumer
+    class C5 consumer
+
+    P --&gt;|&quot;publish&quot;| K
+    K --&gt; C1
+    K --&gt; C2
+    K --&gt; C3
+    P2 --&gt;|&quot;publish&quot;| EX
+    EX --&gt;|&quot;route&quot;| Q1
+    EX --&gt;|&quot;route&quot;| Q2
+    Q1 --&gt; C4
+    Q2 --&gt; C5
+</pre>
+<p><strong>Delivery guarantees:</strong>
+- <strong>At-most-once</strong>: сообщение доставляется не более одного раза (возможна потеря). Kafka: <code>acks=0</code> (producer не ждёт подтверждения)
+- <strong>At-least-once</strong>: сообщение доставляется минимум один раз (возможны дубли). Kafka: <code>acks=1</code> (leader подтверждает), RabbitMQ: ack после доставки
+- <strong>Exactly-once</strong>: сообщение доставляется ровно один раз. Kafka: <code>acks=all</code> + <code>enable.idempotence=true</code> + транзакции (Kafka transactions)</p>
+<p><strong>Ordering:</strong>
+- <strong>Kafka</strong>: порядок сохраняется внутри партиции (global order не гарантирован). Для глобального порядка — 1 партиция (но нет параллелизма)
+- <strong>RabbitMQ</strong>: порядок сохраняется внутри очереди (локальный порядок)
+- <strong>Pulsar</strong>: порядок сохраняется внутри партиции (как Kafka)</p>
+<p><strong>Backpressure:</strong>
+- <strong>Kafka</strong>: consumer не успевает → lag растёт (сообщения копятся в журнале). Producer не блокируется (записывает в журнал)
+- <strong>RabbitMQ</strong>: consumer не успевает → очередь растёт (память). Prefetch count (<code>basic.qos</code>) ограничивает количество сообщений, доставленных потребителю одновременно
+- <strong>Pulsar</strong>: как Kafka (lag растёт)</p>
+<p><strong>DLQ (Dead Letter Queue):</strong>
+- Сообщения, которые нельзя обработать (ошибка, timeout, формат), пересылаются в DLQ
+- <strong>Kafka</strong>: <code>dead letter topic</code> (отдельная тема)
+- <strong>RabbitMQ</strong>: <code>dead letter exchange</code> (обменник для отравленных сообщений)
+- <strong>Pulsar</strong>: <code>dead letter subscription</code></p>
+<p><strong>Когда что:</strong>
+- <strong>Kafka</strong>: потоковая обработка, сбор логов, захват изменений, большие объёмы, нужно повторное прочтение
+- <strong>RabbitMQ</strong>: очереди задач, удалённый вызов, уведомления, гибкая маршрутизация, средний объём
+- <strong>Pulsar</strong>: нужен гибрид (и стриминг, и очереди), масштабирование хранилища отдельно от вычислений</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Kafka для request-response (real-time) — высокая задержка (пакеты)
+- ✅ Kafka для стриминга — 1M+ msg/s, повторное прочтение
+- ❌ RabbitMQ для больших объёмов (1M+ msg/s) — нет повторного прочтения, меньше throughput
+- ✅ RabbitMQ для очередей задач — гибкая маршрутизация, low latency</p>
+<p><strong>Лучшая практика:</strong>
+- Kafka: стриминг, сбор логов, захват изменений, большие объёмы
+- RabbitMQ: очереди задач, RPC, уведомления, гибкая маршрутизация
+- Pulsar: гибрид, масштабирование хранилища отдельно от вычислений</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Kafka vs RabbitMQ — когда что?» → Kafka: стриминг, большие объёмы (1M+ msg/s), повторное прочтение. RabbitMQ: очереди задач, low latency (0.1–1 мс), гибкая маршрутизация.
+- «Delivery guarantees: как настроить at-least-once?» → Kafka: <code>acks=1</code> (leader подтверждает) или <code>acks=all</code> (все реплики). RabbitMQ: ack после доставки + retry при ошибке.
+- «Ordering: как garantir глобальный порядок?» → Kafka: 1 партиция (нет параллелизма) или key-based partitioning (порядок по ключу). RabbitMQ: 1 очередь (локальный порядок).</p>
+<hr />
+<h3 id="9">9. Ограничитель частоты запросов: алгоритмы и распределённая реализация</h3>
+<p><strong>Требования:</strong> ограничить запросы по пользователю/IP/эндпоинт, 1M запросов/с, N узлов, сильная консистентность лимита.</p>
+<p><strong>Алгоритмы:</strong></p>
+<p><strong>Фиксированное окно</strong> — счётчик запросов за фиксированный интервал (например, 1 минута). При превышении лимита — 429. Проблема: всплеск на границе окон: 50 запросов в последнюю секунду первого окна + 50 в первую секунду второго = 100 за 2 секунды, хотя лимит 100/мин.</p>
+<p><strong>Скользящее окно с журналом</strong> — хранится метка времени каждого запроса; подсчёт по последним N секунд. Точно (нет всплеска на границе), но много памяти (N меток на пользователя).</p>
+<p><strong>Скользящее окно со счётчиком (гибрид)</strong> — фиксированное окно + взвешенный учёт предыдущего окна. Пример: лимит 100/мин, сейчас 60 в текущем, 40 в предыдущем → 40 × 0.5 + 60 = 80, осталось 20. Мало памяти (2 счётчика), точнее фиксированного окна.</p>
+<p><strong>Корзина с токенами</strong> — ёмкость N токенов, пополнение со скоростью R (например, 100/мин ≈ 1.67/с). Запрос снимает 1 токен; нет токенов → 429. Разрешает всплеск до N, ограничивает среднюю скорость.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef bucket fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef token fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef rejected fill:#fde8e8,stroke:#dc2626,stroke-width:2px
+
+    subgraph BUCKET [&quot;Token Bucket (лимит 100/мин)&quot;]
+        direction TB
+        B[&quot;Bucket&lt;br/&gt;capacity=100&lt;br/&gt;refill=1.67/s&quot;]
+        T1[&quot;Token 1&quot;]
+        T2[&quot;Token 2&quot;]
+        T3[&quot;Token 3&quot;]
+        REQ[&quot;Request&lt;br/&gt;consume 1 token&quot;]
+        OK[&quot;200 OK&lt;br/&gt;token consumed&quot;]
+        NO[&quot;429 Too Many Requests&lt;br/&gt;no tokens&quot;]
+    end
+    class B bucket
+    class T1 token
+    class T2 token
+    class T3 token
+    class REQ bucket
+    class OK bucket
+    class NO rejected
+
+    REQ --&gt;|&quot;tokens available&quot;| OK
+    REQ --&gt;|&quot;no tokens&quot;| NO
+    B --&gt; T1
+    B --&gt; T2
+    B --&gt; T3
+</pre>
+<p><strong>Распределённая реализация:</strong></p>
+<p>Все узлы проверяют один общий счётчик в Redis (иначе каждый узел даст свой лимит). Для атомарности используется Lua-скрипт: проверка + инкремент в одном вызове.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef node fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef redis fill:#ecfdf5,stroke:#059669,stroke-width:2px
+
+    N1[&quot;Node 1&lt;br/&gt;Lua script&lt;br/&gt;check + incr&quot;]
+    N2[&quot;Node 2&lt;br/&gt;Lua script&lt;br/&gt;check + incr&quot;]
+    N3[&quot;Node 3&lt;br/&gt;Lua script&lt;br/&gt;check + incr&quot;]
+    R[(&quot;Redis&lt;br/&gt;rate:{userId}:{endpoint}&lt;br/&gt;atomic (Lua)&quot;)]
+
+    N1 --&gt;|&quot;EVAL script&quot;| R
+    N2 --&gt;|&quot;EVAL script&quot;| R
+    N3 --&gt;|&quot;EVAL script&quot;| R
+
+    class N1 node
+    class N2 node
+    class N3 node
+    class R redis
+</pre>
+<p>В Kubernetes: Istio (ограничение на уровне service mesh, Envoy filter), API Gateway (Kong, APISIX — плагин с Redis), на уровне приложения — Bucket4j + Redis.</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Фиксированное окно — всплеск на границе (100 за 2 сек при лимите 100/мин)
+- ✅ Token bucket — разрешает всплеск до N, ограничивает среднюю скорость
+- ❌ Локальный счётчик на узел — нет сильной консистентности (N узлов × лимит)
+- ✅ Redis + Lua — атомарно, сильная консистентность, но 1 сетевой ронд на запрос</p>
+<p><strong>Лучшая практика:</strong>
+- Token bucket — лучший баланс простоты и точности для большинства сценариев
+- Redis + Lua для распределённого лимита; ключ <code>rate:{userId}:{endpoint}</code>
+- Ответ при превышении: HTTP 429 + заголовок <code>Retry-After</code>
+- Без Redis (деградация): локальный Bucket4j на узел — лимит делится на N узлов</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А если нужен лимит на группу эндпоинтов?» → Иерархические корзины (родительская + дочерние). Родительский лимит (1000/мин) + дочерние (100/мин на эндпоинт).
+- «А как отследить, кто нарушает лимит?» → Аналитика: Kafka → ClickHouse (кто, когда, сколько). Алерт при 429 &gt; 100/мин.
+- «Как деградировать без Redis?» → Локальный Bucket4j на узел (лимит делится на N узлов). Или отказ от лимита (если Redis недоступен — лучше 429, чем DDoS).</p>
+<hr />
+<h3 id="10">10. Сервер сокращения ссылок: генерация кода, кэширование, аналитика</h3>
+<p><strong>Требования:</strong> 1B коротких ссылок, 1M запросов/с (GET), 100K запросов/с (POST), аналитика кликов.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Генерация кода:</strong> Base62 (a-z, A-Z, 0-9) из Snowflake ID (64 бит: время + machine_id + sequence). Коллизии редки (62^7 ≈ 3.5 трлн), но возможны → повторный расчёт</li>
+<li><strong>Хранилище:</strong> PostgreSQL (источник правды) + Redis (кэш горячих ссылок, срок жизни 30 дней). Таблица <code>short_codes (code PK, url, created_at, clicks, expires_at)</code></li>
+<li><strong>Редирект:</strong> <code>GET /r/{code}</code> → 301 (постоянный) или 302 (временный) редирект. CDN кэширует 301 навсегда, 302 — 1 час</li>
+<li><strong>Аналитика:</strong> счётчик кликов <code>INCR clicks:{code}</code> (Redis, асинхронно → PostgreSQL ночью). Метаданные (гео, referrer, устройство) → Kafka → ClickHouse</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef cache fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef db fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef analytics fill:#f3f4f6,stroke:#6b7280,stroke-width:2px
+
+    subgraph REDIRECT [&quot;Редирект (GET /r/{code})&quot;]
+        direction TB
+        C[&quot;Client&lt;br/&gt;1M req/s&quot;]
+        CDN[&quot;CDN&lt;br/&gt;hit rate 90%&lt;br/&gt;latency 1 мс&quot;]
+        R[&quot;Redis&lt;br/&gt;hot links&lt;br/&gt;0.1 мс&quot;]
+        PG[(&quot;PostgreSQL&lt;br/&gt;10K req/s&lt;br/&gt;5 мс&quot;)]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&quot;)]
+        CH[(&quot;ClickHouse&lt;br/&gt;analytics&lt;br/&gt;100K req/s&quot;)]
+    end
+    class C client
+    class CDN cache
+    class R cache
+    class PG db
+    class K analytics
+    class CH analytics
+
+    C --&gt;|&quot;GET /r/abc123&quot;| CDN
+    CDN --&gt;|&quot;cache miss&quot;| R
+    R --&gt;|&quot;cache miss&quot;| PG
+    PG --&gt;|&quot;url&quot;| R
+    R --&gt;|&quot;url&quot;| CDN
+    CDN --&gt;|&quot;301 redirect&quot;| C
+    PG --&gt;|&quot;click event&quot;| K
+    K --&gt;|&quot;consume&quot;| CH
+</pre>
+<p><strong>Узкие места:</strong>
+- Горячая ссылка (один code = 1M запросов/с): реплики Redis + локальный кэш Caffeine на каждом узле
+- Запись 100K/с (POST): пакетная вставка (пачки по 100) + пул соединений HikariCP (50 соединений)
+- Аналитика: Kafka (1M сообщений/с) + ClickHouse (столбцовое хранилище) — не грузим OLTP-БД</p>
+<p><strong>Компромиссы:</strong>
+- ❌ 301 для динамических ссылок — CDN кэширует навсегда (URL изменился — кэш устарел)
+- ✅ 302 для динамических ссылок — не кэшируется (актуально)
+- ❌ UUID (128 бит) — длинный код, больше коллизий
+- ✅ Snowflake (64 бит) — короткий код, уникальность гарантирована (time + machine_id + sequence)</p>
+<p><strong>Лучшая практика:</strong>
+- Snowflake ID + Base62 для генерации кодов
+- PostgreSQL для источника правды, Redis для кэша, CDN для редиректов
+- Аналитика — асинхронно через Kafka → ClickHouse, не блокируя основной ответ</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как кастомные алиасы?» → <code>POST /shorten?alias=my-link</code> → unique constraint на <code>code</code>. Если ализан занят → 409 Conflict.
+- «А как срок жизни?» → <code>expires_at</code> в PostgreSQL + ночной cron job (удаление истёкших) + TTL в Redis (30 дней).
+- «А как защита от brute-force?» → Rate limit (100/мин на IP) + captcha (после 10 неудачных попыток) + 404 вместо 403 (не раскрываем, что ссылка существует).</p>
+<hr />
+<h3 id="11-">11. Чат-система: реальное время, доставка, история</h3>
+<p><strong>Требования:</strong> 10M пользователей, доставка в реальном времени (&lt; 1 сек), история сообщений, групповые чаты.</p>
+<p><strong>Архитектура:</strong></p>
+<ul>
+<li><strong>Доставка в реальном времени:</strong> WebSocket (двусторонний протокол поверх TCP) для bidirectional обмена, SSE (Server-Sent Events) для односторонней рассылки (уведомления, индикатор «печатает…»)</li>
+<li><strong>Гарантия доставки:</strong> at-least-once (сообщение может прийти дублем, но не потеряется) + подтверждение (ack) от клиента. Идемпотентность по <code>message_id</code> — повторная доставка не меняет состояние</li>
+<li><strong>Групповые чаты:</strong> развёртка (fan-out) на N участников. При отправке в группу из 100 человек — 100 записей. Оптимизация: асинхронная развёртка через Kafka</li>
+<li><strong>История:</strong> PostgreSQL (шардирование по <code>conversation_id</code>), медиа (фото, видео) — S3</li>
+<li><strong>Офлайн:</strong> очередь сообщений на сервере (Kafka) → доставка при подключении</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef server fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef storage fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph CHAT [&quot;Чат-система (10M пользователей)&quot;]
+        direction TB
+        C1[&quot;User 1&lt;br/&gt;WebSocket&quot;]
+        C2[&quot;User 2&lt;br/&gt;WebSocket&quot;]
+        C3[&quot;User 3&lt;br/&gt;WebSocket&quot;]
+        LB[&quot;Load Balancer&lt;br/&gt;sticky sessions&lt;br/&gt;10K conn/s&quot;]
+        S1[&quot;Chat Server 1&lt;br/&gt;1K conn&lt;br/&gt;10K msg/s&quot;]
+        S2[&quot;Chat Server 2&lt;br/&gt;1K conn&lt;br/&gt;10K msg/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;fan-out&lt;br/&gt;1M msg/s&quot;)]
+        PG[(&quot;PostgreSQL&lt;br/&gt;history&lt;br/&gt;shard by conversation_id&quot;)]
+        S3[(&quot;S3&lt;br/&gt;media&lt;br/&gt;photos, videos&quot;)]
+    end
+    class C1 client
+    class C2 client
+    class C3 client
+    class LB server
+    class S1 server
+    class S2 server
+    class K storage
+    class PG storage
+    class S3 storage
+
+    C1 --&gt; LB
+    C2 --&gt; LB
+    C3 --&gt; LB
+    LB --&gt; S1
+    LB --&gt; S2
+    S1 --&gt;|&quot;message&quot;| K
+    S2 --&gt;|&quot;message&quot;| K
+    K --&gt;|&quot;fan-out&quot;| S1
+    K --&gt;|&quot;fan-out&quot;| S2
+    S1 --&gt;|&quot;store&quot;| PG
+    S2 --&gt;|&quot;store&quot;| PG
+    PG --&gt;|&quot;media&quot;| S3
+</pre>
+<p><strong>Протоколы:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Протокол</th>
+<th>Направление</th>
+<th>Latency</th>
+<th>Throughput</th>
+<th>Применение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WebSocket</td>
+<td>Bidirectional</td>
+<td>1–10 мс</td>
+<td>10K msg/s/conn</td>
+<td>Чат, real-time</td>
+</tr>
+<tr>
+<td>SSE</td>
+<td>Server → Client</td>
+<td>1–10 мс</td>
+<td>10K msg/s/conn</td>
+<td>Уведомления, typing</td>
+</tr>
+<tr>
+<td>Long-polling</td>
+<td>Bidirectional</td>
+<td>100–500 мс</td>
+<td>1K msg/s/conn</td>
+<td>Legacy (fallback)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Узкие места:</strong>
+- Групповой чат: развёртка на 1M участников → асинхронная доставка через Kafka (не блокируем отправителя)
+- Соединения привязаны к узлу → липкие сессии (балансировщик) или брокер (Kafka → все узлы)
+- История: шардирование по <code>conversation_id</code> — большинство запросов (чтение одного диалога) попадает в один шард
+- Пагинация: keyset pagination (<code>WHERE id &gt; last_id ORDER BY id LIMIT 20</code>) — быстрее, чем offset (<code>OFFSET 10000</code>)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ WebSocket для уведомлений — дорого (двусторонний, держим соединение)
+- ✅ SSE для уведомлений — дешевле (односторонний, HTTP keep-alive)
+- ❌ At-most-once — потеря сообщений (пользователь не получил)
+- ✅ At-least-once + идемпотентность — дубли возможны, но потеря нет</p>
+<p><strong>Лучшая практика:</strong>
+- WebSocket для bidirectional обмена, SSE для уведомлений
+- At-least-once + идемпотентность по <code>message_id</code>
+- История в PostgreSQL (шардирование по диалогу), медиа в S3
+- Fan-out через Kafka для групповых чатов (1M+ участников)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как отметки о прочтении?» → Отдельное событие <code>message.read</code> → Kafka → обновление состояния в БД. Не блокирует доставку (async).
+- «А как индикатор «печатает…»?» → SSE или WebSocket: событие <code>typing.start</code> / <code>typing.stop</code> с таймаутом 5 сек. TTL в Redis (5 сек).
+- «А как пагинация истории?» → Keyset pagination (<code>WHERE id &gt; last_id ORDER BY id LIMIT 20</code>) — O(1), не O(n) как offset.</p>
+<hr />
+<h3 id="12">12. Лента новостей: развёртка постов, кэширование, рекомендации</h3>
+<p><strong>Требования:</strong> 100M пользователей, лента из постов, кэширование, рекомендации.</p>
+<p><strong>Проблема развёртки:</strong> у пользователя 1M подписчиков → 1M записей в чужие ленты на каждый пост. Запись становится дорогой.</p>
+<p><strong>Гибридная развёртка</strong> (по размеру аудитории):
+- <strong>Мало подписчиков</strong> (&lt; 10K): развёртка при записи — пост сразу пишется в ленты всех подписчиков. Чтение быстрое, запись дорогая, но аудитория мала
+- <strong>Много подписчиков</strong> (&gt; 10K): развёртка при чтении — при запросе ленты на лету объединяются посты популярных авторов. Запись дешёвая, чтение дороже, но таких пользователей мало</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef write fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef read fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef hybrid fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph WRITE [&quot;Развёртка при записи (аудитория &lt; 10K)&quot;]
+        direction TB
+        P[&quot;Post&lt;br/&gt;author: Alice&lt;br/&gt;followers: 5K&quot;]
+        F1[&quot;Fan-out&lt;br/&gt;5K records&quot;]
+        L1[(&quot;Feed DB&lt;br/&gt;user:Bob → [post:1]&quot;)]
+    end
+    class P write
+    class F1 write
+    class L1 write
+
+    subgraph READ [&quot;Развёртка при чтении (аудитория &gt; 10K)&quot;]
+        direction TB
+        P2[&quot;Post&lt;br/&gt;author: Celebrity&lt;br/&gt;followers: 1M&quot;]
+        F2[&quot;No fan-out&lt;br/&gt;0 records&quot;]
+        L2[(&quot;Feed DB&lt;br/&gt;user:Bob → []&quot;)]
+        R[&quot;Read&lt;br/&gt;merge celebrity posts&lt;br/&gt;on the fly&quot;]
+    end
+    class P2 read
+    class F2 read
+    class L2 read
+    class R hybrid
+
+    P --&gt; F1
+    F1 --&gt; L1
+    P2 --&gt; F2
+    F2 --&gt; L2
+    L2 --&gt; R
+</pre>
+<p><strong>Хранение:</strong> PostgreSQL (ленты), Redis (кэш последних постов), Elasticsearch (поиск по постам).</p>
+<p><strong>Масштабирование:</strong> шардирование по <code>user_id</code> (каждый шард = часть пользователей). Большинство запросов (чтение своей ленты) попадает в один шард.</p>
+<p><strong>Рекомендации:</strong>
+- <strong>Collaborative filtering</strong> (user-based vs item-based): «пользователи, похожие на тебя, покупали X»
+- <strong>Content-based</strong>: «тебе понравился X, попробуй Y (похожие теги)»
+- <strong>Hybrid</strong>: коллаборативная + контентная (для холодного старта)
+- <strong>Deep learning</strong>: матричная факторизация (SVD, ALS), последовательные модели (RNN, Transformer)</p>
+<p><strong>Узкие места:</strong>
+- Развёртка при записи: 1M подписчиков → асинхронная запись через Kafka (не блокируем автора)
+- Кэширование: Redis (последние 20 постов) + invalidation при новом посте
+- Рекомендации: пакетный пересчёт (ночь) + real-time обновление через Kafka
+- Поиск: Elasticsearch (индексация, ранжирование BM25 + весовые поля)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Развёртка при записи для 1M подписчиков — 1M записей на каждый пост (дорого)
+- ✅ Гибридная развёртка — write-time для малых, read-time для больших
+- ❌ Кэширование без invalidation — устаревшие данные
+- ✅ Кэширование + invalidation при новом посте — актуально</p>
+<p><strong>Лучшая практика:</strong>
+- Гибридная развёртка: write-time для малых аудиторий (&lt; 10K), read-time для больших (&gt; 10K)
+- Кэширование ленты в Redis (последние 20 постов) с инвалидацией при новом посте
+- Рекомендации: пакетный пересчёт (ночь) + real-time (Kafka → Flink → Redis)
+- Поиск: Elasticsearch (BM25 + весовые поля: title^2, body)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как рекомендации?» → Collaborative filtering (ночь, пакет) + real-time (Kafka → Flink → Redis). Холодный старт: контентная фильтрация + популярные товары.
+- «А как поиск по постам?» → Elasticsearch (полнотекстовый) + CDN для кэширования результатов. Индексация: асинхронная (CDC → Kafka → Elasticsearch).
+- «А как модерация?» → Async (Kafka → ML → approve/reject). Модерация не блокирует публикацию (пост доступен, но скрыт из ленты до проверки).</p>
+<hr />
+<h2 id="3_1">Часть 3: Классические системы</h2>
+<h3 id="13">13. Платформа электронной коммерции: заказы, платежи, инвентарь</h3>
+<p><strong>Требования:</strong> 10M пользователей, 100K запросов/с (пик: Black Friday), 99.99% доступность, ACID для заказов.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Фронтенд:</strong> CDN (статика: CSS, JS, изображения) + WebSocket (real-time: корзина, уведомления)</li>
+<li><strong>Бэкенд (микросервисы):</strong></li>
+<li>Каталог: 10M товаров, PostgreSQL + Elasticsearch для поиска</li>
+<li>Корзина: Redis (срок жизни 1 час), безсостоянные</li>
+<li>Заказы: PostgreSQL, ACID, сага для распределённых транзакций</li>
+<li>Платежи: внешний API (Stripe, PayPal), идемпотентность по <code>payment_id</code></li>
+<li>Инвентарь: PostgreSQL, пессимистическая блокировка для предотвращения перепродажи</li>
+<li>Уведомления: Kafka → FCM/Email</li>
+<li><strong>Данные:</strong> PostgreSQL (OLTP: заказы, инвентарь, пользователи) — шардирование по <code>user_id</code> (10 шардов). Redis (кэш: корзина, сессии, горячие товары). Elasticsearch (поиск по каталогу). Kafka (события: заказ создан, платёж завершён)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef service fill:#eef4ff,stroke:#93a8d4,stroke-width:2px
+    classDef storage fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+    classDef broker fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+
+    subgraph EC [&quot;E-Commerce Platform (100K QPS)&quot;]
+        direction LR
+        LB[&quot;Load Balancer&lt;br/&gt;100K QPS&quot;]
+        P[&quot;Product Service&lt;br/&gt;20K QPS&quot;]
+        C[&quot;Cart Service&lt;br/&gt;10K QPS&lt;br/&gt;Redis&quot;]
+        O[&quot;Order Service&lt;br/&gt;5K QPS&lt;br/&gt;PostgreSQL&quot;]
+        I[&quot;Inventory Service&lt;br/&gt;5K QPS&lt;br/&gt;SELECT FOR UPDATE&quot;]
+        PAY[&quot;Payment Service&lt;br/&gt;2K QPS&lt;br/&gt;Stripe API&quot;]
+        N[&quot;Notification Service&lt;br/&gt;1K QPS&lt;br/&gt;Kafka → FCM&quot;]
+        PG[(&quot;PostgreSQL&lt;br/&gt;10 shards&lt;br/&gt;10K QPS/shard&quot;)]
+        R[(&quot;Redis&lt;br/&gt;1M req/s&quot;)]
+        ES[(&quot;Elasticsearch&lt;br/&gt;search&lt;br/&gt;5K QPS&quot;)]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&quot;)]
+    end
+    class LB client
+    class P service
+    class C service
+    class O service
+    class I service
+    class PAY service
+    class N service
+    class PG storage
+    class R storage
+    class ES storage
+    class K broker
+
+    LB --&gt; P
+    LB --&gt; C
+    LB --&gt; O
+    O --&gt; I
+    O --&gt; PAY
+    I --&gt; PG
+    P --&gt; ES
+    C --&gt; R
+    O --&gt; K
+    K --&gt; N
+</pre>
+<p><strong>Критичный паттерн — инвентарь (предотвращение перепродажи):</strong>
+- ❌ Optimistic lock (version) — гонка (два потока одновременно читают, один записывает, другой откат)
+- ✅ Pessimistic lock (SELECT FOR UPDATE) — блокировка строки до COMMIT</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant T1 as Thread 1
+    participant DB as PostgreSQL
+    participant T2 as Thread 2
+
+    rect rgb(245,248,255)
+    Note over T1,DB: 1. Lock (T1)
+    T1-&gt;&gt;DB: SELECT * FROM inventory WHERE sku='A1' FOR UPDATE
+    DB--&gt;&gt;T1: {sku:'A1', qty:10}
+    Note over T1: Lock acquired (50 мс)
+    end
+
+    rect rgb(255,245,245)
+    Note over T2,DB: 2. Wait (T2)
+    T2-&gt;&gt;DB: SELECT * FROM inventory WHERE sku='A1' FOR UPDATE
+    Note over T2: WAIT (lock held by T1)
+    end
+
+    rect rgb(245,255,245)
+    Note over T1,DB: 3. Update + release (T1)
+    T1-&gt;&gt;DB: UPDATE inventory SET qty=9 WHERE sku='A1'
+    T1-&gt;&gt;DB: COMMIT
+    DB--&gt;&gt;T2: {sku:'A1', qty:9} (lock released)
+    T2-&gt;&gt;DB: UPDATE inventory SET qty=8 WHERE sku='A1'
+    T2-&gt;&gt;DB: COMMIT
+    end
+</pre>
+<p><strong>Схема (сага + микросервисы):</strong></p>
+<p><strong>Распределённая транзакция (сага):</strong>
+1. Сервис заказов: создать заказ (статус <code>PENDING</code>)
+2. Сервис инвентаря: зарезервировать запас (успех → <code>RESERVED</code>, сбой → откат)
+3. Сервис платежей: обработать платёж (успех → <code>PAID</code>, сбой → компенсация: освободить запас, отменить заказ)
+4. Событие: <code>order.completed</code> → Kafka → сервис уведомлений</p>
+<p><strong>Узкие места:</strong>
+- Black Friday (10× нагрузка): автоскейлинг (Kubernetes HPA — добавить поды), ограничение частоты (Bucket4j + Redis), CDN (кэш каталога)
+- Платёжный API (внешний, задержка 1 сек): асинхронно (очередь Kafka, не блокирует основной ответ) + таймаут (5 сек) + повтор (3 раза, экспоненциальная задержка)
+- Горячий товар (один товар = 10K запросов/с): локальный кэш Caffeine + Redis (реплики)
+- Security: PCI DSS (tokenization — Stripe, не хранить card data), CSRF (token-based), XSS (output encoding, CSP)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Монолит для 100K QPS — не масштабируется
+- ✅ Микросервисы — масштабируемость (каждый сервис отдельно)
+- ❌ Optimistic lock для инвентаря — гонка (перепродажа)
+- ✅ Pessimistic lock — надёжно (нет перепродажи), но блокировка строки</p>
+<p><strong>Лучшая практика:</strong>
+- Сага (оркестрация) для распределённых транзакций заказа
+- Pessimistic lock (SELECT FOR UPDATE) для инвентаря
+- Идемпотентность по <code>payment_id</code> для платежей
+- Асинхронные уведомления через Kafka
+- PCI DSS, CSRF, XSS для безопасности</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как возвраты?» → Сага возврата (обратная: отменить заказ, освободить запас, вернуть деньги). Компенсирующие транзакции.
+- «А как программа лояльности?» → Баллы (PostgreSQL: <code>user_id, points, balance</code>) + Kafka (событие <code>order.completed</code> → начисление баллов).
+- «А как безопасность платежей?» → PCI DSS: tokenization (Stripe, не хранить card data), 3D Secure (аутентификация), CSRF (token), XSS (output encoding).</p>
+<hr />
+<h3 id="14-push">14. Дашборд в реальном времени: метрики, агрегация, push</h3>
+<p><strong>Требования:</strong> 10K пользователей онлайн, 1M метрик/сек, задержка &lt; 1 сек, история 30 дней.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Сбор:</strong> приложение → Kafka (тема <code>metrics</code>, 1M сообщений/с)</li>
+<li><strong>Обработка:</strong> Flink (потоковая обработка) → агрегация (окно 1 сек) → Redis (последние 1 мин) + ClickHouse (история, 30 дней)</li>
+<li><strong>Подача:</strong> WebSocket (или SSE) — клиент подписывается на <code>metrics:dashboard_id</code>, сервер пушит каждые 1 сек (из Redis). История: REST API → ClickHouse (OLAP, агрегация)</li>
+<li><strong>Фронтенд:</strong> Chart.js / Recharts (React) — отрисовка графиков. Auto-refresh: WebSocket push (real-time) + REST poll (история, раз в 5 сек)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef service fill:#eef4ff,stroke:#93a8d4,stroke-width:2px
+    classDef storage fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+    classDef broker fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+
+    subgraph RTD [&quot;Real-Time Dashboard (1M metrics/s)&quot;]
+        direction LR
+        APP[&quot;App / Metrics Producer&lt;br/&gt;1M msg/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&lt;br/&gt;100 partitions&quot;)]
+        FL[&quot;Flink Aggregator&lt;br/&gt;window=1s&lt;br/&gt;parallelism=100&quot;]
+        R[(&quot;Redis&lt;br/&gt;1 min cache&lt;br/&gt;100K req/s&quot;)]
+        CH[(&quot;ClickHouse&lt;br/&gt;30 days&lt;br/&gt;260B rows&lt;br/&gt;100K req/s&quot;)]
+        WS[&quot;WebSocket Server&lt;br/&gt;10K conn&lt;br/&gt;push 1/s&quot;]
+        UI[&quot;Browser UI&lt;br/&gt;Chart.js&quot;]
+        ALERT[&quot;Alert Engine&lt;br/&gt;Prometheus rules&quot;]
+    end
+    class APP client
+    class K broker
+    class FL service
+    class R storage
+    class CH storage
+    class WS service
+    class UI client
+    class ALERT service
+
+    APP --&gt;|&quot;publish&quot;| K
+    K --&gt;|&quot;consume&quot;| FL
+    FL --&gt;|&quot;write&quot;| R
+    FL --&gt;|&quot;write&quot;| CH
+    R --&gt;|&quot;read&quot;| WS
+    WS --&gt;|&quot;push&quot;| UI
+    CH --&gt;|&quot;query&quot;| UI
+    FL --&gt;|&quot;alert&quot;| ALERT
+</pre>
+<p><strong>Узкие места:</strong>
+- 1M метрик/с: Kafka (1M сообщений/с) + Flink (потоковая, параллельная обработка) + ClickHouse (столбцовое, быстрая агрегация)
+- 10K WebSocket-соединений: с состоянием (соединения привязаны к узлу) → липкие сессии (балансировщик) или брокер (Kafka → все узлы пушат)
+- ClickHouse: 30 дней × 1M метрик/с ≈ 260 млрд строк. Партиционирование по дате + автоматическое удаление старых данных (&gt; 30 дней)
+- Алерты: Flink (правило: <code>avg(cpu) &gt; 90%</code> → Kafka → сервис уведомлений) + Prometheus (recording rules + alert rules)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ WebSocket для 10K conn — дорого (двусторонний, держим соединение)
+- ✅ SSE для push — дешевле (односторонний), но только server → client
+- ❌ Окно 1 сек — неточно (выбросы теряются)
+- ✅ Окно 10 сек — точно, но устаревшее (задержка 10 сек)</p>
+<p><strong>Лучшая практика:</strong>
+- Kafka → Flink → Redis (1 мин) + ClickHouse (30 дней) для хранения
+- WebSocket для real-time push, REST для истории
+- Партиционирование ClickHouse по дате + TTL для старых данных
+- Алерты: Flink (streaming rules) + Prometheus (batch rules)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как алерты?» → Flink (streaming rules: <code>avg(cpu) &gt; 90%</code> → alert) + Prometheus (batch rules: <code>error_rate &gt; 5%</code> → alert). Escalation: P1 (PagerDuty), P2 (Slack).
+- «А как drill-down?» → REST API (ClickHouse: <code>SELECT * FROM metrics WHERE user_id = ? AND time &gt; ?</code>). Партиционирование по дате — быстрый поиск.
+- «А как оптимизировать 10K WebSocket-соединений?» → Липкие сессии (балансировщик) или брокер (Kafka → все узлы пушат). Автоскейлинг (HPA) при росте conn.</p>
+<hr />
+<h3 id="15">15. Поисковый движок: индексация, запросы, ранжирование</h3>
+<p><strong>Требования:</strong> 100M документов, полнотекстовый поиск, задержка 100 мс, ранжирование по релевантности.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Индексация:</strong></li>
+<li>Обратный индекс: сопоставление термина → список идентификаторов документов</li>
+<li>Анализатор: токенизация, приведение к нижнему регистру, stemming, стоп-слова</li>
+<li>Шардирование по <code>document_id</code> (каждый шард = часть документов)</li>
+<li><strong>Запрос:</strong></li>
+<li>Парсер запроса (синтаксис: <code>title:java AND body:concurrency</code>)</li>
+<li>Поиск термина в обратном индексе → пересечение (AND) или объединение (OR) списков документов</li>
+<li>Ранжирование: TF-IDF (частота термина в документе × редкость термина в корпусе) или BM25 (улучшенный TF-IDF)</li>
+<li><strong>Хранилище:</strong> Elasticsearch (популярный, гибкий, на базе Lucene) или OpenSearch (форк Elasticsearch, Apache 2.0). PostgreSQL (источник правды) + CDC (Kafka → Elasticsearch) для асинхронной синхронизации</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef source fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef index fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef query fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph SEARCH [&quot;Поисковый движок (100M документов)&quot;]
+        direction TB
+        SRC[&quot;Source&lt;br/&gt;PostgreSQL&lt;br/&gt;CDC (Debezium)&quot;]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&quot;)]
+        ES[&quot;Elasticsearch&lt;br/&gt;10 shards&lt;br/&gt;5 replicas&lt;br/&gt;100M docs&lt;br/&gt;50 GB RAM&quot;]
+        AN[&quot;Analyzer&lt;br/&gt;tokenize, stem, stopwords&quot;]
+        Q[&quot;Query&lt;br/&gt;parse, search, rank&quot;]
+        R[&quot;Results&lt;br/&gt;BM25 + weights&lt;br/&gt;title^2, body&quot;]
+    end
+    class SRC source
+    class K source
+    class ES index
+    class AN index
+    class Q query
+    class R query
+
+    SRC --&gt;|&quot;WAL&quot;| K
+    K --&gt;|&quot;consume&quot;| ES
+    ES --&gt; AN
+    Q --&gt;|&quot;search&quot;| ES
+    ES --&gt;|&quot;score&quot;| R
+</pre>
+<p><strong>Узкие места:</strong>
+- Индексация: пакетная (пачки по 1000 документов) + ночная полная пересинхронизация
+- Задержка запроса: число шардов (много шардов = параллельный поиск, но overhead) + число реплик (чтение на репликах)
+- Память: обратный индекс в RAM (Lucene) — 100M документов ≈ 50 GB RAM. Оптимизация: сжатие, отключение fielddata
+- Autocomplete: префиксный запрос (<code>title:java*</code>) + suggestion API (Elasticsearch) — top-10 по частоте
+- Faceted search: агрегации (Elasticsearch) — подсчёт по категориям, брендам, диапазону цен</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Синхронная индексация — медленно (блокирует запись), но актуально
+- ✅ Асинхронная индексация (CDC) — быстро, но окно устаревания 1–5 сек
+- ❌ Точное совпадение (precision) — мало результатов
+- ✅ BM25 + весовые поля — баланс precision/recall</p>
+<p><strong>Лучшая практика:</strong>
+- Elasticsearch (или OpenSearch) для полнотекстового поиска
+- Асинхронная индексация через CDC (Kafka → Elasticsearch) — не блокирует OLTP
+- Ранжирование BM25 + весовые поля (title^2, body)
+- Autocomplete: префиксный запрос + suggestion API</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как autocomplete?» → Префиксный запрос (<code>title:java*</code>) + suggestion API (Elasticsearch) — top-10 по частоте. Latency 10 мс.
+- «А как faceted search (фильтры)?» → Агрегации (Elasticsearch) — подсчёт по категориям, брендам, диапазону цен. <code>aggs: { categories: { terms: { field: "category" } } }</code>.
+- «А как оптимизировать 100M документов?» → Шардирование (10 шардов × 10M docs), реплики (5 реплик для чтения), сжатие (compression), отключение fielddata.</p>
+<hr />
+<h3 id="16-push-email-in-app">16. Система уведомлений: push, email, in-app</h3>
+<p><strong>Требования:</strong> push-уведомления (mobile, email, in-app), 10M пользователей, real-time (&lt; 1 сек), at-least-once доставка.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Событийная модель:</strong> бизнес-логика (заказ создан, платёж не прошёл) → Kafka (тема <code>notifications</code>). Сервис уведомлений читает из Kafka, разворачивает по каналам</li>
+<li><strong>Каналы доставки:</strong></li>
+<li>Push: FCM (Firebase Cloud Messaging) для Android, APNs (Apple Push Notification service) для iOS</li>
+<li>Email: SES (Amazon Simple Email Service) или SendGrid — асинхронно (очередь, не блокирует основной ответ)</li>
+<li>In-app: WebSocket или SSE — real-time, если клиент онлайн</li>
+<li><strong>Гарантии доставки:</strong></li>
+<li>At-least-once: Kafka (подтверждение после доставки) + идемпотентность (повторная доставка не создаёт дубль — по <code>notification_id</code>)</li>
+<li>Повтор: при ошибке → экспоненциальная задержка (1 сек, 2 сек, 4 сек, … максимум 1 час)</li>
+<li>Очередь отравленных сообщений: после 5 неудачных попыток → ручная обработка</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef event fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef channel fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef dlq fill:#fde8e8,stroke:#dc2626,stroke-width:2px
+
+    subgraph NOTIF [&quot;Система уведомлений (10M пользователей)&quot;]
+        direction TB
+        E[&quot;Business Event&lt;br/&gt;order.created&lt;br/&gt;1M events/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;notifications&lt;br/&gt;1M msg/s&quot;)]
+        S[&quot;Notification Service&lt;br/&gt;10K workers&lt;br/&gt;100K msg/s/worker&quot;]
+        FCM[&quot;FCM&lt;br/&gt;Android push&lt;br/&gt;100K req/min&quot;]
+        APNS[&quot;APNs&lt;br/&gt;iOS push&lt;br/&gt;100K req/min&quot;]
+        SES[&quot;SES&lt;br/&gt;email&lt;br/&gt;10K msg/hour&quot;]
+        WS[&quot;WebSocket/SSE&lt;br/&gt;in-app&lt;br/&gt;10K conn&quot;]
+        DLQ[&quot;DLQ&lt;br/&gt;dead letters&lt;br/&gt;manual review&quot;]
+    end
+    class E event
+    class K event
+    class S channel
+    class FCM channel
+    class APNS channel
+    class SES channel
+    class WS channel
+    class DLQ dlq
+
+    E --&gt;|&quot;publish&quot;| K
+    K --&gt;|&quot;consume&quot;| S
+    S --&gt;|&quot;batch (1000)&quot;| FCM
+    S --&gt;|&quot;batch (1000)&quot;| APNS
+    S --&gt;|&quot;async&quot;| SES
+    S --&gt;|&quot;real-time&quot;| WS
+    S -.-&gt;|&quot;5 failures&quot;| DLQ
+</pre>
+<p><strong>Узкие места:</strong>
+- Развёртка: одно событие → 10M устройств (push). Пакетная доставка (FCM позволяет пакет до 1000 устройств в одном запросе)
+- Ограничение частоты: FCM/APNs имеют лимит (100K запросов/мин). Троттлинг + очередь (Kafka) для пиков
+- Офлайн-пользователи: push-сервер хранит устройства до следующего подключения. Срок жизни 30 дней — потом удаляем
+- Delivery tracking: FCM/APNs возвращают <code>message_id</code>, сохраняем в PostgreSQL (click-through rate)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Real-time для email — дорого (FCM/APNs лимиты), медленно (минуты)
+- ✅ Async для email — очередь (Kafka), не блокирует основной ответ
+- ❌ At-most-once — потеря уведомлений (пользователь не получил)
+- ✅ At-least-once + идемпотентность — дубли возможны, но потеря нет</p>
+<p><strong>Лучшая практика:</strong>
+- Событийная модель: Kafka как источник событий уведомлений
+- Пакетная доставка для push (FCM batch до 1000)
+- Очередь отравленных сообщений (DLQ) для неудачных доставок
+- Delivery tracking: <code>message_id</code> → PostgreSQL (CTR)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как отследить, какие уведомления доставлены?» → FCM/APNs возвращают <code>message_id</code>, сохраняем в PostgreSQL (click-through rate). Алерт при CTR &lt; 50%.
+- «А как отключить уведомления?» → Настройки пользователя (PostgreSQL: <code>user_id, channel, enabled</code>) + токен отписки. TTL 30 дней (после — удаляем).
+- «А как троттлинг при пике?» → Kafka (очередь) + FCM/APNS лимит (100K req/мин). Троттлинг: <code>rate = 100K / 60 = 1667 req/с</code>. Остальные — в очередь.</p>
+<hr />
+<h3 id="17-cdn">17. Хранилище файлов: разделение, кодирование с восстановлением, CDN</h3>
+<p><strong>Требования:</strong> 1 PB данных, 100K запросов/с, 99.999% долговечность, multipart upload.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Хранилище:</strong></li>
+<li>Шардирование по <code>file_id</code> (каждый шард = 1 TB, 1000 шардов = 1 PB)</li>
+<li>Кодирование с восстановлением (erasure coding): вместо 3 реплик — 10 блоков данных + 4 контрольных (потерю 4 блоков можно восстановить). Дешевле, чем репликация. Примеры: Ceph, MinIO, AWS S3</li>
+<li><strong>API:</strong></li>
+<li><code>PUT /files/{id}</code> — загрузка (single или multipart)</li>
+<li><code>GET /files/{id}</code> — скачивание (CDN для статических файлов)</li>
+<li><code>DELETE /files/{id}</code> — удаление (мягкое — метка, жёсткое через 30 дней)</li>
+<li>Multipart upload: <code>POST /files/{id}/upload</code> → <code>POST /files/{id}/parts/{n}</code> → <code>POST /files/{id}/complete</code> — для файлов &gt; 5 GB</li>
+<li><strong>CDN:</strong></li>
+<li>Статические файлы (изображения, видео) → CDN (кэш ближе к пользователю, origin = S3)</li>
+<li>Динамические файлы (документы с правами доступа) → origin (S3) + подписанная URL (временная ссылка с токеном, срок жизни 1 час)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef service fill:#eef4ff,stroke:#93a8d4,stroke-width:2px
+    classDef storage fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+    classDef infra fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+
+    subgraph FS [&quot;File Storage (1 PB, 100K req/s)&quot;]
+        direction LR
+        U[&quot;Client / App&lt;br/&gt;100K req/s&quot;]
+        API[&quot;File API Gateway&lt;br/&gt;PUT /files/{id}&lt;br/&gt;GET /files/{id}&lt;br/&gt;100K req/s&quot;]
+        MPU[&quot;Multipart Coordinator&lt;br/&gt;1000 parts × 100 MB&lt;br/&gt;parallel upload&quot;]
+        META[(&quot;Metadata DB&lt;br/&gt;file_id, parts, version&lt;br/&gt;10K req/s&quot;)]
+        EC[(&quot;Erasure Coding Shards&lt;br/&gt;10 data + 4 parity&lt;br/&gt;1000 shards × 1 TB&lt;br/&gt;99.999% durability&quot;)]
+        CDN[&quot;CDN Edge&lt;br/&gt;50 nodes&lt;br/&gt;9M req/s (90% hit)&quot;]
+        S3[(&quot;Origin S3&lt;br/&gt;1 PB&lt;br/&gt;11 nines&quot;)]
+    end
+    class U client
+    class API service
+    class MPU service
+    class META storage
+    class EC storage
+    class CDN infra
+    class S3 storage
+
+    U --&gt;|&quot;upload&quot;| API
+    API --&gt;|&quot;metadata&quot;| META
+    API --&gt;|&quot;parts&quot;| MPU
+    MPU --&gt;|&quot;store&quot;| EC
+    U --&gt;|&quot;download static&quot;| CDN
+    CDN -.-&gt;|&quot;cache miss&quot;| S3
+    U --&gt;|&quot;download dynamic (signed URL)&quot;| S3
+</pre>
+<p><strong>Узкие места:</strong>
+- Горячая точка: один шард получает 100K запросов/с (горячий файл). Шардирование по хешу контента (распределяем нагрузку)
+- Multipart upload: 1000 частей × 100 MB = 100 GB. Параллельная загрузка (10 частей одновременно) + повтор при ошибке части
+- Долговечность: erasure coding (10+4) — потеря 4 дисков не теряет данные. Ночной бэкап метаданных
+- Версионирование: S3 Versioning (каждый PUT = новая версия, GET ?versionId=xxx). Политика жизненного цикла (через 90 дней → Glacier, через 1 год → удаление)
+- Шифрование: SSE (Server-Side Encryption) — AES-256, ключ в KMS. Client-side encryption — ключ у клиента (zero knowledge)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ 3 реплики для 1 PB — дорого (3× стоимость), 99.999%
+- ✅ Erasure coding (10+4) — дешевле (1.4× стоимость), 99.999%
+- ❌ Origin для статических файлов — медленно (latency 50–200 мс)
+- ✅ CDN для статических файлов — быстро (latency 1–5 мс, 90% hit rate)</p>
+<p><strong>Лучшая практика:</strong>
+- Erasure coding (10+4) для долговечности 99.999%
+- CDN для статических файлов, подписанные URL для динамических
+- Multipart upload для файлов &gt; 5 GB
+- Версионирование + политика жизненного цикла</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как версионирование?» → S3 Versioning (каждый PUT = новая версия, GET ?versionId=xxx). Политика жизненного цикла (через 90 дней → Glacier, через 1 год → удаление).
+- «А как шифрование?» → SSE (Server-Side Encryption) — AES-256, ключ в KMS. Client-side encryption — ключ у клиента (zero knowledge).
+- «А как multipart upload для 100 GB?» → 1000 частей × 100 MB. Параллельная загрузка (10 частей одновременно) + повтор при ошибке части. <code>POST /files/{id}/complete</code> — сборка.</p>
+<hr />
+<h3 id="18-redis-cluster">18. Распределённый кэш: Redis Cluster, тиринг, инвалидация</h3>
+<p><strong>Требования:</strong> 10 TB данных, 1M запросов/с, 99.99% доступность, сильная консистентность для горячих ключей.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Redis Cluster</strong> (шардирование по слотам — 16384 слота, каждый слот → 3 реплики):</li>
+<li>Мастер (запись) + 2 реплики (чтение, переключение)</li>
+<li>Консистентное хеширование по ключу (slot = hash(key) % 16384) — минимум перераспределения при добавлении узлов</li>
+<li><strong>Тиринг кэша:</strong></li>
+<li>L1: Caffeine (локальный кэш, JVM heap) — горячие ключи, 1000 записей, срок жизни 1 мин</li>
+<li>L2: Redis Cluster — тёплые ключи, срок жизни 1 час</li>
+<li>L3: PostgreSQL — источник правды</li>
+<li><strong>Стратегия:</strong> Cache-Aside (см. Q7) — приложение само читает кэш и наполняет. Single-flight для скачка кэша (один запрос в БД, остальные ждут)</li>
+<li><strong>Вытеснение:</strong> LRU (Least Recently Used — вытесняется самый давно не использовавшийся) — подходит для read-heavy нагрузка</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef l1 fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef l2 fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef l3 fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph CACHE [&quot;Тиринг кэша (1M req/s)&quot;]
+        direction TB
+        APP[&quot;App&lt;br/&gt;1M req/s&quot;]
+        L1[&quot;L1: Caffeine&lt;br/&gt;local (JVM heap)&lt;br/&gt;1000 keys&lt;br/&gt;TTL 1 мин&lt;br/&gt;0.1 мс&quot;]
+        L2[&quot;L2: Redis Cluster&lt;br/&gt;16384 slots&lt;br/&gt;3 replicas&lt;br/&gt;10 TB&lt;br/&gt;1 мс&quot;]
+        L3[&quot;L3: PostgreSQL&lt;br/&gt;source of truth&lt;br/&gt;10K req/s&lt;br/&gt;5 мс&quot;]
+    end
+    class APP l1
+    class L1 l1
+    class L2 l2
+    class L3 l3
+
+    APP --&gt;|&quot;GET key&quot;| L1
+    L1 --&gt;|&quot;hit (90%)&quot;| APP
+    L1 --&gt;|&quot;miss (10%)&quot;| L2
+    L2 --&gt;|&quot;hit (99%)&quot;| L1
+    L2 --&gt;|&quot;miss (1%)&quot;| L3
+    L3 --&gt;|&quot;load&quot;| L2
+    L2 --&gt;|&quot;load&quot;| L1
+</pre>
+<p><strong>Узкие места:</strong>
+- Горячий ключ (один ключ читается 1M запросов/с): реплики (чтение на разных репликах) + локальный кэш Caffeine на каждом узле
+- Давление на память: срок жизни + LRU вытеснение. Снапшоты + журнал приписывания для персистентности
+- Сеть: Redis Cluster — каждый запрос = сетевой ронд. Пайплайн (батч запросов) для bulk-операций
+- Инвалидация: Cache-Aside delete (удалить, а не обновить) + pub/sub (Redis publish → все узлы очищают локальный кэш)
+- Отказ Redis: автоматическое переключение (&lt; 30 сек) + деградация до L1 (локальный кэш)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Обновлять кэш (не удалять) — гонка (два потока одновременно пишут)
+- ✅ Удалять кэш (не обновлять) — при следующем чтении пересчитываем
+- ❌ 2 реплики — 99.9% (потеря 2 реплик = недоступность)
+- ✅ 3 реплики — 99.99% (потеря 2 реплик = ещё 1 работает)</p>
+<p><strong>Лучшая практика:</strong>
+- Redis Cluster (16384 слота, 3 реплики) для распределённого кэша
+- Тиринг: Caffeine (L1) → Redis (L2) → PostgreSQL (L3)
+- Cache-Aside + single-flight для горячих ключей
+- Инвалидация: delete + pub/sub (все узлы очищают L1)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как инвалидировать кэш при обновлении?» → Cache-Aside delete (удалить, а не обновить) + pub/sub (Redis publish → все узлы очищают локальный кэш). Latency 10 мс.
+- «А если Redis упал?» → Автоматическое переключение (&lt; 30 сек) + деградация до L1 (локальный кэш). RTO = 30 сек, RPO = 1 мин (снапшоты каждые 5 мин).
+- «А как пайплайн для bulk-операций?» → Redis pipeline (батч 1000 команд в один round-trip). Latency 1 мс → 0.1 мс (10× быстрее).</p>
+<hr />
+<h2 id="4">Часть 4: Продвинутые архитектуры</h2>
+<h3 id="19-cqrs">19. Событийная архитектура: CQRS, саги, идемпотентность</h3>
+<p><strong>Требования:</strong> 10 микросервисов, 1M событий/с, конечная консистентность, повторное воспроизведение (replay).</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Event Sourcing</strong> (хранение событий, а не состояния):</li>
+<li>Событие: <code>OrderCreated {order_id, user_id, total, timestamp}</code></li>
+<li>Хранилище: Kafka (append-only log, хранение 30 дней) → replay (пересчёт состояния из событий)</li>
+<li>Проекция (материализованное представление): сервис заказов (текущее состояние) + сервис аналитики (агрегаты)</li>
+<li><strong>CQRS</strong> (Command Query Responsibility Segregation):</li>
+<li>Команда (запись): <code>POST /orders</code> → сервис заказов → Kafka (событие <code>OrderCreated</code>)</li>
+<li>Запрос (чтение): <code>GET /orders/{id}</code> → модель чтения (PostgreSQL, обновляется потребителем событий)</li>
+<li>Преимущество: чтение и запись масштабируются отдельно</li>
+<li><strong>Сага</strong> (распределённая транзакция):</li>
+<li>Хореография (децентрализованная): каждый сервис публикует событие, следующий подписывается</li>
+<li>Оркестрация (централизованная): оркестратор саги управляет последовательностью</li>
+<li><strong>Идемпотентность:</strong></li>
+<li>Идентификатор события: каждое событие имеет <code>event_id</code> (UUID)</li>
+<li>Потребитель: <code>INSERT INTO processed_events (event_id) ON CONFLICT DO NOTHING</code> — повторная доставка не обрабатывается</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef service fill:#eef4ff,stroke:#93a8d4,stroke-width:2px
+    classDef storage fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+    classDef broker fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+
+    subgraph EDA [&quot;Event-Driven Architecture (1M events/s)&quot;]
+        direction LR
+        CLI[&quot;Client&lt;br/&gt;10K req/s&quot;]
+        CMD[&quot;Command Service&lt;br/&gt;write&lt;br/&gt;5K req/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&lt;br/&gt;100 partitions&lt;br/&gt;30 days retention&quot;)]
+        CON[&quot;Consumer Service&lt;br/&gt;read model&lt;br/&gt;10K req/s&quot;]
+        WM[(&quot;Write Model DB&lt;br/&gt;PostgreSQL&lt;br/&gt;5K req/s&quot;)]
+        RM[(&quot;Read Model DB&lt;br/&gt;PostgreSQL&lt;br/&gt;10K req/s&quot;)]
+        IDEM[&quot;Idempotency&lt;br/&gt;processed_events&lt;br/&gt;ON CONFLICT DO NOTHING&quot;]
+    end
+    class CLI client
+    class CMD service
+    class K broker
+    class CON service
+    class WM storage
+    class RM storage
+    class IDEM storage
+
+    CLI --&gt;|&quot;POST /orders&quot;| CMD
+    CMD --&gt;|&quot;event&quot;| K
+    CMD --&gt;|&quot;write&quot;| WM
+    K --&gt;|&quot;consume&quot;| CON
+    CON --&gt;|&quot;upsert&quot;| RM
+    CON --&gt;|&quot;check&quot;| IDEM
+</pre>
+<p><strong>Паттерн отправочной очереди (Transactional Outbox):</strong>
+Чтобы гарантировать атомарность записи в БД и публикации события, используется паттерн Transactional Outbox:
+1. В той же <code>@Transactional</code>, где сохраняется бизнес-сущность, сохраняется запись в таблицу <code>outbox_events</code>
+2. Отдельный процесс (Debezium через CDC, читающий журнал предзаписи PostgreSQL, или простой Spring <code>@Scheduled</code> опросник) забирает события из этой таблицы и отправляет их в Kafka
+3. После успешной отправки в Kafka запись в <code>outbox_events</code> помечается как <code>processed</code> или удаляется</p>
+<p>Это гарантирует семантику Exactly-Once доставки на уровне приложения, устраняя проблему двойной записи.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant App as App
+    participant DB as PostgreSQL
+    participant Outbox as Outbox Table
+    participant CDC as Debezium (CDC)
+    participant Kafka as Kafka
+
+    rect rgb(245,248,255)
+    Note over App,Outbox: 1. Атомарная запись (1 транзакция)
+    App-&gt;&gt;DB: BEGIN
+    App-&gt;&gt;DB: INSERT INTO orders (id, total) VALUES (1, 100)
+    App-&gt;&gt;Outbox: INSERT INTO outbox_events (event_id, type, payload)
+    App-&gt;&gt;DB: COMMIT
+    Note over DB,Outbox: Атомарно (1 транзакция)
+    end
+
+    rect rgb(245,255,245)
+    Note over CDC,Kafka: 2. CDC → Kafka
+    CDC-&gt;&gt;DB: Читаем WAL
+    CDC-&gt;&gt;Kafka: Публикуем событие
+    CDC-&gt;&gt;Outbox: UPDATE outbox_events SET processed=true
+    end
+</pre>
+<p><strong>Узкие места:</strong>
+- 1M событий/с: Kafka (1M сообщений/с) + партиционирование (100 партиций, 10 потребителей на партицию)
+- Конечная консистентность: окно устаревания (1–5 сек). Read-your-writes: сразу после записи читаем из модели записи, не из модели чтения
+- Повторное воспроизведение: пересчёт состояния из 30 дней событий ≈ 260 млрд событий. Пакет (ночь) + параллельная обработка (100 партиций)
+- Event schema evolution: Avro (backward/forward compatibility), версионирование (<code>OrderCreated:v1</code> vs <code>OrderCreated:v2</code>)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Традиционное (UPDATE/DELETE) — нет аудита, нет replay
+- ✅ Event Sourcing — аудит (все события), replay (пересчёт состояния), но сложно (нет UPDATE, нет JOIN)
+- ❌ Хореография для 10+ сервисов — сложно отладить (нет центрального координатора)
+- ✅ Оркестрация для 10+ сервисов — управляемо (центральный координатор)</p>
+<p><strong>Лучшая практика:</strong>
+- Event Sourcing для аудита и replay, CQRS для разделения чтения и записи
+- Идемпотентность по <code>event_id</code> (ON CONFLICT DO NOTHING)
+- Оркестрация саги для сложных сценариев (более 3 сервисов)
+- Transactional Outbox для атомарности (бизнес-данные + событие)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как отладить?» → Журнал событий (Kafka: все события с меткой времени) + трассировка (Jaeger, распределённая). <code>trace_id</code> в MDC.
+- «А как откат?» → Компенсирующее событие (<code>OrderCancelled</code>) — не отменяем событие, а публикуем компенсирующее.
+- «А как schema evolution?» → Avro (backward/forward compatibility): добавить поле с default (backward), optional поле (forward). Версионирование (<code>OrderCreated:v1</code> vs <code>OrderCreated:v2</code>).</p>
+<hr />
+<h3 id="20-saas">20. Мультиарендный SaaS: изоляция, маршрутизация, тарификация</h3>
+<p><strong>Требования:</strong> 1000 клиентов (аренд), 10M пользователей, изоляция данных, тарификация по аренд.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Изоляция данных</strong> (3 модели):</li>
+<li>Общая БД, общая схема: одна БД, все аренды в одних таблицах (колонка <code>tenant_id</code>). Просто (1 БД), небезопасно (один запрос = все данные)</li>
+<li>Общая БД, отдельные схемы: одна БД, у каждого аренда своя схема (<code>tenant1.users</code>, <code>tenant2.users</code>). Средне (1 БД, N схем), безопаснее</li>
+<li>Отдельные БД: у каждого аренда своя БД. Дорого (N БД), максимально безопасно</li>
+<li><strong>Маршрутизация:</strong></li>
+<li>Определение аренда: из JWT (<code>tenant_id</code>) или из домена (<code>tenant1.saas.com</code>)</li>
+<li>Доступ к данным: <code>TenantContext</code> (ThreadLocal) — все запросы к БД фильтруются по <code>tenant_id</code></li>
+<li><strong>Тарификация по арендам:</strong></li>
+<li>План (PostgreSQL: <code>tenant_id, plan, max_users, max_storage</code>)</li>
+<li>Измерение: Kafka (событие: <code>user_login</code>, <code>storage_used</code>) → Flink (агрегация) → PostgreSQL (использование)</li>
+<li>Фактурирование: ежемесячный cron job → Stripe API (списание)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef tenant fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef db fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef billing fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph ISOLATION [&quot;Изоляция данных (3 модели)&quot;]
+        direction TB
+        T1[&quot;Tenant 1&lt;br/&gt;tenant_id=1&lt;br/&gt;1K users&quot;]
+        T2[&quot;Tenant 2&lt;br/&gt;tenant_id=2&lt;br/&gt;5K users&quot;]
+        T3[&quot;Tenant 3&lt;br/&gt;tenant_id=3&lt;br/&gt;10K users&quot;]
+        DB1[(&quot;Model 1: Shared DB&lt;br/&gt;1 DB, tenant_id column&lt;br/&gt;1000 tenants&quot;)]
+        DB2[(&quot;Model 2: Shared DB, separate schemas&lt;br/&gt;1 DB, 1000 schemas&lt;br/&gt;tenant1.users, tenant2.users&quot;)]
+        DB3[(&quot;Model 3: Separate DBs&lt;br/&gt;1000 DBs&lt;br/&gt;tenant1_db, tenant2_db&quot;)]
+    end
+    class T1 tenant
+    class T2 tenant
+    class T3 tenant
+    class DB1 db
+    class DB2 db
+    class DB3 db
+
+    subgraph BILLING [&quot;Тарификация&quot;]
+        direction TB
+        K[(&quot;Kafka&lt;br/&gt;usage events&lt;br/&gt;1M msg/s&quot;)]
+        FL[&quot;Flink&lt;br/&gt;aggregation&lt;br/&gt;window=1min&quot;]
+        PG[(&quot;PostgreSQL&lt;br/&gt;usage&lt;br/&gt;10K req/s&quot;)]
+        STRIPE[&quot;Stripe API&lt;br/&gt;billing&lt;br/&gt;monthly&quot;]
+    end
+    class K billing
+    class FL billing
+    class PG billing
+    class STRIPE billing
+
+    T1 --&gt; DB1
+    T2 --&gt; DB1
+    T3 --&gt; DB1
+    T1 --&gt; K
+    T2 --&gt; K
+    T3 --&gt; K
+    K --&gt; FL
+    FL --&gt; PG
+    PG --&gt; STRIPE
+</pre>
+<p><strong>Узкие места:</strong>
+- Перекрёстный запрос (агрегация по всем арендам): OLAP (ClickHouse, отдельная БД) — не грузим OLTP-БД
+- Горячий аренд (один аренд = 50% нагрузки): шардирование (выделить в отдельную БД) + ограничение частоты (per-tenant)
+- Онбординг аренда: создать схему/БД + настроить права + seed data. Автоматическое провижн (5 мин)
+- Миграция аренда: двойная запись (пишем в старую и новую БД) + переключение + откат (если ошибка)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Общая БД для корпоративных клиентов — риск (один запрос = все данные)
+- ✅ Отдельные БД для корпоративных — максимально безопасно
+- ❌ Общая БД для SMB — дорого (N БД), просто
+- ✅ Общая БД с <code>tenant_id</code> для SMB — дешевле, безопасно (фильтрация по <code>tenant_id</code>)</p>
+<p><strong>Лучшая практика:</strong>
+- Общая БД с колонкой <code>tenant_id</code> для SMB, отдельные БД для корпоративных
+- TenantContext (ThreadLocal) + JPA фильтрация по <code>tenant_id</code>
+- Тарификация: Kafka → Flink → PostgreSQL (измерение), Stripe API (фактурирование)
+- Per-tenant rate limit (1000 req/мин на аренд)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как миграция аренда?» → Двойная запись (пишем в старую и новую БД) + переключение + откат (если ошибка). RTO = 5 мин, RPO = 0.
+- «А как self-service для аренда?» → Административный портал (REST API: создать пользователя, сменить план, посмотреть использование) + RBAC (role-based access control).
+- «А как per-tenant rate limit?» → Redis + Lua (атомарно): <code>rate:{tenant_id}:{endpoint}</code>. Лимит 1000 req/мин на аренд.</p>
+<hr />
+<h3 id="21">21. Пайплайн данных: сбор, обработка, загрузка</h3>
+<p><strong>Требования:</strong> 1 TB данных/день, 10 источников (PostgreSQL, API, файлы), 3 цели (ClickHouse, S3, ML-модель).</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Сбор:</strong></li>
+<li>Захват изменений (CDC): PostgreSQL → Debezium (читает журнал предзаписи) → Kafka (событие <code>row_changed</code>)</li>
+<li>Опрос API: cron job (каждые 5 мин) → REST API → Kafka</li>
+<li>Загрузка файлов: S3 (новый файл) → SQS (очередь) → потребитель</li>
+<li><strong>Обработка:</strong></li>
+<li>Пакет (Spark): 1 TB/день → партиционирование (по дате, 100 партиций) → трансформация (очистка, нормализация, соединение) → запись (ClickHouse)</li>
+<li>Потоковая (Flink): real-time события → окно (1-мин агрегация) → запись (Redis)</li>
+<li><strong>Загрузка:</strong></li>
+<li>ClickHouse: <code>INSERT INTO TABLE ... SELECT * FROM ...</code> (пакет, 100K строк/с)</li>
+<li>S3: Parquet (столбцовое, сжатие) → <code>s3://data-warehouse/{date}/</code></li>
+<li>ML-модель: feature store (S3) → задача обучения (ночь, 1 час)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef source fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef process fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef target fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph PIPELINE [&quot;Пайплайн данных (1 TB/день)&quot;]
+        direction LR
+        PG[(&quot;PostgreSQL&lt;br/&gt;CDC (Debezium)&lt;br/&gt;1M events/s&quot;)]
+        API[&quot;REST API&lt;br/&gt;polling (5 мин)&lt;br/&gt;10K events/s&quot;]
+        S3F[&quot;S3 Files&lt;br/&gt;Parquet, CSV&lt;br/&gt;100 files/день&quot;]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&lt;br/&gt;100 partitions&quot;)]
+        SPARK[&quot;Spark (batch)&lt;br/&gt;1 TB/день&lt;br/&gt;100 executors × 10 GB&lt;br/&gt;100K rows/s&quot;]
+        FLINK[&quot;Flink (streaming)&lt;br/&gt;1M msg/s&lt;br/&gt;window=1min&lt;br/&gt;parallelism=100&quot;]
+        CH[(&quot;ClickHouse&lt;br/&gt;OLAP&lt;br/&gt;100K req/s&lt;br/&gt;100 TB&quot;)]
+        S3W[(&quot;S3 Warehouse&lt;br/&gt;Parquet&lt;br/&gt;1 TB/день&quot;)]
+        ML[&quot;ML Model&lt;br/&gt;feature store&lt;br/&gt;training (ночь, 1 час)&quot;]
+    end
+    class PG source
+    class API source
+    class S3F source
+    class K source
+    class SPARK process
+    class FLINK process
+    class CH target
+    class S3W target
+    class ML target
+
+    PG --&gt;|&quot;WAL&quot;| K
+    API --&gt;|&quot;publish&quot;| K
+    S3F --&gt;|&quot;SQS&quot;| K
+    K --&gt;|&quot;consume&quot;| SPARK
+    K --&gt;|&quot;consume&quot;| FLINK
+    SPARK --&gt;|&quot;write&quot;| CH
+    SPARK --&gt;|&quot;write&quot;| S3W
+    FLINK --&gt;|&quot;write&quot;| CH
+    S3W --&gt;|&quot;features&quot;| ML
+</pre>
+<p><strong>Узкие места:</strong>
+- 1 TB/день: партиционирование (по дате, 100 партиций) + параллельная обработка (100 Spark executors × 10 GB)
+- Опоздавшие события: watermark (Flink: <code>event_time &lt; now - 10 мин</code> = опоздало, обрабатываем отдельно)
+- Изменение схемы источника: schema registry (Avro, Kafka) + версионирование (старые схемы сохраняются)
+- Мониторинг: Airflow (ациклический граф, cron) + SLA (если пайплайн не завершился за 2 часа → алерт)
+- Качество данных: Great Expectations (асерты: <code>NOT NULL</code>, <code>UNIQUE</code>, <code>RANGE</code>) + data contract (схема источника задокументирована)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Lambda (пакет + потоковая, 2 пайплайна) — сложно (2 кода, 2 схемы)
+- ✅ Kappa (только потоковая, 1 пайплайн) — просто (1 код, 1 схема), но replay дороже
+- ❌ Пакет для real-time — задержка = час
+- ✅ Потоковая для real-time — быстро (1 мин), но дорого</p>
+<p><strong>Лучшая практика:</strong>
+- CDC (Debezium) для сбора изменений из OLTP-БД
+- Пакетный ETL (Spark) для аналитики, потоковый (Flink) для real-time
+- Schema Registry (Avro) для управления схемами
+- Airflow (orchestration) + SLA (алерты)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как мониторинг?» → Airflow (ациклический граф, cron) + SLA (если пайплайн не завершился за 2 часа → алерт). Prometheus (метрики: latency, throughput).
+- «А как качество данных?» → Great Expectations (асерты: <code>NOT NULL</code>, <code>UNIQUE</code>, <code>RANGE</code>) + data contract (схема источника задокументирована). Алерт при нарушении.
+- «А как schema evolution?» → Avro (backward/forward compatibility): добавить поле с default (backward), optional поле (forward). Schema Registry (Kafka) — хранит все версии.</p>
+<hr />
+<h3 id="22-api">22. Шлюз API: маршрутизация, аутентификация, ограничение частоты</h3>
+<p><strong>Требования:</strong> 10M запросов/с, мультиарендный (1000 клиентов), ограничение частоты, аутентификация, логирование.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Маршрутизация:</strong></li>
+<li>По пути: <code>/api/users/*</code> → сервис пользователей, <code>/api/orders/*</code> → сервис заказов</li>
+<li>По хосту: <code>api.tenant1.com</code> → сервис аренда 1 (мультиарендный)</li>
+<li>По заголовку: <code>X-Service: orders</code> → сервис заказов</li>
+<li><strong>Аутентификация:</strong></li>
+<li>JWT (JSON Web Token) — проверка на каждом запросе (безсостоянные, масштабируется)</li>
+<li>OAuth2 (authorization code flow) — для сторонних клиентов</li>
+<li>API key — для простых интеграций (менее безопасно)</li>
+<li><strong>Ограничение частоты:</strong></li>
+<li>Per-tenant: 1000 запросов/мин (Redis, Lua-скрипт)</li>
+<li>Per-endpoint: 100 запросов/с для дорогих операций</li>
+<li>Ответ: 429 + <code>Retry-After</code></li>
+<li><strong>Логирование:</strong></li>
+<li>Структурное логирование (JSON: <code>trace_id</code>, <code>tenant_id</code>, <code>path</code>, <code>status</code>, <code>latency</code>)</li>
+<li>Kafka → Loki (агрегация логов) + Prometheus (метрики)</li>
+<li><strong>Предохранитель:</strong></li>
+<li>Resilience4j (Java) — если сервис заказов падает (5 ошибок подряд) → предохранитель OPEN (10 сек) → HALF-OPEN (1 запрос) → CLOSED (успех)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef gw fill:#eef4ff,stroke:#93a8d4,stroke-width:2px
+    classDef service fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+    classDef infra fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+
+    subgraph GATEWAY [&quot;API Gateway (10M req/s)&quot;]
+        direction LR
+        C[&quot;Client&lt;br/&gt;10M req/s&quot;]
+        GW[&quot;Spring Cloud Gateway&lt;br/&gt;100 nodes&lt;br/&gt;100K req/s/node&quot;]
+        AUTH[&quot;JWT Validation&lt;br/&gt;RSA 2048 (1 мс)&lt;br/&gt;Caffeine cache (public key)&quot;]
+        RATE[&quot;Rate Limiter&lt;br/&gt;Redis + Lua&lt;br/&gt;per-tenant (1000/мин)&lt;br/&gt;per-endpoint (100/с)&quot;]
+        CB[&quot;Circuit Breaker&lt;br/&gt;Resilience4j&lt;br/&gt;5 errors → OPEN (10 сек)&quot;]
+        LOG[&quot;Logging&lt;br/&gt;JSON (trace_id, tenant_id)&lt;br/&gt;Kafka → Loki (10 GB/s)&quot;]
+        S1[&quot;Service 1&lt;br/&gt;users&lt;br/&gt;2K QPS&quot;]
+        S2[&quot;Service 2&lt;br/&gt;orders&lt;br/&gt;5K QPS&quot;]
+        S3[&quot;Service 3&lt;br/&gt;payments&lt;br/&gt;1K QPS&quot;]
+    end
+    class C client
+    class GW gw
+    class AUTH gw
+    class RATE gw
+    class CB gw
+    class LOG infra
+    class S1 service
+    class S2 service
+    class S3 service
+
+    C --&gt;|&quot;request&quot;| GW
+    GW --&gt;|&quot;validate&quot;| AUTH
+    GW --&gt;|&quot;check limit&quot;| RATE
+    GW --&gt;|&quot;route&quot;| S1
+    GW --&gt;|&quot;route&quot;| S2
+    GW --&gt;|&quot;route&quot;| S3
+    GW --&gt;|&quot;log&quot;| LOG
+    S1 -.-&gt;|&quot;5 errors&quot;| CB
+    CB -.-&gt;|&quot;OPEN 10 сек&quot;| GW
+</pre>
+<p><strong>Узкие места:</strong>
+- 10M запросов/с: безсостоянные (каждый запрос независимо) + горизонтальное масштабирование (100 узлов × 100K запросов/с)
+- Нагрузка аутентификации: проверка JWT (RSA 2048) = 1 мс. Кэш (публичный ключ в Caffeine) + пакетная обработка
+- Логирование: 10M запросов/с × 1 KB = 10 GB/с. Выборка (10% логов) + Kafka (асинхронно, не блокирует запрос)
+- Версионирование: <code>/api/v1/users</code> vs <code>/api/v2/users</code> (по пути) или <code>Accept: application/vnd.api.v2+json</code> (по заголовку)
+- Канареечный релиз: разделение трафика (10% → v2, 90% → v1) + метрики (задержка, ошибка) → автоматический откат при 5xx &gt; 1%</p>
+<p><strong>Компромиссы:</strong>
+- ❌ JWT без кэша публичного ключа — 1 мс на каждый запрос (RSA)
+- ✅ JWT + Caffeine (кэш публичного ключа) — 0.1 мс (90% hit rate)
+- ❌ Синхронная логирование — блокирует запрос (10 GB/с)
+- ✅ Асинхронная логирование (Kafka) — не блокирует, 10% выборка</p>
+<p><strong>Лучшая практика:</strong>
+- Spring Cloud Gateway с Redis Rate Limiter + Circuit Breaker (Resilience4j)
+- JWT для безсостоянной аутентификации, OAuth2 для сторонних клиентов
+- Структурное логирование (JSON) + Kafka → Loki + Prometheus
+- Канареечный релиз (10% трафика → v2) + автоматический откат</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как версионирование?» → <code>/api/v1/users</code> vs <code>/api/v2/users</code> (по пути) или <code>Accept: application/vnd.api.v2+json</code> (по заголовку). Breaking changes → новая версия.
+- «А как канареечный релиз?» → Разделение трафика (10% → v2, 90% → v1) + метрики (задержка, ошибка) → автоматический откат при 5xx &gt; 1%. Istio (traffic shifting).
+- «А как межсервисная аутентификация?» → mTLS (Istio, автоматическая) или JWT (короткоживущий токен, подписанный сервисом). Service mesh (Envoy sidecar).</p>
+<hr />
+<h3 id="23">23. Система рекомендаций: коллаборативная фильтрация, глубокие модели</h3>
+<p><strong>Требования:</strong> 10M пользователей, 100M товаров, real-time персонализация, A/B-тестирование.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Коллаборативная фильтрация</strong> («пользователи, похожие на тебя, покупали X»):</li>
+<li>User-based: найти пользователей с похожим профилем (косинусная близость) → рекомендовать их покупки</li>
+<li>Item-based: найти товары, похожие на те, что покупал пользователь → рекомендовать</li>
+<li>Проблема: холодный старт (новый пользователь/товар без данных). Гибрид (контентная + коллаборативная)</li>
+<li><strong>Контентная фильтрация</strong> («тебе понравился X, попробуй Y (похожие теги)»):</li>
+<li>Извлечение признаков: теги, категория, автор, рейтинг</li>
+<li>Близость: косинусная близость по вектору признаков</li>
+<li><strong>Глубокое обучение</strong> (для больших объёмов):</li>
+<li>Матричная факторизация (SVD, ALS)</li>
+<li>Последовательные модели (RNN, Transformer — предсказать следующий товар по истории)</li>
+<li><strong>Подача:</strong></li>
+<li>Пакет (ночной пересчёт рекомендаций) → Redis (user_id → top-50 товаров)</li>
+<li>Real-time (обновление при клике/покупке) → Kafka (событие: <code>user_clicked</code>) → Flink (потоковый ML) → Redis</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef batch fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef realtime fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef serve fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph RECS [&quot;Система рекомендаций (10M пользователей, 100M товаров)&quot;]
+        direction TB
+        SUB[&quot;Batch (ночь)&lt;br/&gt;Spark: 10M users × 100M items&lt;br/&gt;collaborative filtering&lt;br/&gt;1 hour&quot;]
+        K[(&quot;Kafka&lt;br/&gt;user events&lt;br/&gt;1M msg/s&quot;)]
+        FLINK[&quot;Flink (streaming)&lt;br/&gt;real-time ML&lt;br/&gt;window=1min&lt;br/&gt;parallelism=100&quot;]
+        REDIS[(&quot;Redis&lt;br/&gt;user_id → top-50 items&lt;br/&gt;1M keys&lt;br/&gt;100K req/s&quot;)]
+        API[&quot;Recommendation API&lt;br/&gt;10K req/s&lt;br/&gt;latency 10 мс&quot;]
+        AB[&quot;A/B Testing&lt;br/&gt;50% traffic → model A&lt;br/&gt;50% traffic → model B&lt;br/&gt;metrics: CTR, conversion&quot;]
+    end
+    class SUB batch
+    class K realtime
+    class FLINK realtime
+    class REDIS serve
+    class API serve
+    class AB serve
+
+    SUB --&gt;|&quot;recompute (ночь)&quot;| REDIS
+    K --&gt;|&quot;consume&quot;| FLINK
+    FLINK --&gt;|&quot;update (real-time)&quot;| REDIS
+    API --&gt;|&quot;GET recs&quot;| REDIS
+    API --&gt;|&quot;split traffic&quot;| AB
+</pre>
+<p><strong>Узкие места:</strong>
+- Холодный старт: новый пользователь → контентная фильтрация (по демографическим данным) + популярные товары (top-100 по продажам)
+- Масштабируемость: 10M пользователей × 100M товаров = 10^15 пар. Приближённый поиск ближайших соседей (ANN — HNSW, Faiss) для быстрого поиска похожих
+- Свежесть: пакет (ночь) = устаревшие рекомендации. Real-time (Kafka + Flink) = актуально, но дорого (ML inference на каждое событие)
+- A/B-тестирование: разделение трафика (50% пользователей — модель A, 50% — модель B) + метрики (CTR, конверсия) → статистический тест</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Только collaborative filtering — холодный старт (нет данных)
+- ✅ Гибрид (collaborative + content-based) — покрывает холодный старт
+- ❌ Только пакет — устаревшие рекомендации (ночь)
+- ✅ Пакет + real-time — актуально (Kafka + Flink)</p>
+<p><strong>Лучшая практика:</strong>
+- Гибрид: коллаборативная + контентная для холодного старта
+- Пакетный пересчёт (ночь) + real-time (Kafka + Flink) для актуальности
+- ANN (HNSW, Faiss) для поиска похожих товаров
+- A/B-тестирование (50/50) + метрики (CTR, конверсия)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как A/B-тестирование?» → Разделение трафика (50% пользователей — модель A, 50% — модель B) + метрики (CTR, конверсия) → статистический тест (p-value &lt; 0.05).
+- «А как объяснить рекомендации?» → Объяснимость (LIME, SHAP) — «мы рекомендуем X, потому что вы купили Y». Feature importance.
+- «А как ANN (HNSW, Faiss)?» → HNSW: граф (multi-layer), O(log n) поиск. Faiss: IVF (inverted file), O(1) для мелких датасетов. Для 100M товаров — HNSW.</p>
+<hr />
+<h3 id="24-ml">24. Система обнаружения мошенничества: правила, ML, гибрид</h3>
+<p><strong>Требования:</strong> 1M транзакций/с, real-time (&lt; 100 мс), точность 99%, полнота 95%.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Правила</strong> (быстрые, точные):</li>
+<li>Скорость: &gt; 10 транзакций/мин → подозрительно</li>
+<li>География: транзакция в 2 странах за 1 час → подозрительно</li>
+<li>Сумма: &gt; 10K USD → ручная проверка</li>
+<li>Движок: Drools (Java, rule engine) или Flink (потоковые правила)</li>
+<li><strong>ML-модели</strong> (гибкие, обучаемые):</li>
+<li>Признаки: профиль пользователя (возраст, местоположение, история), транзакция (сумма, магазин, время), устройство (IP, браузер)</li>
+<li>Модель: XGBoost (градиентный бустинг, inference 10 мс) или нейросеть (deep learning, inference 50 мс)</li>
+<li>Подача: TorchServe (model endpoint) + feature store (Redis)</li>
+<li><strong>Гибрид</strong> (правила + ML):</li>
+<li>Движок правил (10 мс): быстрые правила (скорость, география) → если подозрительно → ML</li>
+<li>ML-модель (50 мс): детальный анализ → оценка мошенничества (0-100)</li>
+<li>Решение: оценка &gt; 80 → блок, 50-80 → ручная проверка, &lt; 50 → разрешить</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef rule fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef ml fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef decision fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph FRAUD [&quot;Система обнаружения мошенничества (1M txn/s)&quot;]
+        direction TB
+        K[(&quot;Kafka&lt;br/&gt;transactions&lt;br/&gt;1M msg/s&lt;br/&gt;100 partitions&quot;)]
+        RULES[&quot;Rule Engine (Drools/Flink)&lt;br/&gt;10 мс&lt;br/&gt;velocity, geo, amount&quot;]
+        FS[&quot;Feature Store&lt;br/&gt;Redis&lt;br/&gt;10K features&lt;br/&gt;1 мс&quot;]
+        XGB[&quot;XGBoost&lt;br/&gt;inference 10 мс&lt;br/&gt;1M txn/s&quot;]
+        DECISION[&quot;Decision&lt;br/&gt;score &gt; 80 → block&lt;br/&gt;50-80 → manual review&lt;br/&gt;&lt; 50 → allow&quot;]
+        ALERT[&quot;Fraud Alert&lt;br/&gt;Kafka → manual review&lt;br/&gt;1K alerts/s&quot;]
+    end
+    class K rule
+    class RULES rule
+    class FS ml
+    class XGB ml
+    class DECISION decision
+    class ALERT decision
+
+    K --&gt;|&quot;consume&quot;| RULES
+    RULES --&gt;|&quot;suspicious&quot;| FS
+    FS --&gt;|&quot;features&quot;| XGB
+    XGB --&gt;|&quot;score&quot;| DECISION
+    DECISION --&gt;|&quot;block&quot;| ALERT
+    DECISION --&gt;|&quot;allow&quot;| K
+</pre>
+<p><strong>Узкие места:</strong>
+- 1M транзакций/с: Kafka (1M сообщений/с) + партиционирование (100 партиций) + параллельная обработка (100 Flink tasks)
+- Вычисление признаков: 10K признаков × 1M транзакций/с = 10^10 признаков/с. Feature store (Redis, предвычисленные) + пакет (ночь: пересчёт всех признаков)
+- Переобучение модели: 1M примеров/день → Spark (пакет, 1 час) → модельный реестр (MLflow) → канареечный (10% трафика → новая модель)
+- Объяснимость: SHAP (Shapley Additive exPlanations) — «мы заблокировали, потому что: скорость (0.3), география (0.2), сумма (0.1)»</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Только правила — негибко (не выявляют новые паттерны)
+- ✅ Гибрид (правила + ML) — правила для очевидных, ML для тонких паттернов
+- ❌ Только ML — чёрный ящик (нет объяснимости)
+- ✅ Гибрид + SHAP — объяснимо (feature importance)</p>
+<p><strong>Лучшая практика:</strong>
+- Гибрид: быстрые правила (Drools/Flink) + ML (XGBoost) для детального анализа
+- Feature store (Redis) для предвычисленных признаков
+- Канареечный деплой для новых моделей (10% трафика)
+- SHAP для объяснимости</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как объяснимость?» → SHAP (Shapley Additive exPlanations) — «мы заблокировали, потому что: скорость (0.3), география (0.2), сумма (0.1)». Feature importance.
+- «А как адаптивные правила?» → AutoML (автоматическое выявление правил) — Flink (обнаружить новый паттерн) → предложение правила → одобрение человеком.
+- «А как переобучение модели?» → 1M примеров/день → Spark (пакет, 1 час) → MLflow (модельный реестр) → канареечный (10% трафика → новая модель) → A/B (50/50).</p>
+<hr />
+<h3 id="25-ml-offline-online">25. Хранилище признаков для ML: offline + online</h3>
+<p><strong>Требования:</strong> 10K признаков, 1M обучающих примеров/день, real-time inference (&lt; 10 мс), offline + online.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Offline-хранилище</strong> (обучение):</li>
+<li>S3 (Parquet-файлы): <code>features/{feature_name}/{date}/data.parquet</code></li>
+<li>Определение признака: <code>feature_name</code>, <code>entity_id</code> (user_id, item_id), <code>timestamp</code>, <code>value</code></li>
+<li>Обучение: Spark (пакет, 1M примеров) → соединение признаков (entity_id + timestamp) → ML-модель</li>
+<li><strong>Online-хранилище</strong> (inference):</li>
+<li>Redis (ключ-значение): <code>feature:{name}:{entity_id}</code> → <code>value</code> (срок жизни 1 час)</li>
+<li>Real-time обновление: Kafka (событие: <code>user_clicked</code>) → Flink (вычисление признака) → Redis</li>
+<li>Inference: <code>GET feature:{name}:{entity_id}</code> (1 мс) → модель → предсказание</li>
+<li><strong>Пайплайн признаков:</strong></li>
+<li>Пакет (ночь): PostgreSQL (сырые данные) → Spark (трансформация) → S3 (offline) + Redis (online)</li>
+<li>Потоковая (real-time): Kafka (события) → Flink (агрегация, 1-мин окно) → Redis (online)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef offline fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef online fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef inference fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph FEATURES [&quot;Хранилище признаков (10K признаков, 1M examples/день)&quot;]
+        direction TB
+        PG[(&quot;PostgreSQL&lt;br/&gt;raw data&lt;br/&gt;1M rows/день&quot;)]
+        SPARK[&quot;Spark (batch)&lt;br/&gt;1 TB/день&lt;br/&gt;100 executors&lt;br/&gt;1 hour&quot;]
+        S3[(&quot;S3 (offline)&lt;br/&gt;Parquet&lt;br/&gt;features/{name}/{date}/&quot;)]
+        K[(&quot;Kafka&lt;br/&gt;events&lt;br/&gt;1M msg/s&quot;)]
+        FLINK[&quot;Flink (streaming)&lt;br/&gt;window=1min&lt;br/&gt;parallelism=100&quot;]
+        REDIS[(&quot;Redis (online)&lt;br/&gt;feature:{name}:{entity_id}&lt;br/&gt;10K features&lt;br/&gt;10M keys&lt;br/&gt;1 мс&quot;)]
+        INFER[&quot;Inference&lt;br/&gt;GET features (1 мс)&lt;br/&gt;model predict (10 мс)&lt;br/&gt;latency &lt; 10 мс&quot;]
+    end
+    class PG offline
+    class SPARK offline
+    class S3 offline
+    class K online
+    class FLINK online
+    class REDIS online
+    class INFER inference
+
+    PG --&gt;|&quot;raw&quot;| SPARK
+    SPARK --&gt;|&quot;transform&quot;| S3
+    K --&gt;|&quot;events&quot;| FLINK
+    FLINK --&gt;|&quot;aggregate&quot;| REDIS
+    INFER --&gt;|&quot;read&quot;| REDIS
+</pre>
+<p><strong>Узкие места:</strong>
+- 10K признаков × 1M сущностей = 10^10 ключей: шардирование (Redis cluster, 100 шардов) + сжатие (float32, не float64)
+- Real-time inference (&lt; 10 мс): локальный кэш (Caffeine, горячие признаки) + Redis (реплики) + пайплайн (если много признаков — 1 GET = 100 признаков)
+- Смещение обучающих данных: признаки в обучении (ночь) vs inference (день) — смещение данных (распределение изменилось). Мониторинг: PSI (Population Stability Index) — если PSI &gt; 0.2 → алерт
+- Версионирование признаков (<code>feature_name:v1</code>, <code>feature_name:v2</code>) для воспроизводимости</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Только offline — задержка = час (не real-time)
+- ✅ Offline + online — hybrid (batch для обучения, streaming для inference)
+- ❌ Без версионирования — невозможно воспроизвести (какой признак использовался?)
+- ✅ Версионирование (<code>v1</code>, <code>v2</code>) — воспроизводимость (какой признак, когда)</p>
+<p><strong>Лучшая практика:</strong>
+- S3 (Parquet) для offline-хранилища, Redis для online-хранилища
+- Пакетный пайплайн (Spark) + потоковый (Flink) для обновления признаков
+- Версионирование признаков (<code>feature_name:v1</code>, <code>feature_name:v2</code>) для воспроизводимости
+- PSI (Population Stability Index) для мониторинга смещения</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как версионирование признаков?» → <code>feature_name:v1</code>, <code>feature_name:v2</code> — старые версии сохраняются (воспроизводимость). MLflow (модельный реестр) хранит версии моделей + признаков.
+- «А как подача модели?» → TorchServe / SageMaker (model endpoint, автоскейлинг) + A/B-тестирование (50% трафика → модель A, 50% → модель B).
+- «А как PSI (Population Stability Index)?» → PSI = Σ (actual% - expected%) × ln(actual% / expected%). Если PSI &gt; 0.2 → смещение данных (распределение изменилось). Алерт + переобучение.</p>
+<hr />
+<h3 id="26">26. Стек логирования и мониторинга: логи, метрики, трассировка</h3>
+<p><strong>Требования:</strong> 100 сервисов, 10 GB логов/с, 1M метрик/с, 99.9% доступность.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Логирование:</strong></li>
+<li>Структурное логирование (JSON): <code>timestamp</code>, <code>level</code>, <code>service</code>, <code>trace_id</code>, <code>message</code>, <code>context</code></li>
+<li>MDC (Mapped Diagnostic Context): <code>trace_id</code> + <code>user_id</code> + <code>tenant_id</code></li>
+<li>Сбор: Fluent Bit (лёгкий агент) → Kafka (тема <code>logs</code>, 10 GB/с) → Loki (агрегация логов, индексация по меткам)</li>
+<li><strong>Метрики:</strong></li>
+<li>Prometheus (pull-модель): каждый сервис экспортирует <code>/metrics</code> (порт 9090), Prometheus скрапит каждые 15 сек</li>
+<li>Grafana (визуализация): дашборды (задержка, ошибка, пропускная способность), алерты (Prometheus → PagerDuty)</li>
+<li>Типы метрик: counter (счётчик), gauge (текущее значение), histogram (распределение задержки, p50/p95/p99), summary (квантили)</li>
+<li><strong>Трассировка:</strong></li>
+<li>OpenTelemetry (инструментация): <code>trace_id</code>, <code>span_id</code>, <code>service_name</code>, <code>operation</code></li>
+<li>Jaeger (хранение, визуализация): распределённая трассировка (A → B → C, задержка на каждый span)</li>
+<li><strong>Алертинг:</strong></li>
+<li>Правила Prometheus: <code>error_rate &gt; 5%</code> (5 мин) → PagerDuty (P1, телефонный звонок)</li>
+<li>Алерты Grafana: <code>latency p99 &gt; 500ms</code> (10 мин) → Slack (P2, сообщение)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef log fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef metric fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef trace fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph OBS [&quot;Стек мониторинга (100 сервисов, 10 GB/s)&quot;]
+        direction TB
+        SVC[&quot;Services (100)&lt;br/&gt;10 GB logs/s&lt;br/&gt;1M metrics/s&quot;]
+        FB[&quot;Fluent Bit&lt;br/&gt;agent (100 nodes)&lt;br/&gt;10 GB/s&quot;]
+        K[(&quot;Kafka&lt;br/&gt;logs, metrics&lt;br/&gt;10 GB/s&lt;br/&gt;100 partitions&quot;)]
+        LOKI[(&quot;Loki&lt;br/&gt;logs&lt;br/&gt;index by labels&lt;br/&gt;10 GB/s&quot;)]
+        PROM[(&quot;Prometheus&lt;br/&gt;metrics&lt;br/&gt;1M time series&lt;br/&gt;scrape 15 сек&quot;)]
+        GR[(&quot;Grafana&lt;br/&gt;dashboards&lt;br/&gt;10K users&lt;br/&gt;100 dashboards&quot;)]
+        OTel[&quot;OpenTelemetry&lt;br/&gt;trace_id, span_id&lt;br/&gt;100 services&quot;]
+        JAEGER[(&quot;Jaeger&lt;br/&gt;traces&lt;br/&gt;1M traces/s&quot;)]
+        ALERT[&quot;Alerting&lt;br/&gt;Prometheus rules&lt;br/&gt;P1: PagerDuty&lt;br/&gt;P2: Slack&quot;]
+    end
+    class SVC log
+    class FB log
+    class K log
+    class LOKI log
+    class PROM metric
+    class GR metric
+    class OTel trace
+    class JAEGER trace
+    class ALERT metric
+
+    SVC --&gt;|&quot;logs&quot;| FB
+    FB --&gt;|&quot;publish&quot;| K
+    K --&gt;|&quot;consume&quot;| LOKI
+    SVC --&gt;|&quot;/metrics&quot;| PROM
+    SVC --&gt;|&quot;traces&quot;| OTel
+    OTel --&gt;|&quot;export&quot;| JAEGER
+    PROM --&gt;|&quot;query&quot;| GR
+    LOKI --&gt;|&quot;query&quot;| GR
+    JAEGER --&gt;|&quot;query&quot;| GR
+    PROM --&gt;|&quot;rules&quot;| ALERT
+</pre>
+<p><strong>Узкие места:</strong>
+- 10 GB логов/с: Kafka (10 GB/с) + партиционирование (100 партиций) + сжатие (LZ4, 10:1). Loki: индексация по меткам (только метки, не full-text) — дешевле, чем Elasticsearch
+- 1M метрик/с: Prometheus (1M time series) + шардирование (Mimir, Thanos) — 1 Prometheus не вытянет 1M series. Recording rules (предварительная агрегация) для уменьшения кардинальности
+- Grafana: 10K пользователей, 100 дашбордов. Оптимизация запросов: предварительная агрегация (recording rules), срок хранения (30 дней raw, 1 год 5-мин агрегаты)
+- Корреляция: <code>trace_id</code> (OpenTelemetry) — один trace через все сервисы. MDC (<code>trace_id</code>) — корреляция логов</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Elasticsearch для логов — дорого (full-text, 10 GB/с)
+- ✅ Loki для логов — дешевле (индексация по меткам, не full-text)
+- ❌ 1 Prometheus для 1M series — не вытянет
+- ✅ Mimir/Thanos (шардирование) — масштабируется</p>
+<p><strong>Лучшая практика:</strong>
+- OpenTelemetry для трассировки, Prometheus для метрик, Loki для логов
+- Структурное логирование (JSON) + MDC для корреляции
+- Алертинг: Prometheus rules → PagerDuty (P1) + Grafana → Slack (P2)
+- SLO: SLI (<code>error_rate = 5xx / total_requests</code>), SLO (<code>error_rate &lt; 0.1%</code>), Error Budget (100% - SLO)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как корреляция?» → <code>trace_id</code> (OpenTelemetry) — один trace через все сервисы. MDC (<code>trace_id</code>) — корреляция логов. Grafana (dashboard: trace + logs + metrics).
+- «А как SLO?» → SLI (Service Level Indicator: <code>error_rate = 5xx / total_requests</code>), SLO (Service Level Objective: <code>error_rate &lt; 0.1%</code>), Error Budget (100% - SLO = 0.1% — сколько ошибок разрешено в месяц).
+- «А как оптимизировать 1M time series?» → Recording rules (предварительная агрегация: <code>sum by (service) (rate(http_requests_total[5m]))</code>), срок хранения (30 дней raw, 1 год 5-мин агрегаты), Mimir/Thanos (шардирование).</p>
+<hr />
+<h3 id="27">27. Восстановление после катастрофы: мультирегиональность, переключение</h3>
+<p><strong>Требования:</strong> 99.99% доступность (52 мин/год), RTO = 5 мин, RPO = 0 (потеря данных недопустима).</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Мультирегиональность</strong> (2 региона: EU + US):</li>
+<li>Активный-активный: оба региона принимают трафик (50/50). DNS anycast (CloudFlare, AWS Route 53) — запрос идёт в ближайший регион</li>
+<li>Синхронизация данных: двусторонняя репликация (PostgreSQL: <code>pglogical</code>, <code>BDR</code>) — данные копируются в обе стороны (конфликты: «последняя запись выигрывает» по метке времени)</li>
+<li><strong>Переключение:</strong></li>
+<li>Проверка здоровья: мониторинг (Prometheus) — если EU регион падает (5 ошибок подряд) → DNS-переключение (Route 53: проверка здоровья → redirect в US)</li>
+<li>RTO = 5 мин: TTL DNS = 60 сек, интервал проверки здоровья = 30 сек, автоматическое переключение = 2 мин</li>
+<li><strong>Бэкапы:</strong></li>
+<li>PostgreSQL: архивирование журнала предзаписи (Continuous Archival Storage — журнал в S3) + восстановление до произвольного момента (Point-In-Time Recovery)</li>
+<li>Redis: снапшоты (каждые 5 мин) + журнал приписывания (append-only file, каждые 10 сек)</li>
+<li>Kafka: replication factor = 3 (каждая партиция на 3 узлах, 2 региона)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef eu fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef us fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef dns fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph DR [&quot;DR (RTO=5 мин, RPO=0)&quot;]
+        direction LR
+        DNS[&quot;DNS Anycast&lt;br/&gt;Route 53&lt;br/&gt;TTL=60 сек&quot;]
+        EU[&quot;EU Region&lt;br/&gt;50% traffic&lt;br/&gt;10K QPS&lt;br/&gt;PostgreSQL (master)&quot;]
+        US[&quot;US Region&lt;br/&gt;50% traffic&lt;br/&gt;10K QPS&lt;br/&gt;PostgreSQL (replica)&quot;]
+        REPLICATION[&quot;Bidirectional Replication&lt;br/&gt;pglogical&lt;br/&gt;50-200 мс&lt;br/&gt;RPO=0&quot;]
+        HEALTH[&quot;Health Check&lt;br/&gt;Prometheus&lt;br/&gt;5 errors → failover&quot;]
+        S3[(&quot;S3&lt;br/&gt;WAL archive&lt;br/&gt;PITR&quot;)]
+    end
+    class DNS dns
+    class EU eu
+    class US us
+    class REPLICATION dns
+    class HEALTH dns
+    class S3 eu
+
+        DNS --&gt; EU
+        DNS --&gt; US
+        EU &lt;--&gt;|&quot;sync&quot;| REPLICATION
+        REPLICATION &lt;--&gt;|&quot;sync&quot;| US
+        HEALTH -.-&gt;|&quot;EU down&quot;| DNS
+        EU --&gt;|&quot;WAL&quot;| S3
+</pre>
+<p><strong>Узкие места:</strong>
+- Межрегиональная задержка: EU ↔ US = 80-150 мс. Синхронная репликация (PostgreSQL: <code>synchronous_commit = on</code>) = +100 мс на каждый commit. Асинхронная (конечная консистентность) = быстро, но окно расхождения
+- Разрешение конфликтов: два региона одновременно пишут одну запись → «последняя запись выигрывает» (по метке времени) или CRDT (Conflict-free Replicated Data Types — для счётчиков, множеств)
+- Тест переключения: каждые 3 месяца — игровое упражнение (намеренно гасим EU регион, проверяем переключение)
+- Reconcile job (ночь): сравнить EU и US, синхронизировать расхождения</p>
+<p><strong>Компромиссы:</strong>
+- ❌ Active-Active для некритичных систем — дорого (2 активных региона)
+- ✅ Active-Passive для большинства — дешевле, проще
+- ❌ Асинхронная репликация для финансов — потеря данных (RPO &gt; 0)
+- ✅ Синхронная репликация для финансов — RPO = 0, но +100 мс на commit</p>
+<p><strong>Лучшая практика:</strong>
+- Active-Passive для большинства систем (дешевле, проще)
+- Синхронная репликация для RPO = 0 (финансы)
+- Тестирование переключения каждые 3 месяца
+- Reconcile job (ночь) для синхронизации расхождений</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как консистентность данных после переключения?» → Reconcile job (ночь: сравнить EU и US, синхронизировать расхождения). CRDT (для счётчиков, множеств).
+- «А как оптимизация стоимости?» → Active-Passive (дешевле: 1 активный регион, 1 горячий резерв) vs Active-Active (дорого: 2 активных региона). RTO/RPO определяют выбор.
+- «А как PITR (Point-In-Time Recovery)?» → PostgreSQL: WAL archive (S3) + restore до произвольного момента. RPO = 0 (все WAL записаны), RTO = 1 час (восстановление).</p>
+<hr />
+<h3 id="28-oauth2">28. Сервер авторизации: OAuth2, токены, мультиарендность</h3>
+<p><strong>Требования:</strong> 10K запросов/с (выдача токенов), 1M клиентов (приложений), мультиарендный, PKCE (mobile).</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Authorization Code Flow</strong> (для web, mobile):</li>
+<li>Клиент → <code>/authorize</code> (редирект на сервер авторизации) → вход пользователя → экран согласия (какие разрешения) → callback (код) → клиент → <code>/token</code> (код → access_token + refresh_token)</li>
+<li>PKCE (Proof Key for Code Exchange): для mobile (без client_secret) — <code>code_verifier</code> (клиент) + <code>code_challenge</code> (хеш, отправляется в /authorize) → /token проверяет</li>
+<li><strong>Токены:</strong></li>
+<li>Access token: JWT (24 часа), <code>sub</code> (user_id), <code>scope</code> (разрешения), <code>tenant_id</code></li>
+<li>Refresh token: непрозрачный (180 дней), хранится в Redis (можно отозвать)</li>
+<li><strong>Проверка токенов:</strong></li>
+<li>Безсостоянная: проверка JWT (публичный ключ) — каждый сервис проверяет сам (без централизованной проверки)</li>
+<li>Состоянная: endpoint интроспекции (<code>/introspect</code>) — централизованная проверка (Redis, 1 мс)</li>
+<li><strong>Мультиарендность:</strong></li>
+<li><code>tenant_id</code> в JWT → каждый аренд имеет свой <code>client_id</code>, <code>client_secret</code>, <code>redirect_uri</code></li>
+<li>RBAC (role-based access control): <code>role: admin</code>, <code>role: user</code> → разрешения</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant C as Client (10K req/s)
+    participant A as Auth Server
+    participant R as Redis (refresh tokens)
+    participant S as Service
+
+    rect rgb(245,248,255)
+    Note over C,A: 1. Authorization Code + PKCE
+    C-&gt;&gt;A: GET /authorize?client_id=app1&amp;code_challenge=...
+    A--&gt;&gt;C: 302 redirect → login page
+    C-&gt;&gt;A: POST /login (username, password)
+    A--&gt;&gt;C: 302 redirect → callback?code=xyz
+    C-&gt;&gt;A: POST /token (code, code_verifier)
+    A-&gt;&gt;R: Store refresh_token (180 days)
+    A--&gt;&gt;C: access_token (JWT, 24h) + refresh_token
+    end
+
+    rect rgb(255,252,240)
+    Note over C,S: 2. Token Validation
+    C-&gt;&gt;S: GET /api/orders (Bearer JWT)
+    S-&gt;&gt;S: Validate JWT (public key, 1 мс)
+    S--&gt;&gt;C: 200 OK (orders)
+    end
+
+    rect rgb(245,255,245)
+    Note over C,R: 3. Token Refresh
+    C-&gt;&gt;A: POST /token (grant_type=refresh_token)
+    A-&gt;&gt;R: Check refresh_token (valid?)
+    A-&gt;&gt;R: Rotate (new refresh_token, revoke old)
+    A--&gt;&gt;C: new access_token + new refresh_token
+    end
+</pre>
+<p><strong>Узкие места:</strong>
+- 10K запросов/с (выдача токенов): безсостоянные (JWT, без обращения к БД) + кэш (публичный ключ в Caffeine, срок жизни 1 час)
+- 1M клиентов: реестр клиентов (PostgreSQL: <code>client_id, client_secret, redirect_uri, scopes</code>) + кэш (Redis, горячие клиенты)
+- Проверка токенов: 10K запросов/с × проверка JWT (RSA 2048, 1 мс) = 10K мс/с. Кэш (расшифровка JWT, срок жизни 1 сек) + пакетная обработка
+- Ротация refresh token: каждый refresh = новый refresh_token (старый отозван). Обнаружение повторного использования: если старый refresh_token использован → отозвать все токены (возможная компрометация)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ JWT без кэша публичного ключа — 1 мс на каждый запрос (RSA)
+- ✅ JWT + Caffeine (кэш публичного ключа) — 0.1 мс (90% hit rate)
+- ❌ Implicit flow — устарело (токен в URL, не безопасно)
+- ✅ Authorization Code + PKCE — безопасно (mobile, SPA)</p>
+<p><strong>Лучшая практика:</strong>
+- Authorization Code Flow + PKCE для web и mobile
+- JWT для access token (24 часа), непрозрачный refresh token в Redis (180 дней, отзыв)
+- Безсостоянная проверка JWT на каждом сервисе + кэш публичного ключа
+- Ротация refresh token + обнаружение повторного использования</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как ротация refresh token?» → Каждый refresh = новый refresh_token (старый отозван). Обнаружение повторного использования: если старый refresh_token использован → отозвать все токены (возможная компрометация).
+- «А как принуждение scope?» → <code>scope: read:orders, write:orders</code> → каждый сервис проверяет scope (claim JWT) → отказ при отсутствии. 403 Forbidden.
+- «А как мультиарендность?» → <code>tenant_id</code> в JWT → каждый аренд имеет свой <code>client_id</code>, <code>client_secret</code>, <code>redirect_uri</code>. RBAC (role: admin, user).</p>
+<hr />
+<h3 id="29-cdn">29. CDN и источник: края, иерархическое кэширование, инвалидация</h3>
+<p><strong>Требования:</strong> 100 TB статического контента, 10M запросов/с, 99.99% доступность, глобально (50 краевых узлов).</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>CDN</strong> (Content Delivery Network):</li>
+<li>Краевые узлы (50 по миру): ближайший к пользователю (GeoDNS — DNS возвращает IP ближайшего края)</li>
+<li>Кэш: L1 (край, 1 TB) + L2 (региональный, 10 TB) + Origin (100 TB, S3)</li>
+<li>Ключ кэша: <code>URL</code> (path + query) → <code>content</code> + <code>headers</code> (Cache-Control, ETag)</li>
+<li><strong>Источник:</strong></li>
+<li>S3 (100 TB, 11 девяток долговечности)</li>
+<li>Подписанная URL (для приватного контента): <code>GET /private/file.pdf?token=...</code> (срок жизни 1 час)</li>
+<li><strong>Инвалидация:</strong></li>
+<li>Срок жизни (Time To Live): 30 дней (статика), 1 час (динамика)</li>
+<li>Purge (ручная): <code>DELETE /cdn/file.pdf</code> → инвалидация на всех краях (1-5 мин)</li>
+<li>Версионирование: <code>/v1/file.js</code> vs <code>/v2/file.js</code> — новый файл = новый URL (без purge)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef edge fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px
+    classDef origin fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px
+
+    subgraph CDN [&quot;CDN + Origin (100 TB, 10M req/s)&quot;]
+        direction LR
+        U[&quot;User&lt;br/&gt;10M req/s&quot;]
+        DNS[&quot;GeoDNS&lt;br/&gt;nearest edge&lt;br/&gt;1 мс&quot;]
+        E1[&quot;Edge L1&lt;br/&gt;1 TB&lt;br/&gt;50 nodes&lt;br/&gt;9M req/s (90% hit)&quot;]
+        E2[&quot;Edge L1&lt;br/&gt;1 TB&lt;br/&gt;50 nodes&quot;]
+        L2[&quot;Regional L2&lt;br/&gt;10 TB&lt;br/&gt;1M req/s (10% miss)&quot;]
+        S3[(&quot;S3 Origin&lt;br/&gt;100 TB&lt;br/&gt;11 nines&lt;br/&gt;1M req/s&quot;)]
+    end
+    class U client
+    class DNS edge
+    class E1 edge
+    class E2 edge
+    class L2 edge
+    class S3 origin
+
+    U --&gt;|&quot;request&quot;| DNS
+    DNS --&gt; E1
+    DNS --&gt; E2
+    E1 --&gt;|&quot;cache miss&quot;| L2
+    E2 --&gt;|&quot;cache miss&quot;| L2
+    L2 --&gt;|&quot;cache miss&quot;| S3
+</pre>
+<p><strong>Узкие места:</strong>
+- 10M запросов/с: CDN (90% hit rate — 9M запросов/с на краях, 1M на origin) + S3 (1M запросов/с, 11 девяток долговечности)
+- Горячий объект (один файл = 10K запросов/с): краевой кэш (L1, 1 TB) + L2 (региональный, 10 TB) + локальный кэш (браузер, HTTP cache)
+- Большой файл (10 GB видео): диапазонный запрос (<code>Range: bytes=0-1023</code>) — CDN кэширует диапазоны, не весь файл
+- DDoS: CDN (ограничение частоты, IP-чёрный список) + WAF (Web Application Firewall) + Anycast (распределение трафика на 50 краёв)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ TTL 30 дней для динамики — устаревшее (1 час)
+- ✅ TTL 1 час для динамики — актуально
+- ❌ Purge для статического контента — медленно (1-5 мин), дорого
+- ✅ Версионирование (новый URL) — без purge, мгновенно</p>
+<p><strong>Лучшая практика:</strong>
+- Тиринг кэша: L1 (край) → L2 (региональный) → Origin (S3)
+- Версионирование файлов (новый URL) вместо purge
+- Подписанные URL для приватного контента
+- DDoS: CDN + WAF + Anycast</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как A/B-тестирование?» → CDN (край: 50% трафика → v1, 50% → v2) + аналитика (метрики по версиям). Istio (traffic shifting).
+- «А как защита от DDoS?» → CDN (ограничение частоты, IP-чёрный список) + WAF (Web Application Firewall) + Anycast (распределение трафика на 50 краёв). Rate limit (10K req/с/IP).
+- «А как версионирование?» → <code>/v1/file.js</code> vs <code>/v2/file.js</code> — новый файл = новый URL (без purge). CDN кэширует оба (разные URL).</p>
+<hr />
+<h3 id="30">30. Общение микросервисов: синхронное, асинхронное, устойчивость</h3>
+<p><strong>Требования:</strong> 10 микросервисов, синхронное (REST/gRPC) + асинхронное (Kafka), 99.9% доступность.</p>
+<p><strong>Архитектура:</strong></p>
+<ol>
+<li><strong>Синхронное</strong> (запрос-ответ, &lt; 100 мс):</li>
+<li>REST (JSON, HTTP/2): для внешних API (mobile, web)</li>
+<li>gRPC (Protobuf, HTTP/2): для внутренних (микросервис → микросервис, быстрее, streaming)</li>
+<li>Поиск сервисов: Kubernetes Service (DNS) или Consul / Eureka (реестр)</li>
+<li><strong>Асинхронное</strong> (события, конечная консистентность):</li>
+<li>Kafka (потоковая обработка событий): <code>order.created</code>, <code>payment.completed</code></li>
+<li>Паттерн отправочной очереди (атомарность): бизнес-данные + событие в одной транзакции (PostgreSQL) → CDC (Debezium) → Kafka</li>
+<li><strong>Устойчивость:</strong></li>
+<li>Таймаут: 5 сек (REST), 2 сек (gRPC)</li>
+<li>Повтор: 3 раза, экспоненциальная задержка (1 сек, 2 сек, 4 сек), предохранитель (Resilience4j: 5 ошибок → OPEN 10 сек)</li>
+<li>Bulkhead: изоляция ресурсов (отдельный пул потоков для каждого downstream-сервиса)</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TB
+    classDef sync fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef async fill:#ecfdf5,stroke:#059669,stroke-width:2px
+    classDef res fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    subgraph MICRO [&quot;Микросервисы (10 сервисов, 99.9%)&quot;]
+        direction TB
+        A[&quot;Service A&lt;br/&gt;5K QPS&quot;]
+        B[&quot;Service B&lt;br/&gt;3K QPS&quot;]
+        C[&quot;Service C&lt;br/&gt;2K QPS&quot;]
+        K[(&quot;Kafka&lt;br/&gt;1M msg/s&quot;)]
+        OUTBOX[&quot;Outbox&lt;br/&gt;PostgreSQL&lt;br/&gt;Transactional Outbox&quot;]
+        DZ[&quot;Debezium&lt;br/&gt;CDC (WAL → Kafka)&quot;]
+        CB[&quot;Circuit Breaker&lt;br/&gt;Resilience4j&lt;br/&gt;5 errors → OPEN (10 сек)&quot;]
+        TIMEOUT[&quot;Timeout&lt;br/&gt;REST: 5 сек&lt;br/&gt;gRPC: 2 сек&quot;]
+        RETRY[&quot;Retry&lt;br/&gt;3 раза&lt;br/&gt;exponential (1,2,4 сек)&quot;]
+        BULK[&quot;Bulkhead&lt;br/&gt;isolated thread pool&lt;br/&gt;per downstream&quot;]
+    end
+    class A sync
+    class B sync
+    class C sync
+    class K async
+    class OUTBOX async
+    class DZ async
+    class CB res
+    class TIMEOUT res
+    class RETRY res
+    class BULK res
+
+    A --&gt;|&quot;gRPC (2 мс)&quot;| B
+    A --&gt;|&quot;gRPC (2 мс)&quot;| C
+    A --&gt;|&quot;event&quot;| OUTBOX
+    OUTBOX --&gt;|&quot;WAL&quot;| DZ
+    DZ --&gt;|&quot;publish&quot;| K
+    K --&gt;|&quot;consume&quot;| B
+    K --&gt;|&quot;consume&quot;| C
+    B -.-&gt;|&quot;5 errors&quot;| CB
+    CB -.-&gt;|&quot;OPEN 10 сек&quot;| A
+    TIMEOUT -.-&gt;|&quot;5 сек&quot;| B
+    RETRY -.-&gt;|&quot;3 раза&quot;| B
+    BULK -.-&gt;|&quot;isolated&quot;| B
+</pre>
+<p><strong>Узкие места:</strong>
+- Синхронная цепочка вызовов: A → B → C (3 сервиса, 3 сетевых ронда) = 300 мс задержка. Fan-out (A → B, C параллельно) = 100 мс
+- Пропускная способность Kafka: 1M сообщений/с → партиционирование (100 партиций) + пакетная отправка (продюсер: <code>batch.size=10000</code>)
+- Overhead service mesh: Envoy sidecar = +5 мс задержки на запрос. Istio (mTLS, повторы, предохранитель) — оправдано для 10+ сервисов
+- Распределённая трассировка: OpenTelemetry (<code>trace_id</code>, span) + Jaeger (визуализация). Каждый запрос = trace, каждый сервис = span
+- Межсервисная аутентификация: mTLS (Istio, автоматическая) или JWT (короткоживущий токен, подписанный сервисом)</p>
+<p><strong>Компромиссы:</strong>
+- ❌ REST для внутренних вызовов — медленно (JSON, 5 мс)
+- ✅ gRPC для внутренних вызовов — быстро (Protobuf, 2 мс)
+- ❌ Синхронное для некритичных операций (уведомления) — блокирует ответ
+- ✅ Асинхронное (Kafka) для некритичных — не блокирует, конечная консистентность</p>
+<p><strong>Лучшая практика:</strong>
+- gRPC для внутренних вызовов, REST для внешних API
+- Паттерн отправочной очереди для атомарности (бизнес-данные + событие)
+- Предохранитель (Resilience4j) + таймаут + повтор для устойчивости
+- OpenTelemetry для трассировки, mTLS для аутентификации</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А как распределённая трассировка?» → OpenTelemetry (<code>trace_id</code>, span) + Jaeger (визуализация). Каждый запрос = trace, каждый сервис = span. Grafana (dashboard: trace + logs + metrics).
+- «А как межсервисная аутентификация?» → mTLS (Istio, автоматическая) или JWT (короткоживущий токен, подписанный сервисом). Service mesh (Envoy sidecar).
+- «А как fan-out?» → A → B, C параллельно (CompletableFuture.allOf). Latency 100 мс (vs 300 мс sequential). Bulkhead (isolated thread pool) для каждого downstream.</p>
+<hr />
+<h2 id="_1">Приложение: Как провести интервью по проектированию</h2>
+<h3 id="31">31. Как провести интервью по проектированию: структура, критерии, типичные ошибки</h3>
+<p><strong>Структура ответа (30–45 мин):</strong></p>
+<p><strong>1. Уточнение требований (5 мин):</strong>
+- Функциональные: что система должна уметь (CRUD, поиск, real-time)
+- Нехункциональные: QPS (запросов в секунду), задержка, объём данных, доступность (% времени), консистентность (свежесть данных)
+- Ограничения: бюджет, размер команды, сроки
+- Пример вопроса: «Сколько пользователей? Ожидаемый QPS? Какой допустимый latency? Нужна ли сильная консистентность?»</p>
+<p><strong>2. Высокоуровневая архитектура (5–10 мин):</strong>
+- Схема: клиент → CDN → балансировщик → API → БД/кэш/очередь
+- Компоненты: какие сервисы, какие БД, какие кэши, какие очереди
+- Не углубляться в детали — это следующий шаг</p>
+<p><strong>3. Модель данных (5 мин):</strong>
+- Таблицы/коллекции, ключи
+- Связи (JOIN, внешние ключи)
+- Индексы (какие колонки индексировать, почему)</p>
+<p><strong>4. Проектирование API (5 мин):</strong>
+- Эндпоинты (REST, GraphQL, gRPC)
+- Формат данных (JSON, Protobuf)
+- Пагинация, фильтрация, сортировка</p>
+<p><strong>5. Масштабирование (5–10 мин):</strong>
+- Горизонтальное (безсостоянные + балансировщик)
+- Кэширование (Redis, CDN)
+- Шардирование (если одна БД не вытягивает)
+- Асинхронность (Kafka, очереди) для некритичных операций</p>
+<p><strong>6. Узкие места и компромиссы (5 мин):</strong>
+- Где узкое место? (БД, сеть, CPU, память)
+- Какие компромиссы? (задержка vs консистентность, стоимость vs производительность)
+- Как мониторить? (метрики, алерты)</p>
+<p><strong>7. Дополнительные вопросы (остаток времени):</strong>
+- «А если нагрузка вырастет в 10 раз?»
+- «А если БД упала?»
+- «А если нужна сильная консистентность?»
+- «А как безопасность?»</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#e5e7eb', 'tertiaryColor': '#d1d5db' } } }%%
+flowchart TD
+    classDef phase fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef time fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+
+    P1[&quot;1. Requirements&lt;br/&gt;5 мин&quot;]
+    P2[&quot;2. Architecture&lt;br/&gt;5-10 мин&quot;]
+    P3[&quot;3. Data Model&lt;br/&gt;5 мин&quot;]
+    P4[&quot;4. API Design&lt;br/&gt;5 мин&quot;]
+    P5[&quot;5. Scaling&lt;br/&gt;5-10 мин&quot;]
+    P6[&quot;6. Bottlenecks&lt;br/&gt;5 мин&quot;]
+    P7[&quot;7. Extras&lt;br/&gt;rest&quot;]
+
+    P1 --&gt; P2
+    P2 --&gt; P3
+    P3 --&gt; P4
+    P4 --&gt; P5
+    P5 --&gt; P6
+    P6 --&gt; P7
+
+    class P1 phase
+    class P2 phase
+    class P3 phase
+    class P4 phase
+    class P5 phase
+    class P6 phase
+    class P7 phase
+</pre>
+<p><strong>Что оценивают:</strong>
+- Умение уточнять требования (не угадывать — задавать вопросы)
+- Логика архитектурных решений (не заученные схемы, а обоснование выбора)
+- Понимание компромиссов (нет идеального решения — всегда компромисс)
+- Знание инструментов (Kafka, Redis, PostgreSQL) и когда что использовать
+- Коммуникация (ясно, по существу, без воды)</p>
+<p><strong>Типовые ошибки:</strong>
+- ❌ Начинать рисовать схему без уточнения требований
+- ❌ Забывать нефункциональные требования (QPS, задержка, доступность)
+- ❌ Выбирать микросервисы по моде (а не по нагрузке — монолит часто проще и быстрее на старте)
+- ❌ Не говорить про узкие места и компромиссы (показывает, что не думает о масштабируемости)
+- ❌ Заученная схема (не адаптируется к конкретным требованиям — интервьюер это видит сразу)</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «А если нагрузка вырастет в 10 раз?» → Горизонтальное масштабирование (балансировщик + N узлов), кэширование (Redis, CDN), шардирование (БД).
+- «А если БД упла?» → RTO/RPO, бэкапы (PITR), репликация (асинхронная/синхронная), failover (&lt; 30 сек).
+- «А как безопасность?» → OAuth2, JWT, RBAC, PCI DSS, CSRF, XSS, DDoS (CDN + WAF).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

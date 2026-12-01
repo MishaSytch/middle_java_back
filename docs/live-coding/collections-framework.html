@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collections Framework на практике</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Collections Framework на практике</h1>
+</header>
+<main>
+<h1 id="collections-framework">Collections Framework на практике</h1>
+<blockquote>
+<p>Что проверяют: знание неочевидных возможностей (LinkedHashMap, TreeMap, EnumMap), потокобезопасность выбора, immutable-коллекций.</p>
+</blockquote>
+<p><a id="r14-t1"></a>
+<strong>1. [Дизайн] LRU-кэш через LinkedHashMap</strong></p>
+<pre><code class="language-java">class LRUCache&lt;K, V&gt; extends LinkedHashMap&lt;K, V&gt; {
+    private final int cap;
+    LRUCache(int cap) {
+        super(16, 0.75f, true);          // accessOrder=true — порядок по доступу, не по вставке
+        this.cap = cap;
+    }
+    @Override
+    protected boolean removeEldestEntry(Map.Entry&lt;K, V&gt; eldest) {
+        return size() &gt; cap;             // LinkedHashMap сам удалит устаревший элемент
+    }
+}
+// НЕ потокобезопасно: для многопоточности — Collections.synchronizedMap(...) или своя реализация
+</code></pre>
+<p>Вопрос-бонус: почему <code>removeEldestEntry</code> — protected-хук, а не параметр (нужно кастомное условие вытеснения).</p>
+<p><a id="r14-t2"></a>
+<strong>2. [Классика] Индекс вхождений (мультимап руками)</strong></p>
+<pre><code class="language-java">Map&lt;String, List&lt;Integer&gt;&gt; index = new HashMap&lt;&gt;();
+for (int i = 0; i &lt; words.length; i++)
+    index.computeIfAbsent(words[i], w -&gt; new ArrayList&lt;&gt;()).add(i);
+// НЕЛЬЗЯ: index.get(w).add(i) — NPE при отсутствии ключа
+// и НЕ НУЖНО: containsKey + put — две операции вместо одной
+</code></pre>
+<p><code>computeIfAbsent</code> — атомарен в ConcurrentHashMap: важный мостик к потокобезопасности.</p>
+<p><a id="r14-t3"></a>
+<strong>3. [Стримы] Отсортировать Map по значениям</strong></p>
+<pre><code class="language-java">LinkedHashMap&lt;String, Integer&gt; sorted = map.entrySet().stream()
+    .sorted(Map.Entry.&lt;String, Integer&gt;comparingByValue().reversed())
+    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
+                              (a, b) -&gt; a, LinkedHashMap::new));   // иначе HashMap потеряет порядок
+</code></pre>
+<p>Обязательно <code>LinkedHashMap::new</code> в 4-м аргументе toMap — типичная ловушка. Убывающий порядок — <code>reversed()</code>.</p>
+<p><a id="r14-t4"></a>
+<strong>4. [Классика] Расписание слотов: floor/ceiling по TreeMap</strong>
+«Дана бронь на 12:00 — какой свободный слот ближе до неё?»</p>
+<pre><code class="language-java">TreeMap&lt;Integer, String&gt; slots = new TreeMap&lt;&gt;(Map.of(9, &quot;s9&quot;, 11, &quot;s11&quot;, 14, &quot;s14&quot;));
+Map.Entry&lt;Integer, String&gt; before = slots.floorEntry(12);   // наибольший ключ &lt;= 12 → 11
+Map.Entry&lt;Integer, String&gt; after  = slots.ceilingEntry(12); // наименьший ключ &gt;= 12 → 14
+Integer exactOrPrev = slots.floorKey(12);
+</code></pre>
+<p>NavigableMap — недооценённый API, интервьюеры любят проверять, знает ли кандидат про него, а не тащит стримы везде.</p>
+<p><a id="r14-t5"></a>
+<strong>5. [Классика] EnumSet/EnumMap: посещаемость по дням</strong></p>
+<pre><code class="language-java">enum Day { MON, TUE, WED, THU, FRI, SAT, SUN }
+
+EnumSet&lt;Day&gt; workdays = EnumSet.range(Day.MON, Day.FRI);     // битовая маска внутри
+EnumSet&lt;Day&gt; visited  = EnumSet.noneOf(Day.class);
+visited.add(Day.WED);
+visited.addAll(EnumSet.of(Day.MON, Day.TUE));
+EnumMap&lt;Day, Integer&gt; visits = new EnumMap&lt;&gt;(Day.class);     // массив внутри, а не хеш
+</code></pre>
+<p>Почему быстрее: EnumMap — массив по ordinal (O(1) без хеширования), EnumSet — битовая маска (long/long[]). Плюс строгая типизация ключей.</p>
+<p><a id="r14-t6"></a>
+<strong>6. [Баг-хантинг] Неизменяемая конфигурация без утечек</strong></p>
+<pre><code class="language-java">class Config {
+    private final Map&lt;String, String&gt; values;
+    Config(Map&lt;String, String&gt; source) {
+        this.values = Map.copyOf(source);          // защитная копия при строительстве
+    }
+    public Map&lt;String, String&gt; asMap() { return values; }   // уже immutable — отдавать безопасно
+}
+// List.copyOf / Set.copyOf / Map.copyOf — Java 10+
+// НЮАНС: null-ключи и null-значения приводят к NPE — в отличие от HashMap
+</code></pre>
+<p>Проверяют: разница «неизменяемая ссылка» (<code>final Map&lt;...&gt;</code> с мутабельной HashMap) и неизменяемое содержимое; <code>Collections.unmodifiableList</code> — представление над оригиналом (изменится под ним), <code>List.copyOf</code> — настоящая копия.</p>
+<p><a id="r14-t7"></a>
+<strong>7. [Классика] BitSet: недостающие числа из потока</strong>
+Из n чисел часть приходит на вход; вернуть пропущенные без TreeSet.</p>
+<pre><code class="language-java">static List&lt;Integer&gt; missing(int n, int[] present) {
+    BitSet seen = new BitSet(n + 1);
+    for (int x : present) seen.set(x);
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    for (int i = 1; i &lt;= n; i++)
+        if (!seen.get(i)) res.add(i);
+    return res;
+}
+</code></pre>
+<p>BitSet — один бит на число, в 32+ раза меньше памяти, чем <code>int[]</code>. Спросить про <code>nextClearBit</code> как ускорение подряд идущих дыр.</p>
+<p><a id="r14-t8"></a>
+<strong>8. [Дизайн] Частоты событий по пользователю и часу (вложенные map)</strong></p>
+<pre><code class="language-java">record LogLine(String user, int hour) { }
+
+Map&lt;String, Map&lt;Integer, Long&gt;&gt; events = new HashMap&lt;&gt;();
+for (LogLine l : logs)
+    events.computeIfAbsent(l.user(), u -&gt; new HashMap&lt;&gt;())   // внешний уровень
+          .merge(l.hour(), 1L, Long::sum);                   // внутренний уровень
+// альтернатива: record Key(String user, int hour) как один ключ Map&lt;Key, Long&gt;
+</code></pre>
+<p>Паттерн computeIfAbsent+merge для вложенных структур — типовая рабочая задача. Фоллоу-ап: составной ключ-рекорд проще и без вложенности; <code>EnumMap</code>/<code>int[]</code> для часа.</p>
+<hr />
+<p><a id="razdel-15"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

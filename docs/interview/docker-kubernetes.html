@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docker / Kubernetes</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Docker / Kubernetes</h1>
+</header>
+<main>
+<h1 id="docker-kubernetes">Docker / Kubernetes</h1>
+<h3 id="1">1. Что такое контейнеризация и зачем она нужна</h3>
+<p>Контейнеризация — это технология упаковки приложения и всех его зависимостей (библиотек, среды выполнения, конфигурации) в изолированный, переносимый контейнер. Такой контейнер содержит всё необходимое для запуска приложения и работает одинаково на любой машине, где установлен движок контейнеров (например, Docker).</p>
+<p>Основные задачи, которые решает контейнеризация:
+- <strong>Переносимость и воспроизводимость</strong>: решает проблему «у меня работает» — контейнер ведёт себя одинаково в среде разработки, тестирования и на продакшене.
+- <strong>Изоляция</strong>: каждый контейнер работает как изолированный процесс, не влияя на другие приложения на том же хосте.
+- <strong>Эффективность</strong>: контейнеры легковесны, запускаются за миллисекунды и потребляют значительно меньше ресурсов, чем виртуальные машины.
+- <strong>Упрощение CI/CD</strong>: контейнеры становятся стандартной единицей доставки, что упрощает автоматизацию развёртывания и масштабирования.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+graph TB
+    User[Пользователь CLI]
+    subgraph Docker[Докер]
+        Client[Docker Client]
+        Daemon[Docker Daemon dockerd]
+        Registry[Registry]
+        Client --&gt;|REST API| Daemon
+        Daemon --&gt;|HTTPS pull push| Registry
+    end
+    subgraph Runtime[OCI runtime]
+        Runc[runc]
+        Proc[Процесс контейнера PID 1]
+        Runc --&gt;|exec| Proc
+    end
+    subgraph Container[Контейнер]
+        NS[Namespaces изоляция]
+        CG[Cgroups лимиты]
+        FS[OverlayFS образ + RW слой]
+        Proc --&gt;|видит только себя| NS
+        Proc --&gt;|ограничен ресурсами| CG
+        Proc --&gt;|читает пишет| FS
+    end
+    User --&gt; Client
+    Daemon --&gt;|bundle| Runc
+    classDef n0 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n6 fill:#fdf4ec,stroke:#d4a582,stroke-width:2px,color:#1f2937
+    classDef n7 fill:#fbeaf3,stroke:#cf9fc2,stroke-width:2px,color:#1f2937
+    class User n0
+    class Client n1
+    class Daemon n1
+    class Registry n3
+    class Docker n2
+    class Runc n4
+    class Proc n5
+    class Runtime n2
+    class NS n6
+    class CG n7
+    class FS n6
+    class Container n2
+</pre>
+<h3 id="2">2. В чём отличие контейнера от виртуальной машины</h3>
+<p>Ключевое отличие — в уровне изоляции. Виртуальная машина (VM) включает в себя <strong>полноценную операционную систему</strong> и работает поверх гипервизора, который эмулирует аппаратное обеспечение. Контейнер же <strong>делит ядро хост-ОС</strong> с другими контейнерами и изолируется на уровне процессов с помощью механизмов Linux (namespaces, cgroups).</p>
+<p>Следствия этого различия:
+- <strong>Размер</strong>: образы VM — гигабайты, образы контейнеров — мегабайты.
+- <strong>Скорость запуска</strong>: VM загружаются минуты, контейнеры — миллисекунды.
+- <strong>Потребление ресурсов</strong>: VM требуют значительных накладных расходов на гостевую ОС, контейнеры практически не имеют их.
+- <strong>Изоляция</strong>: у VM она сильнее (на уровне железа), у контейнеров — на уровне процессов, что считается достаточным для большинства задач.</p>
+<h3 id="3-dockerfile">3. Что такое Dockerfile</h3>
+<p>Dockerfile — это текстовый файл-инструкция, содержащий набор команд для сборки образа Docker. Каждая инструкция создаёт новый слой образа, который кэшируется и может быть переиспользован при последующих сборках. Dockerfile описывает, какая базовая ОС используется, какие зависимости и файлы копируются в образ, какие команды выполняются при сборке и что запускается при старте контейнера.</p>
+<pre><code class="language-dockerfile"># Базовый образ
+FROM eclipse-temurin:17-jre-alpine
+
+# Рабочая директория
+WORKDIR /app
+
+# Копирование артефакта
+COPY target/app.jar app.jar
+
+# Переменные окружения
+ENV JAVA_OPTS=&quot;-Xms512m -Xmx512m&quot;
+
+# Порт для приложения
+EXPOSE 8080
+
+# Команда запуска
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+CMD [&quot;--spring.profiles.active=prod&quot;]
+</code></pre>
+<h3 id="4-dockerfile">4. Какие основные инструкции используются в Dockerfile</h3>
+<p>Основные инструкции Dockerfile включают:
+- <code>FROM</code> — задаёт базовый образ, от которого начинается сборка.
+- <code>WORKDIR</code> — устанавливает рабочую директорию для последующих инструкций.
+- <code>COPY</code> / <code>ADD</code> — копируют файлы из контекста сборки в образ.
+- <code>RUN</code> — выполняет команду в новом слое поверх текущего образа (например, установка пакетов).
+- <code>ENV</code> — задаёт переменные окружения.
+- <code>EXPOSE</code> — документирует порт, который будет слушать контейнер.
+- <code>CMD</code> — задаёт команду по умолчанию для запуска контейнера.
+- <code>ENTRYPOINT</code> — задаёт исполняемый файл, который всегда запускается при старте контейнера.</p>
+<h3 id="5-cmd-entrypoint">5. В чём разница между CMD и ENTRYPOINT</h3>
+<ul>
+<li><strong><code>CMD</code></strong> задаёт <strong>команду или аргументы по умолчанию</strong>, которые могут быть <strong>полностью переопределены</strong> аргументами, переданными в <code>docker run</code>. Если в Dockerfile есть и <code>ENTRYPOINT</code>, и <code>CMD</code>, то <code>CMD</code> становится набором аргументов по умолчанию для <code>ENTRYPOINT</code>.</li>
+<li><strong><code>ENTRYPOINT</code></strong> задаёт <strong>фиксированный исполняемый файл</strong>, который запускается всегда. Аргументы, переданные в <code>docker run</code>, <strong>добавляются</strong> к <code>ENTRYPOINT</code>, а не заменяют его (если не указан флаг <code>--entrypoint</code>).</li>
+</ul>
+<p>Практическое правило: <code>ENTRYPOINT</code> используется для самого исполняемого файла, а <code>CMD</code> — для аргументов по умолчанию, которые можно легко изменить при запуске.</p>
+<h3 id="6-multi-stage-build">6. Что такое multi-stage build</h3>
+<p>Multi-stage build — это функция Docker, позволяющая использовать <strong>несколько инструкций <code>FROM</code></strong> в одном Dockerfile. Каждый <code>FROM</code> начинает новый этап сборки. Это позволяет использовать один образ (например, с полным SDK и инструментами сборки) для компиляции приложения, а затем скопировать только скомпилированный артефакт в <strong>финальный, минимальный образ</strong> (например, на основе <code>alpine</code> или <code>distroless</code>).</p>
+<p>Преимущества: итоговый образ получается значительно меньше и безопаснее, так как не содержит инструментов сборки, исходного кода и зависимостей, ненужных для выполнения.</p>
+<pre><code class="language-dockerfile"># Stage 1: Сборка
+FROM maven:3.9-eclipse-temurin-17 AS builder
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+# Stage 2: Финальный минимальный образ
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+COPY --from=builder /build/target/app.jar app.jar
+EXPOSE 8080
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<h3 id="7-docker-compose">7. Что такое Docker Compose</h3>
+<p>Docker Compose — это инструмент для <strong>определения и запуска многоконтейнерных приложений</strong>. С помощью YAML-файла (<code>docker-compose.yml</code>) вы описываете все сервисы вашего приложения (например, веб-сервер, базу данных, кэш), их конфигурацию, сети и тома. Затем одной командой (<code>docker compose up</code>) Compose создаёт и запускает все контейнеры в правильном порядке, а также настраивает между ними сеть, включая DNS, чтобы контейнеры могли обращаться друг к другу по именам сервисов.</p>
+<pre><code class="language-yaml"># docker-compose.yml
+version: '3.8'
+
+services:
+  app:
+    image: myapp:latest
+    ports:
+      - &quot;8080:8080&quot;
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=mydb
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+
+volumes:
+  pgdata:
+</code></pre>
+<h3 id="8-kubernetes">8. Что такое Kubernetes и зачем он нужен</h3>
+<p>Kubernetes (K8s) — это открытая платформа для <strong>оркестрации контейнеризированных приложений</strong>. Если Docker решает задачу упаковки и запуска отдельного контейнера, то Kubernetes управляет <strong>кластером</strong> из множества машин (узлов) и запущенных на них контейнеров.</p>
+<p>Kubernetes автоматизирует:
+- <strong>Развёртывание</strong> и <strong>масштабирование</strong> приложений.
+- <strong>Self-healing</strong>: перезапуск упавших контейнеров, замену неисправных узлов.
+- <strong>Service discovery</strong> и <strong>балансировку нагрузки</strong>.
+- <strong>Управление конфигурацией</strong> и <strong>секретами</strong>.
+- <strong>Выполнение обновлений</strong> без простоя (rolling update).</p>
+<p>Состав:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+graph TB
+    User[Пользователь kubectl]
+    subgraph CP[Control Plane]
+        API[API Server]
+        etcd[etcd]
+        Sched[Scheduler]
+        CM[Controller Manager]
+        API &lt;--&gt;|read write| etcd
+        Sched --&gt;|watch| API
+        CM --&gt;|watch| API
+    end
+    subgraph Worker[Worker Node]
+        Kubelet[Kubelet]
+        Runtime[Container Runtime]
+        Pod[Pod]
+        Kubelet --&gt;|manage| Runtime
+        Runtime --&gt;|run| Pod
+    end
+    User --&gt;|HTTPS| API
+    API --&gt;|HTTPS| Kubelet
+    classDef n0 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n6 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n7 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef n8 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class User n0
+    class API n1
+    class etcd n2
+    class Sched n4
+    class CM n1
+    class CP n3
+    class Kubelet n4
+    class Runtime n6
+    class Pod n5
+    class Worker n3
+</pre>
+<h3 id="9-pod-kubernetes">9. Что такое Pod в Kubernetes</h3>
+<p>Pod — это <strong>наименьшая и основная единица развёртывания</strong> в Kubernetes. Pod представляет собой группу из одного или нескольких тесно связанных контейнеров, которые:
+- Работают на одном узле (Node).
+- Разделяют общее сетевое пространство (имеют один IP-адрес).
+- Могут разделять общие тома хранилища.</p>
+<p>Контейнеры внутри пода всегда планируются и запускаются вместе. На практике чаще всего один под содержит один контейнер, но multi-container поды используются для вспомогательных задач (например, сайдкар-контейнер с прокси или сборщиком логов).</p>
+<pre><code class="language-yaml"># Pod манифест
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app-pod
+  labels:
+    app: my-app
+spec:
+  containers:
+    - name: app
+      image: myapp:latest
+      ports:
+        - containerPort: 8080
+      env:
+        - name: LOG_LEVEL
+          value: &quot;INFO&quot;
+      resources:
+        requests:
+          memory: &quot;256Mi&quot;
+          cpu: &quot;250m&quot;
+        limits:
+          memory: &quot;512Mi&quot;
+          cpu: &quot;500m&quot;
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+graph TB
+    subgraph Node[Worker Node]
+        Kubelet[Kubelet]
+        Runtime[Container Runtime]
+        subgraph Pod[Pod]
+            C1[Container 1]
+            C2[Container 2]
+            Vol[Shared Volume]
+            C1 &lt;--&gt;|localhost| C2
+            C1 --&gt; Vol
+            C2 --&gt; Vol
+        end
+        Kubelet --&gt;|manage| Runtime
+        Runtime --&gt;|run| Pod
+    end
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n6 fill:#fdf4ec,stroke:#d4a582,stroke-width:2px,color:#1f2937
+    class C1 n0
+    class C2 n1
+    class Kubelet n3
+    class Node n2
+    class Pod n2
+    class Runtime n1
+    class Vol n6
+</pre>
+<h3 id="10-node-kubernetes">10. Что такое Node в Kubernetes</h3>
+<p>Node (узел) — это <strong>рабочая машина</strong> (физическая или виртуальная) в кластере Kubernetes, на которой фактически запускаются поды. Каждый узел управляется control plane (мастер-компонентами) и содержит сервисы, необходимые для запуска контейнеров, такие как container runtime (например, containerd), kubelet (агент, управляющий подом на узле) и kube-proxy (сетевой прокси).</p>
+<h3 id="11-service-kubernetes">11. Что такое Service в Kubernetes</h3>
+<p>Service — это абстракция, которая определяет <strong>стабильный сетевой endpoint</strong> для доступа к группе подов. Поскольку поды эфемерны (их IP-адреса меняются при пересоздании), Service предоставляет постоянный IP-адрес и DNS-имя, а также выполняет балансировку нагрузки между всеми здоровыми подами, которые соответствуют его селектору меток. Это позволяет клиентам обращаться к приложению, не отслеживая изменения в подах.</p>
+<pre><code class="language-yaml"># Service манифест
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-service
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app  # Метки подов
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080  # Порт контейнера
+</code></pre>
+<h3 id="12-service-clusterip-nodeport-loadbalancer">12. Какие типы Service существуют (ClusterIP, NodePort, LoadBalancer)</h3>
+<p>Основные типы Service в Kubernetes:
+- <strong><code>ClusterIP</code></strong> (по умолчанию): предоставляет стабильный внутренний IP-адрес, доступный <strong>только изнутри кластера</strong>. Используется для коммуникации между сервисами.
+- <strong><code>NodePort</code></strong>: открывает доступ к сервису на <strong>определённом порту каждого узла</strong> кластера (диапазон 30000–32767). Это позволяет обращаться к сервису снаружи по адресу <code>IP-узла:NodePort</code>. <code>NodePort</code> является надмножеством <code>ClusterIP</code>.
+- <strong><code>LoadBalancer</code></strong>: создаёт <strong>внешний балансировщик нагрузки</strong> в облачной инфраструктуре (если она поддерживается) и назначает сервису внешний IP-адрес. Это надмножество <code>NodePort</code>.</p>
+<h3 id="13-replicaset">13. Что такое ReplicaSet</h3>
+<p>ReplicaSet — это контроллер Kubernetes, который гарантирует, что <strong>заданное количество реплик (экземпляров) пода</strong> всегда запущено в кластере. Если под падает или удаляется, ReplicaSet создаёт новый, чтобы поддерживать желаемое состояние. Обычно ReplicaSet не используется напрямую, а управляется через более высокоуровневый контроллер — <strong>Deployment</strong>, который добавляет возможности обновления и отката.</p>
+<pre><code class="language-yaml"># Deployment манифест
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-deployment
+spec:
+  replicas: 3  # Количество реплик
+  selector:
+    matchLabels:
+      app: my-app
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: app
+          image: myapp:latest
+          ports:
+            - containerPort: 8080
+</code></pre>
+<h3 id="14-kubernetes">14. Как происходит масштабирование в Kubernetes</h3>
+<p>Масштабирование может быть <strong>ручным</strong> и <strong>автоматическим</strong>:
+- <strong>Ручное</strong>: изменение количества реплик (replicas) в манифесте Deployment или ReplicaSet (например, <code>kubectl scale deployment my-app --replicas=5</code>).
+- <strong>Автоматическое (Horizontal Pod Autoscaler, HPA)</strong>: HPA автоматически увеличивает или уменьшает количество подов на основе наблюдаемых метрик (например, загрузки CPU или памяти) или кастомных метрик.
+- <strong>Cluster Autoscaler</strong>: автоматически добавляет или удаляет узлы (Nodes) в кластере, если поды не могут быть запланированы из-за нехватки ресурсов.</p>
+<h3 id="15-horizontalpodautoscaler">15. Что такое HorizontalPodAutoscaler</h3>
+<p>HorizontalPodAutoscaler (HPA) — это ресурс Kubernetes, который <strong>автоматически масштабирует количество реплик пода</strong> (горизонтально) в зависимости от текущей нагрузки. HPA периодически получает метрики (например, среднюю загрузку CPU) для подов, управляемых Deployment или ReplicaSet, и сравнивает их с целевыми значениями. Если нагрузка превышает порог, HPA увеличивает количество реплик (в пределах заданного максимума), если падает — уменьшает (в пределах минимума).</p>
+<h3 id="16-configmap-secret">16. В чём разница между ConfigMap и Secret</h3>
+<ul>
+<li><strong>ConfigMap</strong> предназначен для хранения <strong>неконфиденциальных</strong> данных конфигурации в виде пар «ключ-значение» (например, URL-адреса, уровни логирования, параметры приложения).</li>
+<li><strong>Secret</strong> предназначен для хранения <strong>конфиденциальных</strong> данных (пароли, API-токены, TLS-ключи). Данные в Secret по умолчанию кодируются в <strong>base64</strong>, но не шифруются. Для реальной защиты требуется включение шифрования в etcd и использование RBAC для ограничения доступа.</li>
+</ul>
+<p>Оба объекта могут быть смонтированы в под как файлы или переданы как переменные окружения.</p>
+<pre><code class="language-yaml"># ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  LOG_LEVEL: &quot;INFO&quot;
+  DB_HOST: &quot;postgres&quot;
+  DB_PORT: &quot;5432&quot;
+
+# Secret
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret
+type: Opaque
+stringData:
+  DB_USER: &quot;admin&quot;
+  DB_PASSWORD: &quot;secret123&quot;
+  API_KEY: &quot;abc123xyz&quot;
+</code></pre>
+<h3 id="17-liveness-probe">17. Что такое liveness probe</h3>
+<p>Liveness probe (проверка жизнеспособности) — это механизм, с помощью которого Kubernetes определяет, <strong>жив ли контейнер</strong>. Если liveness probe завершается неудачей (например, приложение зависло или попало в deadlock), Kubernetes <strong>перезапускает контейнер</strong> в соответствии с политикой перезапуска пода. Это помогает автоматически восстанавливать приложение из неисправимых состояний.</p>
+<h3 id="18-readiness-probe">18. Что такое readiness probe</h3>
+<p>Readiness probe (проверка готовности) — это механизм, который определяет, <strong>готов ли контейнер принимать трафик</strong>. Если readiness probe не проходит, под <strong>исключается из endpoints сервиса</strong>, и трафик на него не направляется. Это отличается от liveness probe: под не перезапускается, а просто временно перестаёт получать запросы, пока снова не станет готовым (например, во время прогрева, загрузки данных или временной перегрузки).</p>
+<h3 id="19-health-checks">19. Зачем нужны health checks</h3>
+<p>Health checks (проверки здоровья) — это общее название для liveness, readiness и startup-проб. Они позволяют Kubernetes <strong>автоматически обнаруживать и реагировать</strong> на проблемы с приложением без вмешательства человека. Это ключевой элемент self-healing:
+- Liveness гарантирует, что «зависшие» приложения перезапускаются.
+- Readiness гарантирует, что трафик получают только полностью функциональные экземпляры.
+- Startup (вспомогательная проба) даёт медленно стартующим приложениям время на инициализацию, не позволяя liveness-пробе убить их раньше времени.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Probe</th>
+<th style="text-align: left;">Что проверяет</th>
+<th style="text-align: left;">Что делает при провале</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Startup</strong></td>
+<td style="text-align: left;">Приложение запустилось?</td>
+<td style="text-align: left;">Ничего не делает, ждёт дальше. Liveness/readiness не стартуют, пока эта не пройдёт.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Liveness</strong></td>
+<td style="text-align: left;">Приложение живо? (не зависло)</td>
+<td style="text-align: left;">Перезапускает контейнер (kill + restart).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Readiness</strong></td>
+<td style="text-align: left;">Готов принимать трафик?</td>
+<td style="text-align: left;">Убирает под из Service endpoints — трафик на него не идёт, но под НЕ перезапускается.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="20-ingress-kubernetes">20. Что такое Ingress в Kubernetes</h3>
+<p>Ingress — это API-объект, который предоставляет <strong>HTTP и HTTPS маршрутизацию</strong> к сервисам внутри кластера. В отличие от Service типа <code>LoadBalancer</code> или <code>NodePort</code>, которые работают на L4 (TCP/UDP), Ingress работает на L7 (уровень приложения) и позволяет:
+- Маршрутизировать запросы на основе <strong>пути</strong> (path-based routing).
+- Маршрутизировать на основе <strong>хоста</strong> (host-based routing).
+- Выполнять <strong>терминацию TLS</strong>.</p>
+<p>Для работы Ingress требуется <strong>Ingress Controller</strong> — реализация (например, NGINX Ingress Controller, Traefik), которая фактически обрабатывает трафик.</p>
+<h3 id="21-namespace">21. Что такое namespace</h3>
+<p>Namespace — это механизм <strong>логического разделения ресурсов</strong> внутри одного кластера Kubernetes. Он позволяет организовать ресурсы по средам (dev, staging, prod), командам или проектам. Имена ресурсов должны быть уникальными в пределах одного namespace, но могут повторяться в разных namespace. Также namespace используется для применения квот ресурсов (ResourceQuota) и политик доступа (RBAC) на уровне группы ресурсов.</p>
+<h3 id="22-rolling-update-kubernetes">22. Как организовать rolling update в Kubernetes</h3>
+<p>Rolling update (поэтапное обновление) — это стратегия обновления по умолчанию для Deployment. Она заключается в <strong>постепенной замене старых подов новыми</strong>:
+1.  Создаётся новый ReplicaSet с обновлённым шаблоном пода.
+2.  Количество реплик в новом ReplicaSet постепенно увеличивается, а в старом — уменьшается, с соблюдением параметров <code>maxSurge</code> (сколько дополнительных подов можно создать) и <code>maxUnavailable</code> (сколько подов может быть недоступно в процессе).
+3.  Обновление продолжается до тех пор, пока все поды не будут заменены, при этом сервис остаётся доступным благодаря тому, что в каждый момент времени есть работающие поды.</p>
+<p>Deployment также поддерживает откат (<code>rollback</code>) к предыдущей версии в случае проблем.</p>
+<h3 id="23-statefulset">23. Что такое StatefulSet и когда его использовать</h3>
+<p>StatefulSet — это контроллер для управления <strong>stateful (с состоянием)</strong> приложениями. В отличие от Deployment, который не гарантирует стабильности идентичности подов, StatefulSet обеспечивает:
+- <strong>Стабильные сетевые идентификаторы</strong>: каждый под получает предсказуемое DNS-имя на основе порядкового номера (например, <code>app-0</code>, <code>app-1</code>).
+- <strong>Стабильное хранилище</strong>: каждый под может быть связан со своим PersistentVolume, который сохраняется при пересоздании пода.
+- <strong>Упорядоченное развёртывание и масштабирование</strong>: поды создаются, обновляются и удаляются <strong>строго по порядку</strong> (от <code>0</code> до <code>N-1</code> и наоборот).</p>
+<p>StatefulSet используется для баз данных (PostgreSQL, MongoDB, Elasticsearch), кластерных приложений (Kafka, ZooKeeper) и любых систем, где важна стабильная идентичность узла и его диска.</p>
+<h3 id="24-kubernetes">24. Как мониторить приложения в Kubernetes</h3>
+<p>Мониторинг в Kubernetes обычно строится на <strong>стеке Prometheus + Grafana</strong>:
+- <strong>Prometheus</strong> — де-факто стандарт для сбора метрик в Kubernetes. Он собирает метрики с подов и узлов через pull-модель, используя service discovery Kubernetes.
+- <strong>Grafana</strong> — используется для визуализации метрик из Prometheus через настраиваемые дашборды.</p>
+<p>Дополнительные уровни мониторинга:
+- <strong>Логи</strong>: собираются с помощью стеков ELK (Elasticsearch, Logstash, Kibana) или Loki.
+- <strong>Трассировки</strong>: распределённая трассировка с помощью Jaeger, Tempo или Zipkin.
+- <strong>Метрики состояния кластера и рабочих нагрузок</strong>: kube-state-metrics предоставляет метрики о состоянии объектов Kubernetes (Deployment, Pod, StatefulSet и т.д.).
+- <strong>Алертинг</strong>: Alertmanager (в составе Prometheus) или Grafana Alerting для уведомления о проблемах.</p>
+<p>Также полезно использовать <code>kubectl top</code> для быстрого просмотра потребления ресурсов подами и узлами.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

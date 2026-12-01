@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stream API</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Stream API</h1>
+</header>
+<main>
+<h1 id="stream-api">Stream API</h1>
+<h3 id="1-stream-api">1. Какие преимущества даёт использование Stream API</h3>
+<p>Stream API (Java 8+) предоставляет декларативный (declarative — описывающий «что», а не «как»), функциональный стиль обработки коллекций и других источников данных. Основные преимущества:
+- <strong>Декларативность и читаемость</strong>: вы описываете <em>что</em> нужно сделать (<code>filter</code>, <code>map</code>, <code>collect</code>), а не <em>как</em> это делать через циклы и временные переменные.
+- <strong>Композиция</strong> (composition — соединение простых операций в сложную цепочку): операции легко объединяются в цепочки (pipeline — конвейер последовательных этапов обработки), образуя выразительный конвейер обработки.
+- <strong>Ленивость</strong> (lazy evaluation — вычисление откладывается до момента необходимости): промежуточные операции не выполняются до вызова терминальной, что позволяет оптимизировать вычисления и избегать лишней работы.
+- <strong>Параллелизм «из коробки»</strong>: достаточно заменить <code>stream()</code> на <code>parallelStream()</code>, чтобы задействовать несколько ядер (при корректном использовании).
+- <strong>Меньше побочных эффектов и ошибок</strong>: функциональный стиль поощряет иммутабельность (immutability — неизменяемость данных) и чистые функции (pure functions — функция без побочных эффектов, результат зависит только от аргументов).
+- <strong>Внутренняя итерация</strong> (internal iteration — библиотека сама управляет обходом): JVM/библиотека сама решает, как обходить данные, что открывает возможности для оптимизаций.</p>
+<h3 id="2-intermediate-terminal">2. В чём разница между intermediate и terminal операциями</h3>
+<ul>
+<li><strong>Intermediate (промежуточные) операции</strong> — возвращают новый <code>Stream</code> и являются <strong>ленивыми</strong>: они не выполняются сразу, а лишь добавляют шаг в конвейер. Примеры: <code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>distinct</code>, <code>sorted</code>, <code>limit</code>, <code>skip</code>, <code>peek</code>.</li>
+<li><strong>Terminal (терминальные) операции</strong> — запускают выполнение всего конвейера и возвращают результат (или <code>void</code>). После терминальной операции стрим считается использованным и не может быть переиспользован. Примеры: <code>collect</code>, <code>forEach</code>, <code>reduce</code>, <code>count</code>, <code>anyMatch</code>, <code>findFirst</code>, <code>toList</code>.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    classDef src fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef inter fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef term fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+
+    S[&quot;stream()&quot;]:::src
+    F[&quot;filter(age &gt; 18)&quot;]:::inter
+    M[&quot;map(User::getName)&quot;]:::inter
+    D[&quot;distinct()&quot;]:::inter
+    C[&quot;collect(toList())&quot;]:::term
+
+    S --&gt; F --&gt; M --&gt; D --&gt; C
+</pre>
+<h3 id="3-filter">3. Что делает операция filter()</h3>
+<p><code>filter(Predicate&lt;T&gt;)</code> — промежуточная операция, которая оставляет в стриме только те элементы, для которых переданный предикат вернул <code>true</code>. Остальные элементы отбрасываются. Пример: <code>stream.filter(x -&gt; x &gt; 0)</code> оставит только положительные числа.</p>
+<h3 id="4-map">4. Что делает операция map()</h3>
+<p><code>map(Function&lt;T, R&gt;)</code> — промежуточная операция, которая <strong>преобразует</strong> каждый элемент стрима с помощью переданной функции. Количество элементов не меняется, но меняется их тип/значение. Пример: <code>stream.map(String::length)</code> превратит поток строк в поток их длин.</p>
+<pre><code class="language-java">List&lt;String&gt; names = List.of(&quot;Иван&quot;, &quot;Мария&quot;, &quot;Алексей&quot;);
+
+// преобразование типов: String -&gt; Integer (длина)
+List&lt;Integer&gt; lengths = names.stream()
+        .map(String::length)
+        .collect(Collectors.toList());
+// [4, 5, 7]
+
+// типичный сценарий: маппинг полей объекта
+List&lt;Long&gt; ids = users.stream()
+        .map(User::getId)
+        .collect(Collectors.toList());
+
+// с преобразованием и фильтрацией в одном конвейере
+List&lt;String&gt; result = names.stream()
+        .filter(n -&gt; n.length() &gt; 4)
+        .map(String::toUpperCase)
+        .collect(Collectors.toList());
+// [&quot;МАРИЯ&quot;, &quot;АЛЕКСЕЙ&quot;]
+</code></pre>
+<h3 id="5-collect">5. Что делает операция collect()</h3>
+<p><code>collect(Collector&lt;T, A, R&gt;)</code> — терминальная операция, которая <strong>собирает</strong> элементы стрима в итоговую структуру (список, множество, мапу, строку и т.д.) с помощью <code>Collector</code>. Это одна из самых мощных и часто используемых терминальных операций. Пример: <code>stream.collect(Collectors.toList())</code>.</p>
+<h3 id="6-collector-collectors">6. Что такое Collector и какие есть встроенные Collectors</h3>
+<p><strong>Collector</strong> — это интерфейс, описывающий стратегию сведения потока элементов в итоговый результат. Он определяет четыре компонента: supplier (создание контейнера), accumulator (добавление элемента), combiner (объединение частичных результатов, важно для параллельных стримов) и finisher (финальное преобразование).</p>
+<p>Встроенные коллекторы в <code>Collectors</code>:
+- <strong><code>toList()</code>, <code>toSet()</code>, <code>toMap()</code></strong> — сбор в стандартные коллекции.
+- <strong><code>toCollection()</code></strong> — сбор в конкретную реализацию коллекции.
+- <strong><code>joining()</code></strong> — объединение строк (с разделителем, префиксом, суффиксом).
+- <strong><code>groupingBy()</code></strong> — группировка по ключу (возвращает <code>Map</code>).
+- <strong><code>partitioningBy()</code></strong> — разделение на две группы по булеву предикату.
+- <strong><code>counting()</code>, <code>summingInt()</code>, <code>averagingDouble()</code></strong> — агрегатные функции.
+- <strong><code>mapping()</code>, <code>filtering()</code></strong> — вложенные преобразования.
+- <strong><code>reducing()</code></strong> — обобщённая редукция.</p>
+<p><strong>Downstream-коллекторы (вложенные коллекторы):</strong></p>
+<p>Методы <code>groupingBy</code> и <code>partitioningBy</code> становятся по-настоящему мощными при использовании вложенных коллекторов, которые обрабатывают элементы внутри каждой группы.</p>
+<pre><code class="language-java">List&lt;Employee&gt; employees = ...;
+
+// Группировка по департаменту + подсчёт суммы зарплат
+Map&lt;String, Double&gt; deptSalaries = employees.stream()
+    .collect(Collectors.groupingBy(
+        Employee::getDepartment,
+        Collectors.summingDouble(Employee::getSalary)
+    ));
+
+// Группировка по городу + список имён (mapping)
+Map&lt;String, List&lt;String&gt;&gt; cityNames = employees.stream()
+    .collect(Collectors.groupingBy(
+        Employee::getCity,
+        Collectors.mapping(Employee::getName, Collectors.toList())
+    ));
+
+// Разделение на совершеннолетних/несовершеннолетних + подсчёт
+Map&lt;Boolean, Long&gt; agePartition = employees.stream()
+    .collect(Collectors.partitioningBy(
+        e -&gt; e.getAge() &gt;= 18,
+        Collectors.counting()
+    ));
+
+// Группировка + сортировка в каждой группе (collectingAndThen)
+Map&lt;String, List&lt;String&gt;&gt; sortedByName = employees.stream()
+    .collect(Collectors.groupingBy(
+        Employee::getDepartment,
+        Collectors.collectingAndThen(
+            Collectors.mapping(Employee::getName, Collectors.toList()),
+            list -&gt; { list.sort(Comparator.naturalOrder()); return list; }
+        )
+    ));
+</code></pre>
+<h3 id="7-flatmap">7. Что делает операция flatMap()</h3>
+<p><code>flatMap(Function&lt;T, Stream&lt;R&gt;&gt;)</code> — промежуточная операция, которая <strong>разворачивает</strong> каждый элемент в отдельный стрим и затем «сплющивает» все эти стримы в один общий поток. Она полезна, когда каждый элемент порождает 0, 1 или несколько элементов результата. Пример: <code>streamOfLists.flatMap(List::stream)</code> превратит поток списков в плоский поток их элементов.</p>
+<pre><code class="language-java">// разворачивание вложенных списков
+List&lt;List&lt;Integer&gt;&gt; nested = List.of(
+        List.of(1, 2, 3),
+        List.of(4, 5),
+        List.of(6)
+);
+
+List&lt;Integer&gt; flat = nested.stream()
+        .flatMap(List::stream)
+        .collect(Collectors.toList());
+// [1, 2, 3, 4, 5, 6]
+
+// каждый элемент порождает несколько результатов:
+List&lt;String&gt; words = List.of(&quot;hello&quot;, &quot;world&quot;);
+
+List&lt;String&gt; chars = words.stream()
+        .flatMap(word -&gt; word.chars()
+                .mapToObj(c -&gt; String.valueOf((char) c)))
+        .collect(Collectors.toList());
+// [h, e, l, l, o, w, o, r, l, d]
+
+// типичный сценарий: из объекта — коллекцию связанных сущностей
+List&lt;Order&gt; orders = ...;
+List&lt;OrderItem&gt; allItems = orders.stream()
+        .flatMap(order -&gt; order.getItems().stream())
+        .filter(item -&gt; item.getPrice() &gt; 100)
+        .collect(Collectors.toList());
+</code></pre>
+<h3 id="8-map-flatmap">8. В чём разница между map() и flatMap()</h3>
+<ul>
+<li><strong><code>map()</code></strong> — преобразование «один к одному»: каждый элемент заменяется ровно одним элементом. Результат — <code>Stream&lt;R&gt;</code>, где <code>R</code> — тип результата функции. Если функция возвращает коллекцию, вы получите <code>Stream&lt;List&lt;R&gt;&gt;</code>.</li>
+<li><strong><code>flatMap()</code></strong> — преобразование «один ко многим»: функция возвращает <code>Stream&lt;R&gt;</code> для каждого элемента, и все эти стримы объединяются в один плоский <code>Stream&lt;R&gt;</code>. Используется для разворачивания вложенных структур.</li>
+</ul>
+<p>Ключевое отличие: <code>map</code> не меняет «глубину» вложенности, <code>flatMap</code> — устраняет её.</p>
+<pre><code class="language-java">// map: каждый заказ -&gt; его ID (один к одному)
+List&lt;Long&gt; orderIds = orders.stream()
+        .map(Order::getId)
+        .collect(Collectors.toList());
+// [101, 102, 103]
+
+// flatMap: каждый заказ -&gt; все его позиции (один ко многим)
+List&lt;OrderItem&gt; allItems = orders.stream()
+        .flatMap(order -&gt; order.getItems().stream())
+        .collect(Collectors.toList());
+// [item1, item2, item3, item4]  — плоский список из всех заказов
+</code></pre>
+<h3 id="9">9. Что такое параллельные стримы</h3>
+<p><strong>Параллельный стрим</strong> — это стрим, операции которого могут выполняться <strong>одновременно на нескольких потоках</strong>. Он разбивает источник данных на части (splitting), обрабатывает их параллельно и затем объединяет результаты (combining). Параллельные стримы используют общий <code>ForkJoinPool.commonPool()</code> по умолчанию.</p>
+<h3 id="10-parallel-streams">10. Когда использовать parallel streams</h3>
+<p>Параллельные стримы стоит использовать, когда <strong>все</strong> следующие условия выполнены:
+- Задача <strong>CPU-bound</strong> (вычисления, а не ожидание I/O).
+- Данных <strong>достаточно много</strong>, чтобы накладные расходы на разбиение и объединение окупились (обычно десятки тысяч элементов и больше).
+- Источник данных <strong>легко разбивается</strong> на независимые части (массивы, <code>ArrayList</code>, <code>IntStream.range</code> — хорошо; <code>LinkedList</code>, <code>Stream.iterate</code> — плохо).
+- Операции <strong>не имеют состояния</strong> и <strong>не зависят от порядка</strong> (stateless, associative).
+- Нет общего изменяемого состояния (иначе нужна синхронизация, которая убьёт выигрыш).</p>
+<p>В остальных случаях последовательный стрим проще, предсказуемее и часто быстрее.</p>
+<h3 id="11-parallel-stream">11. Как создать parallel stream</h3>
+<p>Несколько способов:
+- Из коллекции: <code>collection.parallelStream()</code>.
+- Из существующего стрима: <code>stream.parallel()</code> (преобразует последовательный стрим в параллельный).
+- Из массива: <code>Arrays.stream(array).parallel()</code>.
+- Из диапазона: <code>IntStream.range(0, n).parallel()</code>.</p>
+<pre><code class="language-java">List&lt;Integer&gt; numbers = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+
+// из коллекции
+int sum1 = numbers.parallelStream()
+        .filter(n -&gt; n % 2 == 0)
+        .map(n -&gt; n * n)
+        .sum();
+// 4 + 16 + 36 + 64 + 100 = 220
+
+// из диапазона (типичный CPU-bound сценарий)
+int sum2 = IntStream.rangeClosed(1, 1_000_000)
+        .parallel()
+        .filter(n -&gt; n % 2 == 0)
+        .sum();
+
+// из массива
+int[] arr = {2, 4, 6, 8};
+int sum3 = Arrays.stream(arr).parallel()
+        .map(n -&gt; n * 2)
+        .sum();
+// 4 + 8 + 12 + 16 = 40
+</code></pre>
+<h3 id="12">12. Какие потенциальные проблемы могут быть с параллельными стримами</h3>
+<ul>
+<li><strong>Накладные расходы</strong>: разбиение, планирование и объединение результатов могут быть дороже, чем сама работа, особенно на малых данных.</li>
+<li><strong>Неверные результаты при наличии состояния/побочных эффектов</strong>: изменение общих переменных без синхронизации приводит к гонкам данных.</li>
+<li><strong>Зависимость от порядка</strong>: операции вроде <code>findFirst</code>, <code>limit</code>, <code>forEachOrdered</code> в параллельном режиме работают медленнее и могут давать неожиданные результаты.</li>
+<li><strong>Истощение commonPool</strong>: параллельные стримы делят общий <code>ForkJoinPool</code> с другими задачами (например, <code>CompletableFuture</code>), что может привести к взаимным блокировкам, если внутри стрима выполняется блокирующий код.</li>
+<li><strong>Плохое разбиение источника</strong>: <code>LinkedList</code>, <code>Stream.iterate</code>, <code>BufferedReader.lines()</code> разбиваются плохо, параллелизм не даёт выигрыша.</li>
+<li>
+<p><strong>Не все операции параллелятся эффективно</strong>: <code>sorted</code>, <code>distinct</code>, <code>limit</code> требуют координации между потоками.</p>
+</li>
+<li>
+<p><strong><code>sorted()</code> и <code>distinct()</code> в параллельном стриме работают крайне неэффективно</strong>: эти stateful-операции требуют полной буферизации всех элементов и синхронизации между потоками перед продолжением конвейера. Если в параллельном стриме есть <code>sorted</code> или <code>distinct</code> — часто быстрее выполнить последовательный стрим с сортировкой.</p>
+</li>
+</ul>
+<h3 id="13-forkjoinpool-parallel-streams">13. Что такое ForkJoinPool и как он связан с parallel streams</h3>
+<p><code>ForkJoinPool</code> — это специализированный пул потоков, реализующий алгоритм <strong>work-stealing</strong>: задачи рекурсивно делятся на подзадачи (<code>fork</code>), а затем их результаты объединяются (<code>join</code>). Каждый рабочий поток имеет свою очередь задач и, когда освобождается, «крадёт» задачи у других потоков, обеспечивая эффективную загрузку всех ядер.</p>
+<p>Параллельные стримы <strong>по умолчанию</strong> выполняются в <strong><code>ForkJoinPool.commonPool()</code></strong>, размер которого обычно равен <code>Runtime.getRuntime().availableProcessors() - 1</code>. Этот же пул используется для асинхронных методов <code>CompletableFuture</code> (без явного <code>Executor</code>), что создаёт риск взаимного влияния.</p>
+<pre><code class="language-java">// Использование ForkJoinPool
+ForkJoinPool pool = new ForkJoinPool(4); // 4 потока
+
+// Рекурсивное разбиение задачи
+class SumTask extends RecursiveTask&lt;Long&gt; {
+    private final long[] array;
+    private final int start, end;
+
+    public Long compute() {
+        int length = end - start;
+        if (length &lt; 1000) { // Базовый случай: прямой подсчёт
+            long sum = 0;
+            for (int i = start; i &lt; end; i++) sum += array[i];
+            return sum;
+        }
+        // Рекурсивное разбиение
+        int mid = start + length / 2;
+        SumTask left = new SumTask(array, start, mid);
+        SumTask right = new SumTask(array, mid, end);
+        left.fork(); // Запускаем левую подзадачу
+        long rightResult = right.compute(); // Вычисляем правую
+        long leftResult = left.join(); // Ждём левую
+        return leftResult + rightResult;
+    }
+}
+
+long result = pool.invoke(new SumTask(array, 0, array.length));
+</code></pre>
+<h3 id="14-stream">14. Можно ли изменять состояние внешних переменных в Stream операциях</h3>
+<p>Технически — да, если переменная не <code>final</code> или не effectively final (для лямбд это требование компилятора), но <strong>нельзя</strong> изменять локальные переменные из лямбд напрямую. Можно изменять поля объектов или элементы массивов, на которые ссылаются effectively final переменные.</p>
+<p><strong>Однако это не рекомендуется</strong>: изменение внешнего состояния из стрима — это <strong>побочный эффект (side effect)</strong>, который нарушает функциональную парадигму, делает код непредсказуемым в параллельном режиме и может привести к гонкам данных и неверным результатам.</p>
+<h3 id="15-side-effects-stream">15. Что такое побочные эффекты (side effects) в Stream</h3>
+<p><strong>Побочный эффект</strong> — это любое действие в операции стрима, которое изменяет состояние <strong>вне</strong> самого стрима: запись в внешнюю переменную/коллекцию, логирование, изменение полей объектов, вызов внешних сервисов с изменением состояния и т.п. В функциональном стиле операции должны быть <strong>чистыми функциями</strong>: результат зависит только от входных данных и не изменяет ничего снаружи.</p>
+<h3 id="16-stream">16. Почему следует избегать побочных эффектов в Stream</h3>
+<ul>
+<li><strong>Непредсказуемость в параллельном режиме</strong>: несколько потоков могут одновременно изменять общее состояние, что приводит к гонкам данных, потерянным обновлениям и неверным результатам.</li>
+<li><strong>Нарушение ленивости</strong>: промежуточные операции могут не выполняться вовсе (если терминальная операция с коротким замыканием), поэтому побочные эффекты в них могут не произойти или произойти неожиданное число раз.</li>
+<li><strong>Сложность отладки и тестирования</strong>: код с побочными эффектами труднее понимать и тестировать.</li>
+<li><strong>Нарушение идемпотентности</strong>: повторный запуск стрима (если бы это было возможно) дал бы другой результат.</li>
+</ul>
+<p>Правильный подход — собирать результат в терминальной операции (<code>collect</code>, <code>reduce</code>) и уже потом выполнять действия с побочными эффектами.</p>
+<h3 id="17-reduce">17. Что делает операция reduce()</h3>
+<p><code>reduce()</code> — терминальная операция, которая <strong>сводит</strong> все элементы стрима к одному значению с помощью бинарной функции (аккумулятора). Есть три формы:
+- <strong><code>reduce(BinaryOperator&lt;T&gt;)</code></strong>: без начального значения, возвращает <code>Optional&lt;T&gt;</code> (пустой, если стрим пуст).
+- <strong><code>reduce(T identity, BinaryOperator&lt;T&gt;)</code></strong>: с начальным значением (identity), возвращает <code>T</code>.
+- <strong><code>reduce(U identity, BiFunction&lt;U,T,U&gt; accumulator, BinaryOperator&lt;U&gt; combiner)</code></strong>: трёхаргументная форма для параллельных стримов и смены типа.</p>
+<p>Пример: <code>stream.reduce(0, Integer::sum)</code> — сумма элементов.</p>
+<h3 id="18-reduce-collect">18. В чём разница между reduce() и collect()</h3>
+<ul>
+<li><strong><code>reduce()</code></strong> предназначен для <strong>иммутабельной редукции</strong> к одному значению (число, строка, объект) с помощью ассоциативной бинарной функции. Он не предназначен для изменения контейнера на месте (mutating).</li>
+<li><strong><code>collect()</code></strong> предназначен для <strong>мутабельной редукции</strong>: он использует изменяемый контейнер (например, <code>ArrayList</code>), в который накапливает элементы. <code>collect</code> более гибок, эффективен для сборки коллекций и поддерживает сложные стратегии через <code>Collector</code> (группировка, разбиение, вложенные коллекторы).</li>
+</ul>
+<p>Кратко: <code>reduce</code> — для свёртки значений, <code>collect</code> — для накопления в контейнер.</p>
+<h3 id="19-peek">19. Что такое операция peek() и когда её использовать</h3>
+<p><code>peek(Consumer&lt;T&gt;)</code> — промежуточная операция, которая выполняет переданное действие над каждым элементом стрима, <strong>не изменяя</strong> сами элементы, и возвращает тот же стрим. Она предназначена <strong>для отладки</strong>: посмотреть, что проходит через конвейер на определённом этапе.</p>
+<p><strong>Не следует</strong> использовать <code>peek</code> для выполнения бизнес-логики или побочных эффектов, которые должны повлиять на результат: из-за ленивости и оптимизаций (например, short-circuiting или вырезания неиспользуемых шагов) <code>peek</code> может не выполниться для всех элементов или не выполниться вовсе.</p>
+<h3 id="20-stream">20. Можно ли повторно использовать Stream</h3>
+<p><strong>Нет</strong>. Стрим — это <strong>одноразовый</strong> объект: после вызова терминальной операции он считается использованным, и повторное использование приводит к <code>IllegalStateException: stream has already been operated upon or closed</code>. Чтобы обработать данные повторно, нужно создать новый стрим из источника.</p>
+<h3 id="21-lazy-evaluation-stream">21. Что такое lazy evaluation в Stream</h3>
+<p><strong>Ленивое вычисление</strong> означает, что промежуточные операции (<code>filter</code>, <code>map</code>, <code>sorted</code> и т.д.) <strong>не выполняются</strong> в момент их вызова. Они лишь строят описание конвейера. Реальное выполнение начинается только при вызове <strong>терминальной</strong> операции. Более того, элементы обрабатываются <strong>по одному</strong> через всю цепочку (если это возможно), а не «сначала весь filter, потом весь map» — это позволяет избегать создания промежуточных коллекций и оптимизировать работу (особенно с <code>limit</code> и short-circuiting).</p>
+<h3 id="22-stream">22. Когда начинается выполнение операций в Stream</h3>
+<p>Выполнение конвейера начинается <strong>только при вызове терминальной операции</strong> (<code>collect</code>, <code>forEach</code>, <code>reduce</code>, <code>count</code>, <code>anyMatch</code>, <code>findFirst</code> и т.д.). До этого момента никакие промежуточные операции фактически не выполняются. Это и есть проявление ленивости.</p>
+<h3 id="23-distinct-sorted-limit-skip">23. Что делают операции distinct(), sorted(), limit(), skip()</h3>
+<ul>
+<li><strong><code>distinct()</code></strong> — промежуточная операция, удаляющая дубликаты (сравнение через <code>equals()</code>/<code>hashCode()</code>). Сохраняет порядок первого появления.</li>
+<li><strong><code>sorted()</code></strong> — промежуточная операция, сортирующая элементы в естественном порядке или с помощью переданного <code>Comparator</code>. Это <strong>stateful</strong> операция: для сортировки нужно собрать все элементы, что ломает «поточность» обработки.</li>
+<li><strong><code>limit(n)</code></strong> — промежуточная операция, ограничивающая стрим первыми <code>n</code> элементами. Поддерживает short-circuiting: после получения <code>n</code> элементов обработка прекращается.</li>
+<li><strong><code>skip(n)</code></strong> — промежуточная операция, пропускающая первые <code>n</code> элементов и возвращающая остальные.</li>
+</ul>
+<h3 id="24-short-circuiting-stream">24. Как работает короткое замыкание (short-circuiting) в Stream</h3>
+<p><strong>Short-circuiting</strong> — это свойство некоторых операций <strong>прекращать обработку</strong> досрочно, как только результат становится известен, не дожидаясь обработки всех элементов. Это возможно благодаря ленивости: элементы обрабатываются по одному, и как только условие выполнено, конвейер останавливается.</p>
+<p>Примеры short-circuiting операций:
+- <strong>Терминальные</strong>: <code>anyMatch</code>, <code>allMatch</code>, <code>noneMatch</code>, <code>findFirst</code>, <code>findAny</code>.
+- <strong>Промежуточные</strong>: <code>limit</code> (может остановить бесконечный стрим), <code>takeWhile</code> (Java 9+).</p>
+<p>Пример: <code>Stream.iterate(1, i -&gt; i + 1).anyMatch(i -&gt; i &gt; 100)</code> завершится быстро, хотя стрим бесконечный.</p>
+<h3 id="25-anymatch-allmatch-nonematch">25. Что такое операции anyMatch(), allMatch(), noneMatch()</h3>
+<p>Это терминальные операции, проверяющие предикат над элементами и возвращающие <code>boolean</code>. Все они поддерживают <strong>short-circuiting</strong>:
+- <strong><code>anyMatch(Predicate)</code></strong> — <code>true</code>, если <strong>хотя бы один</strong> элемент удовлетворяет предикату. Останавливается на первом совпадении.
+- <strong><code>allMatch(Predicate)</code></strong> — <code>true</code>, если <strong>все</strong> элементы удовлетворяют предикату. Останавливается на первом несовпадении.
+- <strong><code>noneMatch(Predicate)</code></strong> — <code>true</code>, если <strong>ни один</strong> элемент не удовлетворяет предикату. Останавливается на первом совпадении.</p>
+<h3 id="26-findfirst-findany">26. Что делают операции findFirst() и findAny()</h3>
+<p>Обе — терминальные операции, возвращающие <code>Optional&lt;T&gt;</code> с элементом стрима (или пустой <code>Optional</code>, если стрим пуст):
+- <strong><code>findFirst()</code></strong> — возвращает <strong>первый</strong> элемент стрима (в порядке encounter order). В параллельном стриме требует координации и может быть медленнее, но гарантирует детерминированный результат.
+- <strong><code>findAny()</code></strong> — возвращает <strong>любой</strong> элемент стрима. В параллельном стриме может вернуть любой из обработанных элементов, что позволяет избежать координации и работать быстрее. В последовательном стриме обычно возвращает первый.</p>
+<p>Обе поддерживают short-circuiting.</p>
+<h3 id="27-stream-map">27. Как собрать Stream в Map</h3>
+<p>Через <code>Collectors.toMap(keyMapper, valueMapper)</code>:</p>
+<pre><code class="language-java">Map&lt;String, Integer&gt; map = stream.collect(
+    Collectors.toMap(
+        Person::getName,      // ключ
+        Person::getAge        // значение
+    )
+);
+</code></pre>
+<p>Есть перегрузка с <code>mergeFunction</code> (для разрешения коллизий) и <code>mapSupplier</code> (для выбора реализации <code>Map</code>, например <code>LinkedHashMap::new</code>).</p>
+<h3 id="28-map">28. Что делать при коллизиях ключей при сборке в Map</h3>
+<p>По умолчанию <code>Collectors.toMap</code> при коллизии ключей выбрасывает <code>IllegalStateException: Duplicate key</code>. Варианты решения:
+1.  <strong>Указать merge-функцию</strong> — третьим аргументом, которая решает, какое значение оставить:
+    <code>java
+    Collectors.toMap(Person::getName, Person::getAge, (a, b) -&gt; a)</code>
+    Можно выбрать первое (<code>(a, b) -&gt; a</code>), последнее (<code>(a, b) -&gt; b</code>), сложить (<code>Integer::sum</code>) и т.д.
+2.  <strong>Использовать <code>groupingBy</code></strong> — если нужно сгруппировать значения в коллекцию по ключу:
+    <code>java
+    Collectors.groupingBy(Person::getName, Collectors.mapping(Person::getAge, Collectors.toList()))</code>
+3.  <strong>Указать supplier</strong> — четвёртым аргументом, чтобы выбрать реализацию <code>Map</code> (например, <code>LinkedHashMap::new</code> для сохранения порядка).</p>
+<h3 id="29-optional-stream">29. Как работать с Optional в Stream</h3>
+<p><code>Optional</code> и Stream хорошо сочетаются:
+- <strong><code>findFirst()</code>/<code>findAny()</code>/<code>max()</code>/<code>min()</code>/<code>reduce()</code> без identity</strong> возвращают <code>Optional&lt;T&gt;</code> — это безопасный способ представить «возможно, отсутствующий» результат.
+- <strong><code>Optional.stream()</code></strong> (Java 9+) — превращает <code>Optional</code> в стрим из 0 или 1 элемента, что удобно для <code>flatMap</code>:
+    <code>java
+    stream.flatMap(opt -&gt; opt.stream())</code>
+- <strong><code>Optional.map()</code>/<code>filter()</code></strong> — для цепочек преобразований внутри <code>Optional</code>.
+- <strong><code>orElse()</code>/<code>orElseGet()</code>/<code>orElseThrow()</code></strong> — для извлечения значения с fallback.</p>
+<p>Пример: <code>stream.max(Comparator.naturalOrder()).orElse(0)</code> — безопасное получение максимума или значения по умолчанию.</p>
+<h3 id="30-primitive-streams">30. Что такое примитивные стримы (Primitive Streams) и зачем они нужны</h3>
+<p>Java предоставляет специализированные интерфейсы для работы с примитивами: <code>IntStream</code>, <code>LongStream</code>, <code>DoubleStream</code>.</p>
+<p><strong>Зачем они нужны:</strong></p>
+<p>Главная причина — <strong>производительность</strong>. Использование обычного <code>Stream&lt;Integer&gt;</code> приводит к постоянной упаковке (boxing) и распаковке (unboxing) примитивов в объекты-обёртки, что создаёт лишнюю нагрузку на GC и тратит память.</p>
+<p><strong>Основные операции:</strong>
+- <code>mapToInt()</code>, <code>mapToLong()</code>, <code>mapToDouble()</code> — преобразование объект-стрима в примитивный.
+- <code>boxed()</code> — обратное преобразование примитивного стрима в объект-стрим (<code>Stream&lt;Integer&gt;</code>).
+- <code>sum()</code>, <code>average()</code>, <code>max()</code>, <code>min()</code> — специфичные терминальные операции (возвращают примитив, не <code>Optional</code>).
+- <code>range(int startInclusive, int endExclusive)</code> и <code>rangeClosed()</code> — генерация последовательностей.</p>
+<pre><code class="language-java">List&lt;User&gt; users = List.of(new User(25), new User(30), new User(35));
+
+// Плохо: Stream&lt;Integer&gt; с boxing/unboxing на каждом элементе
+int sum1 = users.stream()
+    .map(User::getAge)
+    .reduce(0, Integer::sum);
+
+// Хорошо: IntStream без накладных расходов
+int sum2 = users.stream()
+    .mapToInt(User::getAge)
+    .sum();
+
+// Генерация последовательности и обратное преобразование
+List&lt;Integer&gt; numbers = IntStream.rangeClosed(1, 5)
+    .boxed()  // Stream&lt;Integer&gt;
+    .collect(Collectors.toList());
+
+// doubleStream с округлением
+double avg = users.stream()
+    .mapToInt(User::getAge)
+    .average()
+    .orElse(0.0);
+</code></pre>
+<p><strong>Компромиссы:</strong>
+- <code>Stream&lt;Integer&gt;</code> — универсально (можно миксовать с объектами), но boxing/unboxing на каждом элементе.
+- <code>IntStream</code> — быстро (без boxing), но менее гибок (не все операции есть, например нет <code>distinct</code> до Java 8, <code>sorted</code> ограничен).
+- Для больших коллекций примитивов (миллионы элементов) <code>IntStream</code> даёт измеримый выигрыш по памяти и скорости.</p>
+<p><strong>Лучшая практика:</strong>
+- Для арифметических операций по примитивам — всегда <code>mapToInt</code>/<code>mapToLong</code> + <code>sum</code>/<code>average</code>.
+- Для генерации последовательностей — <code>IntStream.range</code>/<code>rangeClosed</code>.
+- Для смешанных операций (объекты + примитивы) — <code>Stream</code> + <code>boxed</code> только где нужно.</p>
+<p><strong>Вопросы интервьюера:</strong>
+- «Зачем <code>boxed()</code>?» — чтобы вернуть в объектный стрим для операций, которые есть только в <code>Stream</code> (например, <code>map</code> на объект).
+- «В чём разница <code>sum()</code> в <code>IntStream</code> и <code>reduce(0, Integer::sum)</code> в <code>Stream&lt;Integer&gt;</code>?» — <code>IntStream.sum()</code> возвращает <code>int</code> (примитив), <code>reduce</code> возвращает <code>Integer</code> (объект, boxing).</p>
+<h3 id="31-collector">31. Как реализовать собственный Collector</h3>
+<p>Интерфейс <code>Collector&lt;T, A, R&gt;</code> состоит из 4-х основных компонентов (и опционального 5-го — <code>characteristics</code>):</p>
+<ol>
+<li><strong><code>supplier()</code></strong> — создаёт пустой изменяемый контейнер для накопления (например, <code>ArrayList::new</code>).</li>
+<li><strong><code>accumulator()</code></strong> — функция, добавляющая элемент стрима в контейнер.</li>
+<li><strong><code>combiner()</code></strong> — функция для объединения двух контейнеров (критично для <code>parallelStream</code>).</li>
+<li><strong><code>finisher()</code></strong> — финальное преобразование контейнера в итоговый результат (например, создание <code>unmodifiableList</code>).</li>
+</ol>
+<p><strong>Пример: сборка в неизменяемый список (аналог <code>Collectors.toUnmodifiableList()</code> из Java 10):</strong></p>
+<pre><code class="language-java">public static &lt;T&gt; Collector&lt;T, ?, List&lt;T&gt;&gt; toImmutableList() {
+    return Collector.of(
+        ArrayList::new,                   // supplier
+        List::add,                        // accumulator
+        (left, right) -&gt; {                // combiner
+            left.addAll(right);
+            return left;
+        },
+        Collections::unmodifiableList     // finisher
+    );
+}
+
+// Использование:
+List&lt;String&gt; result = stream.collect(toImmutableList());
+</code></pre>
+<p><strong>Пример: кастомный <code>joining</code> с ограничением длины:</strong></p>
+<pre><code class="language-java">public static Collector&lt;CharSequence, ?, String&gt; joiningLimited(String delimiter, int maxLen) {
+    return Collector.of(
+        () -&gt; new StringBuilder(),
+        (sb, seq) -&gt; {
+            if (sb.length() &gt; 0) sb.append(delimiter);
+            sb.append(seq);
+        },
+        (left, right) -&gt; {
+            if (right.length() &gt; 0) {
+                if (left.length() &gt; 0) left.append(delimiter);
+                left.append(right);
+            }
+            return left;
+        },
+        sb -&gt; sb.length() &gt; maxLen ? sb.substring(0, maxLen) + &quot;...&quot; : sb.toString()
+    );
+}
+</code></pre>
+<p>Знание этого механизма показывает глубокое понимание того, как работают <code>collect</code>, <code>reduce</code> и параллельная обработка под капотом.</p>
+<p><strong>Компромиссы:</strong>
+- Встроенные коллекторы (<code>Collectors.toList()</code>, <code>groupingBy</code>) — проще, но менее гибки.
+- Кастомный коллектор — полная гибкость, но сложнее писать и отлаживать.
+- Для параллельных стримов <code>combiner</code> — критичен: без него результат будет неверным.</p>
+<p><strong>Лучшая практика:</strong>
+- Сначала проверить, покрывает ли задача встроенные коллекторы.
+- Если нет — использовать <code>Collector.of()</code> с 4 компонентами.
+- Для параллельных стримов обязательно проверять, что <code>combiner</code> корректно объединяет частичные результаты.</p>
+<p><strong>Вопросы интервьюера:</strong>
+- «Почему <code>combiner</code> важен только для параллельных стримов?» — в последовательном стриме один контейнер обрабатывает все элементы, а в параллельном — каждый поток имеет свой контейнер, и их нужно объединить.
+- «Можно ли пропустить <code>finisher</code>?» — да, если контейнер уже является итоговым результатом (например, <code>ArrayList</code> без <code>unmodifiableList</code>).</p>
+<h3 id="32-stream-api-java-9">32. Новые возможности Stream API в Java 9 и новее</h3>
+<ul>
+<li><strong><code>Stream.ofNullable(T t)</code></strong> (Java 9): создаёт стрим из одного элемента, если он не <code>null</code>, или пустой стрим, если <code>null</code>. Идеально заменяет громоздкие <code>if (obj != null) obj.stream() : Stream.empty()</code>.</li>
+<li><strong><code>takeWhile(Predicate)</code></strong> (Java 9): принимает элементы, пока предикат истинен, затем <strong>останавливает</strong> стрим. Продвинутый short-circuiting для упорядоченных стримов.</li>
+<li><strong><code>dropWhile(Predicate)</code></strong> (Java 9): отбрасывает элементы, пока предикат истинен, а затем возвращает все остальные (включая те, что не удовлетворяют предикату).</li>
+<li><strong><code>iterate(seed, hasNext, next)</code></strong> (Java 9): перегруженная версия <code>iterate</code>, позволяющая задать условие остановки. Безопасная альтернатива бесконечным стримам с <code>limit</code>.</li>
+<li><strong><code>Stream.toUnmodifiableList()</code></strong> (Java 10+): терминальная операция, возвращающая <code>List</code> без создания промежуточного <code>ArrayList</code>.</li>
+<li><strong><code>Stream.toList()</code></strong> (Java 16+): аналог <code>toUnmodifiableList()</code>, но как метод <code>Stream</code>.</li>
+</ul>
+<pre><code class="language-java">// ofNullable: безопасно обрабатываем потенциально null-поле
+List&lt;String&gt; tags = user.getTags().stream()
+    .flatMap(tag -&gt; Stream.ofNullable(tag.getName()))
+    .collect(Collectors.toList());
+
+// takeWhile: берём элементы, пока они меньше 5 (для упорядоченного стрима)
+List&lt;Integer&gt; smallNumbers = Stream.of(1, 2, 3, 6, 7, 2)
+    .takeWhile(n -&gt; n &lt; 5)
+    .collect(Collectors.toList());  // [1, 2, 3] — останавливается на 6
+
+// dropWhile: отбрасываем, пока меньше 5, затем возвращаем всё
+List&lt;Integer&gt; rest = Stream.of(1, 2, 3, 6, 7, 2)
+    .dropWhile(n -&gt; n &lt; 5)
+    .collect(Collectors.toList());  // [6, 7, 2] — отбрасывает 1,2,3
+
+// iterate с условием остановки
+List&lt;Integer&gt; powers = Stream.iterate(
+        1,
+        n -&gt; n &lt;= 1024,
+        n -&gt; n * 2
+    ).collect(Collectors.toList());  // [1, 2, 4, 8, ..., 1024]
+</code></pre>
+<p><strong>Компромиссы:</strong>
+- <code>takeWhile</code> против <code>filter</code>: <code>takeWhile</code> останавливает стрим на первом несовпадении (short-circuit), <code>filter</code> проходит все элементы. Для упорядоченных стримов <code>takeWhile</code> быстрее.
+- <code>dropWhile</code> против <code>filter</code>: <code>dropWhile</code> отбрасывает только «преамбулу» (пока предикат истинен), затем возвращает всё. <code>filter</code> отбрасывает все несовпадения.
+- <code>iterate</code> с условием (Java 9) против <code>iterate</code> + <code>limit</code>: первый безопаснее (не нужно считать длину заранее).</p>
+<p><strong>Лучшая практика:</strong>
+- <code>ofNullable</code> вместо <code>if (x != null)</code> перед <code>.stream()</code>.
+- <code>takeWhile</code> для упорядоченных стримов вместо <code>filter</code> (short-circuit).
+- <code>iterate</code> с условием остановки для конечных последовательностей.</p>
+<p><strong>Вопросы интервьюера:</strong>
+- «В чём разница <code>takeWhile</code> и <code>filter</code>?» — <code>takeWhile</code> останавливается на первом <code>false</code>, <code>filter</code> проходит все элементы. <code>takeWhile</code> — short-circuit.
+- «Зачем <code>ofNullable</code>?» — чтобы не писать <code>if (obj != null) obj.stream() : Stream.empty()</code>.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

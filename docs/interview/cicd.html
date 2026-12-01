@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CI/CD</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>CI/CD</h1>
+</header>
+<main>
+<h1 id="cicd">CI/CD</h1>
+<h3 id="1-ci-cd">1. Что такое CI и CD</h3>
+<p><strong>CI (Continuous Integration)</strong> — практика, при которой разработчики <strong>частично и часто</strong> (много раз в день) сливают свой код в общий репозиторий, после чего автоматическая система <strong>собирает</strong> проект и <strong>прогоняет тесты</strong>. Цель — обнаруживать конфликты и ошибки как можно раньше, не давая им накапливаться.</p>
+<p><strong>CD (Continuous Delivery / Continuous Deployment)</strong> — следующий шаг: каждый успешный билд, прошедший все тесты, автоматически <strong>разворачивается</strong> в staging- (Delivery) или production- (Deployment) окружение.</p>
+<p>Ключевые отличия:
+- <strong>CI</strong> — «собрать и протестировать». Результат — артефакт (jar, docker-образ) и отчёт о тестах.
+- <strong>Continuous Delivery</strong> — артефакт готов к <strong>ручному</strong> деплою в production.
+- <strong>Continuous Deployment</strong> — артефакт <strong>автоматически</strong> попадает в production без участия человека.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    Commit[git push] --&gt; Build[Сборка]
+    Build --&gt; Test[Тесты]
+    Test --&gt;|pass| Artifact[Артефакт / Docker-образ]
+    Artifact --&gt; Staging[Deploy: Staging]
+    Staging --&gt;|auto / manual| Prod[Deploy: Production]
+    classDef n0 fill:#e5f7ed,stroke:#92c4ad,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fbeaf3,stroke:#cf9fc2,stroke-width:2px,color:#1f2937
+    class Commit n0
+    class Build n1
+    class Test n2
+    class Artifact n3
+    class Staging n4
+    class Prod n5
+</pre>
+<h3 id="2-cicd">2. Какие CI/CD системы используют чаще всего</h3>
+<ul>
+<li><strong>GitHub Actions</strong> — встроен в GitHub, конфигурация через <code>.github/workflows/*.yml</code>. Самый популярный в 2025–2026.</li>
+<li><strong>GitLab CI/CD</strong> — встроен в GitLab, <code>.gitlab-ci.yml</code>.</li>
+<li><strong>Jenkins</strong> — классический self-hosted CI/CD. Гибкий, огромное количество плагинов, но требует собственного обслуживания.</li>
+<li><strong>CircleCI</strong> — cloud-платформа, быстрая настройка, популярна в стартапах.</li>
+<li><strong>Travis CI</strong> — исторически популярна, сейчас менее актуальна.</li>
+<li><strong>Azure DevOps</strong> — экосистема Microsoft, Pipelines + Azure.</li>
+<li><strong>Tekton / Argo Workflows</strong> — Kubernetes-native CI/CD (обычно для платформ-команд).</li>
+</ul>
+<p>Для Java-команд в 2025–2026 чаще всего используют <strong>GitHub Actions</strong> или <strong>GitLab CI</strong>. Jenkins встречается в крупных компаниях с legacy-инфраструктурой.</p>
+<h3 id="3-github-actions-workflow-job-step-runner">3. Как устроен GitHub Actions: workflow, job, step, runner</h3>
+<p><strong>GitHub Actions</strong> — система CI/CD, встроенная в GitHub. Конфигурация хранится в репозитории в каталоге <code>.github/workflows/*.yml</code>.</p>
+<p><strong>Ключевые концепции:</strong>
+- <strong>Workflow</strong> — файл YAML, определяющий набор связанных <strong>jobs</strong>, которые выполняются последовательно или параллельно.
+- <strong>Job</strong> — группа <strong>steps</strong>, выполняющихся на одном <strong>runner</strong> (виртуальной машине). Каждый job запускается в чистой среде.
+- <strong>Step</strong> — отдельная команда или вызов <strong>action</strong> (пакетной операции).
+- <strong>Runner</strong> — среда выполнения: self-hosted (своя машина) или GitHub-hosted (облачная VM, <code>ubuntu-latest</code>, <code>macos-latest</code>, <code>windows-latest</code>).
+- <strong>Context</strong> — данные, доступные в workflow: <code>github</code> (SHA, ref, actor), <code>env</code>, <code>secrets</code>, <code>steps</code>, <code>vars</code>.</p>
+<p><strong>Триггеры (<code>on</code>):</strong></p>
+<pre><code class="language-yaml">on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *'  # nightly build
+  workflow_dispatch:      # ручной запуск
+</code></pre>
+<p><strong>Пример workflow:</strong></p>
+<pre><code class="language-yaml">name: Build &amp; Test
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - run: mvn clean verify
+</code></pre>
+<h3 id="4-github-actions-matrix-strategy">4. Что такое GitHub Actions matrix и strategy</h3>
+<p><strong>Matrix</strong> — механизм, позволяющий запускать <strong>одну и ту же job</strong> с <strong>разными комбинациями параметров</strong> (OS, версия JDK, браузер). Это удобно для кросс-платформенного тестирования.</p>
+<pre><code class="language-yaml">strategy:
+  matrix:
+    os: [ubuntu-latest, macos-latest, windows-latest]
+    java-version: ['17', '21']
+</code></pre>
+<p>Эта конфигурация создаст <strong>6 job</strong> (3 OS × 2 JDK), каждая с уникальным <code>os</code> и <code>java-version</code>.</p>
+<p><strong>Дополнительные параметры <code>strategy</code>:</strong>
+- <code>fail-fast: false</code> — не отменять остальные job, если одна упала.
+- <code>max-parallel: 4</code> — ограничить количество параллельных job.</p>
+<p><strong>Практическое применение:</strong>
+- Тестирование на разных ОС и версиях Java.
+- Сборка Docker-образов для разных архитектур (<code>linux/amd64</code>, <code>linux/arm64</code>).
+- Тестирование фронтенда в разных браузерах (Chrome, Firefox, Safari).</p>
+<h3 id="5-cache-github-actions">5. Как настроить cache (кэш) в GitHub Actions</h3>
+<p><strong>Cache</strong> в GitHub Actions хранит файлы между запусками workflow, чтобы не скачивать/пересобирать зависимости каждый раз. Основной инструмент — action <code>actions/cache</code> или встроенный <code>cache</code> параметр в <code>setup-java</code>.</p>
+<p><strong>Вариант 1: Встроенный cache в setup-java (Maven):</strong></p>
+<pre><code class="language-yaml">- uses: actions/setup-java@v4
+  with:
+    java-version: '21'
+    distribution: 'temurin'
+    cache: maven  # кэширует ~/.m2/repository
+</code></pre>
+<p><strong>Вариант 2: actions/cache (гибче, можно кэшировать что угодно):</strong></p>
+<pre><code class="language-yaml">- uses: actions/cache@v4
+  with:
+    path: ~/.m2/repository
+    key: maven-${{ github.ref }}-${{ hashFiles('**/pom.xml') }}
+    restore-keys: |
+      maven-${{ github.ref }}-
+      maven-
+</code></pre>
+<p><strong>Как работает:</strong>
+- <strong>Key</strong> — уникальный идентификатор кэша. Если key найден — кэш восстанавливается.
+- <strong>hashFiles</strong> — хеш файлов конфигурации (pom.xml, build.gradle). Если файлы не изменились — key тот же, кэш валиден.
+- <strong>restore-keys</strong> — fallback: если точный key не найден, пробуются префиксы.</p>
+<p><strong>Что кэшировать:</strong>
+- Maven: <code>~/.m2/repository</code>
+- Gradle: <code>~/.gradle/caches</code>
+- npm: <code>~/.npm</code> или <code>node_modules</code>
+- Docker-образы (через Docker BuildKit cache)</p>
+<h3 id="6-github-actions-secrets">6. Что такое GitHub Actions secrets и где их хранить</h3>
+<p><strong>Secrets</strong> — чувствительные данные (API-ключи, токены, пароли), которые не должны попадать в код. GitHub Actions шифрует и хранит их на стороне GitHub.</p>
+<p><strong>Уровни хранения:</strong>
+- <strong>Repository secrets</strong> — привязаны к одному репозиторию.
+- <strong>Organization secrets</strong> — доступны всем репозиториям в организации.
+- <strong>Environment secrets</strong> — привязаны к окружению (staging, production).</p>
+<p><strong>Настройка:</strong>
+- В GitHub: Settings → Secrets and variables → Actions.
+- Или через GitHub CLI: <code>gh secret set SONAR_TOKEN --body "..."</code>.</p>
+<p><strong>Использование в workflow:</strong></p>
+<pre><code class="language-yaml">env:
+  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+</code></pre>
+<p><strong>Правила:</strong>
+- <strong>Никогда</strong> не хардкодите секреты в YAML.
+- Секреты <strong>не логируются</strong> (GitHub маскирует их в логах).
+- Используйте <strong>отдельные секреты для каждого окружения</strong> (dev, staging, prod).
+- Для Kubernetes-кластеров используйте <strong>Secrets Manager</strong> (AWS SM, GCP Secret Manager, Azure Key Vault) вместо GitHub Secrets.</p>
+<h3 id="7-gitlab-cicd-pipeline">7. Как настроить GitLab CI/CD pipeline</h3>
+<p><strong>GitLab CI/CD</strong> конфигурируется через файл <code>.gitlab-ci.yml</code> в корне репозитория. Pipeline — это цепочка <strong>jobs</strong>, которые выполняются на <strong>runner</strong>'ах.</p>
+<p><strong>Базовая структура:</strong></p>
+<pre><code class="language-yaml">stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  MAVEN_OPTS: &quot;-Dmaven.repo.local=.m2/repository&quot;
+
+build:
+  stage: build
+  script:
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 day
+
+test:
+  stage: test
+  script:
+    - mvn verify
+  dependencies:
+    - build
+
+deploy:
+  stage: deploy
+  script:
+    - kubectl set image deployment/app app=$REGISTRY/app:$CI_COMMIT_SHA
+  environment:
+    name: production
+  only:
+    - main
+</code></pre>
+<p><strong>Ключевые концепции:</strong>
+- <strong>Stage</strong> — логический этап (build, test, deploy). Jobs в одном stage выполняются параллельно.
+- <strong>Job</strong> — отдельная задача. Каждый job запускается в чистом контейнере.
+- <strong>Runner</strong> — агент, выполняющий jobs. Бывает <strong>shared</strong> (GitLab) или <strong>specific</strong> (своя инфраструктура).
+- <strong>Artifacts</strong> — файлы, передаваемые между jobs (например, jar из build → test).
+- <strong>Variables</strong> — переменные окружения (глобальные, в CI/CD settings, или в job).</p>
+<p><strong>Условия и правила:</strong></p>
+<pre><code class="language-yaml">deploy:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == &quot;main&quot;
+      when: on_success
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - when: never
+</code></pre>
+<h3 id="8-gitlab-ci-runners">8. Что такое GitLab CI runners</h3>
+<p><strong>Runner</strong> — это агент, который <strong>выполняет jobs</strong> из <code>.gitlab-ci.yml</code>. Без runner'ов pipeline не запустится.</p>
+<p><strong>Типы runner'ов:</strong>
+- <strong>Shared runner</strong> — предоставляется GitLab.com, доступен всем проектам на аккаунте. Ограничен по ресурсам.
+- <strong>Specific runner</strong> — привязан к конкретному проекту или группе.
+- <strong>Group runner</strong> — доступен всем проектам в группе.</p>
+<p><strong>Транспорт (execution strategy):</strong>
+- <strong>Shell executor</strong> — выполняет команды через shell на машине, где установлен runner.
+- <strong>Docker executor</strong> — каждый job запускается в отдельном Docker-контейнере (изолированно, воспроизводимо). <strong>Рекомендуется для production</strong>.
+- <strong>Kubernetes executor</strong> — каждый job запускается как Pod в K8s-кластере. Масштабируемо, но сложнее в настройке.</p>
+<p><strong>Установка и настройка (Docker executor):</strong></p>
+<pre><code class="language-bash"># Установить GitLab Runner
+sudo curl -L --output /usr/local/bin/gitlab-runner \
+  &quot;https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh&quot; | sudo bash
+sudo apt-get install gitlab-runner
+
+# Зарегистрировать runner в GitLab
+gitlab-runner register \
+  --url https://gitlab.com \
+  --registration-token &lt;token&gt; \
+  --executor docker \
+  --image alpine:latest
+</code></pre>
+<p><strong>Конфигурация (<code>/etc/gitlab-runner/config.toml</code>):</strong></p>
+<pre><code class="language-toml">[[runners]]
+  name = &quot;docker-runner&quot;
+  url = &quot;https://gitlab.com&quot;
+  token = &quot;...&quot;
+  executor = &quot;docker&quot;
+
+  [runners.docker]
+    image = &quot;alpine:latest&quot;
+    privileged = false
+    pulls_images = true
+</code></pre>
+<h3 id="9-jenkins">9. Как устроен Jenkins</h3>
+<p><strong>Jenkins</strong> — классический self-hosted CI/CD. Отличается от GitHub Actions и GitLab CI:
+- <strong>Нет встроенной конфигурации</strong> — все настройки через <strong>plugins</strong> и <strong>Jenkinsfile</strong> (для Pipeline).
+- <strong>Master-Worker архитектура</strong> — Master (Jenkins Controller) раздаёт задачи, Workers (agents) их выполняют.
+- <strong>Plugin ecosystem</strong> — огромное количество плагинов (Maven, Docker, Kubernetes, SonarQube и т.д.).
+- <strong>UI-first</strong> — многое настраивается через веб-интерфейс, что может быть удобно для non-dev'ов.</p>
+<p><strong>Jenkinsfile (Declarative Pipeline):</strong></p>
+<pre><code class="language-groovy">pipeline {
+    agent {
+        docker {
+            image 'maven:3.9-eclipse-temurin-21'
+        }
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'mvn verify'
+            }
+        }
+        stage('Deploy') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh 'kubectl set image deployment/app app=ghcr.io/org/app:${BUILD_NUMBER}'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts 'target/*.jar'
+        }
+        failure {
+            emailext(
+                subject: &quot;Build failed: ${JOB_NAME} #${BUILD_NUMBER}&quot;,
+                body: &quot;See console output&quot;,
+                to: 'dev@example.com'
+            )
+        }
+    }
+}
+</code></pre>
+<p><strong>Агенты (Workers):</strong>
+- <strong>Permanent agent</strong> — постоянно подключённая машина.
+- <strong>Ephemeral agent</strong> — создаётся на время job (Docker-контейнер, K8s Pod, облачный инстанс) и удаляется после.
+- <strong>Docker agent</strong> — job выполняется в Docker-контейнере.</p>
+<p><strong>Плюсы Jenkins:</strong>
+- Огромная экосистема плагинов.
+- Можно настроить под любой процесс.
+- Не зависит от Git-провайдера.</p>
+<p><strong>Минусы:</strong>
+- Self-hosted — нужно обслуживать Master и Workers.
+- UI может быть неочевидным для новичков.
+- Нет встроенного кэширования (нужен plugin).</p>
+<h3 id="10-jenkins-pipeline-declarative-vs-scripted">10. Что такое Jenkins Pipeline (Declarative vs Scripted)</h3>
+<p><strong>Jenkins Pipeline</strong> — фреймворк для описания CI/CD процессов в коде. Есть два стиля:</p>
+<p><strong>Declarative Pipeline</strong> — структурированный, декларативный синтаксис:</p>
+<pre><code class="language-groovy">pipeline {
+    agent any
+    stages {
+        stage('Build') {
+            steps {
+                sh 'mvn package'
+            }
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>Проще для новичков.</li>
+<li>Ограниченная гибкость (нет циклов, условных операторов вне <code>when</code>).</li>
+<li>Валидация синтаксиса.</li>
+</ul>
+<p><strong>Scripted Pipeline</strong> — императивный, на Groovy:</p>
+<pre><code class="language-groovy">node {
+    stage('Build') {
+        sh 'mvn package'
+    }
+    stage('Test') {
+        if (env.BRANCH_NAME == 'main') {
+            sh 'mvn verify'
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>Полная гибкость (любой Groovy-код).</li>
+<li>Сложнее читать и поддерживать.</li>
+<li>Нет валидации синтаксиса.</li>
+</ul>
+<p><strong>Когда что использовать:</strong>
+- <strong>Declarative</strong> — для стандартных CI/CD (build → test → deploy).
+- <strong>Scripted</strong> — для сложных сценариев (циклы, условная логика, динамические параллельные job).</p>
+<p><strong>Ключевые элементы Declarative Pipeline:</strong>
+- <code>agent</code> — где выполняется (any, docker, kubernetes, label).
+- <code>stages</code> — последовательность этапов.
+- <code>steps</code> — команды в каждом этапе.
+- <code>post</code> — действия после (always, success, failure, cleanup).
+- <code>environment</code> — переменные окружения.
+- <code>when</code> — условия (branch, tag, changelog).</p>
+<h3 id="11-circleci">11. Что такое CircleCI и когда его используют</h3>
+<p><strong>CircleCI</strong> — cloud-платформа CI/CD. Популярна в стартапах и командах, которые хотят <strong>быстро</strong> настроить CI без self-hosting.</p>
+<p><strong>Особенности:</strong>
+- <strong>Конфигурация</strong> — <code>.circleci/config.yml</code>.
+- <strong>Jobs</strong> выполняются в Docker-контейнерах или macOS (для мобильной разработки).
+- <strong>Workflows</strong> — связывают jobs в зависимости (последовательные/параллельные).
+- <strong>Caching</strong> — встроенный, настраивается через <code>key</code> и <code>paths</code>.
+- <strong>No-build</strong> — возможность пропускать сборку, если код не изменился.</p>
+<p><strong>Пример <code>.circleci/config.yml</code>:</strong></p>
+<pre><code class="language-yaml">version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/openjdk:21.0
+    steps:
+      - checkout
+      - restore_cache:
+          key: maven-{{ checksum &quot;pom.xml&quot; }}
+      - run: mvn clean package -DskipTests
+      - save_cache:
+          key: maven-{{ checksum &quot;pom.xml&quot; }}
+          paths:
+            - ~/.m2/repository
+      - run: mvn verify
+
+workflows:
+  main:
+    jobs:
+      - build
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- Команда хочет <strong>быстро</strong> запустить CI без инфраструктуры.
+- Нужна поддержка <strong>macOS</strong> (мобильная разработка).
+- Нет желания обслуживать self-hosted CI.</p>
+<p><strong>Минусы:</strong>
+- <strong>Цена</strong> — быстро дорожает при масштабировании (минуты билда).
+- <strong>Меньше гибкости</strong> чем Jenkins (ограниченный набор features).
+- <strong>Vendor lock-in</strong> — привязка к экосистеме CircleCI.</p>
+<h3 id="12-argocd-gitops">12. Что такое ArgoCD и GitOps</h3>
+<p><strong>GitOps</strong> — практика, при которой <strong>желаемое состояние</strong> системы (что должно быть задеплоено) описано в git-репозитории, а система <strong>автоматически</strong> синхронизирует фактическое состояние с желаемым.</p>
+<p><strong>ArgoCD</strong> — инструмент GitOps для Kubernetes. Он:
+- Следит за git-репозиторием с манифестами K8s.
+- Сравнивает желаемое состояние (git) с фактическим (K8s).
+- <strong>Автоматически</strong> применяет изменения (или показывает диф в UI).
+- Поддерживает <strong>HELM</strong> и <strong>Kustomize</strong>.</p>
+<p><strong>Как работает:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    Git[Git repo&lt;br/&gt;K8s manifests] --&gt; Argo[ArgoCD]
+    Argo --&gt;|apply| K8s[Kubernetes cluster]
+    K8s -.-&gt;|drift detection| Argo
+    classDef n0 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    class Git n0
+    class Argo n1
+    class K8s n2
+</pre>
+<p><strong>Установка:</strong></p>
+<pre><code class="language-bash">kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+</code></pre>
+<p><strong>Настройка репозитория:</strong></p>
+<pre><code class="language-bash">argocd repo add git@github.com:org/k8s-manifests.git
+</code></pre>
+<p><strong>Создание Application:</strong></p>
+<pre><code class="language-yaml">apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: my-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:org/k8s-manifests.git
+    targetRevision: main
+    path: production/my-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+</code></pre>
+<p><strong>Плюсы:</strong>
+- <strong>Аудит</strong> — вся история деплой'ов в git.
+- <strong>Откат</strong> — <code>git revert</code> + ArgoCD автоматически применит.
+- <strong>Дрифт-детекция</strong> — если кто-то вручную изменил K8s, ArgoCD покажет расхождение.
+- <strong>UI</strong> — удобный дашборд для просмотра статусов.</p>
+<h3 id="13-cicd">13. Как выбрать CI/CD платформу</h3>
+<p>Выбор зависит от <strong>контекста</strong> команды:</p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>GitHub Actions</th>
+<th>GitLab CI</th>
+<th>Jenkins</th>
+<th>CircleCI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Где код</strong></td>
+<td>GitHub</td>
+<td>GitLab</td>
+<td>Любой Git</td>
+<td>Любой Git</td>
+</tr>
+<tr>
+<td><strong>Self-hosted</strong></td>
+<td>Нет (только GitHub-hosted runners)</td>
+<td>Можно (shared/specific runners)</td>
+<td>Да (полностью)</td>
+<td>Нет</td>
+</tr>
+<tr>
+<td><strong>Установка</strong></td>
+<td>Встроено</td>
+<td>Встроено</td>
+<td>Нужно устанавливать</td>
+<td>Cloud</td>
+</tr>
+<tr>
+<td><strong>Кэширование</strong></td>
+<td>Встроенное</td>
+<td>Встроенное</td>
+<td>Через plugin</td>
+<td>Встроенное</td>
+</tr>
+<tr>
+<td><strong>K8s-интеграция</strong></td>
+<td>Хорошая</td>
+<td>Хорошая</td>
+<td>Отличная (plugins)</td>
+<td>Умеренная</td>
+</tr>
+<tr>
+<td><strong>Стоимость</strong></td>
+<td>Минуты билда</td>
+<td>Минуты билда</td>
+<td>Бесплатно (но нужно обслуживать)</td>
+<td>Минуты билда</td>
+</tr>
+<tr>
+<td><strong>Гибкость</strong></td>
+<td>Высокая</td>
+<td>Высокая</td>
+<td>Очень высокая</td>
+<td>Умеренная</td>
+</tr>
+<tr>
+<td><strong>Учреждения</strong></td>
+<td>Легко</td>
+<td>Легко</td>
+<td>Средне</td>
+<td>Легко</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Рекомендации:</strong>
+- <strong>GitHub</strong> → <strong>GitHub Actions</strong> (встроен, нет vendor lock-in).
+- <strong>GitLab</strong> → <strong>GitLab CI/CD</strong> (встроен, unified pipeline).
+- <strong>Legacy / нужна максимальная гибкость</strong> → <strong>Jenkins</strong>.
+- <strong>Стартап, быстро нужен CI</strong> → <strong>CircleCI</strong> (или GitHub Actions, если код в GitHub).
+- <strong>K8s-heavy, GitOps</strong> → <strong>ArgoCD</strong> + любой CI (GitHub Actions / GitLab CI).</p>
+<h3 id="14-ci-pipeline">14. Как устроен CI pipeline (этапы)</h3>
+<p>Типичный CI pipeline для Java Spring Boot приложения:</p>
+<ol>
+<li><strong>Checkout</strong> — скачивание кода из репозитория.</li>
+<li><strong>Setup JDK</strong> — установка нужной версии Java (например, 21).</li>
+<li><strong>Restore cache</strong> — восстановление кэша зависимостей (Maven <code>~/.m2/repository</code>), чтобы не скачивать артефакты каждый раз.</li>
+<li><strong>Build</strong> — <code>mvn clean package -DskipTests</code> или <code>./gradlew build -x test</code>.</li>
+<li><strong>Test</strong> — <code>mvn test</code> (юнит-тесты) + <code>mvn verify</code> (интеграционные тесты с Testcontainers).</li>
+<li><strong>Static analysis</strong> — SonarQube / SpotBugs / Checkstyle.</li>
+<li><strong>Docker build</strong> — сборка Docker-образа приложения.</li>
+<li><strong>Push image</strong> — публикация образа в регистр (GHCR, ECR, Docker Hub).</li>
+<li><strong>Deploy to staging</strong> — деплой в staging (если настроен).</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    C[Checkout] --&gt; J[Setup JDK 21]
+    J --&gt; Cache[Restore Maven cache]
+    Cache --&gt; B[Build: mvn package]
+    B --&gt; T[Test: mvn verify]
+    T --&gt; SA[Static analysis]
+    SA --&gt; D[Docker build]
+    D --&gt; P[Push to GHCR]
+    P --&gt; S[Deploy to Staging]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdf4ec,stroke:#d4a582,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class C n0
+    class J n1
+    class Cache n2
+    class B n3
+    class T n4
+    class SA n1
+    class D n2
+    class P n3
+    class S n0
+</pre>
+<h3 id="15-docker-ci">15. Что такое Docker-образ и зачем он нужен в CI</h3>
+<p><strong>Docker-образ</strong> — это <strong>независимый, переносимый пакет</strong>, содержащий код приложения, его зависимости (JRE, библиотеки) и конфигурацию. Он работает одинаково на любой машине, где установлен Docker.</p>
+<p>Зачем нужен в CI/CD:
+- <strong>Окружение предсказуемо</strong>: в CI, staging и production используется <strong>один и тот же</strong> образ (same artifact). Исключается проблема «у меня на машине работает».
+- <strong>Изоляция зависимостей</strong>: в образе уже есть JDK, все библиотеки — не нужно ничего устанавливать на целевой машине.
+- <strong>Версионирование</strong>: каждый билд получает <strong>тег</strong> (например, <code>app:1.0.0-abc123</code>), что позволяет откатиться к любой предыдущей версии.
+- <strong>Быстрый деплой</strong>: «поднять» новое окружение = «запустить контейнер».</p>
+<p>Пример <code>Dockerfile</code> для Spring Boot приложения:</p>
+<pre><code class="language-dockerfile"># Multi-stage: сначала сборка, потом только JRE в финальном образе
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn dependency:go-offline
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<h3 id="16-docker-compose">16. Что такое Docker Compose и когда он используется</h3>
+<p><strong>Docker Compose</strong> — инструмент для определения и запуска <strong>многосервисных</strong> Docker-приложений (несколько контейнеров) с помощью одного YAML-файла (<code>docker-compose.yml</code>).</p>
+<p>Когда используется:
+- <strong>Локальная разработка</strong>: запустить приложение + БД + Kafka + Redis одной командой <code>docker compose up</code>.
+- <strong>Интеграционные тесты</strong>: поднимать временные контейнеры для тестов (хотя чаще для этого используют <strong>Testcontainers</strong>).
+- <strong>Staging-окружение</strong>: быстрый деплой полного набора сервисов.</p>
+<p>Пример <code>docker-compose.yml</code>:</p>
+<pre><code class="language-yaml">services:
+  app:
+    build: .
+    ports:
+      - &quot;8080:8080&quot;
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/mydb
+      SPRING_DATASOURCE_PASSWORD: secret
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mydb
+      POSTGRES_PASSWORD: secret
+    ports:
+      - &quot;5432:5432&quot;
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres&quot;]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+</code></pre>
+<h3 id="17-deployment-strategies">17. Что такое Deployment strategies</h3>
+<p><strong>Deployment strategies</strong> — это способы, которыми новый релиз приложения попадает в production. Выбор стратегии влияет на <strong>доступность</strong>, <strong>откат</strong> и <strong>сложность</strong>.</p>
+<p>Основные стратегии:</p>
+<table>
+<thead>
+<tr>
+<th>Стратегия</th>
+<th>Описание</th>
+<th>Доступность</th>
+<th>Сложность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rolling update</strong></td>
+<td>По одному (или по группе) заменяются инстансы до полного обновления</td>
+<td>Высокая (все время есть работающие)</td>
+<td>Средняя</td>
+</tr>
+<tr>
+<td><strong>Blue-Green</strong></td>
+<td>Две идентичные среды (A и B); трафик переключается с A на B после деплоя</td>
+<td>Высокая (переключение почти мгновенное)</td>
+<td>Высокая (нужно 2x ресурсов)</td>
+</tr>
+<tr>
+<td><strong>Canary</strong></td>
+<td>Новая версия получает <strong>небольшой % трафика</strong> (5–10%), остальные — старая. Если всё ок — процент растёт</td>
+<td>Высокая</td>
+<td>Высокая</td>
+</tr>
+<tr>
+<td><strong>Recreate</strong></td>
+<td>Старые инстансы полностью останавливаются, потом запускаются новые</td>
+<td><strong>Низкая</strong> (есть downtime)</td>
+<td>Низкая</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rolling update</strong> — самая распространённая стратегия в Kubernetes (дефолт для <code>Deployment</code>). <strong>Blue-Green</strong> и <strong>Canary</strong> часто используются с Istio / Service Mesh для точного управления трафиком.</p>
+<h3 id="18-blue-green-deployment">18. Как работает Blue-Green deployment</h3>
+<p><strong>Blue-Green</strong> — стратегия, при которой существует <strong>две идентичные</strong> среды (назовём их «синяя» и «зелёная»). В любой момент одна среда обслуживает <strong>100% реального трафика</strong>, а другая — простаивает или используется для тестирования.</p>
+<p>Как работает:
+1. <strong>Синяя</strong> среда — текущая production.
+2. Новый релиз <strong>деплоится в зелёную</strong> среду.
+3. Прогоняются <strong>smoke-тесты</strong> и, при необходимости, <strong>ручная проверка</strong>.
+4. <strong>Переключение</strong>: load balancer направляет 100% трафика на зелёную среду.
+5. Синяя среда становится «резервной». При необходимости можно <strong>откатиться</strong> мгновенно, переключив трафик обратно.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    LB[Load Balancer]
+    Blue[Blue — текущая]
+    Green[Green — новый релиз]
+    LB --&gt;|&quot;100% трафика&quot;| Blue
+    LB -.-&gt;|переключение| Green
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    class LB n0
+    class Blue n1
+    class Green n2
+</pre>
+<p><strong>Плюсы:</strong>
+- <strong>Откат мгновенный</strong> — просто переключаем трафик обратно.
+- <strong>Нет downtime</strong> (кроме момента переключения, который занимает секунды).</p>
+<p><strong>Минусы:</strong>
+- Нужно <strong>двойное</strong> количество ресурсов (две среды одновременно).
+- База данных должна быть <strong>совместима</strong> с обеими версиями (или миграция должна быть backwards-compatible).</p>
+<h3 id="19-canary-deployment">19. Что такое Canary deployment</h3>
+<p><strong>Canary deployment</strong> — стратегия, при которой новая версия приложения <strong>постепенно</strong> получает реальный трафик:</p>
+<ol>
+<li>Новая версия («канарейка») получает <strong>маленький % трафика</strong> (например, 5%).</li>
+<li>Остальные 95% — старая версия.</li>
+<li>Если <strong>метрики</strong> (ошибки, latency, CPU) в норме — процент трафика к канарейке <strong>растёт</strong> (20%, 50%, 100%).</li>
+<li>Если метрики <strong>ухудшаются</strong> — трафик <strong>откатывается</strong> к старой версии (автоматически или вручную).</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    LB[Load Balancer]
+    V1[Старая версия]
+    V2[&quot;Новая версия (canary)&quot;]
+    LB --&gt;|&quot;5%&quot;| V2
+    LB --&gt;|&quot;95%&quot;| V1
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    class LB n0
+    class V1 n1
+    class V2 n2
+</pre>
+<p><strong>В Kubernetes</strong> canary реализовывается через:
+- <strong>Istio / Linkerd</strong> (Service Mesh) — управление traffic split на уровне mTLS.
+- <strong>Argo Rollouts</strong> — декларативные canary и blue-green деплой с автоматическим анализом метрик.
+- <strong>Flagger</strong> — оператор, который управляет Argo Rollouts / Istio и автоматически масштабирует canary на основе метрик.</p>
+<p><strong>Плюсы:</strong>
+- Минимальный риск: даже если новая версия сломана, пострадали лишь 5% пользователей.
+- Автоматический откат на основе метрик.</p>
+<p><strong>Минусы:</strong>
+- Сложная настройка (нужен Service Mesh или специальный оператор).
+- Две версии кода работают параллельно — БД-миграции должны быть совместимы.</p>
+<h3 id="20-rollback">20. Что такое rollback и как его настроить</h3>
+<p><strong>Rollback</strong> — откат к предыдущей рабочей версии приложения. Критичная функция production-инфраструктуры: если новый релиз сломал что-то, нужно <strong>быстро вернуть</strong> стабильную версию.</p>
+<p><strong>Как настроить в разных системах:</strong></p>
+<p><strong>Kubernetes:</strong></p>
+<pre><code class="language-bash"># Посмотреть историю реплиaset'ов
+kubectl rollout history deployment/app
+
+# Откатить на предыдущую ревизию
+kubectl rollout undo deployment/app
+
+# Откатить на конкретную ревизию
+kubectl rollout undo deployment/app --to-revision=3
+
+# Проверить статус
+kubectl rollout status deployment/app
+</code></pre>
+<p>Kubernetes автоматически хранит последние 10 ReplicaSets (настраивается через <code>revisionHistoryLimit</code>).</p>
+<p><strong>GitHub Actions:</strong></p>
+<pre><code class="language-yaml"># В workflow: если тесты на staging падают — не деплоить в production
+# Откат = деплой предыдущего Docker-образа
+- name: Deploy previous version on failure
+  if: failure()
+  run: |
+    kubectl set image deployment/app app=ghcr.io/org/app:previous-tag
+</code></pre>
+<p><strong>Spring Boot (без kubectl):</strong>
+- <strong>Actuator endpoint</strong> <code>/actuator/info</code> — показывает git commit, из которого собран образ.
+- <strong>Docker-образ</strong> с тегом — достаточно переключить image в <code>deployment.yaml</code>.</p>
+<p><strong>Ключевой принцип:</strong> rollback должен быть <strong>быстрым</strong> (секунды–минуты) и <strong>предсказуемым</strong>. Blue-Green и Canary дают <strong>мгновенный</strong> откат. Rolling update — быстрее, чем полный redeploy, но дольше.</p>
+<h3 id="21-infrastructure-as-code-iac">21. Что такое infrastructure as code (IaC)</h3>
+<p><strong>Infrastructure as Code (IaC)</strong> — практика описания инфраструктуры (серверы, сети, БД, load balancer) <strong>в виде кода</strong> (декларативных конфигураций), который хранится в git-репозитории и <strong>применяется автоматизированно</strong>.</p>
+<p>Почему это важно:
+- <strong>Воспроизводимость</strong>: инфраструктура создаётся одинаково в dev, staging, production.
+- <strong>Версионирование</strong>: изменение инфраструктуры — это git commit, который можно review'нуть и откатить.
+- <strong>Автоматизация</strong>: нет ручного «кликания в консоли AWS» — всё через <code>terraform apply</code> / <code>kubectl apply</code>.
+- <strong>Peer review</strong>: изменение инфраструктуры проходит code review, как обычный код.</p>
+<p><strong>Главные инструменты:</strong>
+- <strong>Terraform</strong> (HashiCorp) — мульти-облачный, декларативный, HCL-синтаксис. Самый популярный.
+- <strong>Pulumi</strong> — то же самое, но на обычных языках (Python, TypeScript, Go, Java).
+- <strong>Ansible</strong> — конфигурационный менеджер, императивный (плейбуки YAML).
+- <strong>Kubernetes YAML</strong> — декларативное описание workload'ов.</p>
+<p>Пример Terraform (AWS RDS PostgreSQL):</p>
+<pre><code class="language-hcl">resource &quot;aws_db_instance&quot; &quot;main&quot; {
+  identifier     = &quot;app-db&quot;
+  engine         = &quot;postgres&quot;
+  engine_version = &quot;16&quot;
+  instance_class = &quot;db.t3.micro&quot;
+  allocated_storage = 20
+  username        = &quot;app&quot;
+  password        = var.db_password
+  db_name         = &quot;appdb&quot;
+}
+</code></pre>
+<h3 id="22-terraform">22. Что такое Terraform</h3>
+<p><strong>Terraform</strong> — самый популярный инструмент <strong>Infrastructure as Code</strong>. Он позволяет описывать инфраструктуру в декларативном формате (HCL — HashiCorp Configuration Language) и <strong>автоматически</strong> создавать, изменять и удалять ресурсы в облаке.</p>
+<p><strong>Ключевые концепции:</strong>
+- <strong>Resource</strong> — описание одного облачного ресурса (инстанс, БД, S3-бакет, VPC).
+- <strong>State</strong> — файл (<code>.terraform</code> / remote state в S3), который хранит <strong>текущее состояние</strong> всех ресурсов. Terraform сравнивает state с желаемым состоянием (из <code>.tf</code>-файлов) и применяет диф.
+- <strong>Provider</strong> — плагин для конкретного облака (AWS, GCP, Azure, Kubernetes).
+- <strong>Module</strong> — переиспользуемый блок конфигурации.</p>
+<p><strong>Жизненный цикл:</strong></p>
+<pre><code class="language-bash">terraform init        # скачать провайдеры, инициализировать state
+terraform plan        # показать, что будет изменено (dry run)
+terraform apply       # применить изменения
+terraform destroy     # удалить все ресурсы
+</code></pre>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-hcl"># main.tf
+provider &quot;aws&quot; {
+  region = &quot;eu-west-1&quot;
+}
+
+resource &quot;aws_instance&quot; &quot;web&quot; {
+  ami           = &quot;ami-0c54b84e19f0f18e3&quot;  # Ubuntu 22.04
+  instance_type = &quot;t2.micro&quot;
+  tags = {
+    Name = &quot;web-server&quot;
+    Environment = &quot;staging&quot;
+  }
+}
+</code></pre>
+<p><strong>State management</strong> — критичная часть. В production state хранится <strong>в удалённом</strong> (S3 + DynamoDB locking или Terraform Cloud), чтобы несколько разработчиков могли работать параллельно.</p>
+<h3 id="23-kubernetes-deployment">23. Что такое Kubernetes Deployment</h3>
+<p><strong><code>Deployment</code></strong> — основной ресурс Kubernetes для управления <strong>stateless</strong> (без государственными) приложениями. Он управляет <strong>ReplicaSet</strong> (который управляет <strong>Pod'ами</strong>) и обеспечивает:
+- <strong>Желаемое количество реплик</strong> — если Pod падает, Deployment создаёт новый.
+- <strong>Rolling update</strong> — при изменении <code>spec</code> Deployment постепенно заменяет старые Pod'ы на новые.
+- <strong>Rollback</strong> — возможность откатиться на предыдущую ревизию.</p>
+<p>Пример <code>deployment.yaml</code>:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app
+  labels:
+    app: my-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: my-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+      - name: app
+        image: ghcr.io/org/my-app:1.0.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            memory: &quot;256Mi&quot;
+            cpu: &quot;250m&quot;
+          limits:
+            memory: &quot;512Mi&quot;
+            cpu: &quot;500m&quot;
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+</code></pre>
+<p><strong>Ключевые параметры:</strong>
+- <code>replicas</code> — сколько Pod'ов должно быть запущено.
+- <code>strategy.type</code> — <code>RollingUpdate</code> (по умолчанию) или <code>Recreate</code>.
+- <code>maxUnavailable</code> / <code>maxSurge</code> — управление темпом rolling update.
+- <code>readinessProbe</code> — когда Pod готов принимать трафик.
+- <code>livenessProbe</code> — когда Pod «не здоров» и нужно его перезапустить.</p>
+<h3 id="24-health-checks-kubernetes">24. Что такое Health Checks в Kubernetes</h3>
+<p><strong>Health Checks</strong> — механизмы, которые позволяют Kubernetes отслеживать <strong>состояние</strong> каждого контейнера в Pod. Есть два типа:</p>
+<p><strong><code>readinessProbe</code></strong> — отвечает на вопрос: «Готов ли контейнер <strong>принимать трафик</strong>?»
+- Если probe <strong>падает</strong> — Pod <strong>не получает</strong> трафик (выключается из Service), но <strong>не перезапускается</strong>.
+- Если probe <strong>проходит</strong> — Pod включается в балансировку.
+- Используются для <strong>Traffic routing</strong>.</p>
+<p><strong><code>livenessProbe</code></strong> — отвечает на вопрос: «Работает ли контейнер <strong>корректно</strong>?»
+- Если probe <strong>падает</strong> — контейнер <strong>перезапускается</strong> (Kubernetes убивает и создаёт новый).
+- Используется для <strong>восстановления</strong> зависших процессов.</p>
+<p>Пример (Spring Boot Actuator):</p>
+<pre><code class="language-yaml">containers:
+- name: app
+  readinessProbe:
+    httpGet:
+      path: /actuator/health/readiness
+      port: 8080
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    failureThreshold: 3
+  livenessProbe:
+    httpGet:
+      path: /actuator/health/liveness
+      port: 8080
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    failureThreshold: 3
+</code></pre>
+<p><strong>Важно:</strong>
+- <strong>Не делите</strong> readiness и liveness на один endpoint: если приложение «не готово» (например, ещё не подключилось к БД), liveness не должен убивать Pod.
+- <code>initialDelaySeconds</code> — время на запуск JVM + Spring Boot (обычно 10–30 секунд).
+- <code>failureThreshold</code> — сколько раз probe может упасть до принятия действия.</p>
+<h3 id="25-service-mesh">25. Что такое Service Mesh</h3>
+<p><strong>Service Mesh</strong> — это слой <strong>сетевой инфраструктуры</strong>, который <strong>проксирует</strong> весь межсервисный трафик (service-to-service) и предоставляет <strong>поперечные</strong> (cross-cutting) возможности, не требуя изменений в коде приложения:</p>
+<ul>
+<li><strong>mTLS</strong> — автоматическое шифрование трафика между сервисами.</li>
+<li><strong>Service Discovery</strong> — динамическое разрешение имён сервисов.</li>
+<li><strong>Traffic management</strong> — canary, blue-green, A/B testing, rate limiting, circuit breaking.</li>
+<li><strong>Observability</strong> — автоматический трассировочный заголовок (trace propagation), метрики, логи.</li>
+<li><strong>Retry / Timeout</strong> — автоматические повторные попытки и таймауты на уровне сети.</li>
+</ul>
+<p><strong>Главные реализации:</strong>
+- <strong>Istio</strong> — самый популярный, богатый функционал, но тяжёлый (CNI + Envoy sidecar + control plane).
+- <strong>Linkerd</strong> — более лёгкий, нативный Kubernetes, меньше ресурсов.
+- <strong>Cilium</strong> — eBPF-based, может работать как Service Mesh и как CNI.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    subgraph Pod1[Pod: Service A]
+        A[App A]
+        ProxyA[Envoy sidecar]
+        A --&gt; ProxyA
+    end
+    subgraph Pod2[Pod: Service B]
+        B[App B]
+        ProxyB[Envoy sidecar]
+        B --&gt; ProxyB
+    end
+    ProxyA --&gt;|mTLS| ProxyB
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class Pod1 n2
+    class Pod2 n2
+    class ProxyA n3
+    class ProxyB n3
+</pre>
+<p><strong>Как работает:</strong> каждый Pod получает <strong>sidecar-прокси</strong> (например, Envoy), который перехватывает весь исходящий и входящий трафик. Приложение не знает о его существовании. Control Plane (Pilot в Istio) раздаёт конфигурацию прокси.</p>
+<p><strong>Когда нужен:</strong>
+- Микросервисная архитектура с <strong>десятками</strong> сервисов.
+- Нужен <strong>mTLS</strong> на уровне инфраструктуры.
+- Нужен <strong>canary / traffic split</strong> без изменения кода.
+- Нужна <strong>наблюдаемость</strong> (distributed tracing) без instrumentации каждого сервиса.</p>
+<p><strong>Когда не нужен:</strong>
+- Мало сервисов (2–5).
+- Простая архитектура.
+- Уже есть достаточно observability через Micrometer / OpenTelemetry.</p>
+<h3 id="26-opentelemetry">26. Что такое OpenTelemetry</h3>
+<p><strong>OpenTelemetry (OTel)</strong> — стандарт и набор инструментов для <strong>наблюдаемости</strong> (observability) распределённых систем. Он объединяет три столпа:</p>
+<ol>
+<li><strong>Traces</strong> — трассировка запроса по всем сервисам (distributed tracing).</li>
+<li><strong>Metrics</strong> — количественные метрики (latency, error rate, throughput).</li>
+<li><strong>Logs</strong> — структурированные логи, связанные с trace.</li>
+</ol>
+<p><strong>Архитектура:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    App[Приложение] --&gt; SDK[OTel SDK / Agent]
+    SDK --&gt; Collector[OTel Collector]
+    Collector --&gt; Backend[Jaeger / Prometheus / Grafana / Datadog]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class App n0
+    class SDK n1
+    class Collector n2
+    class Backend n3
+</pre>
+<p><strong>Как работает в Java (Spring Boot):</strong></p>
+<pre><code class="language-xml">&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.opentelemetry.instrumentation&lt;/groupId&gt;
+    &lt;artifactId&gt;opentelemetry-spring-boot-starter&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
+    &lt;artifactId&gt;opentelemetry-exporter-otlp&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p><strong>Ключевые преимущества:</strong>
+- <strong>Vendor-neutral</strong> — можно переключить backend (Jaeger → Datadog → Grafana Tempo) без изменения кода.
+- <strong>Автоинструментация</strong> — Spring, JDBC, HTTP клиент, gRPC трассируются автоматически.
+- <strong>Единый стандарт</strong> — traces, metrics и logs связаны через <strong>trace ID</strong>.</p>
+<p><strong>Практика:</strong>
+- Каждый запрос получает <strong>TraceID</strong>, который передаётся через HTTP-заголовки (<code>traceparent</code>).
+- Каждый сервис <strong>добавляет span</strong> в trace.
+- Metrics агрегируются и отправляются в <strong>Prometheus</strong> (или аналог).
+- Logs получают <strong>traceId</strong> в структурированном виде (JSON), что позволяет найти все логи конкретного запроса.</p>
+<h3 id="27-cicd-pipeline-spring-boot">27. Как настроить CI/CD pipeline для Spring Boot приложения</h3>
+<p>Полный пример <strong>GitHub Actions workflow</strong> для Spring Boot приложения:</p>
+<pre><code class="language-yaml"># .github/workflows/ci-cd.yml
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run tests
+        run: mvn clean verify
+
+      - name: Run SonarQube
+        uses: sonarsource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: |
+            --sonar.projectKey=my-app
+            --sonar.qualitygate.wait=true
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+  deploy-staging:
+    needs: docker
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy to Staging
+        uses: kubernetes/set-context@v1
+        with:
+          context: staging-cluster
+
+      - name: Update image
+        run: |
+          kubectl set image deployment/my-app \
+            app=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            -n staging
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/my-app -n staging --timeout=300s
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy to Production
+        uses: kubernetes/set-context@v1
+        with:
+          context: production-cluster
+
+      - name: Update image
+        run: |
+          kubectl set image deployment/my-app \
+            app=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            -n production
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/my-app -n production --timeout=300s
+</code></pre>
+<p><strong>Ключевые моменты:</strong>
+- <strong>Cache Maven-зависимости</strong> — ускоряет каждый билд в разы.
+- <strong>Job dependencies</strong> (<code>needs</code>) — docker не запускается, если тесты упали.
+- <strong>Conditional deploy</strong> (<code>if: github.ref == 'refs/heads/main'</code>) — деплой только с main.
+- <strong>SHA-based tagging</strong> — каждый образ уникален, откат = деплой предыдущего SHA.
+- <strong>Staging → Production</strong> — сначала staging, потом production (можно добавить ручной approval step).</p>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

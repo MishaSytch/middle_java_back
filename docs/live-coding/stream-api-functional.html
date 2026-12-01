@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stream API и функциональный стиль</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Stream API и функциональный стиль</h1>
+</header>
+<main>
+<h1 id="stream-api">Stream API и функциональный стиль</h1>
+<blockquote>
+<p>Что проверяют: коллекционеры (groupingBy семейство), flatMap, отсутствие состояния в лямбдах, когда parallel вредит.</p>
+</blockquote>
+<p>Для задач раздела:</p>
+<pre><code class="language-java">record Employee(String name, String dept, String city, int salary) { }
+record Order(String customer, int amount) { }
+</code></pre>
+<p><a id="r18-t1"></a>
+<strong>1. [Стримы] Сгруппировать сотрудников по отделам</strong></p>
+<pre><code class="language-java">Map&lt;String, List&lt;Employee&gt;&gt; byDept = employees.stream()
+    .collect(Collectors.groupingBy(Employee::dept));
+</code></pre>
+<p>База. Фоллоу-ап: внизу Map с предсказуемым порядком — <code>groupingBy(classifier, LinkedHashMap::new, toList())</code>.</p>
+<p><a id="r18-t2"></a>
+<strong>2. [Стримы] Средняя зарплата по отделу и двухуровневая группировка</strong></p>
+<pre><code class="language-java">Map&lt;String, Double&gt; avgByDept = employees.stream()
+    .collect(Collectors.groupingBy(Employee::dept, Collectors.averagingInt(Employee::salary)));
+
+Map&lt;String, Map&lt;String, List&lt;Employee&gt;&gt;&gt; byCityThenDept = employees.stream()
+    .collect(Collectors.groupingBy(Employee::city, Collectors.groupingBy(Employee::dept)));
+</code></pre>
+<p>Вложенные коллекторы читаются «изнутри наружу». Уметь объяснить разницу downstream-коллектора и внешнего.</p>
+<p><a id="r18-t3"></a>
+<strong>3. [Стримы] Топ-3 по зарплате; минимум в каждом отделе</strong></p>
+<pre><code class="language-java">List&lt;Employee&gt; top3 = employees.stream()
+    .sorted(Comparator.comparingInt(Employee::salary).reversed())
+    .limit(3)
+    .collect(Collectors.toList());
+
+Employee best = employees.stream()
+    .max(Comparator.comparingInt(Employee::salary))
+    .orElseThrow(() -&gt; new NoSuchElementException(&quot;пустой список&quot;));
+
+Map&lt;String, Optional&lt;Employee&gt;&gt; minPerDept = employees.stream()
+    .collect(Collectors.groupingBy(Employee::dept,
+        Collectors.minBy(Comparator.comparingInt(Employee::salary))));
+</code></pre>
+<p><code>Optional</code> в значении — цена группировки (отдел может быть без... нет, в groupingBy отдел существует только если есть элементы — Optional никогда не пуст; упомянуть <code>Collectors.collectingAndThen</code> чтобы избавиться от Optional).</p>
+<p><a id="r18-t4"></a>
+<strong>4. [Стримы] Разделить на прошедших/непрошедших порог</strong></p>
+<pre><code class="language-java">Map&lt;Boolean, List&lt;Employee&gt;&gt; parted = employees.stream()
+    .collect(Collectors.partitioningBy(e -&gt; e.salary() &gt;= 100_000));
+List&lt;Employee&gt; rich = parted.get(true);
+</code></pre>
+<p>partitioningBy всегда содержит оба ключа (true/false) — в отличие от groupingBy. Двухаргументная версия — со своим downstream.</p>
+<p><a id="r18-t5"></a>
+<strong>5. [Стримы] Частота слов в списке предложений</strong></p>
+<pre><code class="language-java">Map&lt;String, Long&gt; freq = sentences.stream()
+    .flatMap(s -&gt; Arrays.stream(s.split(&quot;\\W+&quot;)))     // предложение -&gt; слова: flatMap!
+    .filter(w -&gt; !w.isEmpty())
+    .collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting()));
+</code></pre>
+<p>flatMap: один элемент → много. Ошибка-двойник: map с Arrays::stream даст Stream<Stream\<String>>.</p>
+<p><a id="r18-t6"></a>
+<strong>6. [Стримы] Соединить имена с разделителями</strong></p>
+<pre><code class="language-java">String names = employees.stream()
+    .map(Employee::name)
+    .collect(Collectors.joining(&quot;, &quot;, &quot;[&quot;, &quot;]&quot;));   // [ann, bob, cyd]
+</code></pre>
+<p>joining — единственный коллектор, которому нужны именно строки: <code>.map(toString)</code> обязателен заранее.</p>
+<p><a id="r18-t7"></a>
+<strong>7. [Стримы] Сумма заказов по клиентам (toMap с merge)</strong></p>
+<pre><code class="language-java">Map&lt;String, Integer&gt; total = orders.stream()
+    .collect(Collectors.toMap(Order::customer, Order::amount, Integer::sum));   // конфликт ключей — складываем
+
+Map&lt;String, Integer&gt; total2 = orders.stream()
+    .collect(Collectors.groupingBy(Order::customer, Collectors.summingInt(Order::amount)));   // эквивалент
+// Фоллоу-ап (Java 12+): одновременно число заказов и сумма — teeing:
+OrderStats stats = orders.stream().collect(Collectors.teeing(
+    Collectors.counting(),
+    Collectors.summingInt(Order::amount),
+    OrderStats::new));
+</code></pre>
+<p>Без третьего аргумента toMap бросит IllegalStateException на дубликате ключа — любимая проверка «а вы запускали это на реальных данных?».</p>
+<p><a id="r18-t8"></a>
+<strong>8. [Стримы|hard] distinct по ключу (у объектов нет equals)</strong></p>
+<pre><code class="language-java">static &lt;T&gt; Predicate&lt;T&gt; distinctBy(Function&lt;? super T, ?&gt; key) {
+    Set&lt;Object&gt; seen = ConcurrentHashMap.newKeySet();   // потокобезопасный set — на случай parallel
+    return v -&gt; seen.add(key.apply(v));                 // add возвращает false для повтора
+}
+
+List&lt;Employee&gt; uniqueByDept = employees.stream()
+    .filter(distinctBy(Employee::dept))
+    .collect(Collectors.toList());
+</code></pre>
+<p>Приём «stateful predicate». Обсудить цену: память под множество, порядок сохраняется только у последовательных стримов. Альтернатива: toMap с merge (key, v) -&gt; v — но потеряем порядок без LinkedHashMap.</p>
+<p><a id="r18-t9"></a>
+<strong>9. [Стримы] Топ-K записей Map по значению</strong></p>
+<pre><code class="language-java">LinkedHashMap&lt;String, Integer&gt; top = map.entrySet().stream()
+    .sorted(Map.Entry.&lt;String, Integer&gt;comparingByValue().reversed())
+    .limit(k)
+    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
+                              (a, b) -&gt; a, LinkedHashMap::new));
+</code></pre>
+<p>Типовой формат «конвертировать Map → отсортированный Map». Проговорить: K меньше N — иначе просто TreeMap с компаратором по значениям (через entrySet-обёртку).</p>
+<p><a id="r18-t10"></a>
+<strong>10. [Баг-хантинг] Parallel stream: три способа выстрелить в ногу</strong></p>
+<pre><code class="language-java">// 1) Состояние в не-потокобезопасной коллекции
+List&lt;Integer&gt; out = new ArrayList&lt;&gt;();
+bigList.parallelStream().forEach(out::add);          // потерянные элементы / ArrayIndexOutOfBoundsException
+List&lt;Integer&gt; ok  = bigList.parallelStream().collect(Collectors.toList());   // collect — корректен
+
+// 2) Неверная нейтраль в reduce
+int bad  = numbers.parallelStream().reduce(0, Integer::max);   // 0 — НЕ нейтральный элемент max: max(0, -5) = 0
+int good = numbers.parallelStream().reduce(Integer.MIN_VALUE, Integer::max);
+
+// 3) Блокирующий IO в parallelStream — занимает воркеры commonPool
+urls.parallelStream().forEach(u -&gt; httpClient.call(u));        // см. completablefuture-async: нужен свой пул
+</code></pre>
+<p>Правило: parallel уместен для больших N-вычислений без общего состояния; выгоду мерить (JMH/System.nanoTime по-минимуму), а не угадывать.</p>
+<hr />
+<p><a id="razdel-19"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

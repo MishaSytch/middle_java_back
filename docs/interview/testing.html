@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тестирование (JUnit 5 / Mockito / Testcontainers)</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Тестирование (JUnit 5 / Mockito / Testcontainers)</h1>
+</header>
+<main>
+<h1 id="junit-5-mockito-testcontainers">Тестирование (JUnit 5 / Mockito / Testcontainers)</h1>
+<h3 id="1">1. Зачем нужно тестирование и какие виды тестов существуют</h3>
+<p>Тестирование — это проверка того, что код ведёт себя так, как ожидается, и защита от регрессий: без автотестов любое изменение в системе превращается в «рулетку», а рефакторинг становится практически невозможным. Тесты также служат живой документацией: по юнит-тесту можно понять, как задумано использовать класс и какие краевые случаи существуют.</p>
+<p>Основные виды тестов:
+- <strong>Юнит-тесты</strong> — проверяют один класс/метод в изоляции, все внешние зависимости подменяются моками. Быстрые (миллисекунды), их много.
+- <strong>Интеграционные тесты</strong> — проверяют взаимодействие нескольких компонентов: сервис + реальная БД (или Testcontainers), брокер, файловая система. Медленнее, их меньше.
+- <strong>E2E (end-to-end)</strong> — проверяют весь сценарий через пользовательский интерфейс или публичный API целиком. Самые медленные и хрупкие, их мало.
+- <strong>Нагрузочные</strong> (JMeter, Gatling) — проверяют производительность под нагрузкой.</p>
+<pre><code class="language-java">// Юнит-тест: класс тестируется в изоляции, репозиторий — мок
+@ExtendWith(MockitoExtension.class)
+class OrderServiceTest {
+    @Mock OrderRepository repository;
+    @InjectMocks OrderService service;
+
+    @Test
+    void shouldCalculateTotal() {
+        when(repository.findPrices(any())).thenReturn(Map.of(&quot;a&quot;, 100));
+        assertEquals(200, service.total(List.of(&quot;a&quot;, &quot;a&quot;))); // чистая логика, без БД
+    }
+}
+</code></pre>
+<h3 id="2">2. Что такое пирамида тестирования</h3>
+<p><strong>Пирамида тестирования</strong> — модель распределения тестов по уровням: много быстрых юнит-тестов в основании, средний слой интеграционных тестов и тонкая верхушка E2E-тестов. Логика проста: чем выше уровень, тем дороже написание, медленнее выполнение и сложнее локализация ошибки.</p>
+<p>Типичное распределение для backend-проекта:
+- <strong>~70% юнит-тестов</strong> — логика классов, валидаторы, калькуляторы, преобразователи. Запускаются на каждый коммит локально.
+- <strong>~20% интеграционных</strong> — репозитории с реальной БД, REST-слой через MockMvc/Testcontainers, взаимодействие с Kafka.
+- <strong>~10% E2E/смоук</strong> — критические пользовательские сценарии на стенде.</p>
+<p>Антипаттерны пирамиды: <strong>«мороженое-рожок»</strong> (много E2E, мало юнитов — медленный и хрупкий прогон) и <strong>«сэндвич»</strong> (юниты + E2E без интеграционного слоя). В тестах обязателен принцип <strong>FIRST</strong>: Fast, Independent, Repeatable, Self-validating, Timely.</p>
+<h3 id="3-junit-5">3. Что такое JUnit 5 и из каких модулей он состоит</h3>
+<p><strong>JUnit 5</strong> — стандартный фреймворк для юнит-тестирования в Java (появился в 2017, заменил JUnit 4). В отличие от монолитного JUnit 4, он построен как платформа и состоит из трёх модулей:</p>
+<ul>
+<li><strong>JUnit Platform</strong> — фундамент: определяет <code>TestEngine</code> API и запуск тестов в IDE, Gradle, Maven, консоли. Позволяет на одной платформе работать не только JUnit-движку, но и, например, TestNG или Spock.</li>
+<li><strong>JUnit Jupiter</strong> — новый программный API для написания тестов (<code>org.junit.jupiter</code>): аннотации, ассерты, расширения.</li>
+<li><strong>JUnit Vintage</strong> — движок для запуска старых тестов JUnit 3/4 на платформе JUnit 5, чтобы мигрировать постепенно.</li>
+</ul>
+<p>В Spring Boot 2.2+ и 3.x JUnit 5 подключается стартером <code>spring-boot-starter-test</code> по умолчанию:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-test&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-java">import org.junit.jupiter.api.Test; // НЕ org.junit.Test (это JUnit 4!)
+import static org.junit.jupiter.api.Assertions.*;
+
+class CalculatorTest {
+    @Test
+    void twoPlusTwoIsFour() {
+        assertEquals(4, new Calculator().add(2, 2));
+    }
+}
+</code></pre>
+<h3 id="4-junit-5">4. Какие основные аннотации есть в JUnit 5</h3>
+<p>Ключевые аннотации Jupiter:</p>
+<table>
+<thead>
+<tr>
+<th>Аннотация</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Test</code></td>
+<td>Помечает тестовый метод (в отличие от JUnit 4 — без параметров)</td>
+</tr>
+<tr>
+<td><code>@BeforeEach</code> / <code>@AfterEach</code></td>
+<td>Выполняется перед/после <strong>каждого</strong> теста (аналог @Before/@After из JUnit 4)</td>
+</tr>
+<tr>
+<td><code>@BeforeAll</code> / <code>@AfterAll</code></td>
+<td>Один раз до/после всех тестов класса; метод должен быть <code>static</code> (или класс с <code>@TestInstance(PER_CLASS)</code>)</td>
+</tr>
+<tr>
+<td><code>@DisplayName</code></td>
+<td>Человекочитаемое имя теста для отчёта</td>
+</tr>
+<tr>
+<td><code>@Disabled</code></td>
+<td>Отключает тест (аналог <code>@Ignore</code>); можно с причиной</td>
+</tr>
+<tr>
+<td><code>@Nested</code></td>
+<td>Вложенный класс для группировки тестов по сценарию</td>
+</tr>
+<tr>
+<td><code>@Tag</code></td>
+<td>Метка для фильтрации (<code>@Tag("slow")</code>, запуск только быстрых)</td>
+</tr>
+<tr>
+<td><code>@RepeatedTest(n)</code></td>
+<td>Повторить тест n раз (ловит плавающие ошибки)</td>
+</tr>
+<tr>
+<td><code>@ParameterizedTest</code></td>
+<td>Тест с параметрами — вместо набора одинаковых тестов</td>
+</tr>
+<tr>
+<td><code>@Timeout(5)</code></td>
+<td>Падает, если тест выполняется дольше 5 секунд</td>
+</tr>
+<tr>
+<td><code>@TestMethodOrder</code></td>
+<td>Управление порядком тестов (по умолчанию порядок не гарантирован)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">class UserServiceTest {
+    @BeforeAll static void initAll() { /* старт тяжёлого ресурса */ }
+    @BeforeEach void init() { /* свежее состояние перед каждым тестом */ }
+
+    @Test
+    @DisplayName(&quot;Email должен быть валиден&quot;)
+    void emailValidation() { assertTrue(Validator.isEmail(&quot;a@b.io&quot;)); }
+
+    @Nested
+    @DisplayName(&quot;Когда пользователь заблокирован&quot;)
+    class WhenBlocked {
+        @Test void loginFails() { /* ... */ }
+    }
+}
+</code></pre>
+<h3 id="5-junit-5">5. Опишите жизненный цикл тестового метода в JUnit 5</h3>
+<p>Последовательность выполнения одного тестового класса:</p>
+<ol>
+<li><code>@BeforeAll</code> (static) — один раз перед всеми тестами: часто здесь поднимают общий ресурс (контейнер, сервер).</li>
+<li>Создаётся <strong>новый экземпляр тестового класса</strong> для каждого теста (важно: по умолчанию <code>Lifecycle.PER_METHOD</code>) — это гарантирует изоляцию: поля теста не «протекают» между тестами.</li>
+<li><code>@BeforeEach</code> — свежее состояние перед каждым тестом.</li>
+<li>Выполнение <code>@Test</code>-метода.</li>
+<li><code>@AfterEach</code> — очистка после каждого теста.</li>
+<li>Шаги 2–5 повторяются для каждого теста класса.</li>
+<li><code>@AfterAll</code> (static) — один раз после всех тестов.</li>
+</ol>
+<pre><code class="language-java">@TestInstance(TestInstance.Lifecycle.PER_CLASS) // опция: один экземпляр на класс
+class LifecycleTest {
+    @BeforeAll static void beforeAll()   { System.out.println(&quot;1&quot;); }
+    @BeforeEach    void beforeEach()     { System.out.println(&quot;2&quot;); }
+    @Test          void testA()          { System.out.println(&quot;3&quot;); }
+    @Test          void testB()          { System.out.println(&quot;3&quot;); }
+    @AfterEach     void afterEach()      { System.out.println(&quot;4&quot;); }
+    @AfterAll      static void afterAll(){ System.out.println(&quot;5&quot;); }
+}
+// Вывод: 1 2 3 4 2 3 4 5
+</code></pre>
+<p>Поскольку создаётся новый экземпляр на каждый тест, нестатические поля сбрасываются автоматически — мутабельное состояние в полях тестового класса не вызовет взаимовлияния тестов.</p>
+<h3 id="6-junit-4-junit-5">6. В чём разница между JUnit 4 и JUnit 5</h3>
+<p>Главные отличия:</p>
+<ul>
+<li><strong>Архитектура:</strong> JUnit 5 — платформа с <code>TestEngine</code>; JUnit 4 — монолит. В JUnit 5 можно смешивать движки.</li>
+<li><strong>Пакет и зависимости:</strong> <code>org.junit.jupiter</code> vs <code>org.junit</code>; в JUnit 5 тесты не требуют публичного класса и публичного тестового метода.</li>
+<li><strong>Аннотации:</strong> <code>@BeforeAll/@AfterAll/@BeforeEach/@AfterEach</code> вместо <code>@BeforeClass/@AfterClass/@Before/@After</code>; <code>@Disabled</code> вместо <code>@Ignore</code>; <code>@Tag</code> вместо <code>@Category</code>.</li>
+<li><strong>Правила → расширения:</strong> механизм <code>@Rule</code>/<code>@ClassRule</code> заменён моделью <code>@ExtendWith</code> и <code>Extension</code> API (например, <code>MockitoExtension</code>, <code>SpringExtension</code>).</li>
+<li><strong>Ассерты и assumptions:</strong> обогащены (<code>assertAll</code>, <code>assertThrows</code> вместо <code>@ExpectedException</code>, лямбда-сообщения — сообщение формируется только при падении).</li>
+<li><strong>Параметризация:</strong> <code>@ParameterizedTest</code> встроен с богатым набором источников, в JUnit 4 это был отдельный громоздкий <code>RunWith(Parameterized.class)</code>.</li>
+<li><strong>Вложенные классы</strong> <code>@Nested</code> и повторение <code>@RepeatedTest</code> — новые возможности.</li>
+<li><strong>Java-версия:</strong> JUnit 5 требует Java 8+ и активно использует лямбды в API.</li>
+</ul>
+<pre><code class="language-java">// JUnit 4: ожидание исключения через атрибут или правило
+@Test(expected = IllegalArgumentException.class) public void oldWay() { }
+
+// JUnit 5: программная проверка с лямбдой + проверка сообщения
+@Test void newWay() {
+    IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        () -&gt; new Range(-1, 10));
+    assertEquals(&quot;min &gt; max&quot;, ex.getMessage());
+}
+</code></pre>
+<h3 id="7-assertions-junit-5">7. Какие методы проверки (assertions) есть в JUnit 5</h3>
+<p>Ассерты находятся в <code>org.junit.jupiter.api.Assertions</code>:</p>
+<ul>
+<li><code>assertEquals(expected, actual)</code> / <code>assertNotEquals</code> — равенство (для <code>double</code> есть перегрузка с delta).</li>
+<li><code>assertTrue</code> / <code>assertFalse</code> — булево условие.</li>
+<li><code>assertNull</code> / <code>assertNotNull</code> — проверка на null.</li>
+<li><code>assertSame</code> / <code>assertNotSame</code> — сравнение по ссылке (в отличие от <code>assertEquals</code>, который использует <code>equals()</code>).</li>
+<li><code>assertArrayEquals</code> — сравнение массивов поэлементно.</li>
+<li><code>assertIterableEquals</code>, <code>assertLinesMatch</code> — коллекции и строки с шаблонами.</li>
+<li><code>assertThrows(Class, Executable)</code> — возвращает исключение, чтобы проверить его поля; <code>assertDoesNotThrow</code>.</li>
+<li><code>assertTimeout(Duration, Executable)</code> / <code>assertTimeoutPreemptively</code> — проверка времени выполнения (<code>Preemptively</code> убивает выполнение по таймауту).</li>
+<li><code>fail(message)</code> — принудительная ошибка.</li>
+</ul>
+<pre><code class="language-java">@Test void assertionsDemo() {
+    List&lt;String&gt; list = List.of(&quot;a&quot;, &quot;b&quot;);
+    assertEquals(2, list.size());
+    assertTrue(list.contains(&quot;a&quot;));
+    assertNotNull(list);
+
+    TimeoutException t = assertThrows(TimeoutException.class,
+        () -&gt; assertTimeoutPreemptively(Duration.ofMillis(50),
+             () -&gt; Thread.sleep(200)));
+    // assertTimeoutPreemptively не дожидается задачи — падает сразу после 50 мс
+}
+</code></pre>
+<p>Сообщение об ошибке передаётся третьим аргументом; лямбда <code>() -&gt; "msg"</code> вычисляется лениво, что экономит ресурсы при конкатенации больших строк.</p>
+<h3 id="8-assertall-assert">8. Что такое assertAll и чем он отличается от последовательных assert</h3>
+<p>Обычные ассерты <strong>прерывают тест при первом падении</strong>: если упало <code>assertEquals</code> на второй строке, вы не узнаете о проблемах в остальных. <strong><code>assertAll</code></strong> выполняет <strong>все</strong> переданные проверки и собирает отчёт обо всех неудачах сразу — это «мягкие ассерты» (soft assertions).</p>
+<pre><code class="language-java">@Test void userDtoFields() {
+    UserDto dto = mapper.toDto(new User(&quot;Ivan&quot;, &quot;ivan@x.io&quot;, 30));
+
+    assertAll(&quot;Маппинг пользователя&quot;,
+        () -&gt; assertEquals(&quot;Ivan&quot;, dto.name()),
+        () -&gt; assertEquals(&quot;ivan@x.io&quot;, dto.email()), // упадёт — но тест продолжится
+        () -&gt; assertEquals(30, dto.age())
+    );
+    // В отчёте будут показаны ВСЕ несовпадения, а не только первое
+}
+</code></pre>
+<p>Типичное применение: проверка множества полей одного объекта/ответа API, валидация в нескольких группах (<code>assertAll</code> можно вкладывать друг в друга). Также <code>assertAll</code> гарантирует порядок выполнения проверок внутри группы, что важно для зависимых проверок.</p>
+<h3 id="9">9. Как писать параметризованные тесты</h3>
+<p><code>@ParameterizedTest</code> позволяет прогнать одну логику на множестве входных данных, заменяя копипасту одинаковых тестов. Источники параметров:</p>
+<ul>
+<li><code>@ValueSource(ints = {1, 2, 3})</code> — массив примитивов/строк.</li>
+<li><code>@NullSource</code>, <code>@EmptySource</code>, <code>@NullAndEmptySource</code> — граничные случаи.</li>
+<li><code>@EnumSource(Status.class)</code> — все или выбранные элементы enum.</li>
+<li><code>@CsvSource({"'a, b', 2", "'x', 1"})</code> — строки с несколькими параметрами.</li>
+<li><code>@CsvFileSource(resources = "/data.csv")</code> — данные из файла.</li>
+<li><code>@MethodSource("provider")</code> — статический метод, возвращающий <code>Stream&lt;Arguments&gt;</code> (самый гибкий: сложные объекты).</li>
+<li><code>@ArgumentsSource(MyProvider.class)</code> — свой провайдер.</li>
+</ul>
+<pre><code class="language-java">class PasswordValidatorTest {
+
+    static Stream&lt;Arguments&gt; passwords() {
+        return Stream.of(
+            Arguments.of(&quot;Str0ng!pass&quot;, true),
+            Arguments.of(&quot;weak&quot;, false),
+            Arguments.of(&quot;нетцифр!!&quot;, false)
+        );
+    }
+
+    @ParameterizedTest(name = &quot;[{index}] {0} -&gt; {1}&quot;)
+    @MethodSource(&quot;passwords&quot;)
+    void validation(String pwd, boolean expected) {
+        assertEquals(expected, Validator.isValid(pwd));
+    }
+
+    @ParameterizedTest
+    @CsvSource({&quot;1, 2, 3&quot;, &quot;5, 5, 10&quot;, &quot;-1, 1, 0&quot;})
+    void sum(int a, int b, int expected) {
+        assertEquals(expected, Math.addExact(a, b));
+    }
+}
+</code></pre>
+<h3 id="10-tdd">10. Что такое TDD</h3>
+<p><strong>TDD (Test-Driven Development)</strong> — практика разработки, при которой тест пишется <strong>до</strong> кода. Цикл «красный-зелёный-рефакторинг»:</p>
+<ol>
+<li><strong>Красный</strong> — пишем маленький тест, описывающий ещё не существующее поведение; запускаем и видим падение (тест корректно фиксирует отсутствие функциональности).</li>
+<li><strong>Зелёный</strong> — пишем <strong>минимальный</strong> код, чтобы тест прошёл (без обобщений и красоты).</li>
+<li><strong>Рефакторинг</strong> — при зелёных тестах улучшаем структуру кода: убираем дублирование, переименовываем, выделяем методы.</li>
+</ol>
+<p>Преимущества: тесты появляются гарантированно, API проектируется «от потребителя», мгновенная обратная связь, отсутствие непротестированного кода. Ограничения: TDD плохо ложится на exploratory-код, legacy-интеграции и UI; требует дисциплины. Родственная практика — <strong>BDD</strong>: тесты описываются на языке бизнес-сценариев (Given-When-Then, инструменты Cucumber/JBehave).</p>
+<pre><code class="language-java">// Шаг 1 (красный): тест для ещё не написанного метода
+@Test void shouldApplyTenPercentDiscountOver1000() {
+    assertEquals(900, new Pricing().withDiscount(1000)); // метода ещё нет — компиляция/падение
+}
+// Шаг 2 (зелёный): минимальная реализация
+// int withDiscount(int sum) { return sum &gt;= 1000 ? sum / 10 * 9 : sum; }
+// Шаг 3: рефакторинг и добавление следующего теста (граничного: 999)
+</code></pre>
+<h3 id="11-mock-stub-fake-spy-dummy">11. Что такое тестовые дубли: mock, stub, fake, spy, dummy</h3>
+<p><strong>Test Double</strong> (тестовый дубль) — общий термин для объектов-заменителей реальных зависимостей в тестах (термин из книги Мезароса «xUnit Test Patterns»):</p>
+<ul>
+<li><strong>Dummy</strong> — объект-заполнитель, который только удовлетворяет компилятор, но не используется (<code>null</code>-подобный <code>User DUMMY</code>).</li>
+<li><strong>Stub</strong> — возвращает заранее заданные ответы на вызовы. Проверяем <strong>состояние</strong>: «при вызове X верни Y».</li>
+<li><strong>Fake</strong> — работающая упрощённая реализация: in-memory база вместо PostgreSQL, fake-репозиторий на <code>HashMap</code>.</li>
+<li><strong>Mock</strong> — объект с заранее заданными ожиданиями взаимодействий; проверяем <strong>поведение</strong>: «метод X должен быть вызван ровно 1 раз с аргументом Y». Mockito-моки совмещают stubbing и verification.</li>
+<li><strong>Spy</strong> — обёртка над <strong>реальным</strong> объектом: вызовы идут в настоящие методы, но их можно перехватить, заглушить выборочно и проверить.</li>
+</ul>
+<p>Практическое правило: где можно — проверяйте <strong>состояние</strong> (что вернул метод) на stub/fake; проверку <strong>взаимодействий</strong> (verify на mock) оставляйте для граничных вызовов — отправка письма, публикация события, запись в платёжный шлюз. Избыточный verify делает тесты хрупкими к рефакторингу.</p>
+<h3 id="12-mockito">12. Что такое Mockito и как создать мок</h3>
+<p><strong>Mockito</strong> — самый популярный Java-фреймворк для создания тестовых дублей (входит в <code>spring-boot-starter-test</code>). Мок создаётся для класса или интерфейса: Mockito генерирует подкласс/прокси, в котором все методы возвращают значения по умолчанию (<code>null</code>, <code>0</code>, <code>false</code>, пустой <code>Optional</code>/коллекция), пока поведение не задано явно.</p>
+<pre><code class="language-java">// Способ 1: программно
+UserRepository repo = Mockito.mock(UserRepository.class);
+
+// Способ 2: аннотация + активация (в JUnit 5 — расширение)
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+    @Mock UserRepository repo;          // мок зависимости
+    @InjectMocks UserService service;   // в него внедрятся моки (конструктор/setter/поле)
+
+    @Test void findByIdReturnsUser() {
+        when(repo.findById(42L)).thenReturn(Optional.of(new User(&quot;Anna&quot;)));
+        assertEquals(&quot;Anna&quot;, service.nameById(42L));
+        // не заданные вызовы: repo.count() вернёт 0, findById(1L) -&gt; Optional.empty()
+    }
+}
+</code></pre>
+<p>Mockito работает через <strong>Byte Buddy</strong> (генерация прокси в рантайме). Ограничения: нельзя мокать <code>final</code> классы/методы и <code>static</code> методы обычным способом (нужно <code>mockito-inline</code>/<code>mockito-core</code> 5+, где это включено по умолчанию), а также <code>private</code> методы и <code>equals()/hashCode()</code>.</p>
+<h3 id="13-stubbing">13. Как настроить поведение мока (stubbing)</h3>
+<p>Базовый синтаксис — <code>when(mock.method(args)).thenReturn(value)</code>. Варианты:</p>
+<ul>
+<li><code>thenReturn(v1, v2, ...)</code> — последовательные ответы: 1-й вызов вернёт <code>v1</code>, 2-й — <code>v2</code>, далее последнее значение.</li>
+<li><code>thenThrow(exception)</code> — выбросить исключение (или <code>thenThrow(new RuntimeException()).thenReturn(v)</code> — цепочка).</li>
+<li><code>thenAnswer(invocation -&gt; ...)</code> — программный ответ с доступом к аргументам вызова (для динамики).</li>
+<li><code>thenCallRealMethod()</code> — вызвать настоящий метод (актуально для spy).</li>
+<li>Для void-методов синтаксис другой: <code>doThrow(...).when(mock).voidMethod(...)</code>.</li>
+</ul>
+<pre><code class="language-java">@ExtendWith(MockitoExtension.class)
+class PricingTest {
+    @Mock RateService rates;
+
+    @Test void stubbingVariants() {
+        when(rates.usd()).thenReturn(90.0, 91.5);        // 1-й вызов 90, далее 91.5
+        when(rates.eur()).thenThrow(new IllegalStateException(&quot;нет курса&quot;));
+        when(rates.convert(anyDouble(), eq(&quot;JPY&quot;)))
+            .thenAnswer(inv -&gt; inv.getArgument(0) * 150); // динамический расчёт
+
+        assertEquals(90.0, rates.usd());
+        assertEquals(91.5, rates.usd());
+        assertEquals(150.0, rates.convert(1.0, &quot;JPY&quot;));
+    }
+}
+</code></pre>
+<p>Важная тонкость: аргументы в <code>when()</code> сравниваются через <code>equals()</code>. Как только вы используете <strong>один</strong> матчер (<code>any()</code>, <code>anyLong()</code>), <strong>все</strong> аргументы вызова обязаны быть матчерами — нельзя смешивать значения и матчеры (<code>when(repo.find("a", any()))</code> — ошибка); значение оборачивают в <code>eq("a")</code>.</p>
+<h3 id="14-mock-spy">14. Чем mock отличается от spy</h3>
+<p><strong><code>mock()</code></strong> создаёт полностью фиктивный объект: все методы заглушены и возвращают дефолты, настоящий код <strong>не выполняется никогда</strong>. <strong><code>spy()</code></strong> оборачивает реальный объект: по умолчанию вызовы идут в настоящие методы, но отдельные методы можно выборочно заглушить и все взаимодействия можно проверить.</p>
+<pre><code class="language-java">List&lt;String&gt; real = new ArrayList&lt;&gt;();
+List&lt;String&gt; spyList = spy(real);
+
+spyList.add(&quot;a&quot;);                 // вызывается НАСТОЯЩИЙ add
+assertEquals(1, spyList.size());  // размер действительно 1
+
+when(spyList.size()).thenReturn(100); // выборочная заглушка поверх реального объекта
+assertEquals(100, spyList.size());
+
+List&lt;String&gt; mockList = mock(ArrayList.class);
+mockList.add(&quot;a&quot;);                      // add заглушен, элемент НЕ добавляется
+assertEquals(0, mockList.size());       // дефолт для int
+</code></pre>
+<p>Для spy с заглушкой важно использовать синтаксис <code>doReturn(...).when(spy).method()</code>, а не <code>when(spy.method()).thenReturn(...)</code>: второй вариант <strong>реально вызывает метод</strong> во время записи заглушки, что для spy может дать побочный эффект или исключение. Spy полезен для легаси-классов, где переопределить нужно один-два метода, а остальная логика должна работать по-настоящему.</p>
+<h3 id="15-mock-spy-injectmocks-extendwithmockitoextension">15. Что делают аннотации @Mock, @Spy, @InjectMocks и @ExtendWith(MockitoExtension)</h3>
+<ul>
+<li><strong><code>@Mock</code></strong> — поле станет моком. Эквивалент <code>Mockito.mock(Class)</code>.</li>
+<li><strong><code>@Spy</code></strong> — поле станет spy реального экземпляра (экземпляр создаётся Mockito, либо можно инициализировать поле вручную).</li>
+<li><strong><code>@Captor</code></strong> — создание <code>ArgumentCaptor&lt;T&gt;</code> без генерика-каста.</li>
+<li><strong><code>@InjectMocks</code></strong> — Mockito создаст экземпляр тестируемого класса и внедрит в него моки/spy: сначала пробует <strong>конструктор</strong> с наибольшим числом аргументов, затем setter-инъекцию, затем field-инъекцию. Незаполненные зависимости останутся <code>null</code> — это частая причина NPE в тестах.</li>
+<li><strong><code>@ExtendWith(MockitoExtension.class)</code></strong> — расширение JUnit 5, которое инициализирует аннотированные поля перед каждым тестом (в JUnit 4 был <code>MockitoAnnotations.openMocks(this)</code> или <code>@RunWith(MockitoJUnitRunner.class)</code>). Также строго следит за неиспользованными заглушками: лишний <code>when(...)</code> без последующего вызова уронит тест (<code>UnnecessaryStubbingException</code>) — это хорошо, поддерживает тесты в чистоте.</li>
+</ul>
+<blockquote>
+<p><strong>Lenient stubbing:</strong> если в <code>@BeforeEach</code> настраиваете мок, который используется не во всех тестах класса, избегайте <code>UnnecessaryStubbingException</code> двумя способами:
+```java
+// 1. На уровне класса:
+@MockitoSettings(strictness = Strictness.LENIENT)
+@ExtendWith(MockitoExtension.class)
+class MyTest { ... }</p>
+<p>// 2. Для конкретного вызова:
+lenient().when(clock.now()).thenReturn(FIXED_TIME);
+```</p>
+</blockquote>
+<pre><code class="language-java">@ExtendWith(MockitoExtension.class)
+class CheckoutServiceTest {
+    @Mock CartRepository carts;
+    @Mock PaymentGateway gateway;
+    @Spy SpyableClock clock = new SpyableClock();     // частично реальный
+    @InjectMocks CheckoutService service;             // carts, gateway, clock внедрятся сюда
+    @Captor ArgumentCaptor&lt;Payment&gt; paymentCaptor;
+}
+</code></pre>
+<h3 id="16-argumentmatcher-argumentcaptor">16. Как использовать ArgumentMatcher и ArgumentCaptor</h3>
+<p><strong>Матчеры</strong> задают условия на аргументы при stubbing и verify: <code>any()</code>, <code>any(Class)</code>, <code>anyInt()</code>, <code>anyLong()</code>, <code>anyString()</code>, <code>eq(value)</code>, <code>nullable(Class)</code> (значение или null), <code>argThat(predicate)</code> (произвольное условие), <code>matches(regex)</code>. Правило: <strong>либо все аргументы — конкретные значения (через <code>equals</code>), либо все — матчеры</strong>.</p>
+<p><strong><code>ArgumentCaptor</code></strong> нужен на этапе <strong>проверки</strong>: он «ловит» фактический аргумент, с которым был вызван мок, чтобы затем ассертить его поля. Классический паттерн для проверки вызова в сторонний сервис.</p>
+<pre><code class="language-java">@Test void sendsConfirmationEmail() {
+    service.completeOrder(order);
+
+    verify(mailSender).send(paymentCaptor.capture());  // ловим аргумент
+    Payment sent = paymentCaptor.getValue();
+    assertAll(
+        () -&gt; assertEquals(order.id(), sent.orderId()),
+        () -&gt; assertEquals(TOTAL, sent.amount())
+    );
+}
+
+@Test void matcherExample() {
+    when(repo.findByName(argThat(n -&gt; n != null &amp;&amp; n.length() &gt; 2)))
+        .thenReturn(List.of(new User()));
+    verify(repo, never()).deleteById(anyLong()); // условие на аргумент
+}
+</code></pre>
+<p>Разница в назначении: матчер — «при каком аргументе сработает заглушка/проверка», каптор — «с каким аргументом реально вызвался метод».</p>
+<h3 id="17-verify-times-never-atleast-inorder">17. Как проверять вызовы (verify): times, never, atLeast, inOrder</h3>
+<p><code>verify(mock, mode).method(args)</code> проверяет, что взаимодействие произошло. Режимы (<code>VerificationMode</code>):</p>
+<ul>
+<li><code>times(n)</code> — ровно n раз (по умолчанию, <code>verify(m).x()</code> ≡ <code>times(1)</code>).</li>
+<li><code>never()</code> — ни разу.</li>
+<li><code>atLeast(n)</code> / <code>atLeastOnce()</code> — не меньше n раз.</li>
+<li><code>atMost(n)</code> — не больше n раз.</li>
+<li><code>only()</code> — метод был единственным взаимодействием с моком.</li>
+<li><code>inOrder(...)</code> — проверка порядка вызовов между методами/моками.</li>
+<li><code>timeout(100)</code> — дождаться вызова асинхронно до 100 мс (для конкурентных тестов).</li>
+<li><code>verifyNoInteractions(mock)</code>, <code>verifyNoMoreInteractions(mock)</code> — отсутствие взаимодействий.</li>
+</ul>
+<pre><code class="language-java">@Test void verificationModes() {
+    service.retry(order); // внутри: шлюз зовётся дважды, аудит — один раз
+
+    verify(gateway, times(2)).charge(order);
+    verify(gateway, never()).refund(any());
+    verify(audit, atLeastOnce()).log(any());
+
+    InOrder inOrder = inOrder(gateway, audit);
+    inOrder.verify(gateway).charge(order);  // сначала оплата,
+    inOrder.verify(audit).log(any());       // потом аудит
+
+    verifyNoMoreInteractions(gateway);      // других вызовов шлюза не было
+}
+</code></pre>
+<p>Не злоупотребляйте verify: проверка «метод вызван» имеет смысл для побочных эффектов (отправка письма, запись в БД через gateway). Для чистых функций проверяйте результат, а не внутренние вызовы — иначе тесты сломаются при любом рефакторинге.</p>
+<h3 id="18-void-dothrow-doanswer-donothing">18. Как заглушить и проверить void-методы (doThrow, doAnswer, doNothing)</h3>
+<p>Синтаксис <code>when(mock.method())</code> не работает для void-методов (нечего возвращать), поэтому у Mockito семейство <strong><code>doXxx(...).when(mock).voidMethod(args)</code></strong>:</p>
+<ul>
+<li><code>doThrow(ex).when(mock).voidMethod(...)</code> — выбросить исключение.</li>
+<li><code>doNothing().when(mock).voidMethod(...)</code> — явно ничего не делать (для spy: подавить реальный метод).</li>
+<li><code>doAnswer(inv -&gt; { sideEffect(); return null; }).when(mock).voidMethod(...)</code> — выполнить действие при вызове.</li>
+<li><code>doCallRealMethod().when(mock).voidMethod(...)</code> — вызвать настоящий метод.</li>
+</ul>
+<pre><code class="language-java">@Test void voidStubbing() {
+    doThrow(new MailException(&quot;SMTP недоступен&quot;))
+        .when(mailSender).send(any());
+
+    assertThatThrownBy(() -&gt; service.register(user))
+        .isInstanceOf(MailException.class);
+
+    // Для spy: подавляем реальную запись
+    doNothing().when(auditSpy).write(any());
+    service.process(order); // auditSpy.write не выполнит реальную запись
+}
+</code></pre>
+<p>Обратная сторона — <strong>перехват исключения из void-метода</strong> тоже делается через <code>verify</code> с каптором или через <code>doAnswer</code>, где внутри <code>Answer</code> можно зафиксировать аргументы.</p>
+<h3 id="19-final">19. Как мокать статические методы и final классы</h3>
+<p>До Mockito 5 статические и final-члены считались «нельзя мокать»: генерируемый прокси не мог переопределить <code>final</code>-методы. Решения:</p>
+<ol>
+<li><strong>Mockito 5+ (<code>mockito-core</code>)</strong> — инлайн-мокмейкер включён по умолчанию: final-классы/методы мокаются как обычные.</li>
+<li><strong><code>mockito-inline</code></strong> (для Mockito 3.4–4.x) — тот же inline-мокмейкер как отдельный артефакт.</li>
+<li><strong><code>Mockito.mockStatic()</code></strong> — мок статического метода в рамках области видимости (обязательно закрывать — лучше try-with-resources).</li>
+<li><strong>Рефакторинг</strong> (лучший способ): обернуть статику в зависимость с интерфейсом и мокать её — код становится тестируемым без магии.</li>
+</ol>
+<pre><code class="language-java">@Test void staticMocking() {
+    try (MockedStatic&lt;Instant&gt; instantMock = mockStatic(Instant.class)) {
+        instantMock.when(Instant::now).thenReturn(FIXED);
+        assertEquals(FIXED, Clock.now());          // внутри теста время заморожено
+    }
+    // вне блока Instant::now работает по-настоящему
+}
+</code></pre>
+<p><code>mockStatic</code> заглушает <strong>все</strong> статические методы класса; для выборочного вызова реальных используйте <code>instantMock.when(Instant::now).callRealMethod()</code>. Злоупотреблять не стоит: мок статики — признак плохого дизайна; в Spring-коде время лучше получать через <code>Clock</code>-бин (и <code>Clock.fixed</code> в тестах).</p>
+<h3 id="20-testcontainers">20. Что такое Testcontainers и зачем он нужен</h3>
+<p><strong>Testcontainers</strong> — библиотека, которая поднимает для тестов реальные инфраструктурные сервисы (PostgreSQL, Redis, Kafka, LocalStack) в <strong>Docker-контейнерах</strong>, управляя их жизненным циклом из кода теста. Это решает главную проблему интеграционных тестов: вместо H2/mocked-репозиториев тест работает с той же СУБД, что и в проде, со всеми её особенностями (диалект SQL, MVCC, индексы, расширения).</p>
+<pre><code class="language-java">@Testcontainers
+class UserRepositoryIT {
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres =
+        new PostgreSQLContainer&lt;&gt;(&quot;postgres:16-alpine&quot;)
+            .withDatabaseName(&quot;test&quot;).withUsername(&quot;t&quot;).withPassword(&quot;t&quot;);
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) {
+        r.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+        r.add(&quot;spring.datasource.username&quot;, postgres::getUsername);
+        r.add(&quot;spring.datasource.password&quot;, postgres::getPassword);
+    }
+
+    @Test void savesAndReadsUser(@Autowired UserRepository repo) {
+        repo.save(new UserEntity(&quot;Anna&quot;));
+        assertThat(repo.findByName(&quot;Anna&quot;)).isPresent();
+    }
+}
+</code></pre>
+<p><strong>Современный подход (Spring Boot 3.1+): <code>@ServiceConnection</code></strong>
+Вместо ручного <code>@DynamicPropertySource</code> (который используется в Spring Boot 3.0 и раньше), Spring Boot автоматически настраивает DataSource/Redis/Kafka по аннотированному контейнеру:</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class UserRepositoryIT {
+
+    @Container
+    @ServiceConnection // автоконфигурация DataSource (URL, user, password)
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16-alpine&quot;);
+
+    @Autowired UserRepository repo;
+
+    @Test void savesUser() {
+        repo.save(new UserEntity(&quot;Anna&quot;));
+        assertThat(repo.findByName(&quot;Anna&quot;)).isPresent();
+    }
+}
+</code></pre>
+<p><strong>Лучшие практики:</strong>
+1. <strong><code>withReuse(true)</code></strong> — локально контейнер не удаляется между запусками (экономит 30-60 сек). Включить <code>testcontainers.reuse.enable=true</code> в <code>~/.testcontainers.properties</code>. В CI — выключить (изолированность).
+2. <strong>Специализированные модули</strong> — <code>KafkaContainer</code>, <code>RedisContainer</code>, <code>PostgreSQLContainer</code> вместо <code>GenericContainer</code>: встроенные wait strategies + удобные методы (<code>getBootstrapServers()</code>, <code>getRedisURI()</code>).
+3. <strong>Инициализация схемы</strong> — <code>.withInitScript("schema.sql")</code> или Flyway/Liquibase в контейнере.
+4. <strong>Singleton-контейнер</strong> — <code>static</code> + один контейнер на весь прогон тестов, не на каждый тест.</p>
+<h3 id="21-spring-boot-springboottest-webmvctest-datajpatest-jsontest">21. Какие срезы тестов есть в Spring Boot (@SpringBootTest, @WebMvcTest, @DataJpaTest, @JsonTest)</h3>
+<p><strong>Тестовые срезы (test slices)</strong> поднимают только нужную часть Spring-контекста, что ускоряет тесты в разы:</p>
+<ul>
+<li><strong><code>@SpringBootTest</code></strong> — полный контекст приложения (или его части с <code>webEnvironment</code>): для тяжёлых интеграционных тестов. <code>webEnvironment = MOCK</code> (по умолчанию, MockMvc), <code>RANDOM_PORT</code> (реальный сервер + <code>TestRestTemplate</code>).</li>
+<li><strong><code>@WebMvcTest(Controller.class)</code></strong> — только web-слой: контроллер, <code>@ControllerAdvice</code>, валидация. Сервисы и репозитории <strong>не</strong> поднимаются — их мокают <code>@MockBean</code>. Используется с <code>MockMvc</code>.</li>
+<li><strong><code>@DataJpaTest</code></strong> — только JPA: <code>EntityManager</code>, репозитории, встроенная/H2- или Testcontainers-БД. По умолчанию каждая транзакция откатывается после теста.</li>
+<li><strong><code>@DataRedisTest</code></strong>, <strong><code>@JdbcTest</code></strong>, <strong><code>@MybatisTest</code></strong> — аналогичные срезы для других технологий.</li>
+<li><strong><code>@JsonTest</code></strong> — сериализация/десериализация Jackson (ObjectMapper бин).</li>
+</ul>
+<pre><code class="language-java">@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+    @Autowired MockMvc mvc;
+    @MockBean OrderService service;   // заменяет бин в контексте
+
+    @Test void returnsOrder() throws Exception {
+        when(service.find(5L)).thenReturn(new OrderDto(5L, &quot;NEW&quot;));
+        mvc.perform(get(&quot;/api/orders/5&quot;).accept(MediaType.APPLICATION_JSON))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath(&quot;$.id&quot;).value(5))
+           .andExpect(jsonPath(&quot;$.status&quot;).value(&quot;NEW&quot;));
+    }
+}
+</code></pre>
+<p>Правило выбора: логика — юнит-тест без Spring; web-контракт — <code>@WebMvcTest</code>; запросы к БД — <code>@DataJpaTest</code> (+ Testcontainers); сквозной сценарий — <code>@SpringBootTest</code>.</p>
+<h3 id="22-mockbean-mock">22. Чем @MockBean отличается от @Mock</h3>
+<ul>
+<li><strong><code>@Mock</code> (Mockito)</strong> — чистый мок вне Spring-контекста; работает с <code>@ExtendWith(MockitoExtension.class)</code>. Быстро, без поднятия ApplicationContext.</li>
+<li><strong><code>@MockBean</code> (Spring Boot)</strong> — создаёт мок и <strong>регистрирует его в ApplicationContext</strong>, заменяя существующий бин того же типа (или добавляя, если бина нет). Нужен, когда тест поднимает контекст (<code>@SpringBootTest</code>, <code>@WebMvcTest</code>) и внутри него зависимость надо подменить. Контекст с <code>@MockBean</code> кэшируется отдельно от контекста без него — это влияет на скорость.</li>
+<li>В Spring Boot 3.4+ (planned) <code>@MockBean</code> будет объявлен deprecated в пользу <strong><code>@MockitoBean</code></strong> (из пакета <code>org.springframework.test.context.bean.override.mockito</code>) — та же семантика, унифицированный механизм bean-override. Пока используйте <code>@MockBean</code>.</li>
+</ul>
+<pre><code class="language-java">@SpringBootTest
+class FullContextTest {
+    @MockitoBean NotificationClient notifications; // подмена бина в контексте
+
+    @Test void flow() {
+        given(notifications.notify(any())).willReturn(true);
+        // весь контекст настоящий, только NotificationClient — мок
+    }
+}
+</code></pre>
+<p>Типичная ошибка — использовать <code>@Mock</code> в <code>@WebMvcTest</code>: контекст не узнает о моке, контроллер получит реальный (или отсутствующий) бин и тест упадёт с <code>NoSuchBeanDefinitionException</code>.</p>
+<h3 id="23-rest-mockmvc">23. Как протестировать REST-контроллер через MockMvc</h3>
+<p><code>MockMvc</code> имитирует HTTP-запросы без реального сетевого стека (или поверх живого сервера при <code>RANDOM_PORT</code>). Схема теста: подготовка моков сервиса → <code>perform(request)</code> → каскад <code>andExpect</code>.</p>
+<pre><code class="language-java">@WebMvcTest(UserController.class)
+class UserControllerTest {
+    @Autowired MockMvc mvc;
+    @MockBean UserService users;
+    @Autowired ObjectMapper json;   // для сериализации тела
+
+    @Test void createReturns201AndLocation() throws Exception {
+        UserDto req = new UserDto(&quot;Anna&quot;, &quot;anna@x.io&quot;);
+        given(users.create(any())).willReturn(new UserDto(7L, &quot;Anna&quot;, &quot;anna@x.io&quot;));
+
+        mvc.perform(post(&quot;/api/users&quot;)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(req)))
+            .andExpect(status().isCreated())
+            .andExpect(header().string(&quot;Location&quot;, &quot;/api/users/7&quot;))
+            .andExpect(jsonPath(&quot;$.id&quot;).value(7));
+
+        then(users).should().create(argThat(u -&gt; &quot;Anna&quot;.equals(u.name())));
+    }
+
+    @Test void invalidBodyGives400WithFieldErrors() throws Exception {
+        mvc.perform(post(&quot;/api/users&quot;)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(&quot;{\&quot;name\&quot;:\&quot;\&quot;,\&quot;email\&quot;:\&quot;bad\&quot;}&quot;))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath(&quot;$.errors.name&quot;).exists()); // от @Valid + @ControllerAdvice
+    }
+}
+</code></pre>
+<p>Полезные матчеры: <code>jsonPath("$.a[0].b")</code>, <code>content().string(...)</code>, <code>model()</code>, <code>flash()</code>. Для проверки ошибок валидации отдельный тест обязателен — это самый частый контракт фронта и бэка.</p>
+<h3 id="24-jacoco">24. Как тестировать асинхронный код и что такое покрытие (JaCoCo)</h3>
+<p><strong>Асинхронность.</strong> <code>Thread.sleep()</code> в тестах — антипаттерн: медленно и нестабильно. Инструменты:</p>
+<ul>
+<li><strong>Awaitility</strong> — DSL-ожидание условия с таймаутом и поллингом.</li>
+<li><code>CompletableFuture</code> — возвращайте future из тестируемого метода и ассерьте <code>get()</code> (без timeout, если future гарантированно завершится) или используйте Awaitility (polling). <code>get(timeout)</code> — антипаттерн (блокирует тестовый поток, может таймаутить на CI).</li>
+<li>Mockito <code>verify(mock, timeout(500))</code> — дождаться вызова мока.</li>
+</ul>
+<pre><code class="language-java">@Test void asyncProcessing() {
+    service.processAsync(order);                 // внутри @Async / пул потоков
+
+    await().atMost(Duration.ofSeconds(2))
+           .with().pollInterval(Duration.ofMillis(50))
+           .untilAsserted(() -&gt;
+               verify(repository).markDone(order.id())); // условие, а не сон
+}
+</code></pre>
+<p><strong>Покрытие кода</strong> измеряет, какие строки/ветки исполнились в тестах. Инструмент в Java-экосистеме — <strong>JaCoCo</strong> (maven/gradle-плагин, отчёт HTML/XML, гейты в CI). Метрики: line, branch, instruction coverage. Важно понимать: <strong>покрытие — индикатор непротестированного кода, а не качества тестов</strong>. 100% строк может означать тесты без ассертов; 70% с сильными ассертами на бизнес-логике ценнее, чем 95% формальных. Разумная практика: требовать высокий порог на новом коде (diff coverage) и не гнаться за общими 100%.</p>
+<h3 id="25-rest-wiremock">25. Как тестировать взаимодействие с внешними REST-сервисами (WireMock)</h3>
+<p>Поднимать реальный внешний сервис или его аналог в Testcontainers для простых HTTP-вызовов — избыточно. Стандарт индустрии — <strong>WireMock</strong>. Он поднимает легковесный HTTP-сервер, который отвечает заранее заданными ответами (stubbing) и запоминает все полученные запросы (verification).</p>
+<pre><code class="language-java">@ExtendWith(WireMockExtension.class)
+@WireMockTest // случайный порт по умолчанию (без конфликтов при параллельном запуске)
+class ExternalPaymentClientTest {
+
+    @Autowired ExternalPaymentClient client; // внутри использует RestClient/WebClient на @LocalPort
+
+    @LocalPort
+    int port; // случайный порт, выданный WireMock
+
+    @Test
+    void shouldChargeSuccessfully() {
+        // 1. Stubbing: настраиваем ожидаемый ответ
+        stubFor(post(urlPathEqualTo(&quot;/api/charge&quot;))
+            .withRequestBody(matchingJsonPath(&quot;$.amount&quot;, equalTo(&quot;100&quot;)))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)
+                .withBody(&quot;{\&quot;status\&quot;: \&quot;SUCCESS\&quot;}&quot;)));
+
+        // 2. Action: выполняем тестируемый код
+        PaymentResult result = client.charge(100L);
+
+        // 3. Verification: проверяем, что запрос был отправлен корректно
+        verify(postRequestedFor(urlPathEqualTo(&quot;/api/charge&quot;))
+            .withHeader(&quot;Authorization&quot;, matching(&quot;Bearer .*&quot;)));
+
+        assertThat(result.isSuccess()).isTrue();
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>Важно:</strong> <code>@WireMockTest</code> использует <strong>случайный порт</strong> по умолчанию (как <code>@SpringBootTest(webEnvironment = RANDOM_PORT)</code>). Фиксированный порт (<code>@WireMockTest(httpPort = 8089)</code>) — антипаттерн (конфликты при параллельном запуске). Используйте случайный порт + <code>@LocalPort</code> для инъекции.</p>
+</blockquote>
+<p><strong>Trade-offs:</strong> WireMock идеален для контрактов и проверки форматов запросов. Но он не проверяет реальную сетевую совместимость (таймауты, специфичные SSL-ошибки) — для этого нужен реальный сервис или Testcontainers.</p>
+<h3 id="26-assertj-java">26. AssertJ: стандарт ассертов в современной Java</h3>
+<p>В крупных компаниях <strong>AssertJ</strong> — де-факто стандарт благодаря fluent API и читаемым сообщениям об ошибках.</p>
+<pre><code class="language-java">// JUnit 5 (порядок аргументов путают, при ошибке непонятно что было expected/actual)
+assertEquals(expected, actual, &quot;message&quot;);
+
+// AssertJ (читается как текст, умные diff-сообщения)
+assertThat(user.getName()).isEqualTo(&quot;Anna&quot;);
+assertThat(orders).hasSize(3)
+    .extracting(&quot;status&quot;)
+    .containsExactly(&quot;PAID&quot;, &quot;SHIPPED&quot;, &quot;PAID&quot;);
+assertThat(orders)
+    .filteredOn(&quot;total&quot;, greaterThan(1000))
+    .extracting(&quot;id&quot;)
+    .containsOnly(1L, 3L);
+
+// Исключения
+assertThatThrownBy(() -&gt; service.doIt())
+    .isInstanceOf(IllegalArgumentException.class)
+    .hasMessage(&quot;id must be positive&quot;)
+    .hasFieldOrPropertyWithValue(&quot;id&quot;, 42);
+
+// Коллекции + Optional
+assertThat(optionalUser).isPresent()
+    .filter(u -&gt; u.isActive())
+    .map(User::getEmail)
+    .contains(&quot;anna@x.io&quot;);
+
+// Soft assertions (аналог assertAll)
+SoftAssertions.assertSoftly(s -&gt; {
+    s.assertThat(dto.name()).isEqualTo(&quot;Ivan&quot;);
+    s.assertThat(dto.email()).isEqualTo(&quot;ivan@x.io&quot;); // упадёт, но продолжится
+    s.assertThat(dto.age()).isEqualTo(30);
+});
+</code></pre>
+<p><strong>Зачем:</strong> при падении AssertJ показывает <strong>diff</strong> (что ожидалось vs что было), а не просто <code>expected: X but was: Y</code>. Для сложных объектов это экономит минуты на отладке.</p>
+<h3 id="27">27. Управление тестовыми данными в БД</h3>
+<p><strong>1. <code>@Sql</code> — загрузка данных из скрипта:</strong></p>
+<pre><code class="language-java">@DataJpaTest
+@Sql(scripts = &quot;/test-data.sql&quot;, executionPhase = SqlExecutionPhase.BEFORE_TEST_METHOD)
+class OrderRepositoryIT {
+
+    @Test void findsOrderByStatus(@Autowired OrderRepository repo) {
+        // test-data.sql: INSERT INTO orders (id, status, total) VALUES (1, 'NEW', 100);
+        List&lt;Order&gt; orders = repo.findByStatus(&quot;NEW&quot;);
+        assertThat(orders).hasSize(1);
+    }
+}
+</code></pre>
+<p><strong>2. Test Data Builders (паттерн) / Instancio:</strong></p>
+<pre><code class="language-java">// Ручной builder
+public class UserBuilder {
+    private String name = &quot;default&quot;;
+    private String email = &quot;test@x.io&quot;;
+
+    public UserBuilder name(String n) { this.name = n; return this; }
+    public UserBuilder email(String e) { this.email = e; return this; }
+    public User build() { return new User(name, email); }
+}
+
+// Использование:
+User user = new UserBuilder().name(&quot;Anna&quot;).build(); // email по умолчанию
+
+// Instancio (автоматическая генерация валидных объектов)
+User randomUser = Instancio.create(User.class);
+User partialUser = Instancio.of(User.class)
+    .set(field(User::getName), &quot;Anna&quot;)
+    .create();
+</code></pre>
+<p><strong>Зачем:</strong> <code>new User("name", "email", 1, 2, 3, 4, 5)</code> — хрупко и нечитабельно. Builders и Instancio генерируют <strong>валидные</strong> объекты с правильными полями, а тест меняет только то, что нужно.</p>
+<h3 id="28-kafka-testcontainers">28. Тестирование Kafka-потребителя с Testcontainers</h3>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class OrderConsumerIT {
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.0&quot;))
+        .withReuse(true); // локально: не пересоздавать между запусками
+
+    @DynamicPropertySource
+    static void kafkaProps(DynamicPropertyRegistry r) {
+        r.add(&quot;spring.kafka.bootstrap-servers&quot;, kafka::getBootstrapServers);
+    }
+
+    @Autowired KafkaTemplate&lt;String, OrderEvent&gt; kafkaTemplate;
+
+    @Autowired
+    ApplicationRunner runner; // или @KafkaListener
+
+    @Test
+    void shouldConsumeAndPersist(@Autowired OrderRepository repo) throws Exception {
+        OrderEvent event = new OrderEvent(42L, &quot;PAID&quot;);
+        kafkaTemplate.send(&quot;orders.topic&quot;, event).get();
+
+        // Ждём асинхронную обработку
+        await().atMost(Duration.ofSeconds(10))
+               .untilAsserted(() -&gt;
+                   assertThat(repo.findById(42L))
+                       .map(Order::getStatus)
+                       .contains(&quot;PAID&quot;));
+    }
+}
+</code></pre>
+<p><strong>Trade-offs:</strong> Testcontainers Kafka — надёжнее <code>EmbeddedKafka</code> (реальный Kafka-сервер в Docker), но медленнее (30-60 сек на старте). <code>EmbeddedKafka</code> (из <code>spring-kafka-test</code>) работает с Kafka 3.0+ без ZooKeeper (race condition был в старых версиях 2.x). Для локальной разработки <code>withReuse(true)</code> экономит минуты.</p>
+<h3 id="29-common-pitfalls">29. Common Pitfalls: частые ошибки в тестировании</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Последствие</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong><code>Thread.sleep()</code> вместо Awaitility</strong></td>
+<td>Медленные, хрупкие тесты (на CI не хватает времени)</td>
+<td><code>Awaitility.await().untilAsserted(...)</code> или <code>verify(mock, timeout(500))</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Избыточный <code>verify</code></strong></td>
+<td>Тесты ломаются при любом рефакторинге (проверка реализации, а не поведения)</td>
+<td>Проверяйте результат (state-based); <code>verify</code> только для побочных эффектов</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>@MockBean</code> замедляет прогон</strong></td>
+<td>Каждое уникальное <code>@MockBean</code> создаёт <strong>новый</strong> ApplicationContext</td>
+<td>Выносить в отдельные классы или чистый <code>@Mock</code> без Spring-контекста</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Тестирование приватных методов</strong></td>
+<td>Тесты хрупкие, приватный API меняется → тесты падают</td>
+<td>Проверяйте через публичный API; если метод сложный — вынесите в отдельный класс</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Зависимость тестов друг от друга</strong></td>
+<td>Порядок выполнения меняет результат</td>
+<td><code>@TestInstance(PER_METHOD)</code> (по умолчанию), <code>@Transactional</code> rollback, <code>@DirtiesContext</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Статические моки без закрытия</strong></td>
+<td><code>MockedStatic</code> "протекает" в другие тесты</td>
+<td>Всегда try-with-resources: <code>try (MockedStatic&lt;X&gt; m = mockStatic(X.class))</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Тесты без ассертов</strong></td>
+<td>Coverage растёт, но ничего не проверяется</td>
+<td>Каждый <code>@Test</code> минимум один <code>assert*</code> или <code>verify</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Hardcoded ports/paths в тестах</strong></td>
+<td>Конфликты при параллельном запуске</td>
+<td>Testcontainers (динамические порты), <code>@LocalServerPort</code>, <code>@TempDir</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="30-mutation-testing-pitest">30. Mutation Testing (Pitest)</h3>
+<p><strong>Идея:</strong> тесты хороши не когда код покрыт, а когда они <strong>падают</strong> при внесении мутаций (маленьких ошибок) в код.</p>
+<p><strong>Pitest</strong> — Java-инструмент мутационного тестирования:
+1. Вносит "мутанты" в код: <code>+</code> → <code>-</code>, <code>&gt;</code> → <code>&lt;=</code>, <code>return x</code> → <code>return null</code>, удаление <code>if</code>, инверсия условий.
+2. Запускает тесты против каждого мутанта.
+3. Если тест <strong>падает</strong> → мутант <strong>убит</strong> (хорошо). Если проходит → мутант <strong>выжил</strong> (тесты слабые).</p>
+<pre><code class="language-xml">&lt;!-- PIT Maven plugin --&gt;
+&lt;plugin&gt;
+    &lt;groupId&gt;org.pitest&lt;/groupId&gt;
+    &lt;artifactId&gt;pitest-maven&lt;/artifactId&gt;
+    &lt;version&gt;1.15.0&lt;/version&gt;
+    &lt;configuration&gt;
+        &lt;mutationCoverage&gt;80&lt;/mutationCoverage&gt; &lt;!-- минимальный mutation score --&gt;
+        &lt;mutators&gt;
+            &lt;mutator&gt;DEFAULTS&lt;/mutator&gt;
+        &lt;/mutators&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;
+</code></pre>
+<p><strong>Mutation Score</strong> = убитые мутанты / все мутанты × 100%.
+- <strong>&gt;90%</strong>: сильные тесты, хороший уровень.
+- <strong>70-90%</strong>: приемлемо, но есть слабые места.
+- <strong>&lt;70%</strong>: тесты покрывают строки, но не проверяют логику.</p>
+<p><strong>Когда использовать:</strong> для критичной бизнес-логики (расчёты, валидаторы, алгоритмы). Не для glue-кода (конфиги, маппинги). Запуск медленный (минуты), поэтому в CI — на ночном прогоне или только для <code>src/main</code> ключевых пакетов.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

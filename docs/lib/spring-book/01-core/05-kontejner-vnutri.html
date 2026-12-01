@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 5. ⚙️ Контейнер изнутри: `refresh()`, BeanDefinition, пост-процессоры, кэши синглтонов</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 5. ⚙️ Контейнер изнутри: `refresh()`, BeanDefinition, пост-процессоры, кэши синглтонов</h1>
+</header>
+<main>
+<h1 id="5-refresh-beandefinition-">Глава 5. ⚙️ Контейнер изнутри: <code>refresh()</code>, BeanDefinition, пост-процессоры, кэши синглтонов</h1>
+<blockquote>
+<p><strong>Уровень:</strong> middle → middle+
+<strong>Время:</strong> 4–6 часов
+<strong>Цель:</strong> уметь прочитать любой стектрейс Spring, написать свой пост-процессор, объяснить порядок инициализации и понять, откуда берутся прокси. Это глава, после которой Spring перестаёт быть чёрным ящиком.</p>
+</blockquote>
+<h2 id="51">5.1. Две фазы жизни контейнера</h2>
+<pre><code class="language-text">ФАЗА 1: собрать реестр определений (BeanDefinition)      ФАЗА 2: создать объекты
+─────────────────────────────────────────────────      ─────────────────────────
+сканирование, @Bean-методы, @Import, XML,               getBean → создание, инъекция,
+программная регистрация → Map&lt;String, BeanDefinition&gt;   пост-обработка, кэш синглтонов
+        ↑ здесь можно МЕНЯТЬ определения                        ↑ здесь можно МЕНЯТЬ объекты
+     BeanFactoryPostProcessor                                BeanPostProcessor
+</code></pre>
+<p>Это разделение — <strong>самая важная идея главы</strong>. <code>BeanFactoryPostProcessor</code> работает с <em>метаданными</em> (класс ещё не загружен как объект), <code>BeanPostProcessor</code> — с <em>экземплярами</em>.</p>
+<h2 id="52-abstractapplicationcontextrefresh-12">5.2. <code>AbstractApplicationContext#refresh()</code> — 12 шагов</h2>
+<p>Реальный метод (упрощённо, с комментариями):</p>
+<pre><code class="language-java">public void refresh() {
+    synchronized (this.startupShutdownMonitor) {
+        prepareRefresh();                            // 1. флаги, время старта, инициализация property sources
+        ConfigurableListableBeanFactory bf = obtainFreshBeanFactory();  // 2. создать/получить BeanFactory
+        prepareBeanFactory(bf);                      // 3. ClassLoader, SpEL-resolver, регистрация Aware-процессоров
+        postProcessBeanFactory(bf);                  // 4. хук для подклассов (web-контексты регистрируют скоупы)
+        invokeBeanFactoryPostProcessors(bf);         // 5. ★ ConfigurationClassPostProcessor: парсинг @Configuration,
+                                                     //    @ComponentScan, @Import, @Bean → BeanDefinition
+        registerBeanPostProcessors(bf);              // 6. ★ регистрация BeanPostProcessor-ов (в порядке Priority/Ordered)
+        initMessageSource();                         // 7. i18n
+        initApplicationEventMulticaster();           // 8. инфраструктура событий
+        onRefresh();                                 // 9. ★ Boot: создание web-сервера (Tomcat) здесь
+        registerListeners();                         // 10. регистрация ApplicationListener-ов
+        finishBeanFactoryInitialization(bf);         // 11. ★★ создание ВСЕХ не-ленивых синглтонов
+        finishRefresh();                             // 12. LifecycleProcessor.onRefresh(), ContextRefreshedEvent
+    }
+}
+</code></pre>
+<p><strong>Что из этого practically важно:</strong>
+* Ошибка «бин не найден» на шаге 5 — проблема <em>определений</em> (сканирование, условия, профили).
+* Ошибка на шаге 11 — проблема <em>создания</em> (зависимости, циклы, конструктор бросил).
+* Web-сервер поднимается на шаге 9, <strong>до</strong> создания большинства бинов; поэтому <code>ApplicationReadyEvent</code> — единственное надёжное «всё готово».
+* <code>BeanFactoryPostProcessor</code>-ы <strong>создаются раньше</strong> обычных бинов → если ваш BFPP зависит от сервиса, вы «сломаете» порядок и получите предупреждение <code>is not eligible for getting processed by all BeanPostProcessors</code>.</p>
+<h2 id="53-beandefinition">5.3. <code>BeanDefinition</code>: что контейнер знает о бине</h2>
+<pre><code class="language-java">BeanDefinition bd = beanFactory.getBeanDefinition(&quot;taskService&quot;);
+bd.getBeanClassName();          // dev.book.taskflow.task.TaskService
+bd.getScope();                  // singleton
+bd.isLazyInit();
+bd.getDependsOn();
+bd.getInitMethodName(); bd.getDestroyMethodName();
+bd.getConstructorArgumentValues();
+bd.getPropertyValues();
+bd.getFactoryMethodName();      // для @Bean — имя метода
+bd.getRole();                   // APPLICATION / INFRASTRUCTURE / SUPPORT
+</code></pre>
+<p>Полезно: <code>AbstractBeanDefinition</code>, <code>AnnotatedGenericBeanDefinition</code>, <code>ScannedGenericBeanDefinition</code>, <code>ConfigurationClassBeanDefinition</code>.</p>
+<p>Откуда берутся определения:
+* <code>ClassPathBeanDefinitionScanner</code> — сканирует <code>classpath*:</code> через <code>MetadataReader</code> (<strong>без загрузки классов</strong>), фильтрует по <code>@Component</code> и include/exclude-фильтрам;
+* <code>AnnotatedBeanDefinitionReader</code> — <code>register(Class)</code>;
+* <code>ConfigurationClassPostProcessor</code> — парсит <code>@Configuration</code>, <code>@Bean</code>, <code>@Import</code>, <code>@ImportResource</code>, <code>@PropertySource</code>;
+* <code>BeanDefinitionRegistryPostProcessor</code> — ваш программный код;
+* Boot: <code>AutoConfigurationImportSelector</code> — читает <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>.</p>
+<p>🎯 <strong>Почему сканирование не грузит классы:</strong> скорость и безопасность. Если бы Spring загружал все классы, любой <code>static {}</code> с обращением к БД выполнялся бы на старте, а native-image требовал бы рефлексию для всего.</p>
+<h2 id="54-beanfactorypostprocessor-beandefinitionregistrypostprocessor">5.4. <code>BeanFactoryPostProcessor</code> и <code>BeanDefinitionRegistryPostProcessor</code></h2>
+<pre><code class="language-java">// Меняет существующие определения
+@Component
+class TimeoutTuner implements BeanFactoryPostProcessor {
+    @Override public void postProcessBeanFactory(ConfigurableListableBeanFactory bf) {
+        for (String name : bf.getBeanNamesForType(RestClient.class)) {
+            BeanDefinition bd = bf.getBeanDefinition(name);
+            bd.setLazyInit(true);
+        }
+    }
+}
+
+// Регистрирует новые определения
+@Component
+class TenantRegistrar implements BeanDefinitionRegistryPostProcessor {
+    @Override public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) {
+        for (String tenant : List.of(&quot;acme&quot;, &quot;globex&quot;)) {
+            var bd = BeanDefinitionBuilder.genericBeanDefinition(TenantClient.class)
+                    .addConstructorArgValue(tenant)
+                    .getBeanDefinition();
+            registry.registerBeanDefinition(&quot;client-&quot; + tenant, bd);
+        }
+    }
+}
+</code></pre>
+<p>Порядок вызова: сначала все <code>BeanDefinitionRegistryPostProcessor</code> (в порядке <code>PriorityOrdered</code> → <code>Ordered</code> → остальные), затем <code>postProcessBeanFactory</code> у них, затем обычные <code>BeanFactoryPostProcessor</code> в том же порядке.</p>
+<p>🪤 <strong>Классика:</strong> <code>PropertySourcesPlaceholderConfigurer</code> — это BFPP. Если ваш BFPP/BPP инжектит бины, содержащие <code>${...}</code>, плейсхолдеры могут быть ещё не разрешены. Поэтому инфраструктурные <code>@Bean</code>-методы объявляют <strong><code>static</code></strong>:</p>
+<pre><code class="language-java">@Bean
+static PropertySourcesPlaceholderConfigurer placeholderConfigurer() { return new PropertySourcesPlaceholderConfigurer(); }
+</code></pre>
+<p><code>static</code> позволяет создать бин, <strong>не инстанцируя</strong> <code>@Configuration</code>-класс (иначе класс создастся слишком рано и не получит CGLIB-усиление/пост-обработку).</p>
+<h2 id="55">5.5. Жизненный цикл одного бина: полный порядок</h2>
+<pre><code class="language-text">1.  resolveBeforeInstantiation  → InstantiationAwareBeanPostProcessor#postProcessBeforeInstantiation
+                                  (может вернуть «подставной» объект — так работает AOP-таргетинг)
+2.  createBeanInstance          → выбор конструктора (SmartInstantiationAwareBPP#determineCandidateConstructors),
+                                  AutowiredAnnotationBeanPostProcessor находит @Autowired-конструктор,
+                                 Supplier/factory-method/рефлексия
+3.  applyMergedBeanDefinitionPostProcessors → сбор метаданных @Autowired/@Resource/@PostConstruct
+4.  addSingletonFactory         → в кэш 3-го уровня кладётся ObjectFactory для «ранней ссылки» (циклы!)
+5.  populateBean                → postProcessAfterInstantiation, инъекция полей/сеттеров (@Autowired, @Value)
+6.  invokeAwareMethods          → BeanNameAware, BeanClassLoaderAware, BeanFactoryAware
+7.  postProcessBeforeInitialization → ApplicationContextAwareProcessor (EnvironmentAware, ResourceLoaderAware,
+                                      ApplicationEventPublisherAware, ApplicationContextAware),
+                                      CommonAnnotationBeanPostProcessor → @PostConstruct
+8.  afterPropertiesSet          → InitializingBean
+9.  invokeCustomInitMethod      → @Bean(initMethod=&quot;...&quot;)
+10. postProcessAfterInitialization → ★ AbstractAutoProxyCreator создаёт ПРОКСИ (AOP, @Transactional, @Async, @Cacheable)
+11. бин готов, лежит в singletonObjects
+...
+12. @PreDestroy → DisposableBean.destroy() → @Bean(destroyMethod)
+</code></pre>
+<p><strong>Три вывода, которые стоят всей главы:</strong>
+1. <strong>Прокси создаётся на шаге 10</strong>, то есть <em>после</em> <code>@PostConstruct</code>. Значит внутри <code>@PostConstruct</code> <code>this</code> — <strong>не прокси</strong>, и <code>@Transactional</code>/<code>@Async</code> там не работают.
+2. Инъекция полей (шаг 5) происходит <strong>до</strong> <code>@PostConstruct</code> (шаг 7) — поэтому в <code>@PostConstruct</code> зависимости доступны.
+3. Aware-интерфейсы (шаг 6) вызываются до <code>@PostConstruct</code>, но <code>ApplicationContextAware</code> — через BPP на шаге 7 (порядок внутри шага важен при отладке).</p>
+<h2 id="56-beanpostprocessor">5.6. <code>BeanPostProcessor</code>: практические примеры</h2>
+<pre><code class="language-java">// 1. Валидация аннотации на этапе старта (fail-fast вместо сюрприза в рантайме)
+@Component
+class AuditedValidator implements BeanPostProcessor {
+    @Override public Object postProcessAfterInitialization(Object bean, String name) {
+        Class&lt;?&gt; target = AopUtils.getTargetClass(bean);          // важно: разворачиваем прокси
+        if (AnnotatedElementUtils.hasAnnotation(target, Audited.class)
+                &amp;&amp; !Auditable.class.isAssignableFrom(target)) {
+            throw new IllegalStateException(&quot;@Audited требует Auditable: &quot; + target);
+        }
+        return bean;
+    }
+}
+
+// 2. Замер времени создания бинов — отличная диагностика медленного старта
+@Component
+class BeanTimingProcessor implements InstantiationAwareBeanPostProcessor {
+    private final Map&lt;String, Long&gt; start = new ConcurrentHashMap&lt;&gt;();
+    @Override public Object postProcessBeforeInstantiation(Class&lt;?&gt; type, String name) {
+        start.put(name, System.nanoTime()); return null;
+    }
+    @Override public Object postProcessAfterInitialization(Object bean, String name) {
+        Long t = start.remove(name);
+        if (t != null &amp;&amp; (System.nanoTime() - t) &gt; 100_000_000L) {
+            System.out.printf(&quot;Медленный бин %s: %d мс%n&quot;, name, (System.nanoTime()-t)/1_000_000);
+        }
+        return bean;
+    }
+}
+</code></pre>
+<p>Разновидности BPP, которые надо знать:</p>
+<table>
+<thead>
+<tr>
+<th>Интерфейс</th>
+<th>Что добавляет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BeanPostProcessor</code></td>
+<td>before/after initialization</td>
+</tr>
+<tr>
+<td><code>InstantiationAwareBeanPostProcessor</code></td>
+<td>до инстанцирования, после инстанцирования, до инъекции свойств</td>
+</tr>
+<tr>
+<td><code>SmartInstantiationAwareBeanPostProcessor</code></td>
+<td>выбор конструкторов, <strong>ранняя ссылка</strong> для циклов</td>
+</tr>
+<tr>
+<td><code>MergedBeanDefinitionPostProcessor</code></td>
+<td>доступ к «слитому» BeanDefinition + метаданные</td>
+</tr>
+<tr>
+<td><code>DestructionAwareBeanPostProcessor</code></td>
+<td>хук перед уничтожением (<code>@PreDestroy</code> реализован так)</td>
+</tr>
+</tbody>
+</table>
+<p>🪤 BPP <strong>не применяется к самому себе</strong> и к бинам, созданным раньше него. Отсюда предупреждение в логах: <code>Bean 'x' of type [...] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)</code>. Если вы видите его для сервиса с <code>@Transactional</code> — транзакций у него <strong>не будет</strong>.</p>
+<h2 id="57">5.7. Три уровня кэша синглтонов и циклы</h2>
+<pre><code class="language-java">// DefaultSingletonBeanRegistry
+Map&lt;String, Object&gt; singletonObjects        = new ConcurrentHashMap&lt;&gt;(256); // 1: готовые
+Map&lt;String, Object&gt; earlySingletonObjects   = new HashMap&lt;&gt;(16);            // 2: ранние ссылки (возможно прокси)
+Map&lt;String, ObjectFactory&lt;?&gt;&gt; singletonFactories = new HashMap&lt;&gt;(16);       // 3: фабрики ранних ссылок
+Set&lt;String&gt; singletonsCurrentlyInCreation   = ...;                          // «в процессе»
+</code></pre>
+<p>Алгоритм <code>getSingleton(name)</code>:
+1. есть в <code>singletonObjects</code> → отдать;
+2. бин «в процессе создания» → искать в <code>earlySingletonObjects</code>;
+3. иначе взять фабрику из <code>singletonFactories</code>, вызвать <code>getEarlyBeanReference()</code>, положить результат в уровень 2, удалить фабрику.</p>
+<p>Как разрешается цикл A↔B (сеттерная/полевая инъекция):</p>
+<pre><code class="language-text">create A → уровень 3: фабрика A → populate A → нужен B
+   create B → populate B → нужен A → ранняя ссылка A (уровень 3→2)
+   B готов → A завершает populate → A готов
+</code></pre>
+<p>Конструкторный цикл неразрешим: чтобы отдать раннюю ссылку A, нужен <strong>уже созданный</strong> экземпляр A, а он не создан — конструктор ещё не отработал.</p>
+<p>🎯 <strong>Почему <code>@Async</code> ломает даже сеттерный цикл:</strong> <code>AsyncAnnotationBeanPostProcessor</code> создаёт прокси <strong>не</strong> через <code>getEarlyBeanReference</code>, а на шаге 10. В итоге B получил «сырой» A, а в контекст лёг прокси A → Spring бросает <code>BeanCurrentlyInCreationException</code> с сообщением о том, что бин был инжектирован в другой бин в «сыром» виде. Это не баг, а защита от неконсистентности.</p>
+<h2 id="58">5.8. Как выбирается конструктор и разрешается зависимость</h2>
+<pre><code class="language-text">AbstractAutowireCapableBeanFactory#createBeanInstance
+ ├─ Supplier? → вызвать
+ ├─ factory-method (@Bean)? → вызвать метод конфигурации
+ ├─ SmartInstantiationAwareBeanPostProcessor#determineCandidateConstructors
+ │    └─ AutowiredAnnotationBeanPostProcessor: @Autowired-конструктор / единственный / primary (Kotlin)
+ └─ иначе no-arg
+</code></pre>
+<p>Разрешение аргумента — <code>DependencyDescriptor</code> → <code>DefaultListableBeanFactory#resolveDependency</code>:
+* <code>Optional</code>, <code>ObjectFactory</code>, <code>ObjectProvider</code> — особые ветки;
+* <code>Map</code>/<code>Collection</code>/массив → <code>resolveMultipleBeans</code> (+ сортировка <code>@Order</code>);
+* <code>@Value</code> → <code>StringValueResolver</code> + SpEL;
+* иначе <code>findAutowireCandidates</code> → фильтр по квалификаторам → <code>determineAutowireCandidate</code> (<code>@Primary</code> → <code>@Priority</code> → имя).</p>
+<p>Тип определяется <strong>без создания бина</strong> там, где возможно: <code>getTypeForFactoryMethod</code> анализирует возвращаемый тип <code>@Bean</code>-метода. Отсюда правило: <strong>объявляйте <code>@Bean</code> с максимально конкретным типом возврата</strong>, а не <code>Object</code>/интерфейсом «на всякий случай» — иначе контейнер не сможет сопоставить типы и начнёт создавать бины раньше времени.</p>
+<h2 id="59-factorybean-vs-beanfactory">5.9. <code>FactoryBean</code> vs <code>BeanFactory</code></h2>
+<pre><code class="language-java">@Component(&quot;cipher&quot;)
+class CipherFactoryBean implements FactoryBean&lt;Cipher&gt; {
+    @Override public Cipher getObject() throws Exception { return Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;); }
+    @Override public Class&lt;?&gt; getObjectType() { return Cipher.class; }
+    @Override public boolean isSingleton() { return false; }   // Cipher не потокобезопасен
+}
+</code></pre>
+<ul>
+<li><code>getBean("cipher")</code> → объект <strong>продукта</strong> (<code>Cipher</code>);</li>
+<li><code>getBean("&amp;cipher")</code> → сама фабрика.</li>
+</ul>
+<p>Так устроены <code>LocalContainerEntityManagerFactoryBean</code>, <code>SqlSessionFactoryBean</code>, <code>ProxyFactoryBean</code>, HTTP-интерфейсные клиенты. 🎯 Классический вопрос собеседования: «почему <code>EntityManagerFactory</code> объявлен как <code>FactoryBean</code>?» — потому что создание требует контейнерного bootstrap, а тип продукта нужно знать заранее для матчинга зависимостей.</p>
+<h2 id="510">5.10. События контекста и корректное завершение</h2>
+<table>
+<thead>
+<tr>
+<th>Событие</th>
+<th>Когда</th>
+<th>Типичное использование</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ContextRefreshedEvent</code></td>
+<td>контекст обновлён (бины созданы)</td>
+<td>внутренняя инициализация</td>
+</tr>
+<tr>
+<td><code>ApplicationStartedEvent</code></td>
+<td>контекст готов, runner-ы ещё не вызваны</td>
+<td>Boot-специфика</td>
+</tr>
+<tr>
+<td><code>ApplicationReadyEvent</code></td>
+<td>runner-ы отработали, приложение готово</td>
+<td>«прогреть», зарегистрироваться в discovery</td>
+</tr>
+<tr>
+<td><code>ContextClosedEvent</code></td>
+<td>закрытие начинается</td>
+<td>остановить консьюмеры</td>
+</tr>
+<tr>
+<td><code>AvailabilityChangeEvent</code></td>
+<td>изменение liveness/readiness</td>
+<td>k8s-пробы</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">@EventListener(ApplicationReadyEvent.class)
+void warmup() { /* ... */ }
+</code></pre>
+<p>Graceful shutdown (обязательно в проде):</p>
+<pre><code class="language-yaml">server.shutdown: graceful
+spring.lifecycle.timeout-per-shutdown-phase: 30s
+</code></pre>
+<p>Порядок: снятие с readiness → отказ принимать новые запросы → завершение активных → остановка пулов/консьюмеров → <code>@PreDestroy</code>.</p>
+<h2 id="511">5.11. Диагностика: как смотреть внутрь</h2>
+<pre><code class="language-java">@Component
+@RequiredArgsConstructor
+class ContainerInspector implements ApplicationRunner {
+    private final ApplicationContext ctx;
+    @Override public void run(ApplicationArguments args) {
+        var bf = (ConfigurableListableBeanFactory) ctx.getAutowireCapableBeanFactory();
+        System.out.println(&quot;Бинов: &quot; + bf.getBeanDefinitionCount());
+        for (String n : bf.getBeanNamesForType(TaskService.class)) {
+            System.out.printf(&quot;%s → %s, proxy=%s%n&quot;, n, bf.getBeanDefinition(n).getBeanClassName(),
+                              AopUtils.isAopProxy(ctx.getBean(n)));
+        }
+    }
+}
+</code></pre>
+<p>Точки останова, которые стоит поставить один раз в жизни:
+* <code>AbstractAutowireCapableBeanFactory#doCreateBean</code> — весь цикл бина;
+* <code>DefaultListableBeanFactory#doResolveDependency</code> — почему выбран этот кандидат;
+* <code>AbstractAutoProxyCreator#wrapIfNecessary</code> — почему (не) создан прокси;
+* <code>ConfigurationClassPostProcessor#processConfigBeanDefinitions</code> — как разбираются ваши конфигурации.</p>
+<p>Плюс Actuator: <code>/actuator/beans</code> (граф зависимостей), <code>/actuator/conditions</code> (почему автоконфиг включён), <code>/actuator/configprops</code>, <code>/actuator/env</code>.</p>
+<h2 id="512">5.12. 🧪 Практика</h2>
+<ol>
+<li>Напишите <code>BeanDefinitionRegistryPostProcessor</code>, регистрирующий по бину на каждый элемент списка из <code>application.yml</code>. Убедитесь, что они инжектятся как <code>List&lt;T&gt;</code>.</li>
+<li>Напишите BPP, который логирует время создания бинов, и найдите три самых медленных в вашем проекте.</li>
+<li>Сделайте A↔B с сеттерной инъекцией и <code>allow-circular-references=true</code>, поставьте breakpoint в <code>getSingleton</code> — увидите три уровня кэша вживую.</li>
+<li>Добавьте <code>@Async</code> в один из них — получите ошибку и объясните её своими словами.</li>
+<li>Создайте <code>@PostConstruct</code>, вызывающий <code>@Transactional</code>-метод того же бина; убедитесь, что транзакции нет; объясните через шаг 10 из §5.5.</li>
+</ol>
+<h2 id="513-middle">5.13. 🎯 Вопросы уровня middle+</h2>
+<ol>
+<li>Перечислите шаги <code>refresh()</code> и скажите, на каком создаётся Tomcat.</li>
+<li>Чем <code>BeanFactoryPostProcessor</code> отличается от <code>BeanPostProcessor</code>? Почему первый не должен зависеть от бизнес-бинов?</li>
+<li>Почему <code>@Bean</code>-метод для BFPP объявляют <code>static</code>?</li>
+<li>На каком шаге создаётся AOP-прокси и какое практическое следствие это даёт для <code>@PostConstruct</code>?</li>
+<li>Как разрешается сеттерный цикл и почему конструкторный — нет?</li>
+<li>Что делает <code>getEarlyBeanReference</code> и почему <code>@Async</code> конфликтует с циклами?</li>
+<li><code>getBean("&amp;x")</code> — что вернётся?</li>
+<li>Почему важно объявлять конкретный тип возврата <code>@Bean</code>-метода?</li>
+<li>Что означает предупреждение «not eligible for auto-proxying»?</li>
+<li>Где корректно остановить Kafka-консьюмер при выключении приложения?</li>
+</ol>
+<hr />
+<p><strong>Назад:</strong> <a href="04-ioc-di.html">Глава 4</a> · <strong>Дальше:</strong> <a href="06-java-config-i-usloviya.html">Глава 6. Java-конфигурация, условия, программная регистрация →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

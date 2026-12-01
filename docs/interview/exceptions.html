@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Исключения</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Исключения</h1>
+</header>
+<main>
+<h1 id="_1">Исключения</h1>
+<h3 id="1-checked-unchecked-exceptions">1. В чём разница между checked и unchecked exceptions</h3>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    T[&quot;Throwable&quot;]
+    E[&quot;Error&lt;br/&gt;(OOM, StackOverflow)&quot;]
+    Ex[&quot;Exception&quot;]
+    CE[&quot;Checked&lt;br/&gt;(IOException, SQLException)&quot;]
+    UEx[&quot;Unchecked&lt;br/&gt;(RuntimeException)&quot;]
+
+    T --&gt; E
+    T --&gt; Ex
+    Ex --&gt; CE
+    Ex --&gt; UEx
+
+    classDef error fill:#fdf1f1,stroke:#d49a9c,stroke-width:2px
+    classDef exception fill:#fdf4ec,stroke:#d4a582,stroke-width:2px
+    classDef checked fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef unchecked fill:#f3faf1,stroke:#9dc49a,stroke-width:2px
+
+    class T,E error
+    class Ex exception
+    class CE checked
+    class UEx unchecked
+</pre>
+<ul>
+<li><strong>Checked (проверяемые)</strong> исключения — это наследники <code>Exception</code>, но <strong>не</strong> <code>RuntimeException</code>. Компилятор <strong>требует</strong> их обработки: метод должен либо объявить их в <code>throws</code>, либо обработать в <code>try-catch</code>. Они представляют <strong>ожидаемые</strong> проблемы внешней среды (файл не найден, сеть недоступен).</li>
+<li><strong>Unchecked (непроверяемые)</strong> исключения — это наследники <code>RuntimeException</code> (и <code>Error</code>). Компилятор <strong>не требует</strong> их обработки. Они представляют <strong>программные ошибки</strong> (NPE, <code>IndexOutOfBounds</code>, <code>IllegalArgument</code>) или непредвиденные сбои.</li>
+</ul>
+<pre><code class="language-java">// Checked — компилятор требует обработки
+public void readFile() throws IOException {
+    // IOException — checked
+    Files.readString(Path.of(&quot;file.txt&quot;));
+}
+
+// Unchecked — компилятор не требует
+public int divide(int a, int b) {
+    // ArithmeticException — unchecked
+    return a / b; // NPE если b = 0
+}
+</code></pre>
+<h3 id="2-checked-exception">2. Что такое checked exception и когда его использовать</h3>
+<p>Checked exception — исключение, которое компилятор обязывает обработать или пробросить. Используется, когда <strong>вызывающий код может и должен</strong> что-то сделать для восстановления: например, <code>IOException</code> при работе с файлами (можно повторить попытку, запросить другой путь, показать сообщение пользователю). Ключевой критерий: это <strong>ожидаемая</strong> ситуация, которая является частью контракта метода.</p>
+<h3 id="3-unchecked-exception-runtime-exception">3. Что такое unchecked exception (Runtime Exception)</h3>
+<p>Unchecked exception — наследник <code>RuntimeException</code>, который компилятор не обязывает обрабатывать. Обычно сигнализирует о <strong>программных ошибках</strong> (нарушение инвариантов, неверные аргументы, NPE), которые не должны происходить в корректно написанной программе. Обрабатывать их на месте обычно не нужно — нужно <strong>исправлять причину</strong> в коде.</p>
+<h3 id="4">4. Какие исключения нужно обрабатывать обязательно</h3>
+<p>Обязательно обрабатывать (или объявлять в <code>throws</code>) только <strong>checked exceptions</strong>. Unchecked (<code>RuntimeException</code>, <code>Error</code>) обрабатывать не обязательно — это вопрос дизайна и здравого смысла, но не требование компилятора.</p>
+<h3 id="5">5. Что находится в вершине иерархии исключений</h3>
+<p>В вершине иерархии находится класс <strong><code>java.lang.Throwable</code></strong>. От него наследуются два основных поддерева: <code>Error</code> и <code>Exception</code>. Всё, что можно «бросить» (<code>throw</code>) или поймать (<code>catch</code>), является наследником <code>Throwable</code>.</p>
+<h3 id="6-throwable">6. Что такое Throwable</h3>
+<p><code>Throwable</code> — корневой класс для всех ошибок и исключений в Java. Он содержит:
+- <strong><code>message</code></strong> — текстовое описание.
+- <strong><code>cause</code></strong> — причина (другое <code>Throwable</code>, из-за которого возникло это).
+- <strong><code>stackTrace</code></strong> — массив <code>StackTraceElement</code> с информацией о стеке вызовов в момент создания.
+- Методы <code>getMessage()</code>, <code>getCause()</code>, <code>printStackTrace()</code>, <code>addSuppressed()</code>, <code>fillInStackTrace()</code>.</p>
+<p>Создавать и бросать можно только наследников <code>Throwable</code>.</p>
+<h3 id="7-error-exception">7. В чём разница между Error и Exception</h3>
+<ul>
+<li><strong><code>Error</code></strong> — серьёзные проблемы на уровне JVM/среды, которые приложение <strong>не должно</strong> пытаться обработать: <code>OutOfMemoryError</code>, <code>StackOverflowError</code>, <code>NoClassDefFoundError</code>. Это фатальные сбои, после которых нормальное продолжение обычно невозможно.</li>
+<li><strong><code>Exception</code></strong> — проблемы уровня приложения, которые <strong>можно и нужно</strong> обрабатывать. Делится на checked и unchecked. <code>Error</code> и <code>Exception</code> — параллельные ветви иерархии <code>Throwable</code>, а не родитель-потомок.</li>
+</ul>
+<h3 id="8-finally">8. Гарантируется ли выполнение блока finally</h3>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    Start[&quot;Начало try&quot;] --&gt; Try[&quot;try блок&quot;]
+    Try --&gt;|&quot;Норма (return)&quot;| Finally
+    Try --&gt;|&quot;Исключение&quot;| Catch
+    Catch --&gt;|&quot;catch обработал&quot;| Finally
+    Catch --&gt;|&quot;re-throw&quot;| Finally
+    Finally[&quot;finally блок&lt;br/&gt;ВСЕГДА выполняется&quot;] --&gt; End[&quot;Конец&quot;]
+
+    classDef tryBlock fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef catchBlock fill:#fdf4ec,stroke:#d4a582,stroke-width:2px
+    classDef finallyBlock fill:#f3faf1,stroke:#9dc49a,stroke-width:2px
+
+    class Try tryBlock
+    class Catch catchBlock
+    class Finally finallyBlock
+</pre>
+<p>Блок <code>finally</code> выполняется <strong>почти всегда</strong>: и при нормальном завершении, и при исключении, и при <code>return</code>/<code>break</code>/<code>continue</code> из <code>try</code>/<code>catch</code>. <strong>Не выполнится</strong> только в исключительных случаях:
+- <code>System.exit()</code> — JVM завершается.
+- <code>Runtime.getRuntime().halt()</code>.
+- Бесконечный цикл/зависание в <code>try</code>.
+- Аварийное завершение JVM (kill -9, сбой питания).
+- Если поток, выполняющий <code>finally</code>, был прерван (<code>Thread.stop()</code> — устаревший и опасный).</p>
+<h3 id="9-try-with-resources">9. Что такое try-with-resources</h3>
+<p><code>try-with-resources</code> (Java 7+) — конструкция, которая <strong>автоматически закрывает</strong> ресурсы, объявленные в заголовке <code>try</code>, после завершения блока (нормального или из-за исключения). Ресурс должен реализовывать <code>AutoCloseable</code>. Это устраняет необходимость писать <code>finally</code> с ручным <code>close()</code> и корректно обрабатывает подавленные исключения.</p>
+<pre><code class="language-java">try (FileInputStream in = new FileInputStream(&quot;file.txt&quot;);
+     BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
+    // работа с reader
+} // reader и in закроются автоматически
+</code></pre>
+<h3 id="10-try-with-resources">10. Какие требования к ресурсам в try-with-resources</h3>
+<p>Ресурс должен реализовывать интерфейс <strong><code>java.lang.AutoCloseable</code></strong> (или его подинтерфейс <code>Closeable</code>). Метод <code>close()</code> будет вызван автоматически. Ресурсы закрываются в <strong>обратном порядке</strong> от объявления. С Java 9 можно использовать в <code>try-with-resources</code> уже объявленные effectively final переменные: <code>try (existingResource) { ... }</code>.</p>
+<h3 id="11-autocloseable">11. Что такое AutoCloseable интерфейс</h3>
+<p><code>AutoCloseable</code> (<code>java.lang.AutoCloseable</code>, Java 7) — функциональный интерфейс с единственным методом <code>void close() throws Exception</code>. Он является основой для <code>try-with-resources</code>. Любой класс, реализующий его, может быть использован как ресурс в <code>try-with-resources</code> и будет автоматически закрыт.</p>
+<h3 id="12-autocloseable-closeable">12. В чём разница между AutoCloseable и Closeable</h3>
+<ul>
+<li><strong><code>AutoCloseable</code></strong> (<code>java.lang</code>, Java 7) — более общий интерфейс, <code>close()</code> может выбрасывать <code>Exception</code>. Предназначен для любых ресурсов.</li>
+<li><strong><code>Closeable</code></strong> (<code>java.io</code>, Java 5) — расширяет <code>AutoCloseable</code>, но <code>close()</code> объявлен как <code>throws IOException</code> (более узкий тип), а также требует <strong>идемпотентности</strong>: повторный вызов <code>close()</code> не должен причинять вреда. Используется в основном для I/O-ресурсов.</li>
+</ul>
+<p>Любой <code>Closeable</code> является <code>AutoCloseable</code>, но не наоборот.</p>
+<h3 id="13">13. Можно ли создавать кастомные исключения</h3>
+<p><strong>Да</strong>. Для этого нужно унаследоваться от <code>Exception</code> (checked) или <code>RuntimeException</code> (unchecked). Обычно определяют конструкторы, принимающие <code>message</code>, <code>cause</code> или оба, и вызывают соответствующий <code>super(...)</code>. Пример:</p>
+<pre><code class="language-java">public class OrderNotFoundException extends RuntimeException {
+    public OrderNotFoundException(Long id) {
+        super(&quot;Order not found: &quot; + id);
+    }
+}
+</code></pre>
+<h3 id="14">14. Когда стоит создавать свои исключения</h3>
+<ul>
+<li>Когда нужно <strong>семантически</strong> отделить специфичную ошибку домена от общих (например, <code>InsufficientFundsException</code> вместо общего <code>RuntimeException</code>).</li>
+<li>Когда вызывающий код должен <strong>по-разному обрабатывать</strong> разные типы ошибок.</li>
+<li>Когда нужно <strong>добавить контекст</strong> (например, ID сущности, код ошибки), которого нет в стандартных исключениях.</li>
+<li>Когда ошибка является частью <strong>публичного API</strong> и должна быть задокументирована в контракте.</li>
+</ul>
+<p>Не стоит создавать своё исключение, если подходит стандартное (<code>IllegalArgumentException</code>, <code>IllegalStateException</code>, <code>UnsupportedOperationException</code> и т.д.).</p>
+<h3 id="15-exception-runtimeexception">15. Что лучше: наследоваться от Exception или RuntimeException</h3>
+<p>Зависит от природы ошибки:
+- <strong>От <code>RuntimeException</code></strong> — если ошибка представляет <strong>программную ошибку</strong> (нарушение контракта, неверный аргумент, недопустимое состояние), которую вызывающий код не обязан обрабатывать. Это современный тренд: многие фреймворки (Spring) предпочитают unchecked-исключения, чтобы не «загрязнять» сигнатуры методов.
+- <strong>От <code>Exception</code></strong> — если ошибка <strong>ожидаема</strong> и вызывающий код <strong>обязан</strong> её обработать для восстановления (например, <code>InsufficientFundsException</code> в банковском API, где клиент должен решить, что делать).</p>
+<p>Правило: если сомневаетесь — выбирайте <code>RuntimeException</code>, но убедитесь, что ошибка действительно программная, а не ожидаемая внешняя проблема.</p>
+<h3 id="16-stack-trace">16. Что такое stack trace</h3>
+<p><strong>Stack trace (трассировка стека)</strong> — это снимок <strong>стека вызовов</strong> в момент создания исключения. Он содержит последовательность <code>StackTraceElement</code> — имя класса, имя метода, имя файла и номер строки для каждого кадра стека, от места создания исключения до точки его перехвата (или до <code>main</code>). Это главный инструмент для диагностики: он показывает, <strong>где именно</strong> произошла ошибка и <strong>какой путь</strong> привёл к ней.</p>
+<h3 id="17-printstacktrace">17. Что делает метод printStackTrace()</h3>
+<p><code>printStackTrace()</code> выводит stack trace исключения в <strong>стандартный поток ошибок</strong> (<code>System.err</code>) в читаемом текстовом формате. У него есть перегрузки для <code>PrintStream</code> и <code>PrintWriter</code>, позволяющие направить вывод в файл или логгер. В продакшене использовать его напрямую не рекомендуется — лучше логировать исключение через логгер (SLF4J, Logback), который добавит контекст, уровни и метаданные.</p>
+<h3 id="18">18. Как правильно логировать исключения</h3>
+<ul>
+<li>Использовать <strong>логгер</strong> (SLF4J + Logback/Log4j2), а не <code>printStackTrace()</code>.</li>
+<li>Передавать <strong>сам объект исключения</strong> последним аргументом, чтобы логгер записал полный stack trace: <code>log.error("Failed to process order {}", orderId, e)</code>.</li>
+<li><strong>Не</strong> использовать конкатенацию строк для сообщения — использовать параметризованные сообщения.</li>
+<li>Логировать на <strong>правильном уровне</strong>: <code>error</code> для ошибок, требующих внимания; <code>warn</code> для ожидаемых проблем; <code>debug</code> для диагностики.</li>
+<li>Не логировать одно и то же исключение на нескольких уровнях (двойное логирование).</li>
+<li>Включать <strong>контекст</strong> (ID запроса, пользователя, входные параметры), но <strong>не логировать</strong> конфиденциальные данные (пароли, токены, PII).</li>
+<li>Для проверяемых исключений, которые обрабатываются, логировать только при необходимости.</li>
+</ul>
+<h3 id="19-wrapping">19. Что такое оборачивание (wrapping) исключений</h3>
+<p><strong>Wrapping (оборачивание)</strong> — это перехват исключения и бросание нового исключения, содержащего оригинал в качестве <strong>cause</strong>. Это позволяет:
+- Добавить <strong>контекст</strong> («не удалось сохранить заказ»), не теряя исходную причину.
+- <strong>Сменить тип</strong> исключения (например, checked <code>SQLException</code> → unchecked <code>DataAccessException</code>), чтобы не «протекать» деталям инфраструктуры в бизнес-слой.
+- Сохранить <strong>stack trace</strong> оригинала через <code>initCause()</code> или конструктор с <code>cause</code>.</p>
+<p>Пример: <code>throw new OrderProcessingException("Failed to save order " + id, e);</code></p>
+<pre><code class="language-java">// Wrapping: SQLException → DataAccessException (Spring)
+@Transactional
+public void saveOrder(Order order) {
+    try {
+        jdbcTemplate.update(&quot;INSERT INTO orders ...&quot;, order.getId());
+    } catch (SQLException e) {
+        // Оборачиваем: сохраняем cause, меняем тип
+        throw new DataAccessException(&quot;Failed to save order &quot; + order.getId(), e);
+    }
+}
+
+// В log-выводе:
+// DataAccessException: Failed to save order 123
+//   Caused by: SQLException: Connection refused
+//     Caused by: IOException: Network unreachable
+</code></pre>
+<h3 id="20-catch-empty">20. Почему не стоит глотать исключения (catch empty)</h3>
+<p>Пустой <code>catch</code> <strong>скрывает проблему</strong>: программа продолжает работу в некорректном состоянии, ошибка не логируется, и её причина остаётся неизвестной. Это приводит к:
+- <strong>Трудноуловимым багам</strong>: данные могут быть в несогласованном состоянии, а симптом проявится далеко от места ошибки.
+- <strong>Потере диагностики</strong>: stack trace и причина теряются навсегда.
+- <strong>Нарушению контракта</strong>: вызывающий код думает, что операция успешна.</p>
+<p>Если исключение действительно можно игнорировать, это нужно <strong>явно задокументировать</strong> комментарием и хотя бы залогировать на уровне <code>debug</code>/<code>warn</code>.</p>
+<pre><code class="language-java">// ❌ Плохо: пустой catch
+try {
+    file.delete();
+} catch (IOException e) {
+    // Исключение проглочено — баг!
+}
+
+// ✅ Хорошо: лог + документация
+try {
+    file.delete();
+} catch (IOException e) {
+    // Файл мог быть уже удалён другим потоком — не критично
+    log.debug(&quot;File already deleted: {}&quot;, file.getName(), e);
+}
+</code></pre>
+<h3 id="21-throws">21. Что делает ключевое слово throws</h3>
+<p><code>throws</code> в сигнатуре метода <strong>объявляет</strong>, какие checked-исключения метод может пробросить. Это часть контракта: вызывающий код обязан либо обработать их, либо пробросить дальше. <code>throws</code> не обрабатывает исключение и не влияет на unchecked — их можно объявлять, но компилятор этого не требует.</p>
+<h3 id="22-checked-exception-throws">22. Можно ли пробросить checked exception из метода без throws</h3>
+<p><strong>Нет, напрямую нельзя</strong>. Компилятор потребует либо объявить его в <code>throws</code>, либо обработать. Однако существуют обходные пути, нарушающие проверку компилятора:
+- <strong>«Sneaky throw»</strong> через generic-хак (<code>@SuppressWarnings("unchecked")</code> и приведение <code>Throwable</code> к <code>RuntimeException</code>) — исключение пробрасывается, но компилятор «не видит» checked-типа.
+- <strong>Рефлексия</strong> и <code>Unsafe.throwException()</code>.
+- <strong>Лямбды/обёртки</strong>, скрывающие checked-исключение внутри unchecked.</p>
+<p>Все эти приёмы считаются хаками и должны использоваться крайне осторожно, так как нарушают контракт метода и сбивают с толку вызывающий код.</p>
+<h3 id="23-finally">23. Что произойдёт, если в блоке finally тоже возникнет исключение</h3>
+<p>Если в <code>finally</code> возникает исключение, оно <strong>заменяет</strong> (подавляет) исключение, возникшее в <code>try</code> или <code>catch</code>. Исходное исключение <strong>теряется</strong>, и вызывающий код увидит только исключение из <code>finally</code>. Это классическая ловушка: например, <code>finally</code> вызывает <code>close()</code>, который бросает <code>IOException</code>, и настоящее исключение из <code>try</code> пропадает.</p>
+<p>Решения:
+- Использовать <strong><code>try-with-resources</code></strong>, который корректно обрабатывает подавленные исключения (<code>addSuppressed()</code>).
+- В <code>finally</code> оборачивать потенциально опасный код в собственный <code>try-catch</code>, чтобы не подавить основное исключение.
+- Использовать <code>Throwable.addSuppressed()</code> вручную, если пишете свою логику закрытия ресурсов.</p>
+<h3 id="24-suppressed-exceptions">24. Что такое suppressed exceptions</h3>
+<p><strong>Suppressed exceptions (подавленные исключения)</strong> — это механизм (Java 7+), позволяющий прикрепить к основному исключению <strong>дополнительные</strong> исключения, возникшие при обработке (например, при закрытии ресурсов в <code>try-with-resources</code>), не теряя их. Они доступны через <code>Throwable.getSuppressed()</code>. <code>try-with-resources</code> автоматически добавляет исключения из <code>close()</code> как suppressed к основному исключению из <code>try</code>, если <code>close()</code> тоже бросил исключение. Это решает проблему потери исключений из <code>finally</code>.</p>
+<h3 id="25-catch-try">25. Можно ли несколько catch блоков для одного try</h3>
+<p><strong>Да</strong>. Один <code>try</code> может иметь несколько <code>catch</code>-блоков для разных типов исключений. JVM выбирает <strong>первый подходящий</strong> (наиболее специфичный) <code>catch</code> сверху вниз. Важно располагать <code>catch</code>-блоки от <strong>более конкретных</strong> типов к <strong>более общим</strong>, иначе компилятор выдаст ошибку о недостижимом коде (например, <code>catch (Exception e)</code> перед <code>catch (IOException e)</code> — ошибка).</p>
+<h3 id="26-multi-catch-catching-multiple-exceptions">26. Что такое multi-catch (catching multiple exceptions)</h3>
+<p><strong>Multi-catch</strong> (Java 7+) — синтаксис, позволяющий обработать <strong>несколько типов исключений одним <code>catch</code>-блоком</strong>:</p>
+<pre><code class="language-java">try {
+    // ...
+} catch (IOException | SQLException e) {
+    log.error(&quot;Failed&quot;, e);
+}
+</code></pre>
+<p>Переменная <code>e</code> в таком блоке является <strong>effectively final</strong> (нельзя переприсвоить) и имеет тип <strong>наименьшего общего предка</strong> перечисленных типов (в примере — <code>Exception</code>). Это уменьшает дублирование кода.</p>
+<h3 id="27-catch">27. В каком порядке располагать catch блоки</h3>
+<p>От <strong>самых конкретных</strong> (подклассов) к <strong>самым общим</strong> (суперклассам). Например:</p>
+<pre><code class="language-java">try { ... }
+catch (FileNotFoundException e) { ... }  // конкретный
+catch (IOException e) { ... }            // общий
+catch (Exception e) { ... }              // самый общий
+</code></pre>
+<p>Если поставить общий <code>catch</code> раньше, компилятор сообщит, что последующие блоки <strong>недостижимы</strong> (unreachable code), так как общий тип перехватит всё.</p>
+<h3 id="28">28. Можно ли повторно бросить исключение</h3>
+<p><strong>Да</strong>. В <code>catch</code>-блоке можно выполнить <code>throw e;</code> (или <code>throw new ...</code> с оборачиванием). Повторный бросок <strong>того же</strong> исключения сохраняет его stack trace (если не вызывать <code>fillInStackTrace()</code>). Это полезно для логирования и проброса наверх. С Java 7 работает <strong>precise rethrow</strong>: если в <code>catch</code> объявлен тип <code>Exception</code>, но компилятор видит, что фактически могут быть только <code>IOException</code> и <code>SQLException</code>, он позволяет объявить в <code>throws</code> только эти конкретные типы.</p>
+<h3 id="29-exception-chaining">29. Что такое exception chaining</h3>
+<p><strong>Exception chaining (цепочка исключений)</strong> — это практика сохранения <strong>причины</strong> (<code>cause</code>) исключения при оборачивании. Новое исключение создаётся с передачей оригинала в конструктор (<code>new MyException("msg", cause)</code>) или через <code>initCause(cause)</code>. Это позволяет при диагностике пройти по цепочке <code>getCause()</code> до <strong>корневой причины</strong> (<code>root cause</code>), не теряя информацию о каждом уровне. <code>printStackTrace()</code> и логгеры автоматически отображают всю цепочку («Caused by: ...»).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    A[&quot;OrderProcessingException&lt;br/&gt;(business layer)&quot;]
+    B[&quot;DataAccessException&lt;br/&gt;(Spring layer)&quot;]
+    C[&quot;SQLException&lt;br/&gt;(JDBC layer)&quot;]
+    D[&quot;IOException&lt;br/&gt;(root cause)&quot;]
+
+    A --&gt;|&quot;cause&quot;| B
+    B --&gt;|&quot;cause&quot;| C
+    C --&gt;|&quot;cause&quot;| D
+
+    classDef business fill:#fdf1f1,stroke:#d49a9c,stroke-width:2px
+    classDef spring fill:#fdf4ec,stroke:#d4a582,stroke-width:2px
+    classDef jdbc fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px
+    classDef root fill:#f3faf1,stroke:#9dc49a,stroke-width:2px
+
+    class A business
+    class B spring
+    class C jdbc
+    class D root
+</pre>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 16. Миграции схемы: Flyway, Liquibase и обновления без простоя</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 16. Миграции схемы: Flyway, Liquibase и обновления без простоя</h1>
+</header>
+<main>
+<h1 id="16-flyway-liquibase">Глава 16. Миграции схемы: Flyway, Liquibase и обновления без простоя</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3 часа
+<strong>Цель:</strong> сделать схему БД версионированным артефактом кода и научиться катить изменения так, чтобы старая и новая версии приложения работали одновременно.</p>
+</blockquote>
+<h2 id="161-ddl-auto">16.1. Почему <code>ddl-auto</code> — не вариант</h2>
+<pre><code class="language-yaml">spring.jpa.hibernate.ddl-auto: none        # прод: none или validate
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Значение</th>
+<th>Что делает</th>
+<th>Где допустимо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code></td>
+<td>ничего</td>
+<td><strong>прод</strong> (схема управляется миграциями)</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>проверяет соответствие маппинга схеме</td>
+<td>прод/CI — полезно</td>
+</tr>
+<tr>
+<td><code>update</code></td>
+<td>«дописывает» схему</td>
+<td>❌ никогда в проде: не удаляет, не меняет типы, непредсказуем</td>
+</tr>
+<tr>
+<td><code>create</code> / <code>create-drop</code></td>
+<td>пересоздаёт</td>
+<td>локальные эксперименты, тесты</td>
+</tr>
+</tbody>
+</table>
+<p>Причины: схема — это состояние, которое нельзя «пересоздать» на проде; нужен аудит изменений, ревью, повторяемость и возможность откатa приложения.</p>
+<h2 id="162-flyway">16.2. Flyway: базовая механика</h2>
+<pre><code class="language-text">src/main/resources/db/migration/
+├── V1__create_users.sql
+├── V2__create_tasks.sql
+├── V3__add_tasks_priority.sql
+├── V4__backfill_priority.sql
+└── R__tasks_search_view.sql        # repeatable: применяется при изменении checksum
+</code></pre>
+<p>Правила имён: <code>V&lt;версия&gt;__&lt;описание&gt;.sql</code> (два подчёркивания!), версия — числа с точками/подчёркиваниями (<code>V1_1__...</code>). Repeatable — <code>R__...</code>, выполняются после всех versioned, при изменении содержимого.</p>
+<p>Flyway создаёт таблицу <code>flyway_schema_history</code>: версия, описание, checksum, время, success. При старте:
+1. сравнивает применённые миграции с найденными;
+2. <code>validate</code> — падает при расхождении checksum/пропущенных версиях;
+3. применяет новые по порядку, каждая — в своей транзакции (если БД поддерживает транзакционный DDL — PostgreSQL да, MySQL нет).</p>
+<h3 id="_1">Подключение</h3>
+<p><strong>[4.x]</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-flyway&lt;/artifactId&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-database-postgresql&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p><strong>[3.5]</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-core&lt;/artifactId&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-database-postgresql&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-kotlin">implementation(&quot;org.springframework.boot:spring-boot-starter-flyway&quot;)   // 4.x
+implementation(&quot;org.flywaydb:flyway-core&quot;)                             // 3.5
+</code></pre>
+<pre><code class="language-yaml">spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true        # для существующей БД, созданной вручную
+    baseline-version: 1
+    validate-on-migrate: true
+    out-of-order: false              # true — опасно, но нужно при параллельных ветках
+    clean-disabled: true             # ОБЯЗАТЕЛЬНО: clean удаляет всё
+    placeholders:
+      appSchema: public
+    default-schema: public
+</code></pre>
+<p>🎯 <strong>Порядок с JPA:</strong> Boot гарантирует, что Flyway отработает <strong>до</strong> создания <code>EntityManagerFactory</code> (через <code>FlywayMigrationInitializer</code> + <code>@DependsOn</code>-механизм). Поэтому <code>ddl-auto: validate</code> видит уже обновлённую схему.</p>
+<h3 id="_2">Пример набора миграций</h3>
+<pre><code class="language-sql">-- V1__create_users.sql
+CREATE TABLE users (
+    id          BIGSERIAL PRIMARY KEY,
+    email       VARCHAR(255) NOT NULL,
+    name        VARCHAR(200) NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT uq_users_email UNIQUE (email)
+);
+
+-- V2__create_tasks.sql
+CREATE SEQUENCE task_seq START 1 INCREMENT 50;         -- согласовано с allocationSize=50!
+CREATE TABLE tasks (
+    id          BIGINT PRIMARY KEY DEFAULT nextval('task_seq'),
+    title       VARCHAR(200) NOT NULL,
+    slug        VARCHAR(120) NOT NULL,
+    status      VARCHAR(20)  NOT NULL,
+    owner_id    BIGINT       NOT NULL REFERENCES users(id),
+    due_date    DATE,
+    version     BIGINT       NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT uq_tasks_slug UNIQUE (slug)
+);
+CREATE INDEX ix_tasks_owner_status ON tasks(owner_id, status);
+
+-- R__tasks_search_view.sql
+CREATE OR REPLACE VIEW tasks_open AS
+SELECT id, title, owner_id, due_date FROM tasks WHERE status &lt;&gt; 'DONE';
+</code></pre>
+<h3 id="java-based-sql">Java-based миграции (когда SQL не хватает)</h3>
+<pre><code class="language-java">public class V5__HashLegacyPasswords extends BaseJavaMigration {
+    @Override public void migrate(Context ctx) throws Exception {
+        try (var st = ctx.getConnection().createStatement()) {
+            // постраничная обработка, чтобы не залочить таблицу целиком
+        }
+    }
+}
+</code></pre>
+<h3 id="_3">Полезные команды и сценарии</h3>
+<pre><code class="language-bash">./mvnw flyway:info -Dflyway.url=... -Dflyway.user=...
+./mvnw flyway:migrate
+./mvnw flyway:validate
+./mvnw flyway:repair          # починить checksum после «легальной» правки (осторожно!)
+</code></pre>
+<p>🪤 <strong>Никогда не редактируйте применённую миграцию.</strong>Checksum изменится → <code>validate</code> упадёт на всех средах. Правка допустима только если миграция ещё нигде не применена (ваша локальная ветка).</p>
+<h2 id="163-liquibase">16.3. Liquibase: когда нужен</h2>
+<pre><code class="language-yaml">spring:
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: prod
+    labels: v1.4
+</code></pre>
+<pre><code class="language-yaml">databaseChangeLog:
+  - changeSet:
+      id: 2026-11-01-tasks-priority
+      author: ann
+      preConditions:
+        - onFail: MARK_RAN
+        - not: { columnExists: { tableName: tasks, columnName: priority } }
+      changes:
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column: { name: priority, type: varchar(20), defaultValue: NORMAL }
+      rollback:
+        - dropColumn: { tableName: tasks, columnName: priority }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Flyway</th>
+<th>Liquibase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Формат</td>
+<td>SQL (+Java)</td>
+<td>XML/YAML/JSON/SQL</td>
+</tr>
+<tr>
+<td>Порог входа</td>
+<td>низкий</td>
+<td>выше</td>
+</tr>
+<tr>
+<td>Rollback</td>
+<td>вручную / Teams (undo)</td>
+<td>встроенные rollback-блоки</td>
+</tr>
+<tr>
+<td>Абстракция от БД</td>
+<td>нет (SQL под конкретную БД)</td>
+<td>да (генерирует диалект)</td>
+</tr>
+<tr>
+<td>Preconditions</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr>
+<td>Когда</td>
+<td>одна СУБД, SQL-команда</td>
+<td>несколько СУБД, нужен rollback/условия</td>
+</tr>
+</tbody>
+</table>
+<p>🎯 На практике для монолита на PostgreSQL чаще выбирают <strong>Flyway</strong>: проще, прозрачнее, «SQL — это правда».</p>
+<h2 id="164-expand-contract">16.4. 🎯 Обновления без простоя: expand / contract</h2>
+<p>Главная проблема rolling update: <strong>старая и новая версии приложения работают одновременно</strong> с одной схемой. Значит каждое изменение должно быть совместимо «в обе стороны».</p>
+<p><strong>Правило: никогда не делайте breaking change в одном релизе.</strong> Разбивайте на этапы:</p>
+<h3 id="name-full_name">Пример: переименование колонки <code>name</code> → <code>full_name</code></h3>
+<table>
+<thead>
+<tr>
+<th>Релиз</th>
+<th>Миграция</th>
+<th>Код</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (expand)</td>
+<td><code>ADD COLUMN full_name</code> (nullable)</td>
+<td>пишем в <strong>обе</strong> колонки, читаем старую</td>
+</tr>
+<tr>
+<td>2 (backfill)</td>
+<td><code>UPDATE ... SET full_name = name WHERE full_name IS NULL</code> батчами</td>
+<td>пишем в обе, читаем старую</td>
+</tr>
+<tr>
+<td>3 (switch)</td>
+<td>— (схему не меняем)</td>
+<td>читаем новую, пишем в обе</td>
+</tr>
+<tr>
+<td>4 (contract)</td>
+<td><code>DROP COLUMN name</code> (после того, как все инстансы на релизе 3+)</td>
+<td>только новая</td>
+</tr>
+</tbody>
+</table>
+<h3 id="not-null">Пример: добавление NOT NULL колонки</h3>
+<pre><code class="language-sql">-- ❌ одним шагом: ALTER TABLE tasks ADD COLUMN priority VARCHAR(20) NOT NULL;
+--    → старая версия приложения делает INSERT без priority → падение
+
+-- ✅ по шагам:
+ALTER TABLE tasks ADD COLUMN priority VARCHAR(20);                       -- релиз 1
+UPDATE tasks SET priority = 'NORMAL' WHERE priority IS NULL;             -- батчами, релиз 2
+ALTER TABLE tasks ALTER COLUMN priority SET DEFAULT 'NORMAL';            -- релиз 3
+ALTER TABLE tasks ALTER COLUMN priority SET NOT NULL;                    -- релиз 4 (PG 12+: быстро, если есть CHECK)
+</code></pre>
+<h3 id="postgresql">Технические приёмы для PostgreSQL</h3>
+<pre><code class="language-sql">-- индекс без блокировки записи (НЕЛЬЗЯ внутри транзакции!)
+CREATE INDEX CONCURRENTLY ix_tasks_created_at ON tasks(created_at);
+</code></pre>
+<p>Для этого Flyway-миграция должна быть non-transactional: в Flyway это делается через <code>executeInTransaction=false</code> в скрипте-конфиге (<code>V7__index.sql.conf</code>) или через отдельный <code>Callback</code>.</p>
+<pre><code class="language-sql">-- constraint без долгого лока: добавить NOT VALID, потом VALIDATE
+ALTER TABLE tasks ADD CONSTRAINT ck_status CHECK (status IN ('NEW','DONE')) NOT VALID;
+ALTER TABLE tasks VALIDATE CONSTRAINT ck_status;     -- берёт слабую блокировку
+</code></pre>
+<pre><code class="language-sql">-- короткий lock_timeout, чтобы не встать в очередь и не заблокировать всех
+SET lock_timeout = '3s';
+SET statement_timeout = '60s';
+</code></pre>
+<p><strong>Backfill батчами</strong> — никогда <code>UPDATE</code> всей таблицы одной транзакцией: раздувание WAL, долгие локи, лаг репликации. Делайте по 5–10к строк с паузами, лучше — отдельным джобом, а не миграцией.</p>
+<h2 id="165">16.5. Миграции и несколько инстансов</h2>
+<ul>
+<li>Flyway/Liquibase берут <strong>advisory lock</strong> в БД → при одновременном старте 10 подов миграции применит один, остальные подождут. Это безопасно.</li>
+<li>Но: если миграция длится 10 минут, поды будут «висеть» на старте и k8s может их убить по liveness-пробе. Решения:</li>
+<li>миграции — <strong>отдельным Job/init-контейнером</strong> в k8s, а в приложении <code>spring.flyway.enabled=false</code>;</li>
+<li>увеличенный <code>startupProbe.failureThreshold</code>;</li>
+<li>миграции быстрые, backfill — отдельно.</li>
+</ul>
+<p>🎯 Это очень «взрослый» вопрос на собеседовании: «как вы катите миграции в k8s при 10 репликах?»</p>
+<h2 id="166">16.6. Миграции в тестах</h2>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class MigrationTest {
+    @Container @ServiceConnection static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:18&quot;);
+
+    @Test void schemaIsValidAgainstMapping() { /* ddl-auto=validate + контекст поднялся = успех */ }
+}
+</code></pre>
+<p>Полезные практики:
+* отдельный тест «пустая БД → все миграции → validate маппинга»;
+* тест «БД версии N-1 → миграции → данные сохранились» (на дампе);
+* <code>@ServiceConnection</code> избавляет от ручного <code>@DynamicPropertySource</code>;
+* <strong>никогда</strong> не используйте <code>flyway.clean</code> в тестах против общей БД.</p>
+<h2 id="167-10">16.7. 🪤 Топ-10 граблей миграций</h2>
+<ol>
+<li>Отредактировали применённую миграцию → checksum mismatch на всех средах.</li>
+<li><code>INCREMENT 1</code> в последовательности при <code>allocationSize=50</code> в Hibernate.</li>
+<li><code>NOT NULL</code> без дефолта в одном релизе с кодом → падающие INSERT-ы старых подов.</li>
+<li><code>CREATE INDEX</code> (без CONCURRENTLY) на большой таблице → блокировка записи на минуты.</li>
+<li><code>UPDATE</code> миллионов строк в одной транзакции → лаг реплик, распухание WAL.</li>
+<li>Миграция внутри приложения при 10 репликах + короткий liveness → рестарт-петля.</li>
+<li><code>clean-disabled: false</code> в prod-конфиге → катастрофа по недосмотру.</li>
+<li>DDL + DML в одной миграции на MySQL → неявный коммит, «половинчатое» состояние.</li>
+<li>Разные <code>locations</code> в разных средах → расхождение схем.</li>
+<li>Миграция зависит от данных, которых нет на новой среде (например, «обновить существующие строки» без учёта пустой БД).</li>
+</ol>
+<h2 id="168-code-review">16.8. Чек-лист code review миграции</h2>
+<ul>
+<li>[ ] Имя по конвенции, версия больше всех существующих.</li>
+<li>[ ] Изменение обратно совместимо с предыдущей версией кода.</li>
+<li>[ ] Нет долгих блокировок; индексы — <code>CONCURRENTLY</code>; constraint-ы — <code>NOT VALID</code> + <code>VALIDATE</code>.</li>
+<li>[ ] Backfill вынесен в отдельный шаг/джоб, батчами.</li>
+<li>[ ] Есть <code>lock_timeout</code>/<code>statement_timeout</code> для DDL.</li>
+<li>[ ] Указаны индексы под новые запросы (и проверен план).</li>
+<li>[ ] Нет удаления колонок/таблиц в том же релизе, где код перестал их использовать.</li>
+<li>[ ] Миграция протестирована на копии прод-объёма данных.</li>
+</ul>
+<h2 id="169">16.9. 🧪 Практика</h2>
+<ol>
+<li>Соберите набор миграций для <code>users</code>/<code>tasks</code> c нуля, поднимите приложение с <code>ddl-auto: validate</code>.</li>
+<li>Сломайте checksum специально, получите ошибку, починьте <code>repair</code> (и объясните, почему в проде так делать нельзя).</li>
+<li>Реализуйте expand/contract переименование колонки в 4 шага и проверьте, что «старый» и «новый» код работают одновременно.</li>
+<li>Создайте индекс <code>CONCURRENTLY</code> в non-transactional миграции.</li>
+<li>Запустите 5 инстансов приложения одновременно и убедитесь, что миграция применилась один раз.</li>
+</ol>
+<h2 id="1610">16.10. Вопросы</h2>
+<p>1) Почему <code>ddl-auto: update</code> опасен? 2) Что хранит <code>flyway_schema_history</code>? 3) Чем repeatable-миграция отличается от versioned? 4) Как добавить NOT NULL колонку без простоя? 5) Почему <code>CREATE INDEX CONCURRENTLY</code> нельзя в транзакции? 6) Как катить миграции при 10 репликах в k8s? 7) Когда Liquibase предпочтительнее Flyway?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="15-spring-data-jpa.html">Глава 15</a> · <strong>Дальше:</strong> <a href="17-keshirovanie.html">Глава 17. Кэширование →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

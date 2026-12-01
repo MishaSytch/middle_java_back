@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Records и Дженерики</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Records и Дженерики</h1>
+</header>
+<main>
+<h1 id="records">Records и Дженерики</h1>
+<h3 id="1-record-java">1. Что такое Record в Java и с какой версии они доступны?</h3>
+<p><strong>Record</strong> — это специальный тип класса в Java, предназначенный для хранения неизменяемых данных. Он был введен в <strong>Java 16</strong> (после preview в Java 14 и 15) в рамках проекта Amber.</p>
+<p>Основная цель Record — предоставить лаконичный синтаксис для классов, которые являются простыми "контейнерами данных" («поля, только поля и ничего, кроме полей»), и автоматически сгенерировать для них весь необходимый шаблонный код.</p>
+<p>Для каждого компонента, объявленного в заголовке записи, компилятор автоматически создает:
+- <code>private final</code> поле.
+- Метод доступа (геттер), имя которого совпадает с именем компонента.
+- Участие в методах <code>equals()</code>, <code>hashCode()</code> и <code>toString()</code>.
+- Канонический конструктор, принимающий все компоненты.</p>
+<h3 id="2-record">2. В чём основные отличия Record от обычного класса?</h3>
+<p>Ключевые отличия:
+- <strong>Неизменяемость:</strong> Все поля Record являются <code>final</code>. В обычном классе поля могут быть изменяемыми.
+- <strong>Наследование:</strong> Record неявно является <code>final</code> и не может быть расширен. Также Record не может наследовать другой класс (кроме неявного <code>java.lang.Record</code>).
+- <strong>Связь состояния и API:</strong> В Record имена полей, параметров конструктора и методов доступа строго связаны. В обычном классе этой связи может не быть.
+- <strong>Автоматическая генерация кода:</strong> Record автоматически генерирует конструктор, геттеры, <code>equals()</code>, <code>hashCode()</code> и <code>toString()</code>, что избавляет от boilerplate-кода.
+- <strong>Отсутствие сеттеров:</strong> Поскольку Record неизменяем, методы-сеттеры не генерируются.</p>
+<h3 id="3-record-record">3. Можно ли наследоваться от Record или наследовать Record от другого класса?</h3>
+<p>Нет. Все классы Record являются неявно <code>final</code>, поэтому от них нельзя наследоваться. Также Record не может явно наследовать другой класс, так как все они уже наследуют <code>java.lang.Record</code>.</p>
+<h3 id="4-record">4. Можно ли добавлять дополнительные методы в Record?</h3>
+<p>Да, можно. В тело Record можно добавлять обычные, статические методы и константы. Это позволяет включать в запись бизнес-логику, связанную с ее данными.</p>
+<pre><code class="language-java">public record Order(long id, BigDecimal amount, LocalDate date) {
+
+    // Instance method — бизнес-логика
+    public BigDecimal discount(BigDecimal percent) {
+        return amount.multiply(percent);
+    }
+
+    // Static factory — альтернативные конструкторы
+    public static Order create(BigDecimal amount) {
+        return new Order(0L, amount, LocalDate.now());
+    }
+
+    // Compact constructor — валидация
+    public Order {
+        if (amount.signum() &lt; 0) throw new IllegalArgumentException(&quot;amount &lt; 0&quot;);
+    }
+}
+// new Order(1L, new BigDecimal(&quot;100&quot;), LocalDate.now())
+// Order.create(new BigDecimal(&quot;50&quot;))
+// order.discount(new BigDecimal(&quot;0.1&quot;)) → 10.0
+</code></pre>
+<h3 id="5-record">5. Какие методы автоматически генерируются для Record?</h3>
+<p>Для Record автоматически генерируются:
+- Канонический конструктор (со всеми компонентами).
+- Методы доступа для каждого компонента (геттеры).
+- <code>equals()</code> и <code>hashCode()</code>.
+- <code>toString()</code>.</p>
+<h3 id="6-record">6. Можно ли переопределить конструктор в Record?</h3>
+<p>Да, можно. Хотя канонический конструктор генерируется автоматически, вы можете объявить его явно, чтобы добавить логику валидации или нормализации данных. Кроме того, можно создавать дополнительные конструкторы с другим набором параметров, которые должны делегировать вызов каноническому конструктору через <code>this(...)</code>.</p>
+<h3 id="7-compact-constructor-record">7. Что такое компактный конструктор (compact constructor) в Record?</h3>
+<p>Это специальная форма канонического конструктора, которая позволяет избежать повторного объявления параметров и явного присваивания полей. В компактном конструкторе вы пишете только логику проверки или нормализации, а компилятор автоматически добавляет неявные параметры и код присваивания <code>this.x = x</code> в конце.</p>
+<p>Пример:</p>
+<pre><code class="language-java">public record Point(int x, int y) {
+    public Point { // Компактный конструктор
+        if (x &lt; 0 || y &lt; 0) {
+            throw new IllegalArgumentException(&quot;Coordinates must be non-negative&quot;);
+        }
+        // Присваивание this.x = x и this.y = y произойдет автоматически
+    }
+}
+</code></pre>
+<h3 id="8-record">8. Можно ли объявлять статические поля и методы в Record?</h3>
+<p>Да, можно. В Record разрешено объявлять статические поля, статические методы и статические инициализаторы. Это полезно для создания констант или фабричных методов.</p>
+<h3 id="9-record">9. Являются ли поля Record финальными?</h3>
+<p>Да, все поля, соответствующие компонентам Record, являются неявно <code>private final</code>.</p>
+<h3 id="10-record-hashmap">10. Можно ли использовать Record как ключ в HashMap?</h3>
+<p>Да, и это одна из рекомендуемых практик. Поскольку Record автоматически генерирует корректные и согласованные реализации <code>equals()</code> и <code>hashCode()</code>, основанные на всех его полях, он идеально подходит для использования в качестве ключа в <code>HashMap</code> или элемента в <code>HashSet</code>.</p>
+<h3 id="11-generics-java">11. Что такое дженерики (Generics) в Java?</h3>
+<p>Дженерики — это механизм параметризованных типов, который позволяет создавать классы, интерфейсы и методы, работающие с различными типами данных, обеспечивая при этом строгую проверку типов на этапе компиляции. Это позволяет писать более безопасный и переиспользуемый код, избегая явных приведений типов и ошибок <code>ClassCastException</code> во время выполнения.</p>
+<h3 id="12">12. В чём преимущества использования дженериков?</h3>
+<ul>
+<li><strong>Безопасность типов:</strong> Ошибки несоответствия типов выявляются на этапе компиляции, а не во время выполнения.</li>
+<li><strong>Устранение приведений типов:</strong> Вы можете использовать типизированные объекты без явного приведения, что делает код чище и безопаснее.</li>
+</ul>
+<pre><code class="language-java">// Без дженериков: raw types + unchecked cast
+List rawList = new ArrayList();
+rawList.add(&quot;hello&quot;);
+rawList.add(42);
+String s = (String) rawList.get(1); // ClassCastException!
+
+// С дженериками: compile-time safety
+List&lt;String&gt; strList = new ArrayList&lt;&gt;();
+strList.add(&quot;hello&quot;);
+strList.add(42); // compile error: int ≠ String
+String s = strList.get(0); // без cast
+
+// Generic method
+static &lt;T&gt; T first(List&lt;T&gt; list) {
+    return list.isEmpty() ? null : list.get(0);
+}
+Integer i = first(List.of(1, 2, 3));    // T = Integer
+String st = first(List.of(&quot;a&quot;, &quot;b&quot;));   // T = String
+</code></pre>
+<ul>
+<li><strong>Переиспользуемый код:</strong> Один обобщенный алгоритм или структура данных могут работать с разными типами.</li>
+<li><strong>Читаемость:</strong> Код становится более понятным, так как тип элементов коллекции или параметр метода явно указан в сигнатуре.</li>
+</ul>
+<h3 id="13-type-erasure">13. Что такое type erasure (стирание типов)?</h3>
+<p>Стирание типов — это процесс, с помощью которого компилятор Java реализует дженерики. Во время компиляции вся информация о параметрах типа стирается. Параметры типа заменяются их верхними границами (или <code>Object</code>, если граница не указана). Это сделано для обратной совместимости с кодом, написанным до появления дженериков, и для того, чтобы дженерики не создавали новых классов во время выполнения, не добавляя накладных расходов.</p>
+<h3 id="14-">14. Можно ли создать массив дженерик-типа?</h3>
+<p>Создать массив параметризованного типа напрямую (например, <code>new List&lt;String&gt;[10]</code>) нельзя — это вызовет ошибку компиляции. Это связано со стиранием типов: во время выполнения массив не будет знать о своем параметре типа, что может привести к нарушению безопасности типов. В качестве обходного пути можно использовать массив сырого типа с приведением (<code>(List&lt;String&gt;[]) new List&lt;?&gt;[10]</code>), но это приведет к предупреждению о непроверяемом приведении.</p>
+<h3 id="15-bounded-type-parameters">15. Что такое bounded type parameters?</h3>
+<p>Ограниченные параметры типа позволяют указать, что параметр типа должен быть подтипом определенного класса или реализовывать определенный интерфейс. Это задается с помощью ключевого слова <code>extends</code>.</p>
+<p>Пример: <code>&lt;T extends Comparable&lt;T&gt;&gt;</code> означает, что тип <code>T</code> должен реализовывать интерфейс <code>Comparable</code>.</p>
+<h3 id="16-extends-t-super-t">16. В чём разница между <code>&lt;? extends T&gt;</code> и <code>&lt;? super T&gt;</code>?</h3>
+<ul>
+<li><code>&lt;? extends T&gt;</code> (Upper Bounded Wildcard): Означает "любой тип, который является <code>T</code> или его подтипом". Такой список можно только читать (Producer). Вы не можете добавить в него элементы (кроме <code>null</code>), так как компилятор не знает точного типа.</li>
+<li><code>&lt;? super T&gt;</code> (Lower Bounded Wildcard): Означает "любой тип, который является <code>T</code> или его супертипом". В такой список можно добавлять элементы типа <code>T</code> (Consumer). Читать из него можно только как <code>Object</code>.</li>
+</ul>
+<pre><code class="language-java">// PECS в действии
+// Producer: только читаем → extends
+static void printAll(List&lt;? extends Number&gt; list) {
+    for (Number n : list) {  // ✅ чтение
+        System.out.println(n);
+    }
+    // list.add(1); // ❌ compile error: не знаем точный тип
+}
+
+// Consumer: только пишем → super
+static void addNumbers(List&lt;? super Integer&gt; list) {
+    list.add(42);  // ✅ Integer подходит для любого super-типа
+    // Number n = list.get(0); // только Object (не Number)
+}
+
+// Использование:
+List&lt;Integer&gt; ints = List.of(1, 2, 3);
+List&lt;Number&gt; nums = new ArrayList&lt;&gt;();
+printAll(ints);  // ✅ List&lt;Integer&gt; → List&lt;? extends Number&gt;
+addNumbers(nums); // ✅ List&lt;Number&gt; → List&lt;? super Integer&gt;
+</code></pre>
+<h3 id="17-pecs-producer-extends-consumer-super">17. Что такое PECS (Producer Extends Consumer Super)?</h3>
+<p>PECS — это мнемоническое правило для использования wildcard-типов:
+- <strong>Producer Extends:</strong> Если параметризованный тип является <strong>производителем</strong> (вы только читаете из него данные), используйте <code>&lt;? extends T&gt;</code>.
+- <strong>Consumer Super:</strong> Если параметризованный тип является <strong>потребителем</strong> (вы только записываете в него данные), используйте <code>&lt;? super T&gt;</code>.</p>
+<h3 id="18">18. Можно ли использовать примитивные типы как параметры дженериков?</h3>
+<p>Нет, параметры типа в дженериках могут быть только ссылочными типами. Для использования примитивов (например, <code>int</code>, <code>double</code>) необходимо применять их классы-обертки (<code>Integer</code>, <code>Double</code> и т.д.). Автоматическая упаковка (autoboxing) происходит автоматически.</p>
+<h3 id="19-raw-types">19. Что такое raw types и почему их следует избегать?</h3>
+<p>Raw type (сырой тип) — это использование обобщенного типа без указания параметров типа (например, <code>List</code> вместо <code>List&lt;String&gt;</code>). Это следует избегать, потому что при использовании raw types теряется вся информация о типе, и компилятор не может обеспечить проверку безопасности типов. Это может привести к ошибкам <code>ClassCastException</code> во время выполнения, которые было бы легко предотвратить на этапе компиляции.</p>
+<h3 id="20-new-t">20. Что произойдёт при попытке создать экземпляр дженерик-типа через <code>new T()</code>?</h3>
+<p>Напрямую создать экземпляр параметра типа через <code>new T()</code> нельзя, так как из-за стирания типов компилятор не знает, какой именно класс нужно инстанцировать. Это приведет к ошибке компиляции.</p>
+<h3 id="21-list-listobject">21. В чём разница между <code>List&lt;?&gt;</code> и <code>List&lt;Object&gt;</code>?</h3>
+<ul>
+<li><code>List&lt;Object&gt;</code> — это список, который может содержать элементы типа <code>Object</code> (то есть любые объекты). В него можно добавлять любые объекты. Однако <code>List&lt;String&gt;</code> <strong>не</strong> является подтипом <code>List&lt;Object&gt;</code>.</li>
+<li><code>List&lt;?&gt;</code> — это список <strong>неизвестного типа</strong>. <code>List&lt;String&gt;</code>, <code>List&lt;Integer&gt;</code> и любой другой <code>List</code> являются его подтипами. Поэтому <code>List&lt;?&gt;</code> удобно использовать в параметрах методов, которые должны принимать списки любого типа. Однако в <code>List&lt;?&gt;</code> можно добавлять только <code>null</code>, так как компилятор не знает фактического типа списка.</li>
+</ul>
+<h3 id="22-">22. Можно ли перегружать методы, отличающиеся только дженерик-параметрами?</h3>
+<p>Нет. Из-за стирания типов методы, которые отличаются только параметрами типа, после стирания будут иметь одинаковую сигнатуру. Например, методы <code>void method(List&lt;String&gt; list)</code> и <code>void method(List&lt;Integer&gt; list)</code> после стирания станут <code>void method(List list)</code>, что вызовет ошибку компиляции, так как это недопустимая перегрузка.</p>
+<h3 id="23-recursive-type-bound">23. Что такое recursive type bound?</h3>
+<p>Рекурсивная граница типа — это параметр типа, который ограничен выражением, включающим его самого. Это позволяет выразить отношения, где тип сравнивается или связан с самим собой. Классический пример — метод для поиска максимума в списке, элементы которого можно сравнивать между собой:</p>
+<pre><code class="language-java">public static &lt;T extends Comparable&lt;T&gt;&gt; T max(List&lt;T&gt; list) { ... }
+</code></pre>
+<p>Здесь <code>T</code> должен реализовывать <code>Comparable&lt;T&gt;</code>, то есть уметь сравнивать себя с другими объектами того же типа <code>T</code>. Это гарантирует, что мы не сможем случайно сравнить яблоко с апельсином в рамках этого метода.</p>
+<h3 id="24-liststring-listobject">24. Как работают дженерики с наследованием (является ли <code>List&lt;String&gt;</code> подтипом <code>List&lt;Object&gt;</code>)?</h3>
+<p>Нет, <code>List&lt;String&gt;</code> <strong>не</strong> является подтипом <code>List&lt;Object&gt;</code>. Несмотря на то, что <code>String</code> является подтипом <code>Object</code>, для параметризованных типов это правило не работает. Это сделано для сохранения безопасности типов. Если бы <code>List&lt;String&gt;</code> был подтипом <code>List&lt;Object&gt;</code>, то через ссылку на <code>List&lt;Object&gt;</code> можно было бы добавить в список <code>Integer</code>, что нарушило бы его изначальный тип.</p>
+<pre><code class="language-java">// Инвариантность дженериков (invariance)
+List&lt;String&gt; strings = new ArrayList&lt;&gt;();
+// List&lt;Object&gt; objects = strings; // ❌ compile error!
+
+// Почему? Если бы это было разрешено:
+// List&lt;Object&gt; objects = strings;
+// objects.add(42); // Integer в список &quot;строк&quot; → Type Safety нарушен
+
+// Обход через wildcard:
+List&lt;?&gt; wildcard = strings; // ✅ List&lt;?&gt; принимает любой List
+List&lt;? extends Object&gt; ext = strings; // ✅ extends
+
+// Для &quot;наследования&quot; используйте generics правильно:
+// class Animal { }
+// class Dog extends Animal { }
+// List&lt;Animal&gt; a = List.of(new Dog()); // Dog в List&lt;Animal&gt; — OK
+// List&lt;Dog&gt; d = a; // ❌ даже если все элементы — Dog
+</code></pre>
+<h3 id="25-bridge-methods">25. Что такое bridge methods и зачем они нужны?</h3>
+<p>Bridge-методы — это синтетические методы, которые генерируются компилятором для сохранения полиморфизма после стирания типов. Они необходимы, когда класс расширяет параметризованный класс или реализует параметризованный интерфейс с конкретным типом.</p>
+<p>Например, если у вас есть <code>class Node&lt;T&gt; { void setData(T data) {...} }</code> и <code>class MyNode extends Node&lt;Integer&gt; { void setData(Integer data) {...} }</code>. После стирания типов метод <code>Node.setData</code> станет <code>setData(Object)</code>, а <code>MyNode.setData</code> останется <code>setData(Integer)</code>. Без bridge-метода вызов <code>setData</code> через ссылку на <code>Node</code> не будет полиморфным. Компилятор генерирует в <code>MyNode</code> bridge-метод <code>setData(Object)</code>, который приводит аргумент к <code>Integer</code> и вызывает <code>setData(Integer)</code>, обеспечивая корректную работу полиморфизма.</p>
+<h3 id="26-bounds">26. Можно ли использовать несколько ограничений (bounds) для одного параметра типа?</h3>
+<p>Да, можно. Параметр типа может иметь несколько ограничений, разделенных символом <code>&amp;</code>. При этом первым должно быть указано имя класса (если оно есть), а затем — интерфейсы.</p>
+<p>Пример: <code>&lt;T extends Number &amp; Comparable&lt;T&gt; &amp; Serializable&gt;</code>.</p>
+<h3 id="27-singleton-record">27. Как реализовать шаблон Singleton с помощью Record?</h3>
+<p>Технически Singleton можно реализовать с помощью Record, объявив статическое константное поле экземпляра:</p>
+<pre><code class="language-java">public record AppConfig(String environment, int timeout) {
+    public static final AppConfig INSTANCE = new AppConfig(&quot;production&quot;, 30);
+
+    public static AppConfig getInstance() {
+        return INSTANCE;
+    }
+}
+</code></pre>
+<p>Однако у этого подхода есть важные ограничения:
+- <strong>Нет строгого контроля:</strong> В публичном Record канонический конструктор <strong>должен</strong> быть публичным. Это значит, что любой клиентский код может вызвать <code>new AppConfig(...)</code> и создать дополнительные экземпляры, нарушив паттерн Singleton.
+- <strong>Обход через рефлексию:</strong> Конструктор можно вызвать через рефлексию.</p>
+<p>Чтобы предотвратить создание дополнительных экземпляров, можно добавить защиту в компактный конструктор с использованием <code>AtomicBoolean</code>:</p>
+<pre><code class="language-java">public record AppConfig(String url) {
+    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+    public static final AppConfig INSTANCE = new AppConfig(&quot;https://api.prod.com&quot;);
+
+    public AppConfig {
+        if (INITIALIZED.getAndSet(true)) {
+            throw new IllegalStateException(&quot;Singleton already initialized!&quot;);
+        }
+    }
+}
+</code></pre>
+<p>Но даже в этом случае <strong>Enum</strong> остается «золотым стандартом» для реализации Singleton в Java, так как он обеспечивает абсолютную уникальность экземпляра на уровне JVM и невосприимчив к атакам через рефлексию и сериализацию.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

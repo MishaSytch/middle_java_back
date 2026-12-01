@@ -1,0 +1,1882 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quarkus</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Quarkus</h1>
+</header>
+<main>
+<h1 id="quarkus">Quarkus</h1>
+<h3 id="1-quarkus">1. Что такое Quarkus</h3>
+<p><strong>Quarkus</strong> — Java-фреймворк от Red Hat, оптимизированный для JVM и GraalVM Native Image. Кросс-платформенный, реактивный, Kubernetes-first фреймворк для Ahead-of-Time компиляции в нативные исполняемые файлы. Базируется на CDI (Contexts and Dependency Injection, JSR 299/365) и MicroProfile.</p>
+<p><strong>Ключевые особенности:</strong>
+- <strong>Kubernetes-first</strong>: конфигурация, observability, health, metrics, graceful shutdown спроектированы под контейнер.
+- <strong>Extension model</strong>: функциональность добавляется через расширения, каждое — отдельный модуль с AOT-подготовкой.
+- <strong>Dev mode</strong> (<code>mvn quarkus:dev</code>): hot-reload кода без перезапуска JVM, live reload конфигурации, dev UI.
+- <strong>Native Image</strong>: поддержка GraalVM Native Image через AOT processing и reachability metadata.
+- <strong>CDI-based</strong>: DI через CDI, аннотации <code>@Inject</code>, <code>@ApplicationScoped</code>, <code>@RequestScoped</code>.
+- <strong>MicroProfile-совместим</strong>: <code>@Transactional</code>, <code>@Inject</code>, <code>@Observes</code>.</p>
+<p><strong>Почему Quarkus:</strong>
+- <strong>Малое потребление памяти</strong> в нативном режиме (~20-50 MB).
+- <strong>Быстрый старт</strong> в нативном режиме (~50-200 мс).
+- <strong>Реактивный core</strong>: Vert.x в основе — non-blocking I/O.
+- <strong>Простота</strong>: меньше магии, AOT-подготовка делает поведение предсказуемым.</p>
+<pre><code class="language-java">// Простой REST endpoint
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+
+@Path(&quot;/hello&quot;)
+public class GreetingResource {
+
+    @GET
+    public String hello() {
+        return &quot;Hello World&quot;;
+    }
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Quarkus Application] --&gt; B[&quot;JVM mode&lt;br/&gt;fast start&lt;br/&gt;hot reload&quot;]
+    A --&gt; C[&quot;Native Image mode&lt;br/&gt;50-200ms start&lt;br/&gt;20-50MB RAM&quot;]
+    B --&gt; D[&quot;Kubernetes / Cloud&quot;]
+    C --&gt; D
+    E[&quot;MicroProfile + CDI&quot;] --&gt; A
+    F[&quot;Vert.x (non-blocking)&quot;] --&gt; A
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A,E,F n0
+    class B,C n1
+    class D n2
+</pre>
+<p><strong>Follow-up:</strong>
+- «Почему Quarkus лучше для Kubernetes?» → Native image: быстрый старт (~50-200 мс), малая память (~20-50 MB), высокая плотность.
+- «В чём разница CDI vs Spring DI?» → CDI: стандарт JSR, меньше магии, AOT-friendly. Spring DI: больше магии, больше фич.</p>
+<h3 id="2-quarkus-vs-spring-boot">2. Quarkus vs Spring Boot</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Quarkus</th>
+<th>Spring Boot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DI framework</strong></td>
+<td>CDI (JSR 299/365) + MicroProfile</td>
+<td>Spring DI</td>
+</tr>
+<tr>
+<td><strong>Core</strong></td>
+<td>Vert.x (non-blocking)</td>
+<td>Spring MVC / WebFlux</td>
+</tr>
+<tr>
+<td><strong>AOT / Native</strong></td>
+<td>First-class (GraalVM Native Image)</td>
+<td>Поддержка (Spring AOT)</td>
+</tr>
+<tr>
+<td><strong>Dev mode</strong></td>
+<td><code>mvn quarkus:dev</code> (hot reload)</td>
+<td><code>spring-boot:devtools</code> (restart)</td>
+</tr>
+<tr>
+<td><strong>Configuration</strong></td>
+<td>MicroProfile Config</td>
+<td><code>@Value</code>/<code>@ConfigurationProperties</code></td>
+</tr>
+<tr>
+<td><strong>Transactions</strong></td>
+<td><code>@Transactional</code> (MicroProfile)</td>
+<td><code>@Transactional</code> (Spring)</td>
+</tr>
+<tr>
+<td><strong>Memory (native)</strong></td>
+<td>~20-50 MB</td>
+<td>~20-50 MB (Spring AOT)</td>
+</tr>
+<tr>
+<td><strong>Startup (native)</strong></td>
+<td>~50-200 мс</td>
+<td>~50-200 мс (Spring AOT)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда Quarkus:</strong>
+- Kubernetes-first, native image, microservices, serverless, малое потребление памяти.</p>
+<p><strong>Когда Spring Boot:</strong>
+- Large enterprise apps, monolith, большая экосистема.</p>
+<p><strong>Ключевые архитектурные различия:</strong>
+- <strong>Threading model</strong>: Quarkus — Vert.x event loop (non-blocking), Spring Boot — Tomcat thread pool (blocking).
+- <strong>DI mechanism</strong>: CDI — стандарт JSR, AOT-friendly. Spring DI — больше магии (AOP, proxy).
+- <strong>AOT processing</strong>: Quarkus — обязательный. Spring Boot — опциональный.</p>
+<p><strong>Follow-up:</strong>
+- «Какой threading model у Quarkus?» → Vert.x event loop: один поток обрабатывает тысячи запросов одновременно.
+- «Какой threading model у Spring Boot?» → Tomcat thread pool: один поток на запрос.</p>
+<h3 id="3-extension-quarkus">3. Что такое extension в Quarkus</h3>
+<p><strong>Extension</strong> — модуль Quarkus, который добавляет определённую функциональность (HTTP, database, security, messaging). Каждое расширение — отдельный Maven/Gradle артефакт с AOT-подготовкой.</p>
+<p><strong>Примеры:</strong>
+- <code>rest</code> / <code>rest-reactive-routes</code> — REST endpoints.
+- <code>hibernate-orm</code> — JPA/Hibernate.
+- <code>kafka-client</code> / <code>smallrye-reactive-messaging-kafka</code> — Kafka.
+- <code>security</code> / <code>oidc</code> / <code>jwt</code> — security.
+- <code>micrometer</code> / <code>opentelemetry</code> — observability.</p>
+<p><strong>Как работает:</strong>
+1. <strong>Build-time processing</strong>: Quarkus AOT-обработчик анализирует классы приложения и расширения.
+2. <strong>Bean discovery</strong>: генерируется BeanArchiveProcessor (регистрация CDI beans).
+3. <strong>Static initialization</strong>: анализируются <code>@Inject</code>, <code>@Observes</code>, <code>@ApplicationScoped</code>.
+4. <strong>Code generation</strong>: генерируется static initialization code (без рефлексии в рантайме).
+5. <strong>Native image</strong>: AOT processing + GraalVM native-image компиляция.</p>
+<p><strong>Показатели:</strong>
+- <strong>Build time</strong>: 10-30 сек (JVM), 10-30 мин (native).
+- <strong>Memory footprint</strong>: ~20-50 MB (native), ~100-300 MB (JVM).
+- <strong>Startup time</strong>: ~50-200 мс (native), ~1-3 сек (JVM).</p>
+<pre><code class="language-xml">&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkus&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-rest&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkus&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-hibernate-orm&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p><strong>Follow-up:</strong>
+- «Как работает AOT processing?» → Build-time: Quarkus анализирует классы, генерирует статический код (без рефлексии в рантайме).
+- «Какой build time?» → 10-30 сек (JVM), 10-30 мин (native).</p>
+<h3 id="4-dev-mode">4. Как работает Dev Mode</h3>
+<p><strong>Dev Mode</strong> (<code>mvn quarkus:dev</code>) — режим разработки с hot-reload без перезапуска JVM:
+- <strong>Live code reload</strong>: изменение Java-файла → компиляция → перезагрузка класса.
+- <strong>Live config reload</strong>: изменение <code>application.properties</code> → применение изменений на лету.
+- <strong>Dev UI</strong> (<code>http://localhost:8080/q/dev</code>): просмотр бинов, конфигурации, routes, extensions.
+- <strong>Live reload для тестов</strong>: запуск JUnit-тестов без перезапуска приложения.</p>
+<p><strong>Как работает hot-reload:</strong>
+1. Quarkus dev mode запускает приложение в dev-класслоадере.
+2. При изменении файла: перекомпиляция → замена класса в classloader → обновление CDI-бинов.
+3. <strong>Singleton-бины</strong>: при изменении класса Quarkus пересоздаёт экземпляр (с потерей состояния).
+4. <strong>Request-scoped бины</strong>: новый экземпляр на каждый запрос (состояние не теряется).
+5. Для native image: dev mode не работает.</p>
+<p><strong>Когда dev mode не работает:</strong>
+- Изменение CDI scopes (нужен полный перезапуск).
+- Изменение конфигурации, влияющей на classpath.
+- Изменение native-image-specific annotations.</p>
+<pre><code class="language-bash"># Запуск dev mode
+mvn quarkus:dev
+
+# Запуск с профилем
+mvn quarkus:dev -Dquarkus.profile=dev
+</code></pre>
+<p><strong>Follow-up:</strong>
+- «Что происходит при изменении singleton-бина?» → Quarkus пересоздаёт экземпляр (с потерей состояния).
+- «Что происходит при изменении request-scoped бина?» → Новый экземпляр на каждый запрос (состояние не теряется).</p>
+<h3 id="5-aot-processing">5. Как работает AOT processing</h3>
+<p><strong>AOT (Ahead-Of-Time) processing</strong> — генерация статического кода в момент сборки, который исполняется без рефлексии в рантайме.</p>
+<p><strong>Процесс:</strong>
+1. <strong>Compilation</strong>: Maven/Gradle компилирует Java-код.
+2. <strong>Build-time processing</strong>: Quarkus extension анализирует:
+   - CDI beans (<code>@ApplicationScoped</code>, <code>@RequestScoped</code>, <code>@Singleton</code>).
+   - REST endpoints (<code>@GET</code>, <code>@POST</code>, <code>@Path</code>).
+   - Database entities (<code>@Entity</code>, <code>@Table</code>).
+   - Configuration properties (<code>@ConfigProperty</code>).
+   - Event listeners (<code>@Observes</code>).
+3. <strong>Static code generation</strong>:
+   - Для каждого CDI bean: генерируется конструктор + injection-код.
+   - Для REST endpoints: генерируется route-mapping код.
+   - Для configuration: генерируется property-binding код.
+4. <strong>Native Image</strong> (опционально): GraalVM native-image компилирует AOT-код в нативный binary.</p>
+<p><strong>Отличия:</strong>
+- <strong>Quarkus</strong>: AOT — обязательный (нет рефлексии в рантайме).
+- <strong>Spring Boot</strong>: AOT — опциональный (можно работать в JVM mode с рефлексией).</p>
+<p><strong>Показатели:</strong>
+- <strong>Build time</strong>: 10-30 сек (JVM), 10-30 мин (native).
+- <strong>Memory footprint</strong>: ~20-50 MB (native), ~100-300 MB (JVM).
+- <strong>Startup time</strong>: ~50-200 мс (native), ~1-3 сек (JVM).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;Java source&quot;] --&gt; B[&quot;Maven compile&quot;]
+    B --&gt; C[&quot;Quarkus AOT processing&quot;]
+    C --&gt; D[&quot;Static code generated&quot;]
+    D --&gt; E{&quot;Native?&quot;}
+    E --&gt;|&quot;JVM mode&quot;| F[&quot;JAR (fast start)&quot;]
+    E --&gt;|&quot;Native&quot;| G[&quot;GraalVM native-image&quot;]
+    G --&gt; H[&quot;Executable binary&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A,B,C,D n0
+    class E n2
+    class F n1
+    class G,H n3
+</pre>
+<p><strong>Follow-up:</strong>
+- «Что генерируется для CDI bean?» → Конструктор + injection-код.
+- «Что генерируется для REST endpoint?» → Route-mapping код.</p>
+<h3 id="6-graalvm-native-image">6. Что такое GraalVM Native Image</h3>
+<p><strong>GraalVM Native Image</strong> — компиляция Java-приложения в самодостаточный нативный бинарный файл (ELF на Linux, Mach-O на macOS) без JVM.</p>
+<p><strong>Преимущества:</strong>
+- <strong>Быстрый старт</strong>: ~50-200 мс.
+- <strong>Малая память</strong>: ~20-50 MB.
+- <strong>Плотность</strong>: больше инстансов в контейнер.
+- <strong>Serverless</strong>: идеален для AWS Lambda, Google Cloud Run, Azure Functions.</p>
+<p><strong>Ограничения:</strong>
+- <strong>Долгая сборка</strong>: 10-30 мин.
+- <strong>Рефлексия</strong>: нужно декларировать через reachability metadata.
+- <strong>Dynamic proxy</strong>: ограниченная поддержка.
+- <strong>JNI</strong>: ограниченная поддержка.
+- <strong>Debugging</strong>: сложнее (native binary, нет JVM tools).
+- <strong>GC</strong>: Generational GC, не JVM GC.</p>
+<p><strong>Как работает:</strong>
+1. <strong>Build-time</strong>: Quarkus AOT processing генерирует статический код.
+2. <strong>Analysis</strong>: GraalVM native-image анализирует reachable classes, methods, fields.
+3. <strong>Compilation</strong>: код компилируется в нативный binary (ELF/Mach-O).
+4. <strong>Runtime</strong>: no class loading, no JIT, no reflection (кроме декларированного).</p>
+<p><strong>Reachability metadata:</strong></p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;com.example.MyClass&quot;,
+  &quot;methods&quot;: [
+    { &quot;name&quot;: &quot;init&quot;, &quot;parameterTypes&quot;: [] },
+    { &quot;name&quot;: &quot;getValue&quot;, &quot;parameterTypes&quot;: [] }
+  ]
+}
+</code></pre>
+<pre><code class="language-bash"># Сборка native image
+./mvnw -Dnative package
+
+# Запуск
+./target/your-app-1.0.0-native
+</code></pre>
+<p><strong>Follow-up:</strong>
+- «Какой build time?» → 10-30 мин.
+- «Какой memory footprint?» → ~20-50 MB.</p>
+<h3 id="7-native-image">7. Как настроить native image</h3>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties"># application.properties
+quarkus.native.enabled=true
+quarkus.native.native-image-xmx=4G
+quarkus.native.additional-reflect-classes=com.example.MyClass,com.example.OtherClass
+quarkus.native.additional-build-args=-H:IncludeResources=.*
+</code></pre>
+<p><strong>Reachability metadata (JSON-файл):</strong></p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;com.example.MyClass&quot;,
+  &quot;methods&quot;: [
+    { &quot;name&quot;: &quot;init&quot;, &quot;parameterTypes&quot;: [] },
+    { &quot;name&quot;: &quot;getValue&quot;, &quot;parameterTypes&quot;: [] }
+  ],
+  &quot;fields&quot;: [
+    { &quot;name&quot;: &quot;value&quot; }
+  ]
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>Build time</strong>: 10-30 мин.
+- <strong>Memory footprint</strong>: ~20-50 MB.
+- <strong>Startup time</strong>: ~50-200 мс.
+- <strong>Binary size</strong>: ~50-100 MB.</p>
+<p><strong>Follow-up:</strong>
+- «Как декларировать рефлексию?» → Reachability metadata (JSON-файл или <code>quarkus.native.additional-reflect-classes</code>).
+- «Какой binary size?» → ~50-100 MB.</p>
+<h3 id="8-cdi-di">8. Что такое CDI и как работает DI</h3>
+<p><strong>CDI (Contexts and Dependency Injection, JSR 299/365)</strong> — стандарт Java EE для DI и управления жизненным циклом бинов. Quarkus использует CDI как основной DI-механизм.</p>
+<p><strong>Ключевые концепции:</strong>
+- <strong>Bean</strong>: объект, управляемый CDI контейнером.
+- <strong>Scope</strong>: область видимости (lifecycle) бина.
+- <strong>Qualifier</strong>: уточнение, какой именно бин внедрять.
+- <strong>Event</strong>: механизм публикации/подписки.
+- <strong>Producer/Disposer</strong>: создание/уничтожение бинов.</p>
+<pre><code class="language-java">import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.POST;
+
+@ApplicationScoped
+public class OrderService {
+
+    @Inject
+    private OrderRepository orderRepo;
+
+    public Order createOrder(OrderRequest req) {
+        return orderRepo.save(new Order(req));
+    }
+}
+
+@Path(&quot;/orders&quot;)
+public class OrderResource {
+
+    @Inject
+    private OrderService orderService;
+
+    @POST
+    public Order create(OrderRequest req) {
+        return orderService.createOrder(req);
+    }
+}
+</code></pre>
+<p><strong>CDI vs Spring DI:</strong>
+- <strong>CDI</strong>: standard (JSR), меньше магии, AOT-friendly, instance control (scope).
+- <strong>Spring DI</strong>: больше магии (AOP, proxy), dependency control (annotation-based).</p>
+<p><strong>Follow-up:</strong>
+- «Какой scope у OrderService?» → <code>@ApplicationScoped</code> (singleton).
+- «Какой scope у OrderResource?» → <code>@RequestScoped</code> (по умолчанию для JAX-RS).</p>
+<h3 id="9-scopes-cdi">9. Какие scopes есть в CDI</h3>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Lifecycle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@Dependent</code></strong></td>
+<td>Новый экземпляр на каждый <code>@Inject</code></td>
+</tr>
+<tr>
+<td><strong><code>@RequestScoped</code></strong></td>
+<td>Один экземпляр на HTTP-запрос</td>
+</tr>
+<tr>
+<td><strong><code>@SessionScoped</code></strong></td>
+<td>Один экземпляр на HTTP-сессию</td>
+</tr>
+<tr>
+<td><strong><code>@ApplicationScoped</code></strong></td>
+<td>Один экземпляр на приложение (singleton)</td>
+</tr>
+<tr>
+<td><strong><code>@ConversationScoped</code></strong></td>
+<td>Один экземпляр на «разговор» (multi-request)</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>@Dependent</code></strong> (по умолчанию):</p>
+<pre><code class="language-java">@Dependent
+public class PrototypeService {
+    // Новый экземпляр на каждый @Inject
+}
+</code></pre>
+<p><strong><code>@RequestScoped</code></strong>:</p>
+<pre><code class="language-java">@RequestScoped
+public class UserSession {
+    // Один экземпляр на HTTP-запрос
+    // Уничтожается при завершении запроса
+}
+</code></pre>
+<p><strong><code>@ApplicationScoped</code></strong> (singleton):</p>
+<pre><code class="language-java">@ApplicationScoped
+public class ConfigService {
+    // Один экземпляр на всё приложение
+    // Создаётся при старте, уничтожается при shutdown
+}
+</code></pre>
+<p><strong>Пограничные случаи:</strong>
+- <strong><code>@RequestScoped</code> вне HTTP</strong>: если использовать в non-HTTP контексте (Kafka consumer) — <code>ContextNotActiveException</code>. Решение: <code>@Dependent</code> или <code>@ApplicationScoped</code>.
+- <strong><code>@ConversationScoped</code></strong>: требует explicit begin/end (<code>@Begin</code>, <code>@End</code>). Без этого — <code>ContextNotActiveException</code>.
+- <strong>Nested scopes</strong>: <code>@RequestScoped</code> внутри <code>@ApplicationScoped</code> — работает. <code>@ApplicationScoped</code> внутри <code>@RequestScoped</code> — не работает.</p>
+<p><strong>Follow-up:</strong>
+- «Что произойдёт, если использовать <code>@RequestScoped</code> в Kafka consumer?» → <code>ContextNotActiveException</code>.
+- «Как начать <code>@ConversationScoped</code>?» → <code>@Begin</code>.</p>
+<h3 id="10-cdi-events">10. Как работают CDI events</h3>
+<p><strong>CDI events</strong> — механизм публикации/подписки.</p>
+<p><strong>Публикация:</strong></p>
+<pre><code class="language-java">import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class OrderService {
+
+    @Inject
+    Event&lt;OrderCreatedEvent&gt; orderCreatedEvent;
+
+    public void createOrder(Order order) {
+        orderRepo.save(order);
+        orderCreatedEvent.fire(new OrderCreatedEvent(order.getId(), order.getTotal()));
+    }
+}
+</code></pre>
+<p><strong>Подписка (sync):</strong></p>
+<pre><code class="language-java">import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class OrderEventListener {
+
+    public void onOrderCreated(@Observes OrderCreatedEvent event) {
+        log.info(&quot;Order created: {}&quot;, event.orderId());
+    }
+}
+</code></pre>
+<p><strong>Async events:</strong></p>
+<pre><code class="language-java">import jakarta.enterprise.event.ObservesAsync;
+
+@ApplicationScoped
+public class AsyncOrderListener {
+
+    public void onOrderCreatedAsync(@ObservesAsync OrderCreatedEvent event) {
+        // Выполняется в отдельном потоке (из пула)
+        log.info(&quot;Async: processing order {}&quot;, event.orderId());
+    }
+}
+</code></pre>
+<p><strong>Transaction-события:</strong></p>
+<pre><code class="language-java">import jakarta.transaction.TransactionPhase;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class TransactionalOrderListener {
+
+    public void onOrderCreated(@Observes(during = TransactionPhase.AFTER_SUCCESS) OrderCreatedEvent event) {
+        // Только после commit
+        paymentService.charge(event.total());
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>Sync events</strong>: выполняются в том же потоке.
+- <strong>Async events</strong>: выполняются в отдельном потоке (из пула <code>cdi.async-pool</code>).
+- <strong>Transaction events</strong>: выполняются только после commit/rollback.</p>
+<p><strong>Follow-up:</strong>
+- «В каком потоке выполняются sync events?» → В том же потоке, синхронно.
+- «В каком потоке выполняются async events?» → В отдельном потоке (из пула <code>cdi.async-pool</code>).</p>
+<h3 id="11-rest-endpoints">11. Как настроить REST endpoints</h3>
+<p>Quarkus поддерживает два подхода к REST:</p>
+<p><strong>1. REST (JAX-RS):</strong></p>
+<pre><code class="language-java">import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.validation.Valid;
+
+@Path(&quot;/api/orders&quot;)
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class OrderResource {
+
+    @Inject
+    private OrderService orderService;
+
+    @GET
+    @Path(&quot;/{id}&quot;)
+    public Order getOrder(@PathParam(&quot;id&quot;) Long id) {
+        return orderService.findById(id);
+    }
+
+    @POST
+    public Order create(@Valid OrderRequest req) {
+        return orderService.create(req);
+    }
+}
+</code></pre>
+<p><strong>2. REST Reactive Routes (functional style):</strong></p>
+<pre><code class="language-java">import io.quarkus.vertx.http.runtime.Route;
+import io.quarkus.vertx.http.runtime.RoutingContext;
+import io.smallrye.mutiny.Uni;
+
+@ApplicationScoped
+public class OrderRoutes {
+
+    @Inject
+    OrderService orderService;
+
+    @Route(path = &quot;/api/orders/{id}&quot;, methods = &quot;GET&quot;)
+    public Uni&lt;Order&gt; getOrder(RoutingContext ctx) {
+        Long id = ctx.pathParam(&quot;id&quot;);
+        return orderService.findById(id)
+            .onItem().ifAbsent().fail(new NotFoundException());
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>REST (JAX-RS)</strong>: синхронный API.
+- <strong>REST Reactive Routes</strong>: функциональный стиль, non-blocking API.</p>
+<p><strong>Follow-up:</strong>
+- «Какой API у REST (JAX-RS)?» → Синхронный.
+- «Какой API у REST Reactive Routes?» → Non-blocking (Mutiny <code>Uni</code>/<code>Multi</code>).</p>
+<h3 id="12-database-hibernate-orm">12. Как настроить database (Hibernate ORM)</h3>
+<p><strong>Hibernate ORM</strong> (JPA) в Quarkus:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkus&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-hibernate-orm&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkus&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-jdbc-postgresql&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.datasource.db-kind=postgresql
+quarkus.datasource.username=postgres
+quarkus.datasource.password=postgres
+quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:5432/mydb
+quarkus.hibernate-orm.database.generation=drop-and-create
+quarkus.hibernate-orm.log.sql=true
+</code></pre>
+<p><strong>Entity:</strong></p>
+<pre><code class="language-java">import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
+public class Order {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String customer;
+    private BigDecimal total;
+}
+</code></pre>
+<p><strong>Repository (Panache):</strong></p>
+<pre><code class="language-java">import io.quarkus.hibernate.orm.panache.PanacheEntity;
+
+@Entity
+public class Order extends PanacheEntity {
+
+    private String customer;
+    private BigDecimal total;
+
+    public static List&lt;Order&gt; findActive() {
+        return find(&quot;status = ?1&quot;, &quot;ACTIVE&quot;).list();
+    }
+}
+</code></pre>
+<p><strong>Service:</strong></p>
+<pre><code class="language-java">import jakarta.transaction.Transactional;
+
+@ApplicationScoped
+public class OrderService {
+
+    @Transactional
+    public Order createOrder(OrderRequest req) {
+        Order order = new Order();
+        order.customer = req.customer();
+        order.total = req.total();
+        order.persist();
+        return order;
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>Panache</strong>: упрощённый API поверх Hibernate.
+- <strong>Performance</strong>: Panache — чуть медленнее, чем чистый JPA.
+- <strong>Пограничный случай</strong>: <code>@Transactional</code> на <code>private</code>/<code>final</code> методах — не работает (прокси).</p>
+<p><strong>Follow-up:</strong>
+- «Что такое Panache?» → Упрощённый API поверх Hibernate, меньше boilerplate.
+- «Как работает <code>@Transactional</code> на <code>private</code> методе?» → Не работает (прокси).</p>
+<h3 id="13-reactive-database-hibernate-reactive">13. Как настроить reactive database (Hibernate Reactive)</h3>
+<p><strong>Hibernate Reactive</strong> — non-blocking JPA для Quarkus:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;io.quarkus&lt;/groupId&gt;
+    &lt;artifactId&gt;quarkus-hibernate-reactive-panache&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.datasource.db-kind=postgresql
+quarkus.datasource.username=postgres
+quarkus.datasource.password=postgres
+quarkus.hibernate-reactive.database.generation=drop-and-create
+</code></pre>
+<p><strong>Entity:</strong></p>
+<pre><code class="language-java">import io.quarkus.hibernate.reactive.panache.HibernateReactivePanacheEntity;
+
+@Entity
+public class Order extends HibernateReactivePanacheEntity {
+
+    @Id
+    private Long id;
+
+    private String customer;
+    private BigDecimal total;
+}
+</code></pre>
+<p><strong>Repository:</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Uni;
+
+@Entity
+public class Order extends HibernateReactivePanacheEntity {
+
+    public static Uni&lt;Order&gt; findById(Long id) {
+        return find(&quot;id = ?1&quot;, id).firstResult();
+    }
+
+    public static Uni&lt;List&lt;Order&gt;&gt; findAll() {
+        return listAll().collect().asList();
+    }
+}
+</code></pre>
+<p><strong>Service:</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Uni;
+
+@ApplicationScoped
+public class OrderService {
+
+    @Transactional
+    public Uni&lt;Order&gt; createOrder(OrderRequest req) {
+        Order order = new Order();
+        order.customer = req.customer();
+        order.total = req.total();
+        return order.persist().chain(() -&gt; order);
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>Non-blocking</strong>: не блокирует поток.
+- <strong>Performance</strong>: Hibernate Reactive — быстрее, чем Hibernate ORM (в non-blocking scenarios).</p>
+<p><strong>Follow-up:</strong>
+- «Какой API у Hibernate Reactive?» → Non-blocking (Mutiny <code>Uni</code>/<code>Multi</code>).
+- «Как работает <code>@Transactional</code> на reactive methods?» → Работает, нужно использовать <code>Uni</code>/<code>Multi</code> возвращаемые типы.</p>
+<h3 id="14-transactions">14. Как настроить transactions</h3>
+<p>Quarkus использует MicroProfile <code>@Transactional</code>:</p>
+<pre><code class="language-java">import jakarta.transaction.Transactional;
+
+@ApplicationScoped
+public class OrderService {
+
+    @Transactional
+    public Order createOrder(OrderRequest req) {
+        Order order = new Order();
+        order.customer = req.customer();
+        order.total = req.total();
+        order.persist();
+        return order;
+    }
+
+    @Transactional(Transactional.TxType.REQUIRED)
+    public void updateOrder(Long id, OrderRequest req) {
+        // REQUIRED (default): если TX активна — присоединиться, если нет — создать
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void audit(OrderCreatedEvent event) {
+        // REQUIRES_NEW: всегда новая транзакция
+    }
+}
+</code></pre>
+<p><strong>Разница Spring vs MicroProfile:</strong>
+- <strong>Spring</strong>: <code>@Transactional(rollbackFor = ...)</code>, <code>@Transactional(timeout = ...)</code>.
+- <strong>MicroProfile</strong>: <code>@Transactional(TxType.REQUIRED)</code>, <code>@Transactional(timeout = 30)</code>.
+- <strong>Общее</strong>: self-invocation не работает (прокси).</p>
+<p><strong>Показатели:</strong>
+- <strong>REQUIRED</strong>: самый частый use case.
+- <strong>REQUIRES_NEW</strong>: для audit logs, notification.
+- <strong>Пограничный случай</strong>: <code>@Transactional</code> на <code>private</code>/<code>final</code> методах — не работает.</p>
+<p><strong>Follow-up:</strong>
+- «Что означает <code>TxType.REQUIRED</code>?» → Если TX активна — присоединиться, если нет — создать.
+- «Что означает <code>TxType.REQUIRES_NEW</code>?» → Всегда новая транзакция.</p>
+<h3 id="15-configuration">15. Как настроить configuration</h3>
+<p>Quarkus использует MicroProfile Config:</p>
+<p><strong><code>@ConfigProperty</code></strong> — одна настройка:</p>
+<pre><code class="language-java">import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+@ApplicationScoped
+public class AppProperties {
+
+    @ConfigProperty(name = &quot;app.timeout&quot;, defaultValue = &quot;30&quot;)
+    int timeout;
+
+    @ConfigProperty(name = &quot;app.name&quot;, defaultValue = &quot;my-app&quot;)
+    String name;
+}
+</code></pre>
+<p><strong><code>@ConfigMapping</code></strong> — дерево настроек:</p>
+<pre><code class="language-java">import org.eclipse.microprofile.config.ConfigMapping;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+@ConfigMapping(prefix = &quot;app&quot;)
+public interface AppConfig {
+
+    String name();
+
+    @Min(1)
+    int timeout();
+
+    @NotNull
+    Pool pool();
+
+    interface Pool {
+        int maxSize();
+        int timeout();
+    }
+}
+</code></pre>
+<p><strong>Relaxed binding:</strong></p>
+<pre><code>app.maxConnections=100
+app.max-connections=100
+app.max_connections=100
+APP_MAX_CONNECTIONS=100
+# Все 4 варианта равнозначны
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>@ConfigProperty</code> без <code>defaultValue</code> + property отсутствует — <code>IllegalArgumentException</code> при старте.</p>
+<p><strong>Follow-up:</strong>
+- «Что такое relaxed binding?» → <code>maxConnections</code> = <code>max-connections</code> = <code>max_connections</code> = <code>MAX_CONNECTIONS</code>.
+- «Что произойдёт, если property отсутствует и нет <code>defaultValue</code>?» → <code>IllegalArgumentException</code> при старте.</p>
+<h3 id="16-security">16. Как настроить security</h3>
+<p>Quarkus поддерживает несколько security-расширений:</p>
+<p><strong>1. Basic Auth:</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.security.RolesAllowed;
+
+@Path(&quot;/admin&quot;)
+@RolesAllowed(&quot;ADMIN&quot;)
+public class AdminResource {
+
+    @GET
+    public String hello() {
+        return &quot;Hello, admin!&quot;;
+    }
+}
+</code></pre>
+<p><strong>2. JWT:</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.jwt.JsonWebToken;
+
+@Path(&quot;/profile&quot;)
+public class ProfileResource {
+
+    @JsonWebToken
+    private JsonWebToken token;
+
+    @GET
+    public String hello() {
+        return &quot;Hello, &quot; + token.getName() + &quot;!&quot;;
+    }
+}
+</code></pre>
+<p><strong>3. OAuth2/OIDC:</strong></p>
+<pre><code class="language-properties">quarkus.oidc.auth-server-url=https://auth.example.com
+quarkus.oidc.client-id=my-client
+quarkus.oidc.client-secret=my-secret
+quarkus.oidc.redirect-uris=http://localhost:8080/callback
+</code></pre>
+<p><strong>4. RBAC:</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.security.RolesAllowed;
+import org.eclipse.microprofile.security.DenyAll;
+import org.eclipse.microprofile.security.PermitAll;
+
+@Path(&quot;/api&quot;)
+public class ApiResource {
+
+    @PermitAll
+    @GET
+    public String publicEndpoint() {
+        return &quot;Public&quot;;
+    }
+
+    @RolesAllowed(&quot;USER&quot;)
+    @GET
+    @Path(&quot;/user&quot;)
+    public String userEndpoint() {
+        return &quot;User&quot;;
+    }
+
+    @DenyAll
+    @GET
+    @Path(&quot;/forbidden&quot;)
+    public String forbiddenEndpoint() {
+        return &quot;Forbidden&quot;;
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: JWT validation — нужно настроить <code>quarkus.jwt.verify.public-key</code> или <code>quarkus.jwt.verify.public-key-location</code>.</p>
+<p><strong>Follow-up:</strong>
+- «Какой security-механизм для internal services?» → Basic Auth.
+- «Какой security-механизм для external users?» → OAuth2/OIDC.</p>
+<h3 id="17-observability">17. Как настроить observability</h3>
+<p>Quarkus поддерживает Micrometer и OpenTelemetry:</p>
+<p><strong>Micrometer:</strong></p>
+<pre><code class="language-properties">quarkus.micrometer.enabled=true
+</code></pre>
+<p><strong>Health checks:</strong></p>
+<pre><code class="language-java">import io.quarkus.health.ReadinessHealth;
+import io.quarkus.health.LivenessHealth;
+
+@ApplicationScoped
+public class AppHealthCheck {
+
+    @ReadinessHealth
+    public HealthCheck readiness() {
+        return HealthCheck.up();
+    }
+
+    @LivenessHealth
+    public HealthCheck liveness() {
+        return HealthCheck.up();
+    }
+}
+</code></pre>
+<p><strong>Custom metrics:</strong></p>
+<pre><code class="language-java">import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class CustomMetrics {
+
+    @Inject
+    MeterRegistry registry;
+
+    public void incrementOrderCreated() {
+        registry.counter(&quot;order.created&quot;).increment();
+    }
+}
+</code></pre>
+<p><strong>OpenTelemetry:</strong></p>
+<pre><code class="language-properties">quarkus.opentelemetry.enabled=true
+quarkus.opentelemetry.tracer.exporter=otlp
+quarkus.opentelemetry.metrics.exporter=otlp
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>Micrometer</strong>: metrics.
+- <strong>OpenTelemetry</strong>: tracing, metrics, logging.
+- <strong>Health checks</strong>: <code>@ReadinessHealth</code> (Kubernetes readiness probe), <code>@LivenessHealth</code> (Kubernetes liveness probe).</p>
+<p><strong>Follow-up:</strong>
+- «Какой endpoint для Prometheus?» → <code>/q/metrics</code>.
+- «Что означает <code>@ReadinessHealth</code>?» → Kubernetes readiness probe (убирает pod из Service при DOWN).</p>
+<h3 id="18-kafka">18. Как настроить Kafka</h3>
+<p>Quarkus поддерживает Kafka через <code>quarkus-kafka-client</code> и <code>smallrye-reactive-messaging-kafka</code>:</p>
+<p><strong>Kafka Client (sync):</strong></p>
+<pre><code class="language-java">import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class KafkaProducerService {
+
+    @Inject
+    KafkaProducer&lt;String, String&gt; producer;
+
+    public void send(String topic, String key, String value) {
+        producer.send(new ProducerRecord&lt;&gt;(topic, key, value));
+    }
+}
+</code></pre>
+<p><strong>Reactive Messaging:</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.reactive.messaging.Channel;
+import org.eclipse.microprofile.reactive.messaging.Emitter;
+import org.eclipse.microprofile.reactive.messaging.Incoming;
+import org.eclipse.microprofile.reactive.messaging.Outgoing;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class KafkaService {
+
+    @Inject
+    @Channel(&quot;orders-out&quot;)
+    Emitter&lt;String&gt; ordersOut;
+
+    @Outgoing(&quot;orders-out&quot;)
+    public void sendOrder(String orderId) {
+        ordersOut.send(orderId);
+    }
+
+    @Incoming(&quot;orders-in&quot;)
+    public void receiveOrder(String orderId) {
+        log.info(&quot;Received order: {}&quot;, orderId);
+    }
+}
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">mp.messaging.outgoing.orders-out.connector=smallrye-kafka
+mp.messaging.outgoing.orders-out.topic=orders
+
+mp.messaging.incoming.orders-in.connector=smallrye-kafka
+mp.messaging.incoming.orders-in.topic=orders
+mp.messaging.incoming.orders-in.group.id=order-group
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>@Outgoing</code>/<code>@Incoming</code> должны быть на <code>@ApplicationScoped</code> бинах.</p>
+<p><strong>Follow-up:</strong>
+- «Какой API у Kafka Client?» → Sync API, блокирует поток.
+- «Какой API у Reactive Messaging?» → Non-blocking API.</p>
+<h3 id="19-grpc">19. Как настроить gRPC</h3>
+<p>Quarkus поддерживает gRPC через <code>quarkus-grpc</code>:</p>
+<p><strong>Proto file:</strong></p>
+<pre><code class="language-protobuf">syntax = &quot;proto3&quot;;
+
+package com.example.orders;
+
+service OrderService {
+    rpc CreateOrder (CreateOrderRequest) returns (Order);
+}
+
+message CreateOrderRequest {
+    string customer = 1;
+    double total = 2;
+}
+
+message Order {
+    int64 id = 1;
+    string customer = 2;
+    double total = 3;
+}
+</code></pre>
+<p><strong>Service implementation:</strong></p>
+<pre><code class="language-java">import io.grpc.stub.StreamObserver;
+import com.example.orders.OrderServiceGrpc;
+
+@ApplicationScoped
+public class OrderServiceImpl extends OrderServiceGrpc.OrderServiceImplBase {
+
+    @Override
+    public void createOrder(CreateOrderRequest request, StreamObserver&lt;Order&gt; responseObserver) {
+        Order order = OrderService.createOrder(request);
+        responseObserver.onNext(order);
+        responseObserver.onCompleted();
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>ManagedChannel</code> нужно создать через producer (Quarkus не провайдит автоматически).</p>
+<p><strong>Follow-up:</strong>
+- «Какой protocol у gRPC?» → Binary protocol, faster than JSON.
+- «Как создать <code>ManagedChannel</code>?» → Через producer.</p>
+<h3 id="20-jms">20. Как настроить JMS</h3>
+<p>Quarkus поддерживает JMS через <code>quarkus-jms</code>:</p>
+<pre><code class="language-java">import jakarta.jms.Queue;
+import jakarta.jms.Session;
+import jakarta.jms.MessageProducer;
+import jakarta.jms.QueueConnectionFactory;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class JmsService {
+
+    @Inject
+    QueueConnectionFactory queueConnectionFactory;
+
+    public void sendOrder(String orderId) throws Exception {
+        Queue queue = queueConnectionFactory.createQueue(&quot;orders-queue&quot;);
+        try (Session session = queueConnectionFactory.createConnection().createSession(false, Session.AUTO_ACKNOWLEDGE);
+             MessageProducer producer = session.createProducer(queue)) {
+            producer.send(session.createTextMessage(orderId));
+        }
+    }
+}
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.jms.username=quarkus
+quarkus.jms.password=quarkus
+quarkus.jms.connection-factory=java:jee/ConnectionFactory
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>Queue</code> нужно получить через <code>QueueConnectionFactory</code>, не через CDI.</p>
+<p><strong>Follow-up:</strong>
+- «Как получить <code>Queue</code>?» → Через <code>QueueConnectionFactory</code>.
+- «Какой API у JMS?» → Sync API.</p>
+<h3 id="21-graceful-shutdown">21. Как настроить graceful shutdown</h3>
+<p>Quarkus поддерживает graceful shutdown:</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties"># Graceful shutdown настраивается через Kubernetes terminationGracePeriodSeconds
+</code></pre>
+<p><strong>Custom shutdown hook:</strong></p>
+<pre><code class="language-java">import io.quarkus.runtime.ShutdownContext;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class ShutdownService {
+
+    void onShutdown(@Observes ShutdownContext context) {
+        log.info(&quot;Shutting down...&quot;);
+        connectionPool.close();
+        kafkaConsumer.commitOffsets();
+        log.info(&quot;Shutdown complete&quot;);
+    }
+}
+</code></pre>
+<p><strong>Kubernetes interaction:</strong>
+- <code>terminationGracePeriodSeconds</code> (K8s) — определяет, сколько времени K8s ждёт завершения pod.
+- <strong>Readiness probe</strong>: при <code>READINESS_STATE = DOWN</code> — K8s убирает pod из Service.
+- <strong>Liveness probe</strong>: при сбое — K8s рестартует контейнер.</p>
+<p><strong>Пограничный случай</strong>: если запрос занимает больше, чем <code>terminationGracePeriodSeconds</code> — K8s убивает pod.</p>
+<p><strong>Follow-up:</strong>
+- «Как настроить graceful shutdown?» → Через Kubernetes <code>terminationGracePeriodSeconds</code>.
+- «Что произойдёт, если запрос занимает больше, чем timeout?» → K8s убивает pod.</p>
+<h3 id="22-health-checks">22. Как настроить health checks</h3>
+<p>Quarkus поддерживает health checks:</p>
+<p><strong>Built-in:</strong></p>
+<pre><code class="language-properties">quarkus.health.enabled=true
+</code></pre>
+<p><strong>Custom:</strong></p>
+<pre><code class="language-java">import io.quarkus.health.ReadinessHealth;
+import io.quarkus.health.LivenessHealth;
+
+@ApplicationScoped
+public class DatabaseHealthCheck {
+
+    @ReadinessHealth
+    public HealthCheck readiness() {
+        try {
+            dbConnection.ping();
+            return HealthCheck.up();
+        } catch (Exception e) {
+            return HealthCheck.down(e);
+        }
+    }
+
+    @LivenessHealth
+    public HealthCheck liveness() {
+        return HealthCheck.up();
+    }
+}
+</code></pre>
+<p><strong>External service:</strong></p>
+<pre><code class="language-java">import io.quarkus.health.ReadinessHealth;
+
+@ApplicationScoped
+public class ExternalApiHealthCheck {
+
+    @ReadinessHealth
+    public HealthCheck readiness() {
+        try {
+            long latency = externalClient.ping();
+            return HealthCheck.up().withDetail(&quot;latencyMs&quot;, latency);
+        } catch (Exception e) {
+            return HealthCheck.down(e).withDetail(&quot;reason&quot;, e.getMessage());
+        }
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong><code>@ReadinessHealth</code></strong>: K8s readiness probe (убирает pod из Service при DOWN).
+- <strong><code>@LivenessHealth</code></strong>: K8s liveness probe (рестартует контейнер при сбое).</p>
+<p><strong>Follow-up:</strong>
+- «Что означает <code>@ReadinessHealth</code>?» → K8s readiness probe.
+- «Что означает <code>@LivenessHealth</code>?» → K8s liveness probe.</p>
+<h3 id="23-metrics">23. Как настроить metrics</h3>
+<p>Quarkus поддерживает metrics через Micrometer:</p>
+<p><strong>Custom metrics:</strong></p>
+<pre><code class="language-java">import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Timer;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class OrderMetrics {
+
+    @Inject
+    MeterRegistry registry;
+
+    private final Counter orderCreatedCounter;
+    private final Timer orderLatencyTimer;
+
+    public OrderMetrics(MeterRegistry registry) {
+        this.registry = registry;
+        this.orderCreatedCounter = registry.counter(&quot;order.created&quot;);
+        this.orderLatencyTimer = registry.timer(&quot;order.latency&quot;);
+    }
+
+    public void incrementOrderCreated() {
+        orderCreatedCounter.increment();
+    }
+
+    public void recordOrderLatency(Duration duration) {
+        orderLatencyTimer.record(duration);
+    }
+}
+</code></pre>
+<p><strong>Prometheus endpoint:</strong></p>
+<pre><code class="language-properties">quarkus.micrometer.enabled=true
+# Endpoint: /q/metrics
+</code></pre>
+<p><strong>Follow-up:</strong>
+- «Какой endpoint для Prometheus?» → <code>/q/metrics</code>.
+- «Как создать counter?» → <code>registry.counter("name")</code>.</p>
+<h3 id="24-opentelemetry">24. Как настроить OpenTelemetry</h3>
+<p>Quarkus поддерживает OpenTelemetry:</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.opentelemetry.enabled=true
+quarkus.opentelemetry.tracer.exporter=otlp
+quarkus.opentelemetry.metrics.exporter=otlp
+quarkus.opentelemetry.logs.exporter=otlp
+quarkus.opentelemetry.otel.exporter.otlp.endpoint=http://localhost:4317
+</code></pre>
+<p><strong>Custom spans:</strong></p>
+<pre><code class="language-java">import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.context.Scope;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class TracedService {
+
+    @Inject
+    Tracer tracer;
+
+    public void createOrder(OrderRequest req) {
+        Span span = tracer.spanBuilder(&quot;order.create&quot;).startSpan();
+        try (Scope scope = span.makeCurrent()) {
+            span.setAttribute(&quot;order.id&quot;, req.id());
+        } catch (Exception e) {
+            span.recordException(e);
+            throw e;
+        } finally {
+            span.end();
+        }
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>OpenTelemetry</strong>: tracing, metrics, logging.
+- <strong>OTLP endpoint</strong>: <code>http://localhost:4317</code> (default).</p>
+<p><strong>Follow-up:</strong>
+- «Какой OTLP endpoint?» → <code>http://localhost:4317</code>.
+- «Как создать span?» → <code>tracer.spanBuilder("name").startSpan()</code>.</p>
+<h3 id="25-virtual-threads">25. Как настроить virtual threads</h3>
+<p>Quarkus поддерживает virtual threads (JEP 444, Java 21):</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.threads.virtual.enabled=true
+</code></pre>
+<p><strong>Эффект:</strong>
+- Quarkus создаёт virtual thread per request.
+- <strong>Database connections</strong>: не меняются (bottleneck — не threads).</p>
+<p><strong>Ограничения:</strong>
+- <strong><code>synchronized</code></strong>: pinning (carrier thread не освобождается).
+- <strong><code>ThreadLocal</code></strong>: работает, но создаётся на каждый поток (миллионы).
+- <strong>JNI</strong>: pinning.</p>
+<p><strong>Пограничный случай</strong>: <code>ThreadLocal</code> — memory overhead (миллионы потоков).</p>
+<p><strong>Follow-up:</strong>
+- «Что такое pinning?» → <code>synchronized</code>, JNI блокируют carrier thread.
+- «Какой memory overhead у <code>ThreadLocal</code>?» → Миллионы потоков.</p>
+<h3 id="26-testing">26. Как настроить testing</h3>
+<p>Quarkus поддерживает testing через <code>quarkus-junit5</code>:</p>
+<p><strong>Unit test:</strong></p>
+<pre><code class="language-java">import org.junit.jupiter.api.Test;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import static org.assertj.core.api.Assertions.assertThat;
+
+@QuarkusTest
+public class OrderServiceTest {
+
+    @Inject
+    OrderService orderService;
+
+    @Test
+    public void testCreateOrder() {
+        Order order = orderService.createOrder(new OrderRequest(&quot;John&quot;, 100.0));
+        assertThat(order.id()).isNotNull();
+    }
+}
+</code></pre>
+<p><strong>Mockito:</strong></p>
+<pre><code class="language-java">import org.junit.jupiter.api.Test;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectMock;
+import jakarta.inject.Inject;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+
+@QuarkusTest
+public class OrderServiceMockTest {
+
+    @InjectMock
+    OrderRepository orderRepo;
+
+    @Inject
+    OrderService orderService;
+
+    @Test
+    public void testCreateOrderWithMock() {
+        when(orderRepo.save(any())).thenReturn(new Order(1L, &quot;John&quot;, 100.0));
+        Order order = orderService.createOrder(new OrderRequest(&quot;John&quot;, 100.0));
+        assertThat(order.id()).isEqualTo(1L);
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong><code>@QuarkusTest</code></strong>: запускает приложение (slow, но realistic).
+- <strong><code>@QuarkusUnitTest</code></strong>: не запускает приложение (fast, unit-level).
+- <strong><code>@InjectMock</code></strong>: Mockito mock, заменяет CDI bean.</p>
+<p><strong>Follow-up:</strong>
+- «Что делает <code>@QuarkusTest</code>?» → Запускает приложение.
+- «Что делает <code>@InjectMock</code>?» → Mockito mock, заменяет CDI bean.</p>
+<h3 id="27-rest-client">27. Как настроить REST client</h3>
+<p>Quarkus поддерживает REST client:</p>
+<p><strong>REST Client (JAX-RS):</strong></p>
+<pre><code class="language-java">import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import org.eclipse.microprofile.rest.client.RestClientInterface;
+
+@Path(&quot;/api/orders&quot;)
+@Produces(MediaType.APPLICATION_JSON)
+@RestClientInterface
+public interface OrderClient {
+
+    @GET
+    @Path(&quot;/{id}&quot;)
+    Order getOrder(Long id);
+
+    @POST
+    Order create(OrderRequest req);
+}
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">mp.rest.client.endpoints.orderClient.url=http://localhost:8081
+</code></pre>
+<p><strong>REST Reactive Client:</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Uni;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import org.eclipse.microprofile.rest.client.RestClientInterface;
+
+@Path(&quot;/api/orders&quot;)
+@Produces(MediaType.APPLICATION_JSON)
+@RestClientInterface
+public interface ReactiveOrderClient {
+
+    @GET
+    @Path(&quot;/{id}&quot;)
+    Uni&lt;Order&gt; getOrder(Long id);
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>REST Client (JAX-RS)</strong>: sync API.
+- <strong>REST Reactive Client</strong>: non-blocking API (Mutiny <code>Uni</code>/<code>Multi</code>).</p>
+<p><strong>Follow-up:</strong>
+- «Какой API у REST Client?» → Sync API.
+- «Какой API у REST Reactive Client?» → Non-blocking API.</p>
+<h3 id="28-reactive-programming">28. Как настроить reactive programming</h3>
+<p>Quarkus поддерживает reactive programming через Mutiny:</p>
+<p><strong>Uni (0 или 1 элемент):</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Uni;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+
+@Path(&quot;/api/orders&quot;)
+public class OrderResource {
+
+    @Inject
+    OrderService orderService;
+
+    @GET
+    @Path(&quot;/{id}&quot;)
+    public Uni&lt;Order&gt; getOrder(Long id) {
+        return orderService.findById(id)
+            .onItem().ifAbsent().fail(new NotFoundException());
+    }
+}
+</code></pre>
+<p><strong>Multi (0 или больше элементов):</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Multi;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+
+@Path(&quot;/api/orders&quot;)
+public class OrderResource {
+
+    @Inject
+    OrderService orderService;
+
+    @GET
+    public Multi&lt;Order&gt; getAllOrders() {
+        return orderService.findAll();
+    }
+}
+</code></pre>
+<p><strong>Combining:</strong></p>
+<pre><code class="language-java">import io.smallrye.mutiny.Uni;
+
+public Uni&lt;Order&gt; createOrder(OrderRequest req) {
+    return orderService.validate(req)
+        .chain(() -&gt; orderService.create(req))
+        .chain(order -&gt; orderService.audit(order))
+        .onFailure().recoverWithItem(ex -&gt; fallbackOrder);
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>Uni</code>/<code>Multi</code> — lazy evaluation (выполняется при subscription).</p>
+<p><strong>Follow-up:</strong>
+- «Что такое Uni?» → 0 или 1 элемент.
+- «Что такое Multi?» → 0 или больше элементов.</p>
+<h3 id="29-reactive-messaging">29. Как настроить reactive messaging</h3>
+<p>Quarkus поддерживает reactive messaging:</p>
+<p><strong>Emitter (producer):</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.reactive.messaging.Channel;
+import org.eclipse.microprofile.reactive.messaging.Emitter;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class OrderProducer {
+
+    @Inject
+    @Channel(&quot;orders-out&quot;)
+    Emitter&lt;String&gt; ordersOut;
+
+    public void sendOrder(String orderId) {
+        ordersOut.send(orderId);
+    }
+}
+</code></pre>
+<p><strong>Consumer (incoming):</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.reactive.messaging.Incoming;
+
+@ApplicationScoped
+public class OrderConsumer {
+
+    @Incoming(&quot;orders-in&quot;)
+    public void receiveOrder(String orderId) {
+        log.info(&quot;Received order: {}&quot;, orderId);
+    }
+}
+</code></pre>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">mp.messaging.outgoing.orders-out.connector=smallrye-kafka
+mp.messaging.outgoing.orders-out.topic=orders
+
+mp.messaging.incoming.orders-in.connector=smallrye-kafka
+mp.messaging.incoming.orders-in.topic=orders
+mp.messaging.incoming.orders-in.group.id=order-group
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>@Outgoing</code>/<code>@Incoming</code> должны быть на <code>@ApplicationScoped</code> бинах.</p>
+<p><strong>Follow-up:</strong>
+- «Что такое Emitter?» → Producer (отправляет сообщения).
+- «Что такое <code>@Incoming</code>?» → Consumer (получает сообщения).</p>
+<h3 id="30-aop">30. Как настроить AOP</h3>
+<p>Quarkus поддерживает AOP через CDI Interceptors:</p>
+<p><strong>Interception binding:</strong></p>
+<pre><code class="language-java">import jakarta.interceptor.InterceptionBinding;
+import java.lang.annotation.*;
+
+@InterceptionBinding
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.METHOD, ElementType.TYPE})
+public @interface Auditable {
+}
+</code></pre>
+<p><strong>Interceptor:</strong></p>
+<pre><code class="language-java">import jakarta.interceptor.Interceptor;
+import jakarta.interceptor.AroundInvoke;
+import jakarta.interceptor.InvocationContext;
+
+@Interceptor
+@Auditable
+public class AuditInterceptor {
+
+    @AroundInvoke
+    public Object audit(InvocationContext ctx) throws Exception {
+        log.info(&quot;AUDIT: {} called&quot;, ctx.getMethod().getName());
+        Object result = ctx.proceed();
+        log.info(&quot;AUDIT: {} returned {}&quot;, ctx.getMethod().getName(), result);
+        return result;
+    }
+}
+</code></pre>
+<p><strong>Применение:</strong></p>
+<pre><code class="language-java">@ApplicationScoped
+@Auditable
+public class OrderService {
+
+    public Order createOrder(OrderRequest req) {
+        return orderRepo.save(new Order(req));
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: self-invocation не работает (прокси).</p>
+<p><strong>Follow-up:</strong>
+- «Что такое CDI Interceptors?» → Стандарт JSR, AOT-friendly.
+- «Как работает self-invocation?» → Не работает (прокси).</p>
+<h3 id="31-cdi-qualifier-produces-disposes-any">31. CDI: @Qualifier, @Produces с @Disposes, @Any</h3>
+<p><strong><code>@Qualifier</code></strong> — уточнение, какой именно бин внедрять:</p>
+<pre><code class="language-java">import jakarta.inject.Inject;
+import jakarta.inject.Qualifier;
+
+@Qualifier
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.TYPE})
+public @interface Database {
+    String value();
+}
+
+@ApplicationScoped
+@Database(&quot;postgres&quot;)
+public class PostgresDataSource {
+    // ...
+}
+
+@ApplicationScoped
+@Database(&quot;mysql&quot;)
+public class MysqlDataSource {
+    // ...
+}
+
+@ApplicationScoped
+public class OrderService {
+
+    @Inject
+    @Database(&quot;postgres&quot;)
+    DataSource dataSource;
+}
+</code></pre>
+<p><strong><code>@Produces</code> с <code>@Disposes</code></strong>:</p>
+<pre><code class="language-java">import jakarta.enterprise.inject.Produces;
+import jakarta.enterprise.inject.Disposes;
+
+@ApplicationScoped
+public class DataSourceProducer {
+
+    @Produces
+    @Singleton
+    public DataSource produceDataSource() {
+        return DataSourceBuilder.create()
+            .url(&quot;jdbc:postgresql://localhost:5432/mydb&quot;)
+            .username(&quot;postgres&quot;)
+            .password(&quot;postgres&quot;)
+            .build();
+    }
+
+    @Disposes
+    public void disposeDataSource(DataSource dataSource) {
+        dataSource.close();
+    }
+}
+</code></pre>
+<p><strong><code>@Any</code></strong> — инъекция всех бинов определённого типа:</p>
+<pre><code class="language-java">import jakarta.inject.Any;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class ServiceRegistry {
+
+    @Inject
+    @Any
+    Map&lt;Annotation, OrderService&gt; allServices;
+
+    public void listServices() {
+        allServices.forEach((qualifier, service) -&gt; {
+            log.info(&quot;Service: {}&quot;, service.getClass().getName());
+        });
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>@Any</code> возвращает <code>Map&lt;Annotation, T&gt;</code>, а не <code>List&lt;T&gt;</code>.</p>
+<p><strong>Follow-up:</strong>
+- «Что возвращает <code>@Any</code>?» → <code>Map&lt;Annotation, T&gt;</code>.
+- «Как использовать <code>@Qualifier</code>?» → <code>@Inject @Database("postgres") DataSource dataSource</code>.</p>
+<h3 id="32-cdi-events-priority-async-pool-transaction-phases">32. CDI events: @Priority, async pool, transaction phases</h3>
+<p><strong><code>@Priority</code></strong> — порядок выполнения listeners:</p>
+<pre><code class="language-java">import jakarta.annotation.Priority;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class HighPriorityListener {
+
+    @Priority(100)
+    public void onOrderCreated(@Observes OrderCreatedEvent event) {
+        log.info(&quot;HIGH PRIORITY: {}&quot;, event.orderId());
+    }
+}
+
+@ApplicationScoped
+public class LowPriorityListener {
+
+    @Priority(500)
+    public void onOrderCreated(@Observes OrderCreatedEvent event) {
+        log.info(&quot;LOW PRIORITY: {}&quot;, event.orderId());
+    }
+}
+</code></pre>
+<p><strong>Async pool configuration:</strong></p>
+<pre><code class="language-properties">quarkus.cdi.async-pool-size=20
+quarkus.cdi.async-pool-timeout=30s
+</code></pre>
+<p><strong>Transaction phases:</strong></p>
+<pre><code class="language-java">import jakarta.transaction.TransactionPhase;
+import jakarta.enterprise.event.Observes;
+
+@ApplicationScoped
+public class TransactionPhasesListener {
+
+    public void beforeTx(@Observes(during = TransactionPhase.BEFORE_ACTIVE) OrderCreatedEvent event) {
+        log.info(&quot;Before TX: {}&quot;, event.orderId());
+    }
+
+    public void afterCommit(@Observes(during = TransactionPhase.AFTER_SUCCESS) OrderCreatedEvent event) {
+        log.info(&quot;After commit: {}&quot;, event.orderId());
+        paymentService.charge(event.total());
+    }
+
+    public void afterRollback(@Observes(during = TransactionPhase.AFTER_FAILURE) OrderCreatedEvent event) {
+        log.info(&quot;After rollback: {}&quot;, event.orderId());
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: <code>@ObservesAsync</code> + <code>@Priority</code> — работает, но порядок не гарантируется (async pool).</p>
+<p><strong>Follow-up:</strong>
+- «Как настроить async pool?» → <code>quarkus.cdi.async-pool-size=20</code>.
+- «Какие transaction phases?» → <code>BEFORE_ACTIVE</code>, <code>AFTER_SUCCESS</code>, <code>AFTER_FAILURE</code>.</p>
+<h3 id="33-caching">33. Как настроить caching</h3>
+<p>Quarkus поддерживает caching через <code>quarkus-cache</code>:</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.cache.caches.my-cache.expiry-interval=3600
+quarkus.cache.caches.my-cache.maximum-size=1000
+</code></pre>
+<p><strong>Использование:</strong></p>
+<pre><code class="language-java">import org.eclipse.microprofile.cache.Cached;
+import org.eclipse.microprofile.cache.CacheType;
+
+@ApplicationScoped
+public class ProductService {
+
+    @Cached(name = &quot;my-cache&quot;, cacheType = CacheType.LOCAL)
+    public Product getProduct(Long id) {
+        return productRepo.findById(id);
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong><code>@Cached</code></strong>: кэширование метода.
+- <strong>Cache types</strong>: <code>LOCAL</code> (in-memory), <code>DIST</code> (distributed).</p>
+<p><strong>Follow-up:</strong>
+- «Какие cache types?» → <code>LOCAL</code> (in-memory), <code>DIST</code> (distributed).
+- «Как настроить expiry?» → <code>quarkus.cache.caches.my-cache.expiry-interval=3600</code>.</p>
+<h3 id="34-validation">34. Как настроить validation</h3>
+<p>Quarkus поддерживает validation через Bean Validation:</p>
+<p><strong><code>@Valid</code> на параметрах:</strong></p>
+<pre><code class="language-java">import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Positive;
+
+@Path(&quot;/api/orders&quot;)
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public class OrderResource {
+
+    @POST
+    public Order create(@Valid OrderRequest req) {
+        return orderService.create(req);
+    }
+}
+
+public record OrderRequest(
+    @NotEmpty String customer,
+    @Positive double total
+) {}
+</code></pre>
+<p><strong>Validation exception handler:</strong></p>
+<pre><code class="language-java">import jakarta.validation.ConstraintViolationException;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.ext.ExceptionMapper;
+import jakarta.ws.rs.ext.Provider;
+import jakarta.validation.ConstraintViolation;
+
+@Provider
+public class ValidationExceptionMapper implements ExceptionMapper&lt;ConstraintViolationException&gt; {
+
+    @Override
+    public Response toResponse(ConstraintViolationException ex) {
+        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();
+        for (ConstraintViolation&lt;?&gt; violation : ex.getConstraintViolations()) {
+            errors.put(violation.getPropertyPath().toString(), violation.getMessage());
+        }
+        return Response.status(400).entity(errors).build();
+    }
+}
+</code></pre>
+<p><strong>Пограничный случай</strong>: в record аннотации на полях не переносятся на конструктор (нужен <code>@Valid</code> на параметре метода).</p>
+<p><strong>Follow-up:</strong>
+- «Как валидировать record?» → <code>@Valid</code> на параметре метода.
+- «Как обработать <code>ConstraintViolationException</code>?» → <code>ExceptionMapper</code>.</p>
+<h3 id="35-logging">35. Как настроить logging</h3>
+<p>Quarkus поддерживает logging через SmallRye Logging:</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-properties">quarkus.log.level=INFO
+quarkus.log.category.&quot;com.example.service&quot;.level=DEBUG
+quarkus.log.file.enable=true
+quarkus.log.file.path=logs
+quarkus.log.file.filename=app.log
+</code></pre>
+<p><strong>JSON logging:</strong></p>
+<pre><code class="language-properties">quarkus.log.json.enable=true
+</code></pre>
+<p><strong>MDC:</strong></p>
+<pre><code class="language-java">import org.slf4j.MDC;
+
+@ApplicationScoped
+public class OrderService {
+
+    public Order createOrder(OrderRequest req) {
+        MDC.put(&quot;orderId&quot;, req.id());
+        try {
+            log.info(&quot;Creating order: {}&quot;, req.id());
+        } finally {
+            MDC.remove(&quot;orderId&quot;);
+        }
+        return order;
+    }
+}
+</code></pre>
+<p><strong>Показатели:</strong>
+- <strong>SmallRye Logging</strong>: аналог SLF4J/Logback.
+- <strong>JSON logging</strong>: для log aggregation (ELK, Datadog).
+- <strong>MDC</strong>: для correlation ID.</p>
+<p><strong>Follow-up:</strong>
+- «Как включить JSON logging?» → <code>quarkus.log.json.enable=true</code>.
+- «Как использовать MDC?» → <code>MDC.put("orderId", req.id())</code>.</p>
+<h3 id="36-property-sources">36. Property sources и их порядок</h3>
+<p>Quarkus использует MicroProfile Config с несколькими property sources:</p>
+<p><strong>Порядок priority (от высшего к низшему):</strong>
+1. <strong>System properties</strong> (<code>-Dkey=value</code>)
+2. <strong>Environment variables</strong> (<code>KEY=value</code>)
+3. <strong>application.properties</strong> (в <code>src/main/resources</code>)
+4. <strong>application.properties</strong> (в <code>src/test/resources</code>)
+5. <strong>Hardcoded defaults</strong> (в коде)</p>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-properties"># application.properties
+app.timeout=60
+
+# Запуск:
+java -Dapp.timeout=30 -jar app.jar
+# Результат: app.timeout=30
+</code></pre>
+<p><strong>Relaxed binding:</strong></p>
+<pre><code>app.maxConnections=100
+app.max-connections=100
+app.max_connections=100
+APP_MAX_CONNECTIONS=100
+# Все 4 варианта равнозначны
+</code></pre>
+<p><strong>Пограничный случай</strong>: если property отсутствует и нет <code>defaultValue</code> — <code>IllegalArgumentException</code> при старте.</p>
+<p><strong>Follow-up:</strong>
+- «Какой порядок property sources?» → System properties &gt; env vars &gt; application.properties &gt; defaults.
+- «Что такое relaxed binding?» → <code>maxConnections</code> = <code>max-connections</code> = <code>max_connections</code> = <code>MAX_CONNECTIONS</code>.</p>
+<hr />
+<h2 id="common-pitfalls">Common Pitfalls (частые ошибки)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Симптомы</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Self-invocation</strong> в <code>@Transactional</code> / <code>@Cached</code></td>
+<td>Аннотация игнорируется</td>
+<td>Разделить на разные бины, или self-injection</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Circular dependency</strong></td>
+<td><code>UnsatisfiedResolutionException</code></td>
+<td>Рефакторинг, <code>@Lazy</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>@Transactional</code> на <code>private</code> / <code>final</code></strong></td>
+<td>Аннотация игнорируется</td>
+<td>Сделать метод <code>public</code>, убрать <code>final</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Checked exception без <code>rollbackFor</code></strong></td>
+<td>TX коммитится вместо rollback</td>
+<td><code>rollbackFor = MyException.class</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong><code>@ConfigProperty</code> без дефолта + property отсутствует</strong></td>
+<td><code>IllegalArgumentException</code> при старте</td>
+<td><code>@ConfigProperty(name = "key", defaultValue = "value")</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Prototype бин в singleton</strong></td>
+<td>Одна ссылка на весь lifecycle</td>
+<td><code>@Dependent</code> scope</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong><code>@Inject</code> без producer</strong></td>
+<td><code>UnsatisfiedResolutionException</code></td>
+<td>Создать producer или зарегистрировать бин</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Native image + рефлексия</strong></td>
+<td><code>ClassNotFoundException</code> в native mode</td>
+<td>Reachability metadata</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Dev mode + изменение CDI scope</strong></td>
+<td>Hot-reload не работает</td>
+<td>Полный перезапуск приложения</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong><code>@RequestScoped</code> без HTTP-запроса</strong></td>
+<td><code>ContextNotActiveException</code></td>
+<td>Использовать <code>@ApplicationScoped</code> или <code>@Dependent</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="quarkus-vs-spring-boot">Quarkus vs Spring Boot: миграция</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Концепция</th>
+<th>Spring Boot</th>
+<th>Quarkus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>DI framework</strong></td>
+<td>Spring DI</td>
+<td>CDI (JSR 299/365)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Starter</strong></td>
+<td>Spring Boot starter</td>
+<td>Quarkus extension</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Configuration</strong></td>
+<td><code>@Value</code> / <code>@ConfigurationProperties</code></td>
+<td><code>@ConfigProperty</code> / <code>@ConfigMapping</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Transactions</strong></td>
+<td><code>@Transactional</code> (Spring)</td>
+<td><code>@Transactional</code> (MicroProfile)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Events</strong></td>
+<td>Spring Events</td>
+<td>CDI events</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Security</strong></td>
+<td>Spring Security</td>
+<td>MicroProfile Security / Elytron</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Observability</strong></td>
+<td>Spring Boot Actuator</td>
+<td>Micrometer / OpenTelemetry</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>AOP</strong></td>
+<td>Spring AOP (proxy)</td>
+<td>CDI Interceptors</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Native Image</strong></td>
+<td>Spring AOT (опционально)</td>
+<td>GraalVM Native Image (first-class)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Dev mode</strong></td>
+<td><code>spring-boot:devtools</code></td>
+<td><code>mvn quarkus:dev</code> (hot reload)</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Java minimum</strong></td>
+<td>Java 17 (LTS)</td>
+<td>Java 17 (LTS)</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Core</strong></td>
+<td>Spring MVC / WebFlux</td>
+<td>Vert.x (non-blocking)</td>
+</tr>
+</tbody>
+</table>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

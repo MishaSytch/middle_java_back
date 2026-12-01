@@ -1,0 +1,1677 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java Core — тонкости</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Java Core — тонкости</h1>
+</header>
+<main>
+<h1 id="java-core">Java Core — тонкости</h1>
+<h3 id="1-enum">1. Может ли enum реализовать интерфейс</h3>
+<p>Да, enum может реализовать любой интерфейс (или несколько). Это частый паттерн для «стратегий» и «констант с поведением»:</p>
+<pre><code class="language-java">public interface Operation {
+    int apply(int a, int b);
+}
+
+public enum MathOp implements Operation {
+    ADD { public int apply(int a, int b) { return a + b; } },
+    SUB { public int apply(int a, int b) { return a - b; } },
+    MUL { public int apply(int a, int b) { return a * b; } };
+}
+
+// Использование:
+int result = MathOp.ADD.apply(5, 3); // 8
+</code></pre>
+<p>Каждое значение enum может иметь своё тело метода — это делает enum «полноценным» объектом с поведением.</p>
+<h3 id="2-enum-enum">2. Может ли enum наследоваться от другого enum или класса</h3>
+<p>Нет. Enum <strong>не может наследоваться</strong> ни от другого enum, ни от обычного класса. Причины:</p>
+<ul>
+<li><strong>Все enum неявно наследуются от <code>java.lang.Enum&lt;E&gt;</code></strong> — это базовый класс, и в Java нет множественного наследования классов.</li>
+<li><strong>Каждый enum неявно <code>final</code></strong> — его нельзя расширить.</li>
+<li><strong>Нельзя создать подкласс enum</strong> — компилятор не даст.</li>
+</ul>
+<pre><code class="language-java">// ❌ Ошибка: enum не может наследоваться
+enum Color extends BaseEnum {}  // compile error
+enum Color extends SomeClass {} // compile error
+
+// ✅ Правильно: enum реализует интерфейс
+interface Colorable { String name(); }
+enum Color implements Colorable {
+    RED { public String name() { return &quot;red&quot;; } },
+    BLUE { public String name() { return &quot;blue&quot;; } };
+}
+</code></pre>
+<h3 id="3-enum-final">3. Почему все значения enum final</h3>
+<p>Каждое значение enum — это <strong>singleton</strong> (одиночка). Это гарантирует:
+- <strong>Идентичность</strong>: <code>Color.RED == Color.RED</code> всегда <code>true</code>.
+- <strong>Безопасность в concurrency</strong>: значения enum не меняются после создания.
+- <strong>Hashable</strong>: <code>hashCode()</code> и <code>equals()</code> работают на основе <code>ordinal()</code> (порядкового номера) — быстро и предсказуемо.</p>
+<pre><code class="language-java">Color c1 = Color.RED;
+Color c2 = Color.RED;
+System.out.println(c1 == c2);       // true (одинаковый объект)
+System.out.println(c1.equals(c2));  // true
+System.out.println(c1.hashCode());  // 0 (ordinal)
+</code></pre>
+<h3 id="4-ordinal">4. Что такое ordinal() и когда его НЕ использовать</h3>
+<p><code>ordinal()</code> возвращает порядковый номер значения в enum (начиная с 0). <strong>Не рекомендуется</strong> использовать <code>ordinal()</code> как:
+- <strong>Ключ для хранения</strong> (в БД, в конфигурации) — если порядок значений изменится, данные «сдвинутся».
+- <strong>Идентификатор</strong> в API — клиент не должен знать про внутреннюю нумерацию.</p>
+<pre><code class="language-java">enum Status {
+    NEW,       // ordinal = 0
+    ACTIVE,    // ordinal = 1
+    CLOSED;    // ordinal = 2
+}
+
+// ❌ Плохо: зависимость от ordinal
+int dbStatus = Status.ACTIVE.ordinal(); // 1
+// Если в будущем добавим Status.PENDING перед ACTIVE — dbStatus станет неверным
+
+// ✅ Хорошо: явный код
+int code;
+Status status;
+switch (status) {
+    case NEW -&gt; code = 0;
+    case ACTIVE -&gt; code = 1;
+    case CLOSED -&gt; code = 2;
+}
+</code></pre>
+<h3 id="5-enum-switch">5. Как enum поддерживает switch (и почему это работает)</h3>
+<p>Enum работает в <code>switch</code> потому, что каждый компилируется в <strong>int-константу</strong> (ordinal). Компилятор генерирует <code>tableswitch</code> или <code>lookupswitch</code> — быстрый прыжок по индексу.</p>
+<pre><code class="language-java">enum Day { MON, TUE, WED, THU, FRI, SAT, SUN }
+
+Day day = Day.WED;
+switch (day) {
+    case MON, TUE, WED, THU, FRI -&gt; System.out.println(&quot;Workday&quot;);
+    case SAT, SUN -&gt; System.out.println(&quot;Weekend&quot;);
+}
+</code></pre>
+<h3 id="6-abstract-enum">6. Что такое abstract-методы в enum</h3>
+<p>Enum может содержать <strong>абстрактные методы</strong>, которые каждое значение обязано реализовать. Это делает enum «обязывающим»:</p>
+<pre><code class="language-java">public enum Operation {
+    ADD { public int apply(int a, int b) { return a + b; } },
+    SUB { public int apply(int a, int b) { return a - b; } },
+    MUL { public int apply(int a, int b) { return a * b; } };
+
+    // Абстрактный метод — каждое значение должно реализовать
+    public abstract int apply(int a, int b);
+}
+</code></pre>
+<p>Если какое-то значение не реализует метод — <strong>ошибка компиляции</strong>.</p>
+<h3 id="7-enum">7. Можно ли добавить поля и конструктор в enum</h3>
+<p>Да, enum поддерживает <strong>поля</strong> и <strong>конструктор</strong> (приватный по умолчанию):</p>
+<pre><code class="language-java">public enum Plan {
+    FREE(0, &quot;Free&quot;, 1),
+    PRO(10, &quot;Pro&quot;, 10),
+    ENTERPRISE(50, &quot;Enterprise&quot;, 1000);
+
+    private final int pricePerUser;
+    private final String name;
+    private final int maxUsers;
+
+    Plan(int price, String name, int maxUsers) {
+        this.pricePerUser = price;
+        this.name = name;
+        this.maxUsers = maxUsers;
+    }
+
+    public int getPricePerUser() { return pricePerUser; }
+    public String getName() { return name; }
+    public int getMaxUsers() { return maxUsers; }
+}
+
+// Использование:
+Plan p = Plan.PRO;
+System.out.println(p.getPricePerUser()); // 10
+System.out.println(p.getName());         // &quot;Pro&quot;
+</code></pre>
+<h3 id="8-singleton-pattern-enum">8. Что такое singleton-pattern в enum</h3>
+<p>Enum — это <strong>встроенный singleton</strong> в Java. Каждое значение создаётся <strong>один раз</strong> при загрузке класса и переиспользуется:</p>
+<pre><code class="language-java">// Каждое значение — singleton
+Config config1 = Config.INSTANCE;
+Config config2 = Config.INSTANCE;
+System.out.println(config1 == config2); // true
+
+// Enum безопасен в multi-thread без synchronized
+enum Singleton {
+    INSTANCE;
+    // ... поля и методы
+}
+</code></pre>
+<p>Это <strong>лучше</strong>, чем классический singleton (<code>private static final</code> + <code>private</code> конструктор + <code>getInstance()</code>), потому что:
+- <strong>Serializing</strong>: enum автоматически корректно сериализуется (не создаёт дубликат).
+- <strong>Reflection</strong>: enum защищён от создания дополнительных экземпляров через reflection.
+- <strong>Simplicity</strong>: нет boilerplate-кода.</p>
+<h3 id="9-hashcode-equals-enum">9. Можно ли переопределить hashCode() и equals() в enum</h3>
+<p><strong>Нельзя</strong> — и не нужно. Enum уже имеет корректные реализации:
+- <strong><code>equals()</code></strong>: сравнивает по идентичности (<code>==</code>) — быстро, O(1).
+- <strong><code>hashCode()</code></strong>: возвращает <code>ordinal()</code> — предсказуемо, O(1).</p>
+<pre><code class="language-java">// Enum уже корректен для Map/Set
+Map&lt;Color, String&gt; colorNames = new HashMap&lt;&gt;();
+colorNames.put(Color.RED, &quot;Red&quot;);
+colorNames.put(Color.RED, &quot;Red&quot;); // Не дублирует (equals работает)
+</code></pre>
+<h3 id="10-static-enum">10. Что такое static-инициализация enum и когда она выполняется</h3>
+<p>Все значения enum создаются <strong>при загрузке класса</strong> (статическая инициализация). Это происходит <strong>один раз</strong> при первом обращении к enum:</p>
+<pre><code class="language-java">public enum Heavy {
+    A(1000),
+    B(2000),
+    C(3000);
+
+    private final int value;
+
+    Heavy(int value) {
+        // Этот конструктор вызывается при загрузке класса Heavy
+        // (при первом обращении к Heavy.A, Heavy.B, или Heavy.C)
+        System.out.println(&quot;Initializing &quot; + value);
+        this.value = value;
+    }
+
+    public int getValue() { return value; }
+}
+
+// При первом обращении:
+Heavy h = Heavy.A;
+// Вывод: &quot;Initializing 1000&quot;, &quot;Initializing 2000&quot;, &quot;Initializing 3000&quot;
+</code></pre>
+<p><strong>Важно</strong>: если в конструкторе есть дорогая операция (создание объекта, чтение файла) — она выполнится <strong>при загрузке класса</strong>, а не при создании экземпляра. Это может замедлить старт приложения.</p>
+<h3 id="11-enum-generics">11. Как enum работает с generics</h3>
+<p>Enum может быть <strong>параметризован</strong> (generic enum), но только через <strong>свой тип</strong>:</p>
+<pre><code class="language-java">// ❌ Нельзя: enum не может быть generic-классом
+enum MyEnum&lt;T&gt; { ... } // compile error
+
+// ✅ Можно: enum реализует generic-интерфейс
+interface Wrapper&lt;T&gt; { T get(); }
+enum ColorWrapper implements Wrapper&lt;String&gt; {
+    RED(&quot;red&quot;),
+    BLUE(&quot;blue&quot;);
+
+    private final String value;
+    ColorWrapper(String value) { this.value = value; }
+    public String get() { return value; }
+}
+</code></pre>
+<h3 id="12-values-valueof">12. Что такое values() и valueOf()</h3>
+<ul>
+<li><strong><code>values()</code></strong>: возвращает массив всех значений enum (в порядке объявления). Создаёт <strong>новый массив</strong> при каждом вызове — не кэшируйте.</li>
+<li><strong><code>valueOf(String)</code></strong>: находит значение по имени (case-sensitive). Бросает <code>IllegalArgumentException</code>, если не найдено.</li>
+</ul>
+<pre><code class="language-java">enum Status { NEW, ACTIVE, CLOSED }
+
+// values()
+Status[] all = Status.values(); // [NEW, ACTIVE, CLOSED]
+for (Status s : all) {
+    System.out.println(s);
+}
+
+// valueOf()
+Status s = Status.valueOf(&quot;ACTIVE&quot;); // OK
+Status t = Status.valueOf(&quot;active&quot;); // IllegalArgumentException (case-sensitive)
+</code></pre>
+<h3 id="13-enum">13. Можно ли создать «пустое» enum (без значений)</h3>
+<p>Нет, enum должен иметь <strong>хотя бы одно</strong> значение. Пустой enum — ошибка компиляции:</p>
+<pre><code class="language-java">// ❌ Ошибка: enum должен иметь значения
+enum Empty { } // compile error
+
+// ✅ Минимальный enum
+enum Empty { NONE }
+</code></pre>
+<h3 id="14-enum-serialization">14. Как enum взаимодействует с serialization</h3>
+<p>Enum <strong>автоматически сериализуется</strong> корректно: при десериализации создаётся <strong>тот же самый</strong> singleton (не дубликат). Это делает enum <strong>безопасным</strong> для network, RMI, JPA:</p>
+<pre><code class="language-java">// При сериализации
+ObjectOutputStream oos = new ObjectOutputStream(...);
+oos.writeObject(Color.RED);
+// Сохраняется: класс + имя (&quot;RED&quot;)
+
+// При десериализации
+ObjectInputStream ois = new ObjectInputStream(...);
+Color c = (Color) ois.readObject();
+System.out.println(c == Color.RED); // true (тот же singleton)
+</code></pre>
+<h3 id="15-enumset-enummap">15. Что такое EnumSet и EnumMap</h3>
+<p><code>EnumSet</code> и <code>EnumMap</code> — оптимизированные реализации <code>Set</code> и <code>Map</code> для ключей-enum:</p>
+<pre><code class="language-java">// EnumSet — битовая маска, очень быстро
+EnumSet&lt;Status&gt; statuses = EnumSet.of(Status.NEW, Status.ACTIVE);
+statuses.add(Status.CLOSED);
+statuses.remove(Status.NEW);
+System.out.println(statuses.contains(Status.ACTIVE)); // true
+
+// EnumMap — массив по ordinal, очень быстро
+EnumMap&lt;Status, Integer&gt; counts = new EnumMap&lt;&gt;(Status.class);
+counts.put(Status.NEW, 10);
+counts.put(Status.ACTIVE, 20);
+System.out.println(counts.get(Status.NEW)); // 10
+
+// Преимущества:
+// - EnumSet: O(1) для add/remove/contains (битовая маска)
+// - EnumMap: O(1) для get/put (массив по ordinal)
+// - Меньше памяти, чем HashSet/HashMap
+</code></pre>
+<h3 id="16-sealed-class-java-17">16. Что такое sealed class (Java 17+)</h3>
+<p>Sealed class — класс, который <strong>ограничивает</strong> свои подклассы перечислением:</p>
+<pre><code class="language-java">public sealed class Shape permits Circle, Square, Triangle {
+    public abstract double area();
+}
+
+public final class Circle extends Shape {
+    private final double radius;
+    public Circle(double radius) { this.radius = radius; }
+    public double area() { return Math.PI * radius * radius; }
+}
+
+public final class Square extends Shape {
+    private final double side;
+    public Square(double side) { this.side = side; }
+    public double area() { return side * side; }
+}
+
+// Только Circle, Square, Triangle могут наследоваться от Shape
+// Любой другой класс — compile error
+</code></pre>
+<p>Sealed class похож на enum, но:
+- <strong>Enum</strong>: фиксированный набор значений (singleton).
+- <strong>Sealed class</strong>: фиксированный набор подклассов (каждый подкласс может иметь свои экземпляры).</p>
+<h3 id="17-record-java-16-enum">17. Что такое record (Java 16+) и чем отличается от enum</h3>
+<p>Record — <strong>неизменяемый</strong> контейнер для данных:</p>
+<pre><code class="language-java">public record Point(int x, int y) {
+    // Автоматически генерируется:
+    // - Поля x, y (private final)
+    // - Конструктор Point(int x, int y)
+    // - Getters: x(), y()
+    // - equals(), hashCode(), toString()
+}
+
+Point p1 = new Point(1, 2);
+Point p2 = new Point(1, 2);
+System.out.println(p1.equals(p2)); // true (сравнение по полям)
+</code></pre>
+<p><strong>Разница:</strong>
+- <strong>Enum</strong>: фиксированный набор singleton'ов.
+- <strong>Record</strong>: неизменяемый контейнер для произвольных данных (может быть множество экземпляров).</p>
+<h3 id="18-sealed-interface-java-17">18. Что такое sealed interface (Java 17+)</h3>
+<p>Sealed interface — интерфейс с ограниченным набором реализаций:</p>
+<pre><code class="language-java">public sealed interface Expression permits Number, Sum { }
+
+public final record Number(int value) implements Expression { }
+
+public final record Sum(Expression left, Expression right) implements Expression { }
+
+// Только Number и Sum могут реализовывать Expression
+// pattern matching в switch:
+int evaluate(Expression e) {
+    return switch (e) {
+        case Number n -&gt; n.value();
+        case Sum s -&gt; evaluate(s.left()) + evaluate(s.right());
+    };
+}
+</code></pre>
+<h3 id="19-pattern-matching-switch-java-21">19. Что такое pattern matching для switch (Java 21+)</h3>
+<p>Pattern matching позволяет использовать <code>instanceof</code> и <code>switch</code> с автоматическим приведением типа:</p>
+<pre><code class="language-java">Object obj = ...;
+
+// instanceof pattern matching (Java 16+)
+if (obj instanceof String s) {
+    System.out.println(s.length()); // s — String, без приведения
+}
+
+// switch pattern matching (Java 21+)
+switch (obj) {
+    case String s -&gt; System.out.println(&quot;String: &quot; + s.length());
+    case Integer i -&gt; System.out.println(&quot;Integer: &quot; + i);
+    case Double d -&gt; System.out.println(&quot;Double: &quot; + d);
+    case null -&gt; System.out.println(&quot;null&quot;);
+    default -&gt; System.out.println(&quot;Unknown: &quot; + obj.getClass());
+}
+</code></pre>
+<h3 id="20-virtual-threads-java-21">20. Что такое virtual threads (Java 21+)</h3>
+<p>Virtual threads — <strong>лёгкие</strong> потоки, управляемые JVM (не ОС). Они позволяют создавать <strong>миллионы</strong> потоков без overhead:</p>
+<pre><code class="language-java">// Создание virtual thread
+Thread.startVirtualThread(() -&gt; {
+    // Лёгкий поток — JVM управляет им
+    System.out.println(&quot;Running in virtual thread&quot;);
+});
+
+// ExecutorService с virtual threads
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    for (int i = 0; i &lt; 100_000; i++) {
+        executor.submit(() -&gt; {
+            // 100 000 concurrent tasks
+            doWork();
+        });
+    }
+}
+
+// Преимущества:
+// - Миллионы потоков без memory overhead
+// - Идеально для I/O-bound задач (HTTP, DB, file I/O)
+// - Не подходят для CPU-bound (blocking operations)
+</code></pre>
+<h3 id="21-records-compact-constructor">21. Что такое records с compact constructor</h3>
+<p>Record поддерживает <strong>compact constructor</strong> — упрощённый синтаксис для инициализации:</p>
+<pre><code class="language-java">public record Range(int start, int end) {
+    // Compact constructor — аргументы уже доступны
+    Range {
+        if (start &gt; end) {
+            throw new IllegalArgumentException(&quot;start &gt; end&quot;);
+        }
+    }
+
+    // Или с модификацией полей
+    Range {
+        if (start &lt; 0) start = 0;
+        if (end &gt; 100) end = 100;
+    }
+}
+
+// Использование:
+Range r1 = new Range(10, 20);  // OK
+Range r2 = new Range(50, 10);  // IllegalArgumentException
+Range r3 = new Range(-5, 150); // [0, 100] (clamp)
+</code></pre>
+<h3 id="22-sealed-class-pattern-matching">22. Что такое sealed class с pattern matching</h3>
+<p>Sealed class + pattern matching = <strong>исчерпывающий switch</strong> без <code>default</code>:</p>
+<pre><code class="language-java">public sealed interface Shape permits Circle, Square, Triangle {
+    double area();
+}
+
+public record Circle(double radius) implements Shape {
+    public double area() { return Math.PI * radius * radius; }
+}
+
+public record Square(double side) implements Shape {
+    public double area() { return side * side; }
+}
+
+public record Triangle(double base, double height) implements Shape {
+    public double area() { return 0.5 * base * height; }
+}
+
+// Исчерпывающий switch — компилятор знает все варианты
+String describe(Shape shape) {
+    return switch (shape) {
+        case Circle c -&gt; &quot;Circle with radius &quot; + c.radius();
+        case Square s -&gt; &quot;Square with side &quot; + s.side();
+        case Triangle t -&gt; &quot;Triangle with base &quot; + t.base();
+        // Нет default — компилятор проверит, что все варианты покрыты
+    };
+}
+</code></pre>
+<h3 id="23-instanceof-pattern-matching-java-16">23. Что такое instanceof pattern matching (Java 16+)</h3>
+<p><code>instanceof</code> с pattern matching убирает необходимость в явном приведении типа:</p>
+<pre><code class="language-java">// До (Java 15):
+if (obj instanceof String) {
+    String s = (String) obj; // Явное приведение
+    System.out.println(s.length());
+}
+
+// После (Java 16+):
+if (obj instanceof String s) {
+    System.out.println(s.length()); // s уже String
+}
+
+// Сложные условия:
+if (obj instanceof String s &amp;&amp; s.length() &gt; 0) {
+    System.out.println(s.toUpperCase());
+}
+</code></pre>
+<h3 id="24-switch-pattern-matching-java-21">24. Что такое switch pattern matching (Java 21+)</h3>
+<p>Switch pattern matching позволяет использовать pattern matching в switch:</p>
+<pre><code class="language-java">Object obj = getSomething();
+
+switch (obj) {
+    case null -&gt; System.out.println(&quot;null&quot;);
+    case Integer i -&gt; System.out.println(&quot;Integer: &quot; + i);
+    case Long l -&gt; System.out.println(&quot;Long: &quot; + l);
+    case String s -&gt; System.out.println(&quot;String: &quot; + s.length());
+    case Double d -&gt; System.out.println(&quot;Double: &quot; + d);
+    default -&gt; System.out.println(&quot;Unknown: &quot; + obj.getClass());
+}
+
+// С sealed interface — без default:
+Shape shape = getShape();
+switch (shape) {
+    case Circle c -&gt; processCircle(c);
+    case Square s -&gt; processSquare(s);
+    case Triangle t -&gt; processTriangle(t);
+}
+</code></pre>
+<h3 id="25-record-pattern-java-21">25. Что такое record pattern (Java 21+)</h3>
+<p>Record pattern позволяет <strong>распаковать</strong> record на компоненты:</p>
+<pre><code class="language-java">public record Point(int x, int y) { }
+public record Line(Point start, Point end) { }
+
+Line line = new Line(new Point(0, 0), new Point(10, 10));
+
+// Record pattern — распаковка
+switch (line) {
+    case Line(Point(x1, y1), Point(x2, y2)) -&gt; {
+        System.out.println(&quot;Start: (&quot; + x1 + &quot;, &quot; + y1 + &quot;)&quot;);
+        System.out.println(&quot;End: (&quot; + x2 + &quot;, &quot; + y2 + &quot;)&quot;);
+    }
+}
+
+// В instanceof:
+if (obj instanceof Line(Point(x1, y1), Point(x2, y2))) {
+    System.out.println(&quot;Length: &quot; + Math.sqrt((x2-x1)^2 + (y2-y1)^2));
+}
+</code></pre>
+<h3 id="26-sealed-class">26. Что такое sealed class в иерархии</h3>
+<p>Sealed class может быть частью <strong>иерархии</strong>:</p>
+<pre><code class="language-java">public sealed abstract class Expression permits Number, Sum, Product { }
+
+public record Number(int value) extends Expression { }
+
+public record Sum(Expression left, Expression right) extends Expression { }
+
+public record Product(Expression left, Expression right) extends Expression { }
+
+// Pattern matching для evaluation:
+int eval(Expression e) {
+    return switch (e) {
+        case Number n -&gt; n.value();
+        case Sum s -&gt; eval(s.left()) + eval(s.right());
+        case Product p -&gt; eval(p.left()) * eval(p.right());
+    };
+}
+
+// Использование:
+Expression expr = new Sum(new Number(5), new Product(new Number(2), new Number(3)));
+System.out.println(eval(expr)); // 11
+</code></pre>
+<h3 id="27-non-sealed-class">27. Что такое non-sealed class</h3>
+<p>Non-sealed class — класс, который <strong>раскрывает</strong> иерархию (разрешает наследование другим классам):</p>
+<pre><code class="language-java">public sealed abstract class Shape permits Circle, Square, OpenShape { }
+
+public record Circle(double radius) extends Shape { }
+public record Square(double side) extends Shape { }
+
+// OpenShape — non-sealed, можно наследоваться
+public non-sealed class OpenShape extends Shape { }
+
+// Теперь можно создать подкласс OpenShape
+public class Triangle extends OpenShape { }
+public class Hexagon extends OpenShape { }
+</code></pre>
+<h3 id="28-class-pattern-java-21">28. Что такое class pattern (Java 21+)</h3>
+<p>Class pattern — pattern matching для обычных классов (не только record):</p>
+<pre><code class="language-java">public abstract class Event {
+    public abstract long timestamp();
+}
+
+public record LoginEvent(long timestamp, String user) extends Event {
+    public long timestamp() { return timestamp; }
+}
+
+public record LogoutEvent(long timestamp, String user) extends Event {
+    public long timestamp() { return timestamp; }
+}
+
+// Pattern matching
+void process(Event e) {
+    if (e instanceof LoginEvent le) {
+        System.out.println(&quot;Login: &quot; + le.user() + &quot; at &quot; + le.timestamp());
+    } else if (e instanceof LogoutEvent le) {
+        System.out.println(&quot;Logout: &quot; + le.user() + &quot; at &quot; + le.timestamp());
+    }
+}
+</code></pre>
+<h3 id="29-guard-conditions-switch-pattern-matching">29. Что такое guard conditions в switch pattern matching</h3>
+<p>Guard conditions — дополнительные условия в case:</p>
+<pre><code class="language-java">switch (obj) {
+    case Integer i when i &gt; 0 -&gt; System.out.println(&quot;Positive: &quot; + i);
+    case Integer i when i &lt; 0 -&gt; System.out.println(&quot;Negative: &quot; + i);
+    case Integer i -&gt; System.out.println(&quot;Zero&quot;); // i == 0
+    case null -&gt; System.out.println(&quot;null&quot;);
+    default -&gt; System.out.println(&quot;Unknown&quot;);
+}
+</code></pre>
+<h3 id="30-type-testing-pattern-matching">30. Что такое type testing в pattern matching</h3>
+<p>Type testing — проверка типа в pattern:</p>
+<pre><code class="language-java">// instanceof — type testing
+if (obj instanceof String s) {
+    // s — String
+}
+
+// Switch — type testing
+switch (obj) {
+    case String s -&gt; { /* s — String */ }
+    case Integer i -&gt; { /* i — Integer */ }
+}
+</code></pre>
+<h3 id="31-destructuring-pattern">31. Что такое destructuring pattern</h3>
+<p>Destructuring pattern — распаковка объекта на компоненты:</p>
+<pre><code class="language-java">// Record pattern
+case Point(x, y) -&gt; { /* x, y — int */ }
+
+// Nested record pattern
+case Line(Point(x1, y1), Point(x2, y2)) -&gt; {
+    /* x1, y1, x2, y2 — int */
+}
+
+// В массиве
+int[] coords = {10, 20};
+if (coords instanceof int[]{x, y}) {
+    System.out.println(&quot;x=&quot; + x + &quot;, y=&quot; + y);
+}
+</code></pre>
+<h3 id="32-null-pattern-switch">32. Что такое null pattern в switch</h3>
+<p>Null pattern — явная проверка на null в switch (Java 21+):</p>
+<pre><code class="language-java">switch (obj) {
+    case null -&gt; System.out.println(&quot;null&quot;);
+    case Integer i -&gt; System.out.println(&quot;Integer: &quot; + i);
+    case String s -&gt; System.out.println(&quot;String: &quot; + s);
+    default -&gt; System.out.println(&quot;Unknown&quot;);
+}
+</code></pre>
+<h3 id="33-exhaustiveness-pattern-matching">33. Что такое exhaustiveness в pattern matching</h3>
+<p>Exhaustiveness — проверка, что все возможные значения покрыты:</p>
+<pre><code class="language-java">// Sealed interface — компилятор знает все варианты
+sealed interface Color permits Red, Green, Blue { }
+
+// Исчерпывающий switch — без default
+String colorName(Color c) {
+    return switch (c) {
+        case Red r -&gt; &quot;Red&quot;;
+        case Green g -&gt; &quot;Green&quot;;
+        case Blue b -&gt; &quot;Blue&quot;;
+        // Нет default — компилятор проверит, что все варианты покрыты
+        // Если добавим новый вариант в permits — compile error
+    };
+}
+</code></pre>
+<h3 id="34-virtual-threads-platform-threads">34. Что такое virtual threads и platform threads</h3>
+<p>Virtual threads (Java 21+) vs platform threads:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Virtual threads</th>
+<th>Platform threads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Управление</strong></td>
+<td>JVM</td>
+<td>ОС</td>
+</tr>
+<tr>
+<td><strong>Количество</strong></td>
+<td>Миллионы</td>
+<td>Сотни (ограничено памятью)</td>
+</tr>
+<tr>
+<td><strong>Память</strong></td>
+<td>~KB на поток</td>
+<td>~MB на поток (stack)</td>
+</tr>
+<tr>
+<td><strong>Blocking</strong></td>
+<td>Блокирует только virtual thread</td>
+<td>Блокирует platform thread</td>
+</tr>
+<tr>
+<td><strong>I/O-bound</strong></td>
+<td>Идеально</td>
+<td>Нормально</td>
+</tr>
+<tr>
+<td><strong>CPU-bound</strong></td>
+<td>Не подходит</td>
+<td>Хорошо</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// Virtual threads
+Thread.startVirtualThread(() -&gt; {
+    // Лёгкий поток
+    doIO();
+});
+
+// Platform threads (по умолчанию)
+Thread thread = new Thread(() -&gt; {
+    // Тяжёлый поток
+    doCPU();
+});
+thread.start();
+</code></pre>
+<h3 id="35-structured-concurrency-java-21">35. Что такое Structured Concurrency (Java 21+)</h3>
+<p>Structured Concurrency — API для управления структурированным concurrency:</p>
+<pre><code class="language-java">// Sequentially — последовательно
+try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
+    Supplier&lt;String&gt; user = scope.fork(() -&gt; fetchUser());
+    Supplier&lt;String&gt; orders = scope.fork(() -&gt; fetchOrders());
+    scope.join(); // Дождаться завершения всех
+    scope.throwIfFailed(); // Бросить исключение, если есть
+    return user.get() + &quot; &quot; + orders.get();
+}
+
+// ShutdownOnFailure — остановить всё, если одна задача упала
+try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
+    var task1 = scope.fork(() -&gt; doTask1());
+    var task2 = scope.fork(() -&gt; doTask2());
+    scope.join();
+    scope.throwIfFailed();
+}
+</code></pre>
+<h3 id="36-completablefuture-virtual-threads">36. Что такое CompletableFuture с virtual threads</h3>
+<p>CompletableFuture можно использовать с virtual threads:</p>
+<pre><code class="language-java">// С virtual threads
+CompletableFuture&lt;String&gt; future = CompletableFuture.supplyAsync(() -&gt; {
+    // Выполняется в virtual thread
+    return doIO();
+}, Executors.newVirtualThreadPerTaskExecutor());
+
+// Chain
+CompletableFuture&lt;String&gt; result = future
+    .thenApply(s -&gt; transform(s))
+    .thenCombine(otherFuture, (s, t) -&gt; combine(s, t));
+</code></pre>
+<h3 id="37-thread-pinning-virtual-threads">37. Что такое thread pinning с virtual threads</h3>
+<p>Thread pinning — проблема, когда virtual thread <strong>блокирует</strong> platform thread:</p>
+<pre><code class="language-java">// ❌ Thread pinning: synchronized блокирует platform thread
+synchronized (lock) {
+    doIO(); // Virtual thread блокирует platform thread
+}
+
+// ✅ Решение: ReentrantLock вместо synchronized
+ReentrantLock lock = new ReentrantLock();
+lock.lock();
+try {
+    doIO(); // Virtual thread может unmount с carrier thread
+} finally {
+    lock.unlock();
+}
+</code></pre>
+<h3 id="38-try-with-resources-virtual-threads">38. Что такое try-with-resources с virtual threads</h3>
+<p>Try-with-resources корректно закрывает ресурсы:</p>
+<pre><code class="language-java">try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    for (int i = 0; i &lt; 1000; i++) {
+        executor.submit(() -&gt; doWork());
+    }
+} // executor.shutdown() вызывается автоматически
+</code></pre>
+<h3 id="39-scopedvalue-java-21">39. Что такое ScopedValue (Java 21+)</h3>
+<p>ScopedValue — альтернатива ThreadLocal для virtual threads:</p>
+<pre><code class="language-java">// ThreadLocal — не масштабируется на миллионы virtual threads
+ThreadLocal&lt;String&gt; context = new ThreadLocal&lt;&gt;();
+
+// ScopedValue — масштабируется
+ScopedValue&lt;String&gt; context = ScopedValue.newInstance();
+
+try (var scope = ScopedValue.open(context, &quot;value&quot;)) {
+    // Внутри scope — context.get() = &quot;value&quot;
+    doWork();
+} // Вне scope — context не задан
+</code></pre>
+<h3 id="40-difference-threadlocal-scopedvalue">40. Что difference между ThreadLocal и ScopedValue</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>ThreadLocal</th>
+<th>ScopedValue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Создание</strong></td>
+<td>Для каждого потока</td>
+<td>Общий для всех потоков в scope</td>
+</tr>
+<tr>
+<td><strong>Память</strong></td>
+<td>Оверhead на поток</td>
+<td>Минимальный</td>
+</tr>
+<tr>
+<td><strong>Virtual threads</strong></td>
+<td>Не масштабируется</td>
+<td>Масштабируется</td>
+</tr>
+<tr>
+<td><strong>Имутабельность</strong></td>
+<td>Можно менять</td>
+<td>Read-only</td>
+</tr>
+<tr>
+<td><strong>Использование</strong></td>
+<td>Legacy code</td>
+<td>Новый код (Java 21+)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="41-value-based-classes">41. Что такое value-based classes</h3>
+<p>Value-based classes — классы, которые сравниваются по <strong>значению</strong> (не по идентичности):</p>
+<pre><code class="language-java">// Record — value-based
+record Point(int x, int y) { }
+Point p1 = new Point(1, 2);
+Point p2 = new Point(1, 2);
+System.out.println(p1.equals(p2)); // true
+
+// Class — не value-based
+class Point {
+    int x, y;
+    // equals() нужно писать вручную
+}
+</code></pre>
+<h3 id="42-identity-vs-equality">42. Что такое identity vs equality</h3>
+<p>Identity (<code>==</code>) vs equality (<code>equals()</code>):</p>
+<pre><code class="language-java">Object a = new Object();
+Object b = a;
+Object c = new Object();
+
+// Identity
+System.out.println(a == b); // true (тот же объект)
+System.out.println(a == c); // false (разные объекты)
+
+// Equality
+System.out.println(a.equals(b)); // true (по умолчанию — identity)
+System.out.println(a.equals(c)); // false
+</code></pre>
+<h3 id="43-hashcode-contract">43. Что такое hashCode contract</h3>
+<p>Contract для <code>hashCode()</code>:
+1. Если <code>a.equals(b)</code>, то <code>a.hashCode() == b.hashCode()</code>.
+2. Если <code>a.hashCode() == b.hashCode()</code>, то <code>a</code> <strong>не обязательно</strong> равен <code>b</code> (collision).</p>
+<pre><code class="language-java">// Нарушение contract:
+class Bad {
+    int x;
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Bad &amp;&amp; x == ((Bad)o).x;
+    }
+    @Override
+    public int hashCode() {
+        return new Random().nextInt(); // ❌ Разные hashCode для равных объектов
+    }
+}
+</code></pre>
+<h3 id="44-string-interning">44. Что такое String interning</h3>
+<p>String interning — механизм, при котором одинаковые строки <strong>разделяют</strong> один объект в памяти:</p>
+<pre><code class="language-java">String s1 = &quot;hello&quot;;
+String s2 = &quot;hello&quot;;
+String s3 = new String(&quot;hello&quot;);
+
+System.out.println(s1 == s2); // true (interned)
+System.out.println(s1 == s3); // false (new String)
+System.out.println(s3.intern() == s1); // true (после intern)
+</code></pre>
+<h3 id="45-stringbuilder-vs-stringbuffer">45. Что такое StringBuilder vs StringBuffer</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>StringBuilder</th>
+<th>StringBuffer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Thread-safe</strong></td>
+<td>Нет</td>
+<td>Да (synchronized)</td>
+</tr>
+<tr>
+<td><strong>Производительность</strong></td>
+<td>Быстрее</td>
+<td>Медленнее</td>
+</tr>
+<tr>
+<td><strong>Использование</strong></td>
+<td>Single-thread</td>
+<td>Multi-thread</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// StringBuilder (single-thread)
+StringBuilder sb = new StringBuilder();
+sb.append(&quot;Hello&quot;);
+sb.append(&quot; &quot;);
+sb.append(&quot;World&quot;);
+
+// StringBuffer (multi-thread)
+StringBuffer sb = new StringBuffer();
+sb.append(&quot;Hello&quot;);
+</code></pre>
+<h3 id="46-stringpool">46. Что такое StringPool</h3>
+<p>StringPool — область памяти, где хранятся interned строки:</p>
+<pre><code class="language-java">// String literals попадают в StringPool
+String s1 = &quot;hello&quot;; // В StringPool
+
+// new String() — не в StringPool (пока не intern)
+String s2 = new String(&quot;hello&quot;); // Не в StringPool
+
+// intern() — помещает в StringPool
+String s3 = s2.intern(); // Теперь в StringPool
+System.out.println(s3 == s1); // true
+</code></pre>
+<h3 id="47-charsequence">47. Что такое CharSequence</h3>
+<p>CharSequence — интерфейс для последовательности символов:</p>
+<pre><code class="language-java">// Implementations: String, StringBuilder, StringBuffer, CharBuffer
+interface CharSequence {
+    int length();
+    char charAt(int index);
+    CharSequence subSequence(int start, int end);
+}
+
+// Можно использовать как параметр
+void process(CharSequence text) {
+    System.out.println(text.length());
+}
+
+process(&quot;hello&quot;); // String
+process(new StringBuilder(&quot;hello&quot;)); // StringBuilder
+</code></pre>
+<h3 id="48-string-vs-stringbuilder">48. Что такое String vs StringBuilder в цикле</h3>
+<p>StringBuilder быстрее в цикле (не создаёт новые объекты):</p>
+<pre><code class="language-java">// ❌ String — создаёт N объектов
+String result = &quot;&quot;;
+for (int i = 0; i &lt; 10000; i++) {
+    result += i; // Новый String на каждой итерации
+}
+
+// ✅ StringBuilder — один объект
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i &lt; 10000; i++) {
+    sb.append(i); // Модицирует существующий объект
+}
+String result = sb.toString();
+</code></pre>
+<h3 id="49-text-block-java-15">49. Что такое text block (Java 15+)</h3>
+<p>Text block — многострочная строка:</p>
+<pre><code class="language-java">// Обычная строка
+String json = &quot;{\&quot;name\&quot;: \&quot;John\&quot;, &quot; +
+              &quot;\&quot;age\&quot;: 30}&quot;;
+
+// Text block
+String json = &quot;&quot;&quot;
+    {
+        &quot;name&quot;: &quot;John&quot;,
+        &quot;age&quot;: 30
+    }
+    &quot;&quot;&quot;;
+
+// С форматированием
+String html = &quot;&quot;&quot;
+    &lt;html&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Hello, %s&lt;/h1&gt;
+        &lt;/body&gt;
+    &lt;/html&gt;
+    &quot;&quot;&quot;.formatted(&quot;World&quot;);
+</code></pre>
+<h3 id="50-switch-expression-java-14">50. Что такое switch expression (Java 14+)</h3>
+<p>Switch expression — switch как выражение (возвращает значение):</p>
+<pre><code class="language-java">// Старый способ
+int days;
+switch (month) {
+    case 1, 3, 5, 7, 8, 10, 12 -&gt; days = 31;
+    case 2 -&gt; days = 28;
+    default -&gt; days = 30;
+}
+
+// Switch expression (Java 14+)
+int days = switch (month) {
+    case 1, 3, 5, 7, 8, 10, 12 -&gt; 31;
+    case 2 -&gt; 28;
+    default -&gt; 30;
+};
+</code></pre>
+<h3 id="51-arrow-syntax-switch">51. Что такое arrow syntax в switch</h3>
+<p>Arrow syntax — новый синтаксис для case:</p>
+<pre><code class="language-java">// Старый синтаксис
+switch (day) {
+    case MON:
+    case TUE:
+    case WED:
+    case THU:
+    case FRI:
+        System.out.println(&quot;Workday&quot;);
+        break;
+    case SAT:
+    case SUN:
+        System.out.println(&quot;Weekend&quot;);
+        break;
+}
+
+// Arrow syntax (Java 14+)
+switch (day) {
+    case MON, TUE, WED, THU, FRI -&gt; System.out.println(&quot;Workday&quot;);
+    case SAT, SUN -&gt; System.out.println(&quot;Weekend&quot;);
+}
+</code></pre>
+<h3 id="52-yield-switch">52. Что такое yield в switch</h3>
+<p>Yield — возвращает значение из switch expression:</p>
+<pre><code class="language-java">String result = switch (obj) {
+    case String s -&gt; {
+        System.out.println(&quot;Processing string&quot;);
+        yield s.toUpperCase(); // Возвращает значение
+    }
+    case Integer i -&gt; {
+        System.out.println(&quot;Processing integer&quot;);
+        yield String.valueOf(i);
+    }
+    default -&gt; &quot;Unknown&quot;;
+};
+</code></pre>
+<h3 id="53-pattern-matching-instance-of">53. Что такое pattern matching в instance of</h3>
+<p>Pattern matching в instanceof:</p>
+<pre><code class="language-java">// До
+if (obj instanceof String) {
+    String s = (String) obj;
+    process(s);
+}
+
+// После
+if (obj instanceof String s) {
+    process(s); // s уже String
+}
+</code></pre>
+<h3 id="54-record-components">54. Что такое record components</h3>
+<p>Record components — поля, доступные через accessors:</p>
+<pre><code class="language-java">public record Point(int x, int y) {
+    // Компоненты: x, y
+    // Accessors: x(), y()
+}
+
+Point p = new Point(10, 20);
+System.out.println(p.x()); // 10
+System.out.println(p.y()); // 20
+</code></pre>
+<h3 id="55-record-canonical-constructor">55. Что такое record canonical constructor</h3>
+<p>Canonical constructor — конструктор, сгенерированный для record:</p>
+<pre><code class="language-java">public record Point(int x, int y) { }
+
+// Сгенерирован:
+public Point(int x, int y) {
+    this.x = x;
+    this.y = y;
+}
+
+// Можно добавить compact constructor:
+public record Point(int x, int y) {
+    Point {
+        if (x &lt; 0) x = 0;
+        if (y &lt; 0) y = 0;
+    }
+}
+</code></pre>
+<h3 id="56-record-equals-hashcode">56. Что такое record equals и hashCode</h3>
+<p>Record автоматически генерирует <code>equals()</code> и <code>hashCode()</code> по <strong>компонентам</strong>:</p>
+<pre><code class="language-java">public record Point(int x, int y) { }
+
+Point p1 = new Point(1, 2);
+Point p2 = new Point(1, 2);
+Point p3 = new Point(3, 4);
+
+System.out.println(p1.equals(p2)); // true (x и y равны)
+System.out.println(p1.equals(p3)); // false
+System.out.println(p1.hashCode() == p2.hashCode()); // true
+</code></pre>
+<h3 id="57-record-tostring">57. Что такое record toString</h3>
+<p>Record автоматически генерирует <code>toString()</code>:</p>
+<pre><code class="language-java">public record Point(int x, int y) { }
+
+Point p = new Point(10, 20);
+System.out.println(p); // &quot;Point[x=10, y=20]&quot;
+</code></pre>
+<h3 id="58-sealed-class-enum">58. Что такое sealed class и enum</h3>
+<p>Sealed class vs enum:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Sealed class</th>
+<th>Enum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Цель</strong></td>
+<td>Ограничить подклассы</td>
+<td>Фиксированный набор значений</td>
+</tr>
+<tr>
+<td><strong>Экземпляры</strong></td>
+<td>Множество (в каждом подклассе)</td>
+<td>Одиночка (singleton)</td>
+</tr>
+<tr>
+<td><strong>Сравнение</strong></td>
+<td>По значению (если record)</td>
+<td>По идентичности</td>
+</tr>
+<tr>
+<td><strong>Использование</strong></td>
+<td>Типы данных, иерархии</td>
+<td>Константы, стратегии</td>
+</tr>
+</tbody>
+</table>
+<h3 id="59-non-sealed-sealed">59. Что такое non-sealed в sealed иерархии</h3>
+<p>Non-sealed — класс, который <strong>раскрывает</strong> иерархию:</p>
+<pre><code class="language-java">public sealed abstract class Shape permits Circle, OpenShape { }
+
+public record Circle(double radius) extends Shape { }
+
+// OpenShape — non-sealed
+public non-sealed class OpenShape extends Shape { }
+
+// Можно наследоваться от OpenShape
+public class Triangle extends OpenShape { }
+</code></pre>
+<h3 id="60-final-class">60. Что такое final class</h3>
+<p>Final class — класс, который <strong>нельзя наследовать</strong>:</p>
+<pre><code class="language-java">public final class Utils {
+    public static int max(int a, int b) {
+        return Math.max(a, b);
+    }
+}
+
+// ❌ Ошибка: Utils — final
+class MyUtils extends Utils { } // compile error
+</code></pre>
+<h3 id="61-final-method">61. Что такое final method</h3>
+<p>Final method — метод, который <strong>нельзя переопределить</strong>:</p>
+<pre><code class="language-java">public class Base {
+    public final void doWork() {
+        System.out.println(&quot;Base work&quot;);
+    }
+}
+
+public class Child extends Base {
+    // ❌ Ошибка: doWork() — final
+    @Override
+    public void doWork() { } // compile error
+}
+</code></pre>
+<h3 id="62-final-field">62. Что такое final field</h3>
+<p>Final field — поле, которое <strong>нельзя изменить</strong> после инициализации:</p>
+<pre><code class="language-java">public class Config {
+    private final String name;
+    private final int timeout;
+
+    public Config(String name, int timeout) {
+        this.name = name;
+        this.timeout = timeout;
+        // После конструктора — нельзя изменить
+    }
+
+    // ❌ Ошибка: name — final
+    public void setName(String name) {
+        this.name = name; // compile error
+    }
+}
+</code></pre>
+<h3 id="63-static-final-constant">63. Что такое static final constant</h3>
+<p>Static final constant — константа (записывается в капсе):</p>
+<pre><code class="language-java">public class Constants {
+    public static final int MAX_SIZE = 100;
+    public static final String APP_NAME = &quot;MyApp&quot;;
+    public static final double PI = 3.14159;
+}
+
+// Использование:
+System.out.println(Constants.MAX_SIZE); // 100
+</code></pre>
+<h3 id="64-compile-time-constant">64. Что такое compile-time constant</h3>
+<p>Compile-time constant — значение, известное на этапе компиляции:</p>
+<pre><code class="language-java">// Compile-time constants
+public static final int MAX = 100; // int, long, float, double, boolean, char, String
+public static final String NAME = &quot;App&quot;;
+
+// Можно использовать в switch (без ошибки):
+switch (MAX) {
+    case 100 -&gt; System.out.println(&quot;Max&quot;);
+}
+
+// Не compile-time constant:
+public static final Random random = new Random(); // Не compile-time
+</code></pre>
+<h3 id="65-constant-folding">65. Что такое constant folding</h3>
+<p>Constant folding — оптимизация компилятора (подстановка констант):</p>
+<pre><code class="language-java">public static final int A = 5;
+public static final int B = 10;
+
+int sum = A + B; // Компилятор заменит на 15
+
+// В bytecode:
+int sum = 15; // A и B вlined
+</code></pre>
+<h3 id="66-inlining">66. Что такое inlining</h3>
+<p>Inlining — подстановка значения константы в bytecode:</p>
+<pre><code class="language-java">public static final int MAX = 100;
+
+if (x &gt; MAX) {
+    // В bytecode: if (x &gt; 100)
+}
+</code></pre>
+<h3 id="67-static-initialization">67. Что такое static initialization</h3>
+<p>Static initialization — инициализация static полей:</p>
+<pre><code class="language-java">public class Config {
+    public static final String VERSION = &quot;1.0.0&quot;; // Инициализация
+    public static int counter = 0; // Инициализация
+
+    static {
+        // Static initializer
+        System.out.println(&quot;Config loaded&quot;);
+    }
+
+    public Config() {
+        // Instance constructor
+        counter++;
+    }
+}
+
+// При первом обращении к Config:
+// 1. Static initializer выполнится
+// 2. Static поля инициализируются
+</code></pre>
+<h3 id="68-class-loading">68. Что такое class loading</h3>
+<p>Class loading — загрузка класса в JVM:</p>
+<pre><code class="language-java">// Загрузка класса
+Class&lt;?&gt; cls = Class.forName(&quot;com.example.MyClass&quot;);
+
+// Загрузка происходит:
+// 1. При первом обращении к классу
+// 2. При Class.forName()
+// 3. При создании экземпляра (new)
+</code></pre>
+<h3 id="69-class-initialization">69. Что такое class initialization</h3>
+<p>Class initialization — инициализация класса (static поля + static initializer):</p>
+<pre><code class="language-java">public class MyClass {
+    static int count = 0; // Инициализация
+
+    static {
+        count = initialize(); // Static initializer
+    }
+
+    private static int initialize() {
+        return 42;
+    }
+}
+
+// При первом обращении к MyClass:
+// 1. Загрузка класса
+// 2. Инициализация static полей
+// 3. Выполнение static initializer
+</code></pre>
+<h3 id="70-lazy-class-loading">70. Что такое lazy class loading</h3>
+<p>Lazy class loading — отложенная загрузка класса:</p>
+<pre><code class="language-java">// Class.forName() с параметром
+Class&lt;?&gt; cls = Class.forName(&quot;com.example.MyClass&quot;, false, ClassLoader.getSystemClassLoader());
+// false = не инициализировать (только загрузить)
+</code></pre>
+<h3 id="71-classloader">71. Что такое ClassLoader</h3>
+<p>ClassLoader — механизм загрузки классов:</p>
+<pre><code class="language-java">// ClassLoader hierarchy:
+// Bootstrap ClassLoader (java.lang.*)
+//   └─ Platform ClassLoader (java.*, jdk.*)
+//       └─ Application ClassLoader (classpath)
+//           └─ Custom ClassLoader
+
+// Custom ClassLoader
+class MyClassLoader extends ClassLoader {
+    @Override
+    protected Class&lt;?&gt; findClass(String name) throws ClassNotFoundException {
+        // Загрузка из кастомного источника
+        return super.findClass(name);
+    }
+}
+</code></pre>
+<h3 id="72-class-isolation">72. Что такое class isolation</h3>
+<p>Class isolation — изоляция классов (разные ClassLoader'ы):</p>
+<pre><code class="language-java">// Два ClassLoader'а — разные классы
+ClassLoader cl1 = new URLClassLoader(new URL[]{...});
+ClassLoader cl2 = new URLClassLoader(new URL[]{...});
+
+Class&lt;?&gt; c1 = cl1.loadClass(&quot;com.example.MyClass&quot;);
+Class&lt;?&gt; c2 = cl2.loadClass(&quot;com.example.MyClass&quot;);
+
+System.out.println(c1 == c2); // false (разные ClassLoader'ы)
+</code></pre>
+<h3 id="73-reflection">73. Что такое reflection</h3>
+<p>Reflection — доступ к метаданным класса в runtime:</p>
+<pre><code class="language-java">Class&lt;?&gt; cls = MyClass.class;
+
+// Методы
+Method[] methods = cls.getMethods();
+Method m = cls.getMethod(&quot;doWork&quot;, String.class);
+m.invoke(instance, &quot;arg&quot;);
+
+// Поля
+Field[] fields = cls.getFields();
+Field f = cls.getField(&quot;name&quot;);
+f.set(instance, &quot;new value&quot;);
+
+// Конструкторы
+Constructor&lt;?&gt; ctor = cls.getConstructor(String.class);
+Object obj = ctor.newInstance(&quot;arg&quot;);
+</code></pre>
+<h3 id="74-annotation-processing">74. Что такое annotation processing</h3>
+<p>Annotation processing — обработка аннотаций на этапе компиляции:</p>
+<pre><code class="language-java">// Аннотация
+@Retention(RetentionPolicy.SOURCE)
+@Target(ElementType.METHOD)
+public @interface Validate { }
+
+// Обработка (Lombok, MapStruct, Dagger)
+// Компилятор генерирует код при обработке аннотаций
+</code></pre>
+<h3 id="75-retentionpolicy">75. Что такое RetentionPolicy</h3>
+<p>RetentionPolicy — когда аннотация доступна:</p>
+<pre><code class="language-java">// SOURCE — только в исходном коде (Lombok)
+@Retention(RetentionPolicy.SOURCE)
+
+// CLASS — в .class файле (по умолчанию)
+@Retention(RetentionPolicy.CLASS)
+
+// RUNTIME — в runtime (Spring, JPA)
+@Retention(RetentionPolicy.RUNTIME)
+</code></pre>
+<h3 id="76-target">76. Что такое Target</h3>
+<p>Target — где можно использовать аннотацию:</p>
+<pre><code class="language-java">@Target({ElementType.TYPE, ElementType.METHOD, ElementType.FIELD})
+public @interface MyAnnotation { }
+
+// Можно использовать:
+@MyAnnotation
+class MyClass { }
+
+@MyAnnotation
+void myMethod() { }
+
+@MyAnnotation
+String myField;
+</code></pre>
+<h3 id="77-repeatable">77. Что такое Repeatable</h3>
+<p>Repeatable — аннотация, которую можно использовать несколько раз:</p>
+<pre><code class="language-java">@Repeatable(MyAnnotations.class)
+@Target(ElementType.METHOD)
+public @interface Constraint {
+    String message();
+}
+
+// Container
+@Target(ElementType.METHOD)
+public @interface MyAnnotations {
+    Constraint[] value();
+}
+
+// Использование:
+@Constraint(message = &quot;Must be positive&quot;)
+@Constraint(message = &quot;Must be less than 100&quot;)
+void setAge(int age) { }
+</code></pre>
+<h3 id="78-meta-annotation">78. Что такое meta-annotation</h3>
+<p>Meta-annotation — аннотация для аннотаций:</p>
+<pre><code class="language-java">// Standard meta-annotations:
+@Target
+@Retention
+@Documented
+@Inherited
+@Repeatable
+
+// Custom meta-annotation
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.ANNOTATION_TYPE)
+public @interface CustomMeta { }
+
+@CustomMeta
+public @interface MyAnnotation { }
+</code></pre>
+<h3 id="79-inherited">79. Что такое @Inherited</h3>
+<p>@Inherited — аннотация наследуется подклассами:</p>
+<pre><code class="language-java">@Inherited
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface MyAnnotation { }
+
+@MyAnnotation
+class Base { }
+
+class Child extends Base { }
+
+// Child наследует @MyAnnotation
+Class&lt;?&gt; cls = Child.class;
+MyAnnotation ann = cls.getAnnotation(MyAnnotation.class);
+System.out.println(ann != null); // true
+</code></pre>
+<h3 id="80-documented">80. Что такое @Documented</h3>
+<p>@Documented — аннотация отображается в Javadoc:</p>
+<pre><code class="language-java">@Documented
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface MyAnnotation {
+    String value();
+}
+
+@MyAnnotation(&quot;Important class&quot;)
+public class MyClass { }
+
+// В Javadoc:
+// @MyAnnotation(&quot;Important class&quot;)
+public class MyClass { }
+</code></pre>
+<h3 id="81-annotation-values">81. Что такое annotation values</h3>
+<p>Annotation values — параметры аннотации:</p>
+<pre><code class="language-java">@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+public @interface Timeout {
+    int value() default 30; // seconds
+    TimeUnit unit() default TimeUnit.SECONDS;
+    boolean retry() default false;
+}
+
+// Использование:
+@Timeout(60)
+void longOperation() { }
+
+@Timeout(value = 10, unit = TimeUnit.MILLISECONDS, retry = true)
+void quickOperation() { }
+</code></pre>
+<h3 id="82-default-values-annotations">82. Что такое default values в annotations</h3>
+<p>Default values — значения по умолчанию для параметров аннотации:</p>
+<pre><code class="language-java">@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+public @interface Config {
+    String name() default &quot;default&quot;;
+    int timeout() default 30;
+    boolean enabled() default true;
+}
+
+// Можно не указывать default:
+@Config
+void myMethod() { } // name=&quot;default&quot;, timeout=30, enabled=true
+
+// Можно переопределить:
+@Config(name = &quot;custom&quot;, timeout = 60)
+void myMethod() { }
+</code></pre>
+<h3 id="83-annotation-on-parameters">83. Что такое annotation on parameters</h3>
+<p>Annotation на параметрах метода:</p>
+<pre><code class="language-java">public void process(
+    @NotNull String name,
+    @Min(0) @Max(100) int age,
+    @Email String email
+) { }
+</code></pre>
+<h3 id="84-annotation-on-type-parameters">84. Что такое annotation on type parameters</h3>
+<p>Annotation на type parameters (Java 8+):</p>
+<pre><code class="language-java">public class Cache&lt;K extends @NonNull Object, V extends @NonNull Object&gt; { }
+
+// Annotation на generics
+Map&lt;@NonNull String, @Nullable Integer&gt; map = new HashMap&lt;&gt;();
+</code></pre>
+<h3 id="85-type-annotations-java-8">85. Что такое type annotations (Java 8+)</h3>
+<p>Type annotations — аннотации на типах:</p>
+<pre><code class="language-java">// На типах
+@NonNull String name;
+
+// На generics
+Map&lt;@NonNull String, @Nullable Integer&gt; map;
+
+// На casts
+String s = (@NonNull) obj;
+
+// На instanceof
+if (obj instanceof @NonNull String s) { }
+</code></pre>
+<h3 id="86-annotation-on-field">86. Что такое annotation on field</h3>
+<p>Annotation на поле:</p>
+<pre><code class="language-java">public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Email
+    private String email;
+}
+</code></pre>
+<h3 id="87-annotation-on-method">87. Что такое annotation on method</h3>
+<p>Annotation на метод:</p>
+<pre><code class="language-java">public class Service {
+    @Transactional
+    @Cacheable(&quot;users&quot;)
+    public User getUser(Long id) {
+        return userRepository.findById(id).orElseThrow();
+    }
+
+    @Async
+    @Timeout(60)
+    public void notifyUser(Long id) {
+        // Async notification
+    }
+}
+</code></pre>
+<h3 id="88-annotation-on-class">88. Что такое annotation on class</h3>
+<p>Annotation на класс:</p>
+<pre><code class="language-java">@Service
+@Component
+@Configuration
+public class MyService {
+    // ...
+}
+
+@Entity
+@Table(name = &quot;users&quot;)
+public class User {
+    // ...
+}
+</code></pre>
+<h3 id="89-annotation-on-constructor">89. Что такое annotation on constructor</h3>
+<p>Annotation на конструктор:</p>
+<pre><code class="language-java">public class Config {
+    @Autowired
+    public Config(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+}
+</code></pre>
+<h3 id="90-annotation-on-method-parameter">90. Что такое annotation on method parameter</h3>
+<p>Annotation на параметр метода:</p>
+<pre><code class="language-java">public void process(
+    @RequestParam String name,
+    @PathVariable Long id,
+    @RequestBody Order order
+) { }
+</code></pre>
+<h3 id="91-annotation-on-return-type">91. Что такое annotation on return type</h3>
+<p>Annotation на return type:</p>
+<pre><code class="language-java">@NonNull
+public User getUser(Long id) {
+    return userRepository.findById(id).orElseThrow();
+}
+</code></pre>
+<h3 id="92-annotation-on-exception">92. Что такое annotation on exception</h3>
+<p>Annotation на исключение:</p>
+<pre><code class="language-java">@ExceptionHandler(OrderNotFoundException.class)
+public ResponseEntity&lt;ProblemDetail&gt; handleNotFound(OrderNotFoundException ex) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ProblemDetail.forStatus(ex));
+}
+</code></pre>
+<h3 id="93-annotation-on-enum">93. Что такое annotation on enum</h3>
+<p>Annotation на enum:</p>
+<pre><code class="language-java">public enum Status {
+    @Deprecated
+    OLD_STATUS,
+    ACTIVE,
+    CLOSED
+}
+</code></pre>
+<h3 id="94-annotation-on-interface">94. Что такое annotation on interface</h3>
+<p>Annotation на интерфейс:</p>
+<pre><code class="language-java">@FunctionalInterface
+@Deprecated
+public interface OldInterface {
+    void doWork();
+}
+</code></pre>
+<h3 id="95-annotation-on-package">95. Что такое annotation on package</h3>
+<p>Annotation на package:</p>
+<pre><code class="language-java">// package-info.java
+@NonNullApi
+@NonNullFields
+package com.example;
+</code></pre>
+<h3 id="96-annotation-on-module">96. Что такое annotation on module</h3>
+<p>Annotation на module (Java 9+):</p>
+<pre><code class="language-java">// module-info.java
+@Open
+module com.example {
+    exports com.example.api;
+    requires com.other;
+}
+</code></pre>
+<h3 id="97-annotation-processing-order">97. Что такое annotation processing order</h3>
+<p>Annotation processing order — порядок обработки аннотаций:</p>
+<pre><code class="language-java">// Компилятор обрабатывает аннотации в цикле:
+// 1. Первая — обработать аннотации, сгенерировать код
+// 2. Вторая — обработать аннотации в сгенерированном коде
+// 3. ... (пока нет новых аннотаций)
+</code></pre>
+<h3 id="98-annotation-processor">98. Что такое annotation processor</h3>
+<p>Annotation processor — класс, обрабатывающий аннотации:</p>
+<pre><code class="language-java">public class MyProcessor extends AbstractProcessor {
+    @Override
+    public Set&lt;String&gt; getSupportedAnnotationTypes() {
+        return Set.of(&quot;com.example.MyAnnotation&quot;);
+    }
+
+    @Override
+    public boolean process(Set&lt;? extends Element&gt; elements, RoundEnvironment env) {
+        for (Element element : elements) {
+            // Обработка аннотации
+            MyAnnotation ann = element.getAnnotation(MyAnnotation.class);
+            System.out.println(ann.value());
+        }
+        return true;
+    }
+}
+</code></pre>
+<h3 id="99-lombok-annotation-processor">99. Что такое lombok как annotation processor</h3>
+<p>Lombok — annotation processor, генерирующий код:</p>
+<pre><code class="language-java">@Data  // Генерирует: getters, setters, equals, hashCode, toString
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class User {
+    private String name;
+    private int age;
+}
+
+// Lombok генерирует:
+// public String getName() { return name; }
+// public void setName(String name) { this.name = name; }
+// public boolean equals(Object o) { ... }
+// public int hashCode() { ... }
+// public String toString() { ... }
+// public User() { }
+// public User(String name, int age) { ... }
+// public static UserBuilder builder() { ... }
+</code></pre>
+<h3 id="100-mapstruct-annotation-processor">100. Что такое mapstruct как annotation processor</h3>
+<p>MapStruct — annotation processor для маппинга объектов:</p>
+<pre><code class="language-java">@Mapper
+public interface UserMapper {
+    UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
+
+    UserDto toDto(User user);
+    User toEntity(UserDto dto);
+    List&lt;UserDto&gt; toDtos(List&lt;User&gt; users);
+}
+
+// MapStruct генерирует реализацию:
+// public class UserMapperImpl implements UserMapper {
+//     public UserDto toDto(User user) {
+//         UserDto dto = new UserDto();
+//         dto.setName(user.getName());
+//         dto.setAge(user.getAge());
+//         return dto;
+//     }
+// }
+</code></pre>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

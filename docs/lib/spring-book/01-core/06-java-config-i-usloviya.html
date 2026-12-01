@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 6. Java-конфигурация, условия и программная регистрация бинов</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 6. Java-конфигурация, условия и программная регистрация бинов</h1>
+</header>
+<main>
+<h1 id="6-java-">Глава 6. Java-конфигурация, условия и программная регистрация бинов</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3–4 часа
+<strong>Цель:</strong> уметь писать конфигурации, которые ведут себя предсказуемо; понимать <code>proxyBeanMethods</code>, <code>@Import</code>-механику и условия; знать новый <code>BeanRegistrar</code> из Framework 7.</p>
+</blockquote>
+<h2 id="61-configuration-full-vs-lite">6.1. <code>@Configuration</code>: full vs lite</h2>
+<pre><code class="language-java">@Configuration                              // FULL: класс проксируется CGLIB
+class FullConfig {
+    @Bean Foo foo() { return new Foo(bar()); }   // вызов bar() перехватывается → вернётся бин-синглтон
+    @Bean Bar bar() { return new Bar(); }
+}
+
+@Configuration(proxyBeanMethods = false)    // LITE: обычный класс, вызовы методов — обычные вызовы
+class LiteConfig {
+    @Bean Foo foo(Bar bar) { return new Foo(bar); }   // ✅ зависимость через параметр
+    @Bean Bar bar() { return new Bar(); }
+}
+</code></pre>
+<p><strong>⚙️ Под капотом.</strong> В full-режиме <code>ConfigurationClassEnhancer</code> создаёт CGLIB-подкласс, чей <code>BeanMethodInterceptor</code> перехватывает вызовы <code>@Bean</code>-методов и вместо выполнения тела обращается к <code>beanFactory.getBean(...)</code>. Так гарантируется singleton-семантика даже при прямом вызове метода.</p>
+<p><strong>Практические следствия:</strong>
+* Full-режим требует non-final класс и non-final <code>@Bean</code>-методы, порождает лишний прокси и замедляет старт.
+* В <strong>lite</strong>-режиме <code>bar()</code> внутри <code>foo()</code> создаст <strong>новый объект</strong>, а не бин. Это источник тонких багов.
+* Все автоконфигурации Boot используют <code>proxyBeanMethods = false</code> — и вам рекомендуется то же. Зависимости объявляйте <strong>параметрами метода</strong>.
+* Класс без <code>@Configuration</code>, но с <code>@Bean</code> (например, <code>@Component</code>) — тоже lite-режим.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>full</th>
+<th>lite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Прокси класса</td>
+<td>да</td>
+<td>нет</td>
+</tr>
+<tr>
+<td>Вызов <code>@Bean</code>-метода из другого</td>
+<td>вернёт бин</td>
+<td>создаст новый объект</td>
+</tr>
+<tr>
+<td>Скорость старта</td>
+<td>медленнее</td>
+<td>быстрее</td>
+</tr>
+<tr>
+<td>Ограничения</td>
+<td>non-final класс/методы</td>
+<td>нет</td>
+</tr>
+<tr>
+<td>Рекомендация</td>
+<td>когда нужен inter-bean вызов</td>
+<td><strong>по умолчанию</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="62-bean">6.2. Анатомия <code>@Bean</code></h2>
+<pre><code class="language-java">@Bean(
+    name = {&quot;paymentsClient&quot;, &quot;payClient&quot;},   // имена (по умолчанию — имя метода)
+    initMethod = &quot;start&quot;,
+    destroyMethod = &quot;close&quot;,                  // по умолчанию &quot;(inferred)&quot;: close/shutdown находятся автоматически
+    autowireCandidate = false                 // исключить из инъекции по типу (например, «служебный» бин)
+)
+@Qualifier(&quot;payments&quot;)
+@ConditionalOnProperty(&quot;app.payments.enabled&quot;)
+RestClient paymentsClient(RestClient.Builder builder, PaymentProperties props) {
+    return builder.baseUrl(props.url()).build();
+}
+</code></pre>
+<p>Тонкости:
+* <strong><code>destroyMethod</code> по умолчанию «inferred»</strong> — Spring сам найдёт <code>close()</code>/<code>shutdown()</code>. Иногда это вредно (например, вы не хотите закрывать общий <code>ExecutorService</code>) → <code>destroyMethod = ""</code>.
+* <code>static @Bean</code> — для инфраструктурных бинов (BFPP), чтобы не инстанцировать конфигурацию раньше времени.
+* Тип возврата — <strong>максимально конкретный</strong> (см. 5.8).
+* <code>@Bean</code> в <code>@Configuration</code> может быть <code>private</code>? Нет: full-режим требует видимости для CGLIB; в lite — можно, но лучше не надо.</p>
+<h2 id="63-componentscan">6.3. <code>@ComponentScan</code>: точная настройка</h2>
+<pre><code class="language-java">@SpringBootApplication          // уже включает @ComponentScan своего пакета
+@ComponentScan(
+    basePackages = &quot;dev.book.taskflow&quot;,
+    excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX, pattern = &quot;.*\\.legacy\\..*&quot;),
+    includeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = DomainService.class),
+    useDefaultFilters = false,
+    nameGenerator = FullyQualifiedAnnotationBeanNameGenerator.class   // полезно при одинаковых именах в разных пакетах
+)
+class ScanConfig {}
+</code></pre>
+<p>🪤 Не добавляйте <code>@ComponentScan</code> без необходимости: он <strong>переопределяет</strong> дефолтное сканирование <code>@SpringBootApplication</code> и легко «теряет» половину приложения.</p>
+<p>🪤 Одинаковые простые имена классов в разных пакетах (<code>UserService</code> в двух модулях) → <code>ConflictingBeanDefinitionException</code>. Лечение: <code>nameGenerator</code> или явные имена бинов.</p>
+<h2 id="64-import">6.4. <code>@Import</code> и три механизма расширения</h2>
+<pre><code class="language-java">@Import(DataSourceConfig.class)                       // 1. обычный импорт конфигурации
+@Import(TenantImportSelector.class)                   // 2. ImportSelector: вернуть имена классов
+@Import(TenantRegistrar.class)                        // 3. ImportBeanDefinitionRegistrar: зарегистрировать определения
+</code></pre>
+<p><strong><code>ImportSelector</code></strong> — «какие конфигурации подключить», решает по метаданным аннотации:</p>
+<pre><code class="language-java">class TenantImportSelector implements ImportSelector {
+    @Override public String[] selectImports(AnnotationMetadata meta) {
+        var attrs = meta.getAnnotationAttributes(EnableTenants.class.getName());
+        return Boolean.TRUE.equals(attrs.get(&quot;audit&quot;))
+             ? new String[]{AuditConfig.class.getName(), TenantConfig.class.getName()}
+             : new String[]{TenantConfig.class.getName()};
+    }
+}
+</code></pre>
+<p><strong><code>DeferredImportSelector</code></strong> — то же, но выполняется <strong>после</strong> обработки всех остальных конфигураций. Именно на нём построена автоконфигурация Boot (<code>AutoConfigurationImportSelector</code>), потому что условия <code>@ConditionalOnMissingBean</code> должны видеть уже зарегистрированные пользовательские бины.</p>
+<p><strong><code>ImportBeanDefinitionRegistrar</code></strong> — полный контроль над реестром:</p>
+<pre><code class="language-java">class HttpClientsRegistrar implements ImportBeanDefinitionRegistrar {
+    @Override public void registerBeanDefinitions(AnnotationMetadata meta, BeanDefinitionRegistry registry) {
+        for (Class&lt;?&gt; iface : discoverInterfaces()) {
+            var bd = BeanDefinitionBuilder.genericBeanDefinition(HttpServiceProxyFactoryBean.class)
+                    .addPropertyValue(&quot;serviceInterface&quot;, iface)
+                    .getBeanDefinition();
+            registry.registerBeanDefinition(iface.getSimpleName(), bd);
+        }
+    }
+}
+</code></pre>
+<p>Так работают <code>@EnableJpaRepositories</code>, <code>@EnableFeignClients</code>, <code>@ImportHttpServices</code>.</p>
+<p><strong>Свой <code>@Enable</code>-маркер</strong> — идиоматичный способ оформить фичу:</p>
+<pre><code class="language-java">@Target(TYPE) @Retention(RUNTIME)
+@Import(TenantImportSelector.class)
+public @interface EnableTenants { boolean audit() default true; }
+</code></pre>
+<h2 id="65-beanregistrar-framework-7-4x">6.5. <code>BeanRegistrar</code> — новинка Framework 7 <strong>[4.x]</strong></h2>
+<p>Проблема, которую он решает: в <code>@Bean</code>-методе нельзя «по-честному» зарегистрировать несколько бинов, а <code>ImportBeanDefinitionRegistrar</code> требует работать с низкоуровневым <code>BeanDefinition</code>.</p>
+<pre><code class="language-java">@Configuration(proxyBeanMethods = false)
+@Import(TenantClientsRegistrar.class)
+class ClientsConfig {}
+
+class TenantClientsRegistrar implements BeanRegistrar {
+    @Override
+    public void register(BeanRegistry registry, Environment env) {
+        for (String tenant : env.getProperty(&quot;app.tenants&quot;, String[].class, new String[0])) {
+            registry.registerBean(&quot;client-&quot; + tenant, TenantClient.class,
+                () -&gt; new TenantClient(tenant),          // Supplier — ленивое создание
+                spec -&gt; spec.description(&quot;Клиент тенанта &quot; + tenant));
+        }
+    }
+}
+</code></pre>
+<p>Преимущества: типобезопасность, <code>Supplier</code> вместо рефлексии (дружелюбно к AOT/native), доступ к <code>Environment</code>, регистрация нескольких бинов в одном месте. <strong>[3.5]</strong> аналог — <code>ImportBeanDefinitionRegistrar</code> или <code>GenericApplicationContext#registerBean</code>.</p>
+<p>🎯 На собеседовании: «чем <code>BeanRegistrar</code> лучше <code>@Bean</code>-метода с циклом?» — тем, что <code>@Bean</code> регистрирует ровно одно определение с фиксированным типом, а <code>BeanRegistrar</code> — произвольное число определений с корректными метаданными, без «утечки» типов и без нарушения контракта.</p>
+<h2 id="66">6.6. Условия: полный набор</h2>
+<table>
+<thead>
+<tr>
+<th>Аннотация</th>
+<th>Срабатывает, когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ConditionalOnClass</code> / <code>OnMissingClass</code></td>
+<td>класс есть/нет в classpath</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnBean</code> / <code>OnMissingBean</code></td>
+<td>бин есть/нет в контексте (<strong>порядок важен!</strong>)</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnProperty</code></td>
+<td>свойство равно значению (<code>matchIfMissing</code>, <code>havingValue</code>)</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnResource</code></td>
+<td>ресурс существует</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnWebApplication</code> / <code>NotWebApplication</code></td>
+<td>тип приложения (SERVLET/REACTIVE)</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnExpression</code></td>
+<td>SpEL-выражение истинно</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnJava</code></td>
+<td>версия JVM</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnThreading</code></td>
+<td>включены виртуальные потоки</td>
+</tr>
+<tr>
+<td><code>@Profile</code></td>
+<td>активен профиль (это тоже условие — <code>ProfileCondition</code>)</td>
+</tr>
+<tr>
+<td><code>@Conditional(MyCondition.class)</code></td>
+<td>ваша логика</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">class OnKubernetesCondition implements Condition {
+    @Override public boolean matches(ConditionContext ctx, AnnotatedTypeMetadata meta) {
+        return ctx.getEnvironment().containsProperty(&quot;KUBERNETES_SERVICE_HOST&quot;);
+    }
+}
+
+@Bean @Conditional(OnKubernetesCondition.class)
+DiscoveryClient k8sDiscovery() { ... }
+</code></pre>
+<p><strong>⚙️ Две фазы условий:</strong> <code>ConfigurationPhase.PARSE_CONFIGURATION</code> (можно решить, разбирая конфигурацию — например, <code>@ConditionalOnClass</code>) и <code>REGISTER_BEAN</code> (нужен реестр бинов — <code>@ConditionalOnBean</code>). Условия <code>OnBean/MissingBean</code> поэтому применимы почти только в автоконфигурациях, которые обрабатываются последними.</p>
+<p>🪤 <strong>Главная грабля условий:</strong> <code>@ConditionalOnMissingBean</code> в <strong>вашей</strong> <code>@Configuration</code> работает непредсказуемо — обычная конфигурация обрабатывается до автоконфигураций, но порядок между вашими конфигурациями не гарантирован. Хотите «переопределить дефолт Boot» — просто объявите свой бин: автоконфигурация сама отступит.</p>
+<p>Диагностика:</p>
+<pre><code class="language-bash">java -jar app.jar --debug     # CONDITIONS EVALUATION REPORT: Positive / Negative / Exclusions / Unconditional
+</code></pre>
+<pre><code class="language-java">// программно
+var report = ConditionEvaluationReport.get(beanFactory);
+</code></pre>
+<p>Или <code>/actuator/conditions</code>.</p>
+<h2 id="67-propertysource-dependson-role-description">6.7. <code>@PropertySource</code>, <code>@DependsOn</code>, <code>@Role</code>, <code>@Description</code></h2>
+<pre><code class="language-java">@Configuration
+@PropertySource(&quot;classpath:extra.properties&quot;)                  // НЕ поддерживает YAML из коробки
+@PropertySource(value = &quot;optional:classpath:local.properties&quot;) // optional: — не падать, если файла нет
+class ExtraConfig {}
+
+@Bean @DependsOn(&quot;flywayInitializer&quot;)                          // жёсткий порядок создания
+SomeBean someBean() { ... }
+
+@Bean @Role(BeanDefinition.ROLE_INFRASTRUCTURE)                 // «служебный», не мешает autowireCandidate-логике
+@Description(&quot;Клиент платёжного шлюза&quot;)
+RestClient payments() { ... }
+</code></pre>
+<p>🪤 <code>@PropertySource</code> имеет <strong>низкий приоритет</strong> и обрабатывается поздно; для профильных YAML используйте <code>spring.config.import</code> (глава 10).</p>
+<h2 id="68-spring">6.8. Композиция аннотаций: делаем «свой Spring»</h2>
+<pre><code class="language-java">@Target(TYPE) @Retention(RUNTIME) @Documented
+@Service
+@Transactional(readOnly = true)
+@Validated
+public @interface ApplicationService {
+    @AliasFor(annotation = Transactional.class, attribute = &quot;readOnly&quot;) boolean readOnly() default true;
+}
+</code></pre>
+<p>Теперь <code>@ApplicationService</code> — самодокументирующая architectural-аннотация. В связке с ArchUnit (глава 23) это позволяет <strong>проверять архитектуру тестами</strong>: «все классы в <code>..application..</code> помечены <code>@ApplicationService</code>».</p>
+<h2 id="69">6.9. Конфигурации в тестах</h2>
+<pre><code class="language-java">@SpringBootTest
+class TaskServiceIT {
+
+    @TestConfiguration                       // добавляется к основной конфигурации, не заменяет её
+    static class Stubs {
+        @Bean Clock fixedClock() { return Clock.fixed(Instant.parse(&quot;2026-01-01T00:00:00Z&quot;), ZoneOffset.UTC); }
+    }
+}
+</code></pre>
+<p>🪤 Вложенная <code>@Configuration</code> (без <code>@TestConfiguration</code>) <strong>заменяет</strong> основную конфигурацию теста. Это самая частая причина «почему в тесте пропали все бины».</p>
+<p>Ещё приёмы: <code>@Import(Stubs.class)</code>, <code>@ContextConfiguration(classes = ...)</code>, <code>@MockitoBean</code> <strong>[4.x]</strong> / <code>@MockBean</code> <strong>[3.5]</strong>, профили <code>@ActiveProfiles("test")</code>.</p>
+<h2 id="610">6.10. Антипаттерны конфигураций</h2>
+<table>
+<thead>
+<tr>
+<th>Антипаттерн</th>
+<th>Почему плохо</th>
+<th>Как надо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Configuration</code> на 500 строк со всеми бинами</td>
+<td>нечитаемость, конфликты</td>
+<td>по конфигурации на модуль/технологию</td>
+</tr>
+<tr>
+<td>Вызов <code>@Bean</code>-метода в lite-режиме</td>
+<td>создаётся «дикий» объект</td>
+<td>зависимость через параметр</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnMissingBean</code> в пользовательской конфигурации</td>
+<td>недетерминированный порядок</td>
+<td>просто объявите свой бин</td>
+</tr>
+<tr>
+<td>Бизнес-логика внутри <code>@Bean</code>-метода</td>
+<td>не тестируется, не переиспользуется</td>
+<td>вынесите в класс</td>
+</tr>
+<tr>
+<td><code>static</code> поля-состояние в конфигурации</td>
+<td>утечки между тестами</td>
+<td>бины + скоупы</td>
+</tr>
+<tr>
+<td><code>@Autowired</code> поле в <code>@Configuration</code></td>
+<td>цикл с обработкой конфигурации</td>
+<td>параметры <code>@Bean</code>-методов</td>
+</tr>
+<tr>
+<td>XML + Java вперемешку без причины</td>
+<td>два источника правды</td>
+<td>только Java (XML — legacy)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="611">6.11. 🧪 Практика</h2>
+<ol>
+<li>Переведите full-конфигурацию в lite и специально вызовите <code>@Bean</code>-метод напрямую — докажите тестом, что объектов стало два.</li>
+<li>Сделайте <code>@EnableTenants(audit = true)</code> c <code>ImportSelector</code> и убедитесь, что бины появляются/исчезают.</li>
+<li><strong>[4.x]</strong> Перепишите ту же задачу на <code>BeanRegistrar</code>.</li>
+<li>Напишите <code>Condition</code>, включающую бин только при наличии переменной окружения, и проверьте отчёт <code>--debug</code>.</li>
+<li>Сломайте тест вложенной <code>@Configuration</code> и почините <code>@TestConfiguration</code>.</li>
+</ol>
+<h2 id="612-">6.12. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] По умолчанию <code>proxyBeanMethods = false</code>, зависимости — через параметры.</li>
+<li>[ ] Понимаю разницу <code>ImportSelector</code> / <code>DeferredImportSelector</code> / <code>ImportBeanDefinitionRegistrar</code> / <code>BeanRegistrar</code>.</li>
+<li>[ ] Знаю, почему <code>@ConditionalOnMissingBean</code> — инструмент автоконфигураций.</li>
+<li>[ ] Умею читать condition report и объяснять «почему бин не создался».</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Что делает CGLIB в full-режиме? 2) Почему автоконфигурация — <code>DeferredImportSelector</code>? 3) Чем <code>@Profile</code> отличается от <code>@ConditionalOnProperty</code>? 4) Зачем <code>static</code> у <code>@Bean</code> BFPP? 5) Как зарегистрировать N бинов из списка в конфиге (два способа)?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="05-kontejner-vnutri.html">Глава 5</a> · <strong>Дальше:</strong> <a href="07-resursy-spel-sobytiya.html">Глава 7. Ресурсы, Environment, SpEL и события →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

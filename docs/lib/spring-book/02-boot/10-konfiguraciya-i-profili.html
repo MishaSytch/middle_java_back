@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 10. Конфигурация, профили, `@ConfigurationProperties` и секреты</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 10. Конфигурация, профили, `@ConfigurationProperties` и секреты</h1>
+</header>
+<main>
+<h1 id="10-configurationproperties">Глава 10. Конфигурация, профили, <code>@ConfigurationProperties</code> и секреты</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 4 часа
+<strong>Цель:</strong> уметь собрать конфигурацию приложения для local/dev/stage/prod так, чтобы она была типобезопасной, документируемой, тестируемой и безопасной.</p>
+</blockquote>
+<h2 id="101">10.1. Полный порядок приоритетов (сверху — сильнее)</h2>
+<ol>
+<li>Devtools global settings (<code>~/.config/spring-boot</code>) — если devtools активен</li>
+<li><code>@TestPropertySource</code> / атрибуты <code>properties</code> в тестовых аннотациях</li>
+<li>Аргументы командной строки (<code>--server.port=8081</code>)</li>
+<li><code>SPRING_APPLICATION_JSON</code></li>
+<li><code>ServletConfig</code> / <code>ServletContext</code> init-параметры</li>
+<li>JNDI (<code>java:comp/env</code>)</li>
+<li><strong>System properties</strong> (<code>-Dserver.port=8081</code>)</li>
+<li><strong>Переменные окружения</strong> (<code>SERVER_PORT=8081</code>)</li>
+<li><code>random.*</code> (<code>RandomValuePropertySource</code>)</li>
+<li>Профильные файлы <strong>вне</strong> jar (<code>application-prod.yml</code> рядом с jar)</li>
+<li>Профильные файлы <strong>внутри</strong> jar</li>
+<li><code>application.yml</code> <strong>вне</strong> jar</li>
+<li><code>application.yml</code> <strong>внутри</strong> jar</li>
+<li><code>@PropertySource</code> на <code>@Configuration</code></li>
+<li><code>SpringApplication.setDefaultProperties</code></li>
+</ol>
+<p>🎯 Практический вывод: <strong>в контейнере побеждают переменные окружения над всем, что в jar</strong>. Поэтому образ можно собирать один раз и катить по средам без пересборки — это база 12-factor.</p>
+<pre><code class="language-bash">SERVER_PORT=8081 SPRING_PROFILES_ACTIVE=prod java -jar app.jar
+SPRING_APPLICATION_JSON='{&quot;app&quot;:{&quot;flags&quot;:{&quot;beta&quot;:true}}}' java -jar app.jar
+java -Dserver.port=8081 -jar app.jar
+java -jar app.jar --server.port=8081 --debug
+</code></pre>
+<h2 id="102-yaml-vs-properties">10.2. YAML vs properties и многодокументность</h2>
+<pre><code class="language-yaml"># application.yml
+spring:
+  application:
+    name: taskflow
+  threads:
+    virtual:
+      enabled: true          # Java 21+: виртуальные потоки для Tomcat/@Async
+server:
+  port: 8080
+  shutdown: graceful
+app:
+  payments:
+    url: https://pay.local
+    timeout: 3s              # Duration
+    max-body: 2MB            # DataSize
+    retries: 3
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  jpa:
+    show-sql: true
+app:
+  payments:
+    url: http://localhost:9999
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+server:
+  port: 8080
+logging:
+  structured:
+    format:
+      console: ecs
+</code></pre>
+<p>🪤 <strong>YAML-грабли:</strong>
+* Табы запрещены (только пробелы).
+* <code>on</code>, <code>yes</code>, <code>no</code>, <code>off</code> в YAML 1.1 — булевы; <code>country: NO</code> (Норвегия) станет <code>false</code>. Кавычьте строки.
+* Список нельзя задать и через <code>-</code>, и через запятую в одном месте.
+* <code>spring.profiles.active</code> <strong>нельзя</strong> указывать внутри профильного документа — ошибка на старте.
+* Пустое значение = <code>null</code>, а не пустая строка. Для пустой строки — <code>""</code>.</p>
+<h2 id="103-">10.3. Профили: правильно и по-взрослому</h2>
+<pre><code class="language-yaml">spring:
+  profiles:
+    active: local                 # только для локальной разработки, в проде — через ENV
+    default: local                # если ничего не задано
+    group:
+      prod: prod-db,prod-mq,metrics
+      local: dev-tools,h2
+    include: common               # всегда добавить
+</code></pre>
+<p><strong>Группы профилей</strong> — недооценённая фича: вместо «включи 5 профилей» вы включаете один <code>prod</code>, а он разворачивается в набор. Это делает конфигурацию сред композиционной.</p>
+<p>Активация:</p>
+<pre><code class="language-bash">SPRING_PROFILES_ACTIVE=prod
+java -jar app.jar --spring.profiles.active=prod,metrics
+</code></pre>
+<pre><code class="language-java">@ActiveProfiles(&quot;test&quot;)                        // в тестах
+@SpringBootTest(properties = &quot;spring.profiles.active=test&quot;)
+</code></pre>
+<p>Профильные бины:</p>
+<pre><code class="language-java">@Bean @Profile(&quot;local&quot;) MailSender consoleMail() { return new LoggingMailSender(); }
+@Bean @Profile({&quot;prod&quot;, &quot;stage&quot;}) MailSender smtpMail() { ... }
+@Bean @Profile(&quot;!prod&quot;) DevToolsConfig devTools() { ... }
+</code></pre>
+<p>🪤 <strong>Антипаттерн «профиль как фиче-флаг»</strong>: <code>@Profile("new-checkout")</code> для бизнес-функции. Профили — про <strong>среду</strong>, флаги — про <strong>поведение</strong>. Смешивание приводит к взрыву комбинаций и невозможности тестировать.</p>
+<h2 id="104-config-data">10.4. Config Data: импорт, дополнительные локации, дерево</h2>
+<pre><code class="language-yaml">spring:
+  config:
+    import:
+      - optional:file:./config/local.yml           # optional: — не падать, если нет
+      - optional:classpath:shared-defaults.yml
+      - optional:configtree:/run/secrets/          # k8s secrets: файл = ключ
+      # [4.1] можно указать кодировку импортируемого файла
+    additional-location: file:./config/            # ДОБАВЛЯЕТ к стандартным локациям
+</code></pre>
+<p>Стандартные локации поиска (позже = сильнее): <code>classpath:/</code>, <code>classpath:/config/</code>, <code>file:./</code>, <code>file:./config/</code>, <code>file:./config/*/</code>.</p>
+<p><strong>Config tree</strong> — идеальный способ читать k8s secrets:</p>
+<pre><code class="language-bash">/run/secrets/db-username   → свойство db-username
+/run/secrets/db-password   → свойство db-password
+</code></pre>
+<pre><code class="language-yaml">spring:
+  datasource:
+    username: ${db-username}
+    password: ${db-password}
+</code></pre>
+<p><code>spring.config.location</code> <strong>заменяет</strong> стандартные локации (осторожно!), <code>additional-location</code> — добавляет. В 99 % случаев нужен второй.</p>
+<h2 id="105-configurationproperties">10.5. <code>@ConfigurationProperties</code> — основной инструмент</h2>
+<h3 id="record-constructor-binding">Record + constructor binding (рекомендуемый стиль)</h3>
+<pre><code class="language-java">@Validated
+@ConfigurationProperties(prefix = &quot;app.payments&quot;)
+public record PaymentProperties(
+        @NotBlank String url,
+        @DefaultValue(&quot;3s&quot;) @DurationMin(seconds = 1) Duration timeout,
+        @DefaultValue(&quot;3&quot;) @Min(0) @Max(10) int retries,
+        @DefaultValue(&quot;2MB&quot;) DataSize maxBody,
+        @Valid Credentials credentials,
+        @DefaultValue Map&lt;String, String&gt; headers
+) {
+    public record Credentials(@NotBlank String login, @NotBlank String secret) {}
+}
+</code></pre>
+<p>Регистрация (два способа):</p>
+<pre><code class="language-java">@SpringBootApplication
+@ConfigurationPropertiesScan            // сканирует @ConfigurationProperties в пакетах
+class App {}
+
+// или точечно:
+@Configuration
+@EnableConfigurationProperties(PaymentProperties.class)
+class PaymentsConfig {}
+</code></pre>
+<p>Использование:</p>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+class PaymentsGateway {
+    private final PaymentProperties props;    // типобезопасно, IDE подсказывает, валидируется на старте
+}
+</code></pre>
+<h3 id="javabean-">JavaBean-стиль (когда нужна мутабельность)</h3>
+<pre><code class="language-java">@ConfigurationProperties(prefix = &quot;app.cache&quot;)
+public class CacheProperties {
+    private Duration ttl = Duration.ofMinutes(5);
+    private final Map&lt;String, Duration&gt; perCache = new LinkedHashMap&lt;&gt;();
+    // getters/setters обязательны
+}
+</code></pre>
+<h3 id="relaxed-binding">Правила relaxed binding</h3>
+<table>
+<thead>
+<tr>
+<th>В файле</th>
+<th>В Java</th>
+<th>Работает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.payment-gateway.max-retries</code></td>
+<td><code>maxRetries</code></td>
+<td>✅ kebab-case (рекомендуется)</td>
+</tr>
+<tr>
+<td><code>app.paymentGateway.maxRetries</code></td>
+<td><code>maxRetries</code></td>
+<td>✅ camelCase</td>
+</tr>
+<tr>
+<td><code>app.payment_gateway.max_retries</code></td>
+<td><code>maxRetries</code></td>
+<td>✅ underscore</td>
+</tr>
+<tr>
+<td><code>APP_PAYMENTGATEWAY_MAXRETRIES</code></td>
+<td><code>maxRetries</code></td>
+<td>✅ ENV-стиль</td>
+</tr>
+<tr>
+<td><code>app.PaymentGateway.MaxRetries</code></td>
+<td>—</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<p>Для <code>Map</code> ключи <strong>сохраняются как есть</strong> (кроме kebab-нормализации); если нужен ключ с точками/спецсимволами — <code>[my.key]</code>.</p>
+<h3 id="_1">Валидация на старте — обязательна</h3>
+<pre><code class="language-java">@Validated @ConfigurationProperties(prefix = &quot;app.payments&quot;)
+public record PaymentProperties(@NotBlank String url, @Positive int retries) {}
+</code></pre>
+<p>Без <code>@Validated</code> аннотации Jakarta Validation <strong>игнорируются</strong>. При нарушении — приложение не стартует с понятным отчётом (<code>Binding to target ... failed</code>). Это гораздо лучше, чем NPE в рантайме.</p>
+<p>Свой валидатор для сложных правил:</p>
+<pre><code class="language-java">@Component
+class PaymentPropertiesValidator implements Validator {
+    @Override public boolean supports(Class&lt;?&gt; c) { return PaymentProperties.class.isAssignableFrom(c); }
+    @Override public void validate(Object target, Errors errors) {
+        var p = (PaymentProperties) target;
+        if (p.url().startsWith(&quot;http://&quot;) &amp;&amp; p.credentials() != null)
+            errors.rejectValue(&quot;url&quot;, &quot;insecure&quot;, &quot;Секреты нельзя передавать по HTTP&quot;);
+    }
+}
+</code></pre>
+<p>(имя бина должно быть <code>&lt;prefix&gt;-&lt;fqcn&gt;Validator</code> или зарегистрирован через <code>@Bean</code> с <code>ConfigurationPropertiesBinder</code>-соглашением; проще — <code>@AssertTrue</code>-метод в свойствах).</p>
+<h3 id="ide">Метаданные для IDE</h3>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-configuration-processor&lt;/artifactId&gt;
+  &lt;optional&gt;true&lt;/optional&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-kotlin">annotationProcessor(&quot;org.springframework.boot:spring-boot-configuration-processor&quot;)
+</code></pre>
+<p>Генерирует <code>spring-configuration-metadata.json</code> → автодополнение, типы, описания в IDE. Javadoc на компонентах record попадает в описание.</p>
+<p><strong>[4.x]</strong> <code>@ConfigurationPropertiesSource</code> — позволяет подтягивать метаданные для типов из <strong>другого модуля</strong>.</p>
+<h3 id="configurationproperties">🪤 Грабли <code>@ConfigurationProperties</code></h3>
+<ol>
+<li>Record + <code>@DefaultValue</code> на <code>Map</code>/<code>List</code>: без дефолта приедет <code>null</code>, а не пустая коллекция.</li>
+<li>Мутабельный JavaBean + <code>final</code> коллекция без сеттера — работает (биндер наполняет), но с record — нет.</li>
+<li>Вложенный record требует, чтобы <strong>все</strong> его компоненты биндились; опечатка в ключе = <code>null</code> → валидация спасает.</li>
+<li><code>@ConfigurationProperties</code> на <code>@Bean</code>-методе — легально и полезно для чужих классов:
+   <code>java
+   @Bean @ConfigurationProperties("app.hikari") HikariConfig hikariConfig() { return new HikariConfig(); }</code></li>
+<li>Не путайте <code>@ConstructorBinding</code>: в Boot 3+ он нужен только при <strong>нескольких</strong> конструкторах (и переехал в <code>org.springframework.boot.context.properties.bind</code>).</li>
+</ol>
+<h2 id="106-value-vs-configurationproperties">10.6. <code>@Value</code> vs <code>@ConfigurationProperties</code></h2>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th><code>@Value</code></th>
+<th><code>@ConfigurationProperties</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Типобезопасность</td>
+<td>слабая</td>
+<td>сильная</td>
+</tr>
+<tr>
+<td>Валидация</td>
+<td>нет</td>
+<td>Jakarta Validation</td>
+</tr>
+<tr>
+<td>Группировка</td>
+<td>нет</td>
+<td>да, иерархия</td>
+</tr>
+<tr>
+<td>Relaxed binding</td>
+<td>ограниченно</td>
+<td>полный</td>
+</tr>
+<tr>
+<td>IDE-подсказки</td>
+<td>нет</td>
+<td>да (metadata)</td>
+</tr>
+<tr>
+<td>SpEL</td>
+<td>да</td>
+<td>нет (только биндинг)</td>
+</tr>
+<tr>
+<td>Метаданные/документация</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr>
+<td>Когда</td>
+<td>1–2 простых значения, SpEL</td>
+<td>всё остальное</td>
+</tr>
+</tbody>
+</table>
+<h2 id="107">10.7. Секреты: как надо и как нельзя</h2>
+<p><strong>Нельзя:</strong> хранить пароли в <code>application.yml</code> в git; логировать конфигурацию целиком; отдавать <code>/actuator/env</code> без аутентификации.</p>
+<p><strong>Надо:</strong></p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    password: ${DB_PASSWORD}          # из ENV / secret-хранилища
+</code></pre>
+<ul>
+<li>k8s Secret → config tree (<code>spring.config.import=configtree:/run/secrets/</code>);</li>
+<li>Vault / AWS Secrets Manager / GCP Secret Manager через соответствующие интеграции (Spring Cloud Vault и др.);</li>
+<li>шифрование значений (Jasypt <code>ENC(...)</code>) — компромисс, ключ всё равно нужен снаружи;</li>
+<li>маскирование в actuator: по умолчанию значения с ключами <code>password</code>, <code>secret</code>, <code>key</code>, <code>token</code> санитизируются; <strong>[4.x]</strong> <code>management.endpoint.env.show-values=never|always|when-authorized</code> (в 3.x — <code>show-values</code> тоже есть).</li>
+</ul>
+<pre><code class="language-yaml">management:
+  endpoint:
+    env:
+      show-values: never
+    configprops:
+      show-values: never
+</code></pre>
+<p>🎯 На собеседовании: «как передать пароль в приложение в k8s?» — ожидаемый ответ: secret → volume → config tree (или external secret manager), <strong>не</strong> ENV в манифесте в открытом виде, и уж точно не в образе.</p>
+<h2 id="108">10.8. Тестирование конфигурации</h2>
+<pre><code class="language-java">@SpringBootTest(properties = {&quot;app.payments.url=http://localhost:1&quot;, &quot;app.payments.retries=0&quot;})
+@ActiveProfiles(&quot;test&quot;)
+class PaymentsIT { }
+
+@TestPropertySource(properties = &quot;app.flags.beta=true&quot;)
+class FlagsTest { }
+
+// Динамические свойства (Testcontainers и др.)
+@DynamicPropertySource
+static void props(DynamicPropertyRegistry registry) {
+    registry.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+}
+</code></pre>
+<p>Юнит-тест самих свойств без всего приложения:</p>
+<pre><code class="language-java">new ApplicationContextRunner()
+    .withConfiguration(AutoConfigurations.of(FeatureFlagsAutoConfiguration.class))
+    .withPropertyValues(&quot;app.flags.enabled=false&quot;)
+    .run(ctx -&gt; assertThat(ctx).doesNotHaveBean(FeatureFlags.class));
+</code></pre>
+<h2 id="109">10.9. Практическая раскладка сред (шаблон, который стоит скопировать)</h2>
+<pre><code class="language-text">src/main/resources/
+├── application.yml            # общее: имя, jackson, actuator, дефолты
+├── application-local.yml      # H2/Testcontainers, show-sql, DEBUG-логи, devtools
+├── application-test.yml       # Testcontainers, фиксированный Clock, отключённые внешние вызовы
+└── application-prod.yml       # структурированные логи, graceful shutdown, pool sizes, никакого show-sql
+config/                        # вне jar: переопределения для конкретной инсталляции (не в git)
+</code></pre>
+<p>Правило: <strong>в jar — только дефолты и то, что одинаково во всех средах</strong>. Всё, что различается, — снаружи (ENV, config tree, mounted config).</p>
+<h2 id="1010">10.10. 🧪 Практика</h2>
+<ol>
+<li>Сделайте <code>PaymentProperties</code> (record + валидация) и добейтесь падения на старте при пустом URL.</li>
+<li>Проверьте relaxed binding: задайте <code>APP_PAYMENTS_MAX_RETRIES</code> в ENV и убедитесь, что значение применилось.</li>
+<li>Настройте группы профилей <code>local</code>/<code>prod</code> и покажите, что <code>@Profile("prod-db")</code> активируется через группу.</li>
+<li>Поднимите приложение с <code>configtree</code> из локальной папки «secrets».</li>
+<li>Напишите тест, который проверяет биндинг через <code>ApplicationContextRunner</code>.</li>
+<li>Убедитесь, что <code>/actuator/env</code> не показывает пароль.</li>
+</ol>
+<h2 id="1011-">10.11. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Все группы настроек — в <code>@ConfigurationProperties</code> с валидацией.</li>
+<li>[ ] Секреты приходят извне, не из git.</li>
+<li>[ ] Профили описывают среды, а не фичи; есть группы.</li>
+<li>[ ] Конфигурация для prod не «зашита» в образ.</li>
+<li>[ ] Есть metadata-процессор и IDE подсказывает свойства.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Что сильнее: ENV или <code>application-prod.yml</code> в jar? 2) Чем <code>spring.config.location</code> отличается от <code>additional-location</code>? 3) Почему <code>@Validated</code> обязателен для валидации свойств? 4) Как задать <code>Map</code> с ключами, содержащими точки? 5) Что такое config tree и зачем он в k8s? 6) Почему <code>spring.profiles.active</code> нельзя указывать в профильном документе?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="09-avtokonfiguraciya-i-startery.html">Глава 9</a> · <strong>Дальше:</strong> <a href="11-logirovanie.html">Глава 11. Логирование →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

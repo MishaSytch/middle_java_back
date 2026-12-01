@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рефакторинг</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Рефакторинг</h1>
+</header>
+<main>
+<h1 id="_1">Рефакторинг</h1>
+<blockquote>
+<p>Формат «улучши код, сохранив поведение»: оценивается способность видеть запахи кода и малыми шагами улучшать. Проговаривай каждый шаг — интервьюер оценивает ход мысли.</p>
+</blockquote>
+<p><a id="r22-t1"></a>
+<strong>1. [Рефакторинг] Пирамида вложенных if → guard clauses</strong></p>
+<pre><code class="language-java">// ДО
+double orderTotal(Order o) {
+    if (o != null) {
+        if (o.items() != null) {
+            if (!o.items().isEmpty()) {
+                double sum = 0;
+                for (Item i : o.items()) sum += i.price() * i.qty();
+                return sum;
+            } else return 0;
+        } else return 0;
+    } else throw new IllegalArgumentException();
+}
+// ПОСЛЕ
+double orderTotal(Order o) {
+    if (o == null) throw new IllegalArgumentException(&quot;order&quot;);
+    List&lt;Item&gt; items = o.items() == null ? List.of() : o.items();
+    return items.stream().mapToDouble(i -&gt; i.price() * i.qty()).sum();
+}
+</code></pre>
+<p>Принцип: «возвращайся как можно раньше». Основной сценарий остаётся на нулевом уровне вложенности.</p>
+<p><a id="r22-t2"></a>
+<strong>2. [Рефакторинг] Цепочка null-проверок → Optional</strong></p>
+<pre><code class="language-java">// ДО
+String city = null;
+if (user != null) {
+    Address addr = user.getAddress();
+    if (addr != null) city = addr.getCity();
+}
+
+// ПОСЛЕ
+Optional&lt;String&gt; city = Optional.ofNullable(user)
+    .map(User::getAddress)
+    .map(Address::getCity);
+String resolved = city.orElse(&quot;не указан&quot;);
+</code></pre>
+<p>Сразу оговорить (спрашивают!): Optional — тип возврата, а не тип поля/параметра; <code>orElseGet</code> против eager <code>orElse</code>; не <code>Optional.get()</code> без проверки.</p>
+<p><a id="r22-t3"></a>
+<strong>3. [Рефакторинг] Императивный цикл → конвейер стрима</strong></p>
+<pre><code class="language-java">// ДО
+List&lt;String&gt; names = new ArrayList&lt;&gt;();
+for (Employee e : employees)
+    if (e.salary() &gt; 100_000 &amp;&amp; e.dept().equals(&quot;IT&quot;))
+        names.add(e.name().toUpperCase());
+
+// ПОСЛЕ
+List&lt;String&gt; names = employees.stream()
+    .filter(e -&gt; e.dept().equals(&quot;IT&quot;))
+    .filter(e -&gt; e.salary() &gt; 100_000)
+    .map(e -&gt; e.name().toUpperCase())
+    .collect(Collectors.toList());
+</code></pre>
+<p>Шаги рефакторинга называть вслух: фильтры вперёд (меньше работы дальше), map в конце. Сказать, когда цикл лучше: побочные эффекты, break по сложному условию, изменение нескольких коллекций.</p>
+<p><a id="r22-t4"></a>
+<strong>4. [Рефакторинг] switch по коду типа → полиморфизм</strong></p>
+<pre><code class="language-java">// ДО: тип в поле, поведение размазано по switch
+double area(ShapeData s) {
+    return switch (s.type()) {
+        case CIRCLE -&gt; Math.PI * s.r() * s.r();
+        case RECT   -&gt; s.w() * s.h();
+        default -&gt; throw new IllegalStateException();
+    };
+}
+// и ещё switch в toString(), в validate(), в export()...
+
+// ПОСЛЕ: поведение живёт рядом с данными
+sealed interface Shape permits Circle, Rect { double area(); }
+record Circle(double r) implements Shape { public double area() { return Math.PI * r * r; } }
+record Rect(double w, double h) implements Shape { public double area() { return w * h; } }
+</code></pre>
+<p>Признак к рефакторингу: switch по одному и тому же полю в нескольких местах. Новая фигура = новый класс, нулевые правки существующих.</p>
+<p><a id="r22-t5"></a>
+<strong>5. [Рефакторинг] Магические строки → enum</strong></p>
+<pre><code class="language-java">// ДО: опечатка = тихий баг, автодополнение не поможет
+if (user.getRole().equals(&quot;ADIN&quot;)) return false;
+// ...и так в 20 местах
+
+// ПОСЛЕ
+enum Role { ADMIN, USER, SUPPORT }
+if (user.role() != Role.ADMIN) return false;
+</code></pre>
+<p>Область значений фиксируется компилятором; enum умеет методы и поля (права доступа). String остаётся только на границах (DTO/БД) + маппинг в enum раз в одном месте.</p>
+<p><a id="r22-t6"></a>
+<strong>6. [Рефакторинг] Телескопический конструктор → объект-параметр</strong></p>
+<pre><code class="language-java">// ДО
+createOrder(userId, sku, qty, currency, gift, promo, note, urgent);   // 8 параметров, 4 перегрузки
+
+// ПОСЛЕ
+record OrderRequest(String userId, String sku, int qty, Currency currency,
+                    boolean gift, Optional&lt;String&gt; promo) {
+    public OrderRequest {                                  // валидация в одном месте
+        if (qty &lt; 1) throw new IllegalArgumentException(&quot;qty&quot;);
+    }
+}
+void createOrder(OrderRequest req) { /* ... */ }
+</code></pre>
+<p>Record-параметр: иммутабелен, самодокументируем, расширяется без ломки сигнатур. Для дефолтов и пошаговой сборки — билдер (см. oop-mini-systems).</p>
+<p><a id="r22-t7"></a>
+<strong>7. [Рефакторинг] Три почти одинаковых цикла → дженерик-метод</strong></p>
+<pre><code class="language-java">// ДО: groupEmployeesByDept(), groupOrdersByCustomer(), groupUsersByCity() — копипаст
+
+// ПОСЛЕ
+static &lt;T, K&gt; Map&lt;K, List&lt;T&gt;&gt; groupBy(Collection&lt;T&gt; items, Function&lt;T, K&gt; key) {
+    Map&lt;K, List&lt;T&gt;&gt; res = new HashMap&lt;&gt;();
+    for (T item : items)
+        res.computeIfAbsent(key.apply(item), k -&gt; new ArrayList&lt;&gt;()).add(item);
+    return res;
+}
+Map&lt;String, List&lt;Employee&gt;&gt; byDept = groupBy(employees, Employee::dept);
+Map&lt;String, List&lt;Order&gt;&gt; byCustomer = groupBy(orders, Order::customer);
+</code></pre>
+<p>Функция-ключ — единственная точка различия. Проверить: поведение сохранено, дженерик не «переусложнён» (одна ответственность).</p>
+<p><a id="r22-t8"></a>
+<strong>8. [Рефакторинг] Разбор god-метода (ход рассуждений)</strong>
+Дан метод <code>processRequest(...)</code> на 300 строк: валидация, авторизация, тарификация, запись в БД, уведомления, логи — всё в одном.
+Шаги, которые ожидают услышать:
+1. Выделить «абзацы» по пустым строкам/комментариям — кандидаты в Extract Method.
+2. Именовать каждый по глаголу бизнес-действия: <code>validate</code>, <code>authorize</code>, <code>charge</code>, <code>persist</code>, <code>notify</code>.
+3. Ввести объект-контекст (record <code>RequestContext</code>), чтобы не таскать 10 параметров.
+4. Побочные эффекты (логи, метрики) — декораторами/перехватчиками, а не внутрь логики.
+5. Разные уровни абстракции не смешивать: метод либо оркестрирует, либо делает работу.
+6. После каждого шага — тесты зелёные (малые безопасные шажки, не «перепишем всё»).</p>
+<pre><code class="language-java">Response processRequest(Request r) {
+    RequestContext ctx = validate(r);          // бросает IllegalArgumentException
+    authorize(ctx);
+    charge(ctx);
+    Order saved = persist(ctx);
+    notify(saved);
+    return Response.ok(saved.id());
+}
+</code></pre>
+<hr />
+<p><a id="razdel-23"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

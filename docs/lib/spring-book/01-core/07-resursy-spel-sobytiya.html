@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 7. Ресурсы, Environment, конверсия, SpEL и события</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 7. Ресурсы, Environment, конверсия, SpEL и события</h1>
+</header>
+<main>
+<h1 id="7-environment-spel">Глава 7. Ресурсы, Environment, конверсия, SpEL и события</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3–4 часа
+<strong>Цель:</strong> уверенно работать с внешним миром (файлы, classpath, свойства), писать безопасный SpEL и строить событийную развязку внутри приложения — без «магии», с пониманием механики.</p>
+</blockquote>
+<h2 id="71-resource">7.1. Абстракция <code>Resource</code></h2>
+<pre><code class="language-java">@Component
+@RequiredArgsConstructor
+class TemplateLoader implements ResourceLoaderAware {
+    private ResourceLoader loader;
+    @Override public void setResourceLoader(ResourceLoader rl) { this.loader = rl; }
+
+    String load() throws IOException {
+        Resource r = loader.getResource(&quot;classpath:templates/report.html&quot;);
+        return r.getContentAsString(StandardCharsets.UTF_8);
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Префикс</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>classpath:</code></td>
+<td>ресурс относительно classpath (первый найденный)</td>
+</tr>
+<tr>
+<td><code>classpath*:</code></td>
+<td><strong>все</strong> совпадения во всех jar-ах (нужно для сканирования)</td>
+</tr>
+<tr>
+<td><code>file:</code></td>
+<td>файловая система</td>
+</tr>
+<tr>
+<td><code>https:</code></td>
+<td>URL</td>
+</tr>
+<tr>
+<td>без префикса</td>
+<td>зависит от типа контекста</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">@Value(&quot;classpath:sql/report.sql&quot;) Resource sql;          // инъекция ресурса
+Resource[] all = new PathMatchingResourcePatternResolver()
+        .getResources(&quot;classpath*:META-INF/spring/*.imports&quot;);
+</code></pre>
+<p>🪤 <strong>Грабли ресурсов:</strong>
+* <code>resource.getFile()</code> <strong>падает</strong> внутри jar (<code>FileNotFoundException</code>). Всегда <code>getInputStream()</code>.
+* <code>InputStreamResource</code> можно прочитать <strong>один раз</strong>; для повторного использования — <code>ByteArrayResource</code>.
+* <code>classpath:</code> vs <code>classpath*:</code> — первый найдёт только один файл; при сканировании нескольких модулей нужен второй.
+* В native-image ресурсы нужно регистрировать (<code>RuntimeHints</code>), glob-синтаксис в Framework 7 изменился: <code>/files/**/*.ext</code> вместо <code>/files/*.ext</code> для рекурсии.</p>
+<h2 id="72-environment-propertysource">7.2. <code>Environment</code> и <code>PropertySource</code></h2>
+<pre><code class="language-java">@Autowired Environment env;
+String url = env.getProperty(&quot;app.payments.url&quot;);
+int timeout = env.getProperty(&quot;app.payments.timeout&quot;, Integer.class, 5000);
+boolean dev = env.acceptsProfiles(Profiles.of(&quot;local&quot;, &quot;dev&quot;));
+</code></pre>
+<p>⚙️ Внутри — <code>MutablePropertySources</code>: <strong>упорядоченный список</strong> источников; поиск идёт сверху вниз до первого совпадения. Посмотреть порядок:</p>
+<pre><code class="language-java">((ConfigurableEnvironment) env).getPropertySources()
+    .forEach(ps -&gt; System.out.println(ps.getName()));
+</code></pre>
+<p>Типичный порядок в Boot (сверху — сильнее):</p>
+<pre><code class="language-text">configurationProperties (обёртка)
+commandLineArgs
+SPRING_APPLICATION_JSON
+servletConfigInitParams / servletContextInitParams
+systemProperties (JVM -D)
+systemEnvironment (OS)
+random.*
+application-{profile}.yml (вне jar)
+application-{profile}.yml (в jar)
+application.yml (вне jar)
+application.yml (в jar)
+@PropertySource
+defaultProperties
+</code></pre>
+<p>Полный разбор приоритетов и практики — глава 10. Здесь важно: <strong><code>@Value</code> и <code>Environment</code> читают один и тот же <code>Environment</code></strong>, а плейсхолдеры <code>${...}</code> разрешает <code>PropertySourcesPlaceholderConfigurer</code> (BFPP).</p>
+<h2 id="73-value">7.3. <code>@Value</code>: когда уместен и когда нет</h2>
+<pre><code class="language-java">@Value(&quot;${app.payments.url}&quot;)                       String url;               // обязательное
+@Value(&quot;${app.payments.timeout:5000}&quot;)              int timeout;              // с дефолтом
+@Value(&quot;${app.tags:a,b,c}&quot;)                         List&lt;String&gt; tags;        // конверсия строки
+@Value(&quot;#{systemProperties['user.timezone']}&quot;)      String tz;                // SpEL
+@Value(&quot;#{${app.matrix}}&quot;)                          Map&lt;String,String&gt; matrix;// SpEL + placeholder
+@Value(&quot;classpath:certs/server.crt&quot;)                Resource cert;
+</code></pre>
+<p><strong>Правило:</strong> <code>@Value</code> — для 1–2 простых значений. Для группы настроек — <code>@ConfigurationProperties</code> (типобезопасно, валидируемо, документируется, поддерживает IDE-подсказки). Сравнение — глава 10.</p>
+<p>🪤 <code>@Value</code> в <code>static</code>-поле не работает. <code>@Value</code> в объекте, созданном через <code>new</code>, — тоже. В record-компонентах <code>@Value</code> работает только при создании бина контейнером (обычно это <code>@ConfigurationProperties</code>).</p>
+<h2 id="74-conversionservice">7.4. Конверсия типов: <code>ConversionService</code></h2>
+<p>Spring умеет превращать строки в <code>Duration</code>, <code>DataSize</code>, <code>List</code>, <code>Enum</code>, <code>Path</code>, ваши типы:</p>
+<pre><code class="language-yaml">app:
+  cache-ttl: 30s          # Duration
+  max-upload: 10MB        # DataSize
+  modes: READ,WRITE       # List&lt;Mode&gt; или Set&lt;Mode&gt;
+</code></pre>
+<p>Свой конвертер:</p>
+<pre><code class="language-java">@Component
+@ConfigurationPropertiesBinding      // чтобы работал именно при биндинге свойств
+class TenantIdConverter implements Converter&lt;String, TenantId&gt; {
+    @Override public TenantId convert(String source) { return TenantId.of(source); }
+}
+</code></pre>
+<p>Для web-слоя (параметры запроса) работает <code>Formatter</code>/<code>Converter</code>, зарегистрированный в <code>WebMvcConfigurer#addFormatters</code> — это <strong>другой</strong> реестр, чем <code>ConversionService</code> биндинга. 🎯 Частый вопрос: «почему конвертер работает в <code>@RequestParam</code>, но не в <code>@ConfigurationProperties</code>?» — потому что нужны разные регистрации (<code>@ConfigurationPropertiesBinding</code> vs <code>addFormatters</code>).</p>
+<h2 id="75-spel">7.5. SpEL глубоко</h2>
+<p>SpEL (Spring Expression Language) — язык выражений, который используется в <code>@Value</code>, <code>@PreAuthorize</code>, <code>@Cacheable(key=...)</code>, <code>@EventListener(condition=...)</code>, <code>@ConditionalOnExpression</code>, Spring Security, Spring Data (<code>@Query</code> с <code>#{}</code>), Thymeleaf.</p>
+<h3 id="_1">Синтаксис — рабочая шпаргалка</h3>
+<pre><code class="language-java">ExpressionParser parser = new SpelExpressionParser();
+EvaluationContext ctx = new StandardEvaluationContext(bean);
+
+parser.parseExpression(&quot;name&quot;).getValue(ctx);                       // свойство
+parser.parseExpression(&quot;address?.city&quot;).getValue(ctx);              // null-safe навигация
+parser.parseExpression(&quot;items.?[price &gt; 100]&quot;).getValue(ctx);       // selection: фильтр
+parser.parseExpression(&quot;items.^[price &gt; 100]&quot;).getValue(ctx);       // first
+parser.parseExpression(&quot;items.$[price &gt; 100]&quot;).getValue(ctx);       // last
+parser.parseExpression(&quot;items.![name]&quot;).getValue(ctx);              // projection: map
+parser.parseExpression(&quot;name ?: 'unknown'&quot;).getValue(ctx);          // Elvis
+parser.parseExpression(&quot;T(java.time.LocalDate).now()&quot;).getValue();  // тип
+parser.parseExpression(&quot;@taskService.count()&quot;).getValue(beanCtx);   // бин по имени
+parser.parseExpression(&quot;#root.title + ' / ' + #id&quot;).getValue(ctx);  // переменные
+parser.parseExpression(&quot;new java.util.Date()&quot;).getValue();          // конструктор
+parser.parseExpression(&quot;{1,2,3}.![#this * 2]&quot;).getValue();          // inline-список
+parser.parseExpression(&quot;{a:1,b:2}['a']&quot;).getValue();                // inline-map
+</code></pre>
+<p>Шаблонизация:</p>
+<pre><code class="language-java">parser.parseExpression(&quot;Привет, #{name}!&quot;, new TemplateParserContext()).getValue(ctx, String.class);
+</code></pre>
+<h3 id="spel">SpEL в аннотациях — реальные примеры</h3>
+<pre><code class="language-java">@Cacheable(cacheNames = &quot;tasks&quot;, key = &quot;#id + ':' + #root.methodName&quot;)
+Task find(Long id) { ... }
+
+@Cacheable(cacheNames = &quot;tasks&quot;, key = &quot;#req.slug()&quot;, condition = &quot;#req.priority() != null&quot;)
+TaskView create(CreateTaskRequest req) { ... }
+
+@PreAuthorize(&quot;hasRole('ADMIN') or #ownerId == authentication.name&quot;)
+void delete(Long ownerId) { ... }
+
+@EventListener(condition = &quot;#event.payload.important&quot;)
+void on(TaskCreated event) { ... }
+
+@Retryable(includes = IOException.class, maxAttempts = 3, delay = 100)   // [4.x] core retry
+void call() throws IOException { ... }
+</code></pre>
+<h3 id="spel_1">⚙️ Безопасность SpEL — обязательно к прочтению</h3>
+<p><code>StandardEvaluationContext</code> даёт доступ к <code>T(...)</code>, конструкторам, бинам → <strong>выполнение произвольного кода</strong>. Если выражение приходит извне (пользовательский ввод, БД, конфиг от клиента) — это RCE.</p>
+<p>Правила:
+1. Для недоверенных выражений — <strong><code>SimpleEvaluationContext</code></strong> (нет <code>T()</code>, нет конструкторов, нет bean-резолвера, только свойства/коллекции).
+2. Framework 7: <strong>лимит операций 10 000</strong> по умолчанию (<code>spring.expression.maxOperations</code>) — защита от DoS через «тяжёлые» выражения; с 7.0.9 <code>SimpleEvaluationContext</code> не компилирует выражения (можно включить <code>withCompilationSupported()</code> осознанно).
+3. Никогда не собирайте выражение конкатенацией с пользовательским вводом. Передавайте значения <strong>переменными</strong> (<code>#var</code>), а не текстом.</p>
+<pre><code class="language-java">var safe = SimpleEvaluationContext.forReadOnlyDataBinding().withRootObject(dto).build();
+parser.parseExpression(&quot;title&quot;).getValue(safe, String.class);
+</code></pre>
+<h3 id="_2">Производительность</h3>
+<ul>
+<li>Парсинг дорогой → <strong>кэшируйте <code>Expression</code></strong> (Spring делает это внутри аннотаций).</li>
+<li>Компиляция SpEL (<code>SpelCompilerMode.IMMEDIATE</code>) ускоряет повторные вычисления, но опасна для меняющихся типов и запрещена по умолчанию в <code>SimpleEvaluationContext</code>.</li>
+</ul>
+<h2 id="76">7.6. События: развязка внутри приложения</h2>
+<h3 id="_3">Публикация и подписка</h3>
+<pre><code class="language-java">public record TaskCreated(TaskId id, String owner, Instant at) {}     // POJO, не обязательно ApplicationEvent
+
+@Service
+@RequiredArgsConstructor
+class TaskService {
+    private final ApplicationEventPublisher events;
+
+    @Transactional
+    public TaskId create(CreateTaskRequest req) {
+        Task t = repository.save(Task.of(req));
+        events.publishEvent(new TaskCreated(t.id(), t.owner(), Instant.now()));
+        return t.id();
+    }
+}
+
+@Component
+class NotificationListener {
+    @EventListener
+    @Order(10)
+    void on(TaskCreated e) { /* ... */ }
+
+    @EventListener(condition = &quot;#e.owner != 'system'&quot;)
+    void audit(TaskCreated e) { /* ... */ }
+
+    @Async                                        // в другом потоке — осторожно с контекстом!
+    @EventListener
+    void slow(TaskCreated e) { /* ... */ }
+}
+</code></pre>
+<p>⚙️ <code>ApplicationEventMulticaster</code> (<code>SimpleApplicationEventMulticaster</code>) синхронно вызывает слушателей в том же потоке; тип события определяется через <code>ResolvableType</code> (поэтому работают <code>ApplicationEvent&lt;T&gt;</code> и дженерик-слушатели). Ошибка в слушателе по умолчанию <strong>пробрасывается</strong> в публикующего → откатит его транзакцию. Хотите изоляции — задайте <code>ErrorHandler</code> мультикастеру или используйте <code>@Async</code>.</p>
+<h3 id="_4">Возврат значения как новое событие</h3>
+<pre><code class="language-java">@EventListener
+public NotificationQueued on(TaskCreated e) { return new NotificationQueued(e.id()); }
+</code></pre>
+<h3 id="transactionaleventlistener"><code>@TransactionalEventListener</code> — самый важный практический инструмент</h3>
+<pre><code class="language-java">@Component
+class MailOnCommit {
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void send(TaskCreated e) { mail.send(e.owner()); }     // только если транзакция ЗАКОММИТИЛАСЬ
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Фаза</th>
+<th>Когда вызывается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BEFORE_COMMIT</code></td>
+<td>перед коммитом (можно ещё откатить)</td>
+</tr>
+<tr>
+<td><code>AFTER_COMMIT</code> (по умолчанию)</td>
+<td>после успешного коммита</td>
+</tr>
+<tr>
+<td><code>AFTER_ROLLBACK</code></td>
+<td>после откатa</td>
+</tr>
+<tr>
+<td><code>AFTER_COMPLETION</code></td>
+<td>после любого завершения</td>
+</tr>
+</tbody>
+</table>
+<p>🪤 <strong>Три грабли <code>@TransactionalEventListener</code>:</strong>
+1. <strong>Нет транзакции → слушатель не вызовется вообще.</strong> Для «работать и без транзакции» — <code>fallbackExecution = true</code>.
+2. В <code>AFTER_COMMIT</code> транзакция уже завершена: запись в БД внутри слушателя <strong>не</strong> будет в той же транзакции. Нужна новая — <code>@Transactional(propagation = REQUIRES_NEW)</code>.
+3. Слушатель выполняется в том же потоке → долгое действие блокирует ответ пользователю. Комбинируйте с <code>@Async</code> (и не забудьте про потерю контекста).</p>
+<p>🎯 <strong>Продакшн-паттерн:</strong> событие «после коммита» + <code>@Async</code> + гарантированная доставка. Проблема: между коммитом и обработкой процесс может умереть → событие потеряно. Решение — <strong>transactional outbox</strong>: писать событие в таблицу в той же транзакции и обрабатывать отдельным воркером. В Spring это готовый <code>Spring Modulith Event Publication Registry</code> (или своя таблица + <code>@Scheduled</code>). Это ровно тот ответ, который ждут на middle+ собеседовании.</p>
+<h3 id="_5">Порядок и асинхронность</h3>
+<pre><code class="language-java">@Bean(name = &quot;applicationEventMulticaster&quot;)
+ApplicationEventMulticaster multicaster(@Qualifier(&quot;applicationTaskExecutor&quot;) Executor executor) {
+    var m = new SimpleApplicationEventMulticaster();
+    m.setTaskExecutor(executor);                          // все события асинхронно (осторожно!)
+    m.setErrorHandler(t -&gt; log.error(&quot;Ошибка слушателя&quot;, t));
+    return m;
+}
+</code></pre>
+<h2 id="77">7.7. 🧪 Практика</h2>
+<ol>
+<li>Загрузите SQL из <code>classpath:sql/</code> через <code>Resource</code>, работая из uber-jar (проверьте, что <code>getFile()</code> падает, а <code>getInputStream()</code> — нет).</li>
+<li>Распечатайте порядок <code>PropertySource</code> и найдите, откуда реально приехало значение <code>server.port</code>.</li>
+<li>Напишите <code>Converter&lt;String, TenantId&gt;</code> и используйте его в <code>@ConfigurationProperties</code> и в <code>@RequestParam</code> (две регистрации).</li>
+<li>Сделайте событие <code>TaskCreated</code>, слушатель <code>@TransactionalEventListener(AFTER_COMMIT)</code> и тест, который откатывает транзакцию — убедитесь, что письма нет.</li>
+<li>Попробуйте <code>SimpleEvaluationContext</code> с выражением <code>T(java.lang.Runtime).getRuntime()</code> — получите отказ и объясните почему.</li>
+</ol>
+<h2 id="78-">7.8. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Читаю ресурсы через <code>getInputStream()</code>, знаю про <code>classpath*:</code>.</li>
+<li>[ ] Понимаю порядок property sources и умею его распечатать.</li>
+<li>[ ] Группы настроек — в <code>@ConfigurationProperties</code>, не в горсти <code>@Value</code>.</li>
+<li>[ ] Знаю, чем опасен <code>StandardEvaluationContext</code>, и что изменилось в Framework 7.</li>
+<li>[ ] Использую <code>AFTER_COMMIT</code> для внешних эффектов и понимаю риск потери события.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Почему <code>resource.getFile()</code> ломается в jar? 2) Кто разрешает <code>${...}</code> и на каком этапе? 3) Чем <code>SimpleEvaluationContext</code> безопаснее? 4) Что будет, если слушатель бросит исключение? 5) Почему <code>@TransactionalEventListener</code> молчит без транзакции? 6) Как гарантировать доставку доменного события после коммита?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="06-java-config-i-usloviya.html">Глава 6</a> · <strong>Дальше:</strong> <a href="08-aop.html">Глава 8. AOP и прокси →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Транзакции</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Транзакции</h1>
+</header>
+<main>
+<h1 id="_1">Транзакции</h1>
+<h3 id="1-acid">1. Расшифруйте каждую букву ACID</h3>
+<p>ACID — это набор требований к транзакционным системам, обеспечивающий надежность обработки данных. Аббревиатура расшифровывается так:</p>
+<ul>
+<li><strong>Atomicity (Атомарность)</strong> — транзакция выполняется как единое целое: либо все её операции применяются, либо ни одна. Промежуточных состояний не существует.</li>
+<li><strong>Consistency (Согласованность)</strong> — транзакция переводит базу данных из одного корректного состояния в другое, не нарушая установленных правил и ограничений.</li>
+<li><strong>Isolation (Изоляция)</strong> — результаты параллельно выполняющихся транзакций не влияют друг на друга до момента их завершения. Каждая транзакция «видит» согласованный снимок данных.</li>
+<li><strong>Durability (Долговечность / Устойчивость)</strong> — изменения, подтвержденные (закоммиченные) транзакцией, сохраняются навсегда, даже в случае сбоя системы.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    classDef acid fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef db fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef err fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+
+    T[&quot;Transaction Start&quot;]:::acid
+    OPS[&quot;INSERT / UPDATE / DELETE&quot;]:::acid
+    C[&quot;COMMIT&quot;]:::acid
+    R[&quot;ROLLBACK&quot;]:::err
+    DB[(&quot;Database&quot;)]:::db
+
+    T --&gt; OPS --&gt; C --&gt; DB
+    OPS --&gt;|&quot;error&quot;| R
+    R -.-&gt;|&quot;undo all&quot;| DB
+</pre>
+<h3 id="2">2. Какие уровни изоляции транзакций существуют</h3>
+<p>Стандарт SQL:1992 определяет четыре уровня изоляции, упорядоченных от самого слабого к самому строгому:</p>
+<ol>
+<li><strong>Read Uncommitted</strong></li>
+<li><strong>Read Committed</strong></li>
+<li><strong>Repeatable Read</strong></li>
+<li><strong>Serializable</strong></li>
+</ol>
+<p>Каждый следующий уровень предотвращает все больше аномалий, но ценой снижения производительности и параллелизма.</p>
+<pre><code class="language-sql">-- PostgreSQL: смена уровня изоляции
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SELECT balance FROM accounts WHERE id = 1;
+-- ... операции ...
+COMMIT;
+
+-- MySQL (InnoDB): смена уровня изоляции
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+START TRANSACTION;
+-- ... операции ...
+COMMIT;
+
+-- Spring: уровень изоляции в @Transactional
+@Transactional(isolation = Isolation.REPEATABLE_READ)
+public void transfer(long fromId, long toId, BigDecimal amount) { ... }
+</code></pre>
+<h3 id="3-read-uncommitted">3. Что такое Read Uncommitted</h3>
+<p>Самый слабый уровень изоляции. Он <strong>разрешает «грязное чтение» (dirty read)</strong>: одна транзакция может видеть изменения, сделанные другой транзакцией, которые ещё <strong>не были закоммичены</strong>. На этом уровне также возможны неповторяющееся и фантомное чтение.</p>
+<h3 id="4-read-committed">4. Что такое Read Committed</h3>
+<p>Уровень, при котором транзакция видит <strong>только закоммиченные</strong> данные. Запрос <code>SELECT</code> видит снимок базы данных на момент <strong>начала своего выполнения</strong>. Это предотвращает «грязное чтение», но <strong>разрешает неповторяющееся чтение</strong>: если выполнить один и тот же <code>SELECT</code> дважды в рамках одной транзакции, можно получить разные результаты, если между ними другая транзакция закоммитила изменения.</p>
+<h3 id="5-repeatable-read">5. Что такое Repeatable Read</h3>
+<p>Уровень, при котором все запросы в рамках одной транзакции видят <strong>один и тот же снимок данных</strong>, зафиксированный на момент выполнения <strong>первого</strong> запроса в этой транзакции. Это гарантирует, что повторное чтение той же строки вернет те же данные (предотвращает неповторяющееся чтение). Однако стандарт SQL допускает на этом уровне <strong>фантомное чтение</strong>.</p>
+<h3 id="6-serializable">6. Что такое Serializable</h3>
+<p>Самый строгий уровень изоляции. Он гарантирует, что результат параллельного выполнения транзакций будет <strong>эквивалентен</strong> результату их <strong>последовательного</strong> выполнения в некотором порядке. Предотвращает все аномалии, включая фантомное чтение. Если СУБД обнаруживает конфликт, одна из транзакций может быть откачена с ошибкой сериализации (<code>serialization_failure</code>).</p>
+<h3 id="7-dirty-read">7. Что такое грязное чтение (Dirty Read)</h3>
+<p>Аномалия, при которой транзакция читает данные, измененные другой транзакцией, которая <strong>ещё не завершилась (не закоммитила или не откатилась)</strong>. Если эта другая транзакция впоследствии откатится, прочитанные первой транзакцией данные окажутся «несуществующими».</p>
+<h3 id="8-non-repeatable-read">8. Что такое неповторяющееся чтение (Non-Repeatable Read)</h3>
+<p>Аномалия, при которой транзакция читает одну и ту же строку дважды, и между этими чтениями другая транзакция <strong>изменяет или удаляет</strong> эту строку и коммитит свои изменения. В результате повторное чтение возвращает <strong>другие данные</strong> (или строка исчезает).</p>
+<h3 id="9-phantom-read">9. Что такое фантомное чтение (Phantom Read)</h3>
+<p>Аномалия, при которой транзакция выполняет запрос с условием, возвращающий набор строк, а затем <strong>повторяет</strong> тот же запрос, и между ними другая транзакция <strong>вставляет или удаляет</strong> строки, удовлетворяющие этому условию, и коммитит изменения. В результате повторный запрос возвращает <strong>другой набор строк</strong> (появляются или исчезают «фантомы»).</p>
+<h3 id="10-lost-update">10. Что такое потерянное обновление (Lost Update)</h3>
+<p>Аномалия, возникающая при конкурентном обновлении одних и тех же данных. Две транзакции читают одно и то же значение, обе на его основе вычисляют новое и обе записывают свой результат. Обновление, записанное последним, <strong>«затирает»</strong> результат первого, и изменения первой транзакции теряются. Строго говоря, это аномалия <strong>записи</strong> (write-write conflict), а не чтения, и она не всегда явно упоминается в матрице уровней изоляции.</p>
+<h3 id="11-postgresql">11. Какой уровень изоляции по умолчанию в PostgreSQL</h3>
+<p>В PostgreSQL уровень изоляции по умолчанию — <strong>Read Committed</strong>. При этом PostgreSQL внутренне реализует только три уровня: <code>Read Uncommitted</code> ведет себя как <code>Read Committed</code>. <code>Repeatable Read</code> в PostgreSQL также предотвращает фантомное чтение, что является более сильной гарантией, чем требует стандарт.</p>
+<p><strong>Важный нюанс PostgreSQL:</strong> благодаря архитектуре <strong>MVCC</strong> (Multi-Version Concurrency Control) уровень <code>Repeatable Read</code> на практике предотвращает и <strong>фантомное чтение</strong>. Транзакция работает со строгим <strong>снимком (snapshot)</strong> данных на момент своего первого запроса. Любые строки, вставленные другими транзакциями после начала снимка, просто <strong>невидимы</strong> для текущей транзакции — это нарушает строгий стандарт SQL:1992, но даёт более сильные гарантии на практике.</p>
+<h3 id="12-mysql">12. Какой уровень изоляции по умолчанию в MySQL</h3>
+<p>В MySQL (для движка InnoDB) уровень изоляции по умолчанию — <strong>Repeatable Read</strong>. Он обеспечивает высокую согласованность и подходит для критичных данных, требующих соответствия ACID.</p>
+<h3 id="13-propagation-spring">13. Что такое Propagation в Spring</h3>
+<p><strong>Propagation (распространение транзакций)</strong> — это настройка в Spring, которая определяет, как транзакционное поведение метода соотносится с уже существующей транзакцией. Она отвечает на вопрос: «Что делать, если метод, помеченный <code>@Transactional</code>, вызывается, когда транзакция уже активна?» — присоединиться к ней, создать новую, приостановить текущую и т.д..</p>
+<blockquote>
+<p>🔗 Подробнее про механику Spring AOP (прокси, self-invocation, атрибуты <code>@Transactional</code>, rollback) — см. <code>spring-boot.md</code> § «Транзакции и AOP».</p>
+</blockquote>
+<h3 id="14-propagationnested">14. Что делает Propagation.NESTED</h3>
+<p><code>Propagation.NESTED</code> означает, что если текущая транзакция существует, метод выполняется во <strong>вложенной транзакции</strong>. Это не независимая транзакция, а точка сохранения (savepoint) внутри внешней транзакции. Если вложенная транзакция завершается ошибкой, откат происходит только до этой точки сохранения, и внешняя транзакция может продолжить выполнение. Если внешней транзакции нет, поведение аналогично <code>REQUIRED</code>.</p>
+<h3 id="15-required-requires_new">15. В чём разница между REQUIRED и REQUIRES_NEW</h3>
+<ul>
+<li><strong><code>REQUIRED</code></strong> (по умолчанию): если транзакция уже существует, метод <strong>присоединяется</strong> к ней. Если нет — создается новая. Откат в вызывающем методе откатит и вложенный вызов, так как это одна транзакция.</li>
+<li><strong><code>REQUIRES_NEW</code></strong>: всегда создает <strong>новую, независимую</strong> транзакцию. Если текущая транзакция существует, она <strong>приостанавливается</strong> на время выполнения нового метода. Откат или коммит в новой транзакции не влияет на внешнюю транзакцию (и наоборот).</li>
+</ul>
+<pre><code class="language-java">@Service
+public class OrderService {
+
+    @Transactional // REQUIRED: присоединяется к внешней транзакции
+    public void createOrder(Order order) {
+        orderRepo.save(order);
+        auditService.log(&quot;Order created&quot;); // Та же транзакция
+    }
+}
+
+@Service
+public class AuditService {
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void log(String message) {
+        // Новая независимая транзакция
+        // Если здесь будет ошибка — только этот log откатится,
+        // а внешняя транзакция createOrder продолжится
+        auditRepo.save(new AuditLog(message));
+    }
+}
+</code></pre>
+<h3 id="16-transactional">16. Что такое аннотация @Transactional</h3>
+<p><code>@Transactional</code> — это декларативная аннотация Spring, которая оборачивает выполнение метода в транзакцию. Spring через AOP-прокси автоматически открывает транзакцию перед вызовом метода и выполняет <code>commit</code> или <code>rollback</code> после его завершения, избавляя разработчика от ручного управления транзакциями.</p>
+<h3 id="17-transactional">17. На каком уровне можно использовать @Transactional</h3>
+<p>Аннотацию <code>@Transactional</code> можно применять на двух уровнях:
+- <strong>На уровне класса</strong>: тогда она действует как настройка по умолчанию для всех публичных методов этого класса.
+- <strong>На уровне метода</strong>: настройка для конкретного метода, которая переопределяет настройки класса.</p>
+<p>Важно: аннотация работает только на <strong>публичных</strong> методах, вызываемых <strong>извне</strong> через Spring-прокси.</p>
+<h3 id="18-rollback">18. Что такое rollback в транзакциях</h3>
+<p><strong>Rollback (откат)</strong> — это операция, которая <strong>отменяет все изменения</strong>, сделанные в рамках текущей транзакции, и возвращает базу данных к состоянию, которое было до её начала. Все незакоммиченные изменения отбрасываются, блокировки снимаются.</p>
+<h3 id="19-rollback">19. Какие исключения по умолчанию вызывают rollback</h3>
+<p>По умолчанию Spring инициирует откат транзакции только при возникновении <strong>непроверяемых (unchecked)</strong> исключений, то есть тех, что являются экземплярами или наследниками <code>RuntimeException</code>, а также при <code>Error</code>. <strong>Проверяемые (checked)</strong> исключения (например, <code>IOException</code>) по умолчанию <strong>не вызывают</strong> откат.</p>
+<h3 id="20-rollback-checked-exceptions">20. Как настроить rollback для checked exceptions</h3>
+<p>Чтобы транзакция откатывалась при возникновении проверяемого исключения, необходимо явно указать это в атрибуте <code>rollbackFor</code> аннотации <code>@Transactional</code>:</p>
+<pre><code class="language-java">@Transactional(rollbackFor = IOException.class)
+public void someMethod() throws IOException { ... }
+</code></pre>
+<p>Можно указать несколько классов исключений или использовать <code>rollbackFor = Exception.class</code>, чтобы откатывать транзакцию при <strong>любом</strong> исключении.</p>
+<h3 id="21-readonly">21. Что такое readonly транзакция</h3>
+<p><code>readOnly = true</code> — это атрибут <code>@Transactional</code>, который сообщает Spring, что транзакция будет <strong>только для чтения</strong>. Это служит оптимизацией: Spring может передать этот флаг в базовый уровень (например, JDBC), чтобы СУБД могла применить внутренние оптимизации для read-only операций. Также это служит защитой: некоторые СУБД могут отклонить операции записи в такой транзакции. На уровне JPA Hibernate также может использовать этот флаг для оптимизации (например, не выполнять dirty checking).</p>
+<pre><code class="language-java">@Service
+public class ReportService {
+
+    // Read-only: оптимизация + защита от случайной записи
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List&lt;Order&gt; getOrdersByDate(LocalDate date) {
+        return orderRepo.findByOrderDate(date);
+    }
+
+    // Write: полноценная транзакция с rollback
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelOrder(Long orderId) {
+        Order order = orderRepo.findById(orderId)
+            .orElseThrow(() -&gt; new OrderNotFoundException(orderId));
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepo.save(order);
+        // Если здесь ошибка — весь метод откатится
+    }
+}
+</code></pre>
+<h3 id="22-transactional">22. Что произойдёт при вызове @Transactional метода из другого метода того же класса</h3>
+<p>В этом случае <strong>транзакционное поведение не применится</strong>. Spring по умолчанию использует прокси-режим (proxy mode), при котором транзакционная логика (открытие/закрытие транзакции) встроена в <strong>внешний прокси-объект</strong>. Когда вы вызываете метод изнутри того же класса через <code>this</code> (self-invocation), вызов происходит <strong>в обход прокси</strong>, напрямую у целевого объекта. Прокси не участвует, и аннотация <code>@Transactional</code> игнорируется — метод выполнится <strong>без транзакции</strong>. Это одна из самых распространенных причин «неработы» <code>@Transactional</code> в Spring.</p>
+<h3 id="23-lost-update-optimistic-vs-pessimistic-locking">23. Как предотвратить аномалию Lost Update: Optimistic vs Pessimistic Locking</h3>
+<p><strong>Lost Update</strong> (вопрос 10) возникает, когда две транзакции читают одни и те же данные, модифицируют их и записывают, затирая изменения друг друга. Решается двумя стратегиями блокировок:</p>
+<p><strong>1. Оптимистичная блокировка (Optimistic Locking)</strong></p>
+<ul>
+<li><strong>Как работает:</strong> Не блокирует строку в БД. Добавляет поле версии (<code>@Version</code> в JPA). При <code>UPDATE</code> в <code>WHERE</code> добавляется условие <code>version = старая_версия</code>. Если версия изменилась (другая транзакция успела обновить), <code>UPDATE</code> затронет 0 строк, и ORM выбросит <code>OptimisticLockException</code>.</li>
+<li><strong>Когда использовать:</strong> При <strong>низкой</strong> конкуренции за данные (чтений много, записей мало). Не держит блокировки БД, масштабируется лучше.</li>
+<li><strong>Пример (JPA):</strong></li>
+</ul>
+<pre><code class="language-java">@Entity
+public class Account {
+    @Id
+    private Long id;
+    private BigDecimal balance;
+
+    @Version  // JPA автоматически управляет версией
+    private Long version;
+}
+</code></pre>
+<pre><code class="language-sql">-- JPA сгенерирует такой UPDATE:
+UPDATE accounts SET balance = ?, version = ? WHERE id = ? AND version = ?
+-- Если версия изменилась → 0 строк → OptimisticLockException
+</code></pre>
+<p><strong>2. Пессимистичная блокировка (Pessimistic Locking)</strong></p>
+<ul>
+<li><strong>Как работает:</strong> Явно блокирует строку на уровне БД с помощью <code>SELECT ... FOR UPDATE</code> (в JPA: <code>LockModeType.PESSIMISTIC_WRITE</code>). Другие транзакции, пытающиеся изменить или заблокировать эту строку, <strong>ждут</strong> (или получают timeout).</li>
+<li><strong>Когда использовать:</strong> При <strong>высокой</strong> конкуренции за одни и те же данные (например, списание баланса с популярного счёта), когда цена отката и повторной попытки (retry) выше, чем цена ожидания.</li>
+<li><strong>Пример (JPA):</strong></li>
+</ul>
+<pre><code class="language-java">@Query(&quot;SELECT a FROM Account a WHERE a.id = :id&quot;)
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+Account findByIdForUpdate(@Param(&quot;id&quot;) Long id);
+</code></pre>
+<pre><code class="language-sql">-- Сгенерированный SQL:
+SELECT * FROM accounts WHERE id = ? FOR UPDATE;
+-- Строка заблокирована до COMMIT/ROLLBACK текущей транзакции
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>Optimistic</strong>: дешевле при низкой конкуренции, не блокирует БД, но требует логики retry при конфликте (и возможно повторного чтения данных).
+- <strong>Pessimistic</strong>: гарантирует порядок и исключает конфликт, но снижает параллелизм и может привести к deadlock'ам (если блокировки берутся в разном порядке).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как выбрать между Optimistic и Pessimistic?» → Оптимистичная — при низкой конкуренции (много чтений, мало записей), пессимистичная — при высокой конкуренции (много записей на одни и те же строки).
+- «Что произойдёт при конфликте в Optimistic Locking?» → <code>UPDATE</code> затронет 0 строк → <code>OptimisticLockException</code> → приложение должно повторить операцию (retry с экспоненциальным backoff).
+- «Как избежать deadlock при Pessimistic Locking?» → Всегда блокировать строки в <strong>одном и том же порядке</strong> (например, по <code>id</code> ASC).
+- «Какой уровень изоляции нужен для Pessimistic Locking?» → <code>Read Committed</code> достаточно (блокировка гарантирует эксклюзивность), <code>Repeatable Read</code> не нужен (блокировка решает проблему).</p>
+<h3 id="24-distributed-transactions">24. Как обеспечить согласованность данных в микросервисах (Distributed Transactions)</h3>
+<p>Классический <strong>2PC (Two-Phase Commit / XA)</strong> в современных high-load системах используется редко из-за:
+- <strong>Блокировок ресурсов</strong> на время подготовки (prepare phase) — если один участник медленный, все ждут.
+- <strong>Низкой доступности</strong> — если один участник упал, вся система зависает в неопределённом состоянии.
+- <strong>Сложности</strong> — координатор становится single point of failure.</p>
+<p>Современные подходы:</p>
+<p><strong>1. Паттерн Saga</strong></p>
+<p>Длинная транзакция разбивается на последовательность <strong>локальных</strong> транзакций. Каждая следующая запускается после успеха предыдущей. При ошибке выполняются <strong>компенсирующие транзакции</strong> (compensating transactions), которые отменяют эффекты предыдущих шагов.</p>
+<ul>
+<li><strong>Choreography (Хореография):</strong> Сервисы общаются через <strong>события</strong> (Kafka/NATS). Каждый сервис слушает событие и делает свой шаг. Минус: сложно отследить общий статус (нет центрального координатора).</li>
+<li><strong>Orchestration (Оркестрация):</strong> Есть <strong>центральный координатор</strong> (Saga Orchestrator), который командует сервисам, что делать, и вызывает компенсацию при сбое. Плюс: проще отслеживать статус, минус: координатор — single point of failure.</li>
+</ul>
+<p><strong>Пример Saga (заказ):</strong>
+1. <code>OrderService</code> создаёт заказ (локальная транзакция).
+2. <code>PaymentService</code> списывает оплату (локальная транзакция).
+3. <code>InventoryService</code> резервирует товар (локальная транзакция).
+4. Если шаг 3 провалился → компенсирующие: <code>PaymentService</code> возвращает оплату, <code>OrderService</code> отменяет заказ.</p>
+<p><strong>2. Паттерн Transactional Outbox (самый надёжный для event-driven)</strong></p>
+<p><strong>Проблема (Dual Write Problem):</strong> сохранить сущность в БД <strong>и</strong> отправить событие в Kafka <strong>атомарно</strong> невозможно — это две разные системы, локальная ACID-транзакция их не покрывает.</p>
+<p><strong>Решение:</strong>
+- В той же <strong>локальной</strong> транзакции, где сохраняется бизнес-сущность, сохраняется запись о событии в специальную таблицу <code>outbox</code> <strong>в той же БД</strong>.
+- Отдельный процесс (Change Data Capture через <strong>Debezium</strong> или polling-воркер) читает таблицу <code>outbox</code> и <strong>гарантированно</strong> доставляет события в Kafka.
+- <strong>Гарантия:</strong> атомарность гарантируется локальной ACID-транзакцией одной БД (сущность + outbox записываются вместе).</p>
+<pre><code class="language-sql">-- Таблица outbox (в той же БД, что и бизнес-данные)
+CREATE TABLE outbox (
+    id BIGINT PRIMARY KEY,
+    event_type VARCHAR(255) NOT NULL,
+    payload JSONB NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    processed_at TIMESTAMP  -- NULL = не отправлено
+);
+
+-- В одной транзакции:
+BEGIN;
+INSERT INTO orders (id, status) VALUES (1, 'CREATED');
+INSERT INTO outbox (event_type, payload) VALUES ('ORDER_CREATED', '{&quot;id&quot;: 1}');
+COMMIT;
+-- Если COMMIT не сработал — оба INSERT откатятся (атомарность)
+</code></pre>
+<p><strong>Debezium</strong> (CDC) читает WAL (Write-Ahead Log) PostgreSQL и автоматически доставляет изменения из <code>outbox</code> в Kafka — без polling'а, с минимальной задержкой.</p>
+<p><strong>Trade-offs:</strong>
+- <strong>2PC (XA)</strong>: сильная согласованность, но низкая доступность и масштабируемость (блокировки, координатор SPOF).
+- <strong>Saga</strong>: высокая доступность (нет блокировок между сервисами), но <strong>eventual consistency</strong> (данные могут быть несогласованными на время выполнения компенсирующих транзакций).
+- <strong>Transactional Outbox</strong>: надёжная доставка событий, но <strong>eventual consistency</strong> (событие может запаздывать на секунды/минуты).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему не 2PC в микросервисах?» → Блокировки ресурсов, низкая доступность (если один участник упал — все ждут), координатор SPOF. В high-load системах это недопустимо.
+- «Choreography vs Orchestration — что выбрать?» → Choreography — для простых случаев (мало сервисов, простая логика), Orchestration — для сложных (много сервисов, нужен контроль статуса, компенсация).
+- «Transactional Outbox vs прямой publish в Kafka?» → Outbox гарантирует атомарность (сущность + событие в одной транзакции), прямой publish не гарантирует (если Kafka недоступен — событие потеряно).
+- «Какая консистентность у Saga/Outbox?» → <strong>Eventual consistency</strong> (данные согласуются не сразу, а через некоторое время). Для большинства бизнес-сценариев это приемлемо (заказ может быть в состоянии «оплата списана, товар не зарезервирован» на несколько секунд).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

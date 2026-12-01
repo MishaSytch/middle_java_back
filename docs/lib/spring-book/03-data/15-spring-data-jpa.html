@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 15. Spring Data JPA: репозитории, запросы, пагинация, спецификации</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 15. Spring Data JPA: репозитории, запросы, пагинация, спецификации</h1>
+</header>
+<main>
+<h1 id="15-spring-data-jpa">Глава 15. Spring Data JPA: репозитории, запросы, пагинация, спецификации</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 4–5 часов
+<strong>Цель:</strong> использовать репозитории осознанно: знать, откуда берётся реализация, когда derived-запросы вредны, как строить динамические фильтры и не убить БД пагинацией.</p>
+</blockquote>
+<h2 id="151">15.1. Иерархия и что вы реально получаете</h2>
+<pre><code class="language-text">Repository (маркер)
+ └── CrudRepository&lt;T,ID&gt;            save, saveAll, findById, existsById, count, delete...
+      └── ListCrudRepository&lt;T,ID&gt;   List-версии (Spring Data 3+)
+           └── JpaRepository&lt;T,ID&gt;   flush, saveAndFlush, saveAllAndFlush, deleteAllInBatch,
+                                     getReferenceById, findAll(Pageable/Sort), findAll(Example)
+ └── PagingAndSortingRepository
+ └── QueryByExampleExecutor
+ └── JpaSpecificationExecutor        findAll(Specification, ...)
+</code></pre>
+<pre><code class="language-java">public interface TaskRepository extends JpaRepository&lt;Task, Long&gt;, JpaSpecificationExecutor&lt;Task&gt; { }
+</code></pre>
+<p>🎯 <strong>Практика middle+:</strong> не наследуйте <code>JpaRepository</code> «на всякий случай». Он тянет 30+ методов, которые ломают инкапсуляцию агрегата (<code>deleteAll()</code>, <code>save()</code> в обход домена). Часто лучше:</p>
+<pre><code class="language-java">@Repository
+public interface TaskRepository extends Repository&lt;Task, Long&gt; {
+    Optional&lt;Task&gt; findById(Long id);
+    Task save(Task task);
+    @EntityGraph(attributePaths = &quot;owner&quot;) List&lt;Task&gt; findByStatus(Status s);
+}
+</code></pre>
+<p>Или вообще свой интерфейс + адаптер (гексагональная архитектура, глава 28).</p>
+<h2 id="152">15.2. ⚙️ Как рождается реализация</h2>
+<pre><code class="language-text">@EnableJpaRepositories (Boot делает сам)
+ └─ JpaRepositoriesRegistrar → ImportBeanDefinitionRegistrar
+     └─ на каждый интерфейс: JpaRepositoryFactoryBean (FactoryBean!)
+         └─ JpaRepositoryFactory.getRepository(interface)
+             └─ ProxyFactory с интерсепторами:
+                 ├─ DefaultMethodInvokingMethodInterceptor   (default-методы интерфейса)
+                 ├─ QueryExecutorMethodInterceptor           (derived + @Query)
+                 ├─ ImplementationMethodExecutionInterceptor (ваши custom-фрагменты)
+                 └─ TransactionalRepositoryProxyPostProcessor (@Transactional на CRUD)
+             └─ target = SimpleJpaRepository (реальная реализация CRUD через EntityManager)
+</code></pre>
+<p>Следствия:
+* Репозиторий — <strong>прокси</strong>, поэтому <code>@Transactional</code> работает, а <code>final</code>-методы в интерфейсе невозможны.
+* Derived-запрос разбирается <strong>на старте</strong> (<code>PartTree</code>) → опечатка в имени метода = ошибка при поднятии контекста, а не в рантайме. Это фича.
+* <code>SimpleJpaRepository</code> помечен <code>@Transactional(readOnly = true)</code>, а мутирующие методы — <code>@Transactional</code>. Поэтому «транзакция есть даже без аннотации на сервисе» — но полагаться на это нельзя: границы должны быть на сервисе.</p>
+<p>Стратегии разбора имени метода (lookup strategies): <code>CREATE</code> (по имени), <code>USE_DECLARED_QUERY</code> (<code>@Query</code>), <code>CREATE_IF_NOT_FOUND</code> (дефолт).</p>
+<pre><code class="language-yaml">spring.data.jpa.repositories.bootstrap-mode: default   # deferred | lazy — для ускорения старта
+</code></pre>
+<p><strong>[4.1]</strong> <code>deferred</code> теперь требует наличия подходящего <code>AsyncTaskExecutor</code>, иначе — исключение; <code>lazy</code> больше не задаёт bootstrap-executor.</p>
+<h2 id="153-derived-queries">15.3. Derived queries: справочник и границы применимости</h2>
+<pre><code class="language-java">List&lt;Task&gt; findByStatusAndOwnerName(Status status, String ownerName);
+List&lt;Task&gt; findByTitleContainingIgnoreCase(String q);
+List&lt;Task&gt; findByDueDateBetween(LocalDate from, LocalDate to);
+List&lt;Task&gt; findByCreatedAtAfterOrderByCreatedAtDesc(Instant since);
+Optional&lt;Task&gt; findFirstByStatusOrderByCreatedAtAsc(Status s);
+List&lt;Task&gt; findTop10ByStatus(Status s);
+long countByStatus(Status s);
+boolean existsBySlug(String slug);
+@Modifying int deleteByStatusAndCreatedAtBefore(Status s, Instant before);
+List&lt;Task&gt; findByOwner_IdAndStatusIn(Long ownerId, Collection&lt;Status&gt; statuses);
+List&lt;Task&gt; findByCommentsIsEmpty();
+List&lt;Task&gt; findByStatusNot(Status s);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Ключевое слово</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>And</code>, <code>Or</code></td>
+<td><code>findByAAndB</code>, <code>findByAOrB</code></td>
+</tr>
+<tr>
+<td><code>Is</code>, <code>Equals</code>, <code>Not</code></td>
+<td><code>findByStatusNot</code></td>
+</tr>
+<tr>
+<td><code>Between</code>, <code>LessThan</code>, <code>GreaterThanEqual</code></td>
+<td><code>findByAgeBetween</code></td>
+</tr>
+<tr>
+<td><code>Like</code>, <code>StartingWith</code>, <code>EndingWith</code>, <code>Containing</code></td>
+<td><code>findByTitleContaining</code></td>
+</tr>
+<tr>
+<td><code>IgnoreCase</code></td>
+<td><code>findByTitleIgnoreCase</code></td>
+</tr>
+<tr>
+<td><code>In</code>, <code>NotIn</code></td>
+<td><code>findByStatusIn</code></td>
+</tr>
+<tr>
+<td><code>True</code>, <code>False</code>, <code>IsNull</code>, <code>IsNotNull</code></td>
+<td><code>findByDeletedFalse</code></td>
+</tr>
+<tr>
+<td><code>OrderBy…Asc/Desc</code></td>
+<td><code>findByStatusOrderByCreatedAtDesc</code></td>
+</tr>
+<tr>
+<td><code>First</code>, <code>TopN</code>, <code>Distinct</code></td>
+<td><code>findTop5By…</code>, <code>findDistinctOwnerBy…</code></td>
+</tr>
+<tr>
+<td>вложенные свойства</td>
+<td><code>findByOwner_Address_City</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда останавливаться:</strong> если имя метода длиннее ~60 символов или содержит 4+ условия — переходите на <code>@Query</code>/Specification. Иначе получите нечитаемый «DSL в имени метода», который невозможно ревьюить.</p>
+<p>🪤 <code>findByOwnerName</code> может неожиданно сделать <code>join</code> (если <code>owner.name</code>), а может искать поле <code>ownerName</code>. Разделяйте подчёркиванием: <code>findByOwner_Name</code>.</p>
+<h2 id="154-query-jpql-native">15.4. <code>@Query</code>: JPQL, native, модифицирующие</h2>
+<pre><code class="language-java">public interface TaskRepository extends JpaRepository&lt;Task, Long&gt; {
+
+    @Query(&quot;&quot;&quot;
+           select t from Task t
+           where t.status = :status and (:ownerId is null or t.owner.id = :ownerId)
+           order by t.createdAt desc
+           &quot;&quot;&quot;)
+    List&lt;Task&gt; search(@Param(&quot;status&quot;) Status status, @Param(&quot;ownerId&quot;) Long ownerId, Pageable pageable);
+
+    @Query(value = &quot;&quot;&quot;
+           select * from tasks
+           where search_vector @@ plainto_tsquery('russian', :q)
+           order by ts_rank(search_vector, plainto_tsquery('russian', :q)) desc
+           &quot;&quot;&quot;,
+           countQuery = &quot;select count(*) from tasks where search_vector @@ plainto_tsquery('russian', :q)&quot;,
+           nativeQuery = true)
+    Page&lt;Task&gt; fullText(@Param(&quot;q&quot;) String q, Pageable pageable);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(&quot;update Task t set t.status = :to where t.status = :from and t.dueDate &lt; :date&quot;)
+    int bulkStatusChange(@Param(&quot;from&quot;) Status from, @Param(&quot;to&quot;) Status to, @Param(&quot;date&quot;) LocalDate date);
+}
+</code></pre>
+<p>🪤 <strong><code>@Modifying</code> и persistence context:</strong> bulk-UPDATE идёт <strong>мимо</strong> контекста. Сущности в памяти останутся старыми → нужен <code>clearAutomatically = true</code> (очистить контекст) и <code>flushAutomatically = true</code> (сбросить свои изменения перед bulk). Иначе получите «обновил, а читается старое».</p>
+<p>🪤 Native + <code>Pageable</code> <strong>требует <code>countQuery</code></strong>, иначе Spring не сможет посчитать total (и упадёт или посчитает неверно).</p>
+<p>SpEL в запросах (осторожно, читаемость):</p>
+<pre><code class="language-java">@Query(&quot;select t from Task t where t.owner.id = :#{#principal.id}&quot;)
+List&lt;Task&gt; mine(@Param(&quot;principal&quot;) CurrentUser principal);
+</code></pre>
+<h2 id="155-page-slice-sort">15.5. Пагинация: <code>Page</code>, <code>Slice</code>, <code>Sort</code> и глубокие страницы</h2>
+<pre><code class="language-java">Page&lt;Task&gt; page = repo.findByStatus(NEW, PageRequest.of(0, 20, Sort.by(&quot;createdAt&quot;).descending()));
+page.getContent(); page.getTotalElements(); page.getTotalPages(); page.hasNext();
+
+Slice&lt;Task&gt; slice = repo.findByStatus(NEW, PageRequest.of(0, 20));   // без COUNT — дешевле
+List&lt;Task&gt; list = repo.findByStatus(NEW, Sort.by(&quot;createdAt&quot;));      // без пагинации
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Запросов</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Page</code></td>
+<td>данные + <code>COUNT(*)</code></td>
+<td>нужен total (админки, таблицы)</td>
+</tr>
+<tr>
+<td><code>Slice</code></td>
+<td>данные + 1 лишняя строка</td>
+<td>«показать ещё», ленты, мобильные списки</td>
+</tr>
+<tr>
+<td><code>List</code> + <code>Sort</code></td>
+<td>данные</td>
+<td>маленькие справочники</td>
+</tr>
+</tbody>
+</table>
+<p>🎯 <strong>Проблема глубокого OFFSET:</strong> <code>OFFSET 100000 LIMIT 20</code> заставляет БД прочитать 100 020 строк. Решение — <strong>keyset (seek) pagination</strong>:</p>
+<pre><code class="language-java">@Query(&quot;&quot;&quot;
+       select t from Task t
+       where t.status = :status and (t.createdAt, t.id) &lt; (:cursorTime, :cursorId)
+       order by t.createdAt desc, t.id desc
+       &quot;&quot;&quot;)
+List&lt;Task&gt; pageAfter(@Param(&quot;status&quot;) Status s, @Param(&quot;cursorTime&quot;) Instant t,
+                     @Param(&quot;cursorId&quot;) Long id, Pageable limit);
+</code></pre>
+<p>Курсор = (последний <code>createdAt</code>, последний <code>id</code>) — стабильно при вставках и O(log n).</p>
+<p>🪤 <code>Sort</code> по несуществующему свойству → <code>PropertyReferenceException</code> на старте запроса; сортировка по связи (<code>owner.name</code>) создаёт join. Никогда не пропускайте пользовательскую строку сортировки напрямую — только whitelist полей.</p>
+<h2 id="156-specifications-if-">15.6. Specifications: динамические фильтры без ада из if-ов</h2>
+<pre><code class="language-java">public final class TaskSpecs {
+    public static Specification&lt;Task&gt; hasStatus(Status s) {
+        return (root, query, cb) -&gt; s == null ? null : cb.equal(root.get(&quot;status&quot;), s);
+    }
+    public static Specification&lt;Task&gt; titleContains(String q) {
+        return (root, query, cb) -&gt; q == null ? null
+                : cb.like(cb.lower(root.get(&quot;title&quot;)), &quot;%&quot; + q.toLowerCase() + &quot;%&quot;);
+    }
+    public static Specification&lt;Task&gt; ownedBy(Long ownerId) {
+        return (root, query, cb) -&gt; ownerId == null ? null : cb.equal(root.get(&quot;owner&quot;).get(&quot;id&quot;), ownerId);
+    }
+    public static Specification&lt;Task&gt; dueBetween(LocalDate from, LocalDate to) {
+        return (root, query, cb) -&gt; {
+            if (from == null &amp;&amp; to == null) return null;
+            if (from == null) return cb.lessThanOrEqualTo(root.get(&quot;dueDate&quot;), to);
+            if (to == null) return cb.greaterThanOrEqualTo(root.get(&quot;dueDate&quot;), from);
+            return cb.between(root.get(&quot;dueDate&quot;), from, to);
+        };
+    }
+}
+</code></pre>
+<pre><code class="language-java">var spec = Specification.allOf(                     // Spring Data 3.5+: allOf/anyOf вместо where(...).and(...)
+        TaskSpecs.hasStatus(filter.status()),
+        TaskSpecs.titleContains(filter.q()),
+        TaskSpecs.ownedBy(filter.ownerId()),
+        TaskSpecs.dueBetween(filter.from(), filter.to()));
+
+Page&lt;TaskView&gt; page = repo.findAll(spec, pageable).map(TaskView::from);
+</code></pre>
+<p>Типобезопасность через метамодель (<code>hibernate-processor</code> <strong>[4.x]</strong> / <code>hibernate-jpamodelgen</code> <strong>[3.5]</strong>):</p>
+<pre><code class="language-java">cb.equal(root.get(Task_.status), s)     // вместо строки &quot;status&quot; — проверка компилятором
+</code></pre>
+<p>🪤 Specification + <code>join fetch</code> + <code>Page</code> требует аккуратности: <code>query.distinct(true)</code>, отдельный count-запрос, и <code>root.fetch(...)</code> только если <code>query.getResultType() != Long.class</code> (иначе COUNT упадёт).</p>
+<p><strong>Query by Example</strong> — быстрая альтернатива для простых фильтров:</p>
+<pre><code class="language-java">var probe = new Task(); probe.setStatus(NEW);
+var matcher = ExampleMatcher.matching().withIgnorePaths(&quot;id&quot;, &quot;version&quot;)
+        .withStringMatcher(StringMatcher.CONTAINING).withIgnoreCase();
+List&lt;Task&gt; found = repo.findAll(Example.of(probe, matcher));
+</code></pre>
+<p>Ограничения: нет <code>OR</code> между разными полями, нет диапазонов, нет вложенных условий. Для сложного — Specification или jOOQ.</p>
+<h2 id="157-custom-spring-data">15.7. Custom-фрагменты: когда Spring Data не хватает</h2>
+<pre><code class="language-java">public interface TaskSearchFragment {
+    List&lt;TaskListItem&gt; advancedSearch(SearchCriteria criteria);
+}
+
+public interface TaskRepository extends Repository&lt;Task, Long&gt;, TaskSearchFragment { }
+
+class TaskSearchFragmentImpl implements TaskSearchFragment {     // суффикс Impl обязателен
+    @PersistenceContext private EntityManager em;
+    @Override public List&lt;TaskListItem&gt; advancedSearch(SearchCriteria c) {
+        // Criteria API / native / JdbcClient — что угодно
+    }
+}
+</code></pre>
+<p>🎯 Это правильный способ «добавить метод» вместо того, чтобы тащить <code>EntityManager</code> в сервис.</p>
+<h2 id="158">15.8. Аудит, блокировки, стриминг</h2>
+<pre><code class="language-java">@Entity @EntityListeners(AuditingEntityListener.class)
+class Task {
+    @CreatedDate @Column(updatable = false) Instant createdAt;
+    @LastModifiedDate Instant updatedAt;
+    @CreatedBy @Column(updatable = false) String createdBy;
+    @LastModifiedBy String updatedBy;
+}
+
+@Configuration @EnableJpaAuditing
+class AuditingConfig {
+    @Bean AuditorAware&lt;String&gt; auditor() {
+        return () -&gt; Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+                             .map(Authentication::getName);
+    }
+}
+</code></pre>
+<p>🪤 <code>AuditorAware</code> пуст в <code>@Async</code>/<code>@Scheduled</code> (нет SecurityContext) → предусмотрите fallback (<code>"system"</code>).</p>
+<p>Блокировки:</p>
+<pre><code class="language-java">@Lock(LockModeType.PESSIMISTIC_WRITE)
+@QueryHints({@QueryHint(name = &quot;jakarta.persistence.lock.timeout&quot;, value = &quot;3000&quot;)})
+Optional&lt;Task&gt; findById(Long id);
+</code></pre>
+<p>Стриминг больших выборок:</p>
+<pre><code class="language-java">@QueryHints(@QueryHint(name = &quot;org.hibernate.fetchSize&quot;, value = &quot;500&quot;))
+@Query(&quot;select t from Task t where t.status = :s&quot;)
+Stream&lt;Task&gt; streamByStatus(@Param(&quot;s&quot;) Status s);
+
+// использование — обязательно try-with-resources и транзакция
+@Transactional(readOnly = true)
+public void export(Status s) {
+    try (var stream = repo.streamByStatus(s)) { stream.forEach(writer::write); }
+}
+</code></pre>
+<p>🪤 <code>@Async</code> на методах репозитория работает, но транзакция/контекст не переносятся — почти всегда плохая идея. JPA блокирующий: не пытайтесь «сделать реактивным» через <code>Mono.fromCallable</code> без отдельного пула.</p>
+<h2 id="159">15.9. Массовые операции: что реально батчится</h2>
+<pre><code class="language-java">repo.saveAll(list);            // persist в цикле; батч будет, если hibernate.jdbc.batch_size + SEQUENCE
+repo.saveAllAndFlush(list);    // + flush в конце
+repo.deleteAllInBatch(list);   // ОДИН DELETE ... IN (...) — быстро
+repo.deleteAll();              // N DELETE-ов (загружает и удаляет по одному!) — медленно
+repo.deleteAllByIdInBatch(ids);// один DELETE по id
+</code></pre>
+<p>🎯 <code>deleteAll()</code> vs <code>deleteAllInBatch()</code> — классический вопрос собеседования и реальная причина «удаление 10к строк заняло минуту».</p>
+<p>Для 100k+ строк — JDBC batch (глава 12) или <code>StatelessSession</code>, а не JPA.</p>
+<h2 id="1510">15.10. Тестирование</h2>
+<pre><code class="language-java">@DataJpaTest                                            // только JPA-слайс, откат транзакций
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+class TaskRepositoryTest {
+    @Container @ServiceConnection static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:18&quot;);
+    @Autowired TaskRepository repo;
+    @Autowired TestEntityManager em;
+}
+</code></pre>
+<p>Что даёт <code>@DataJpaTest</code>: <code>DataSource</code>, <code>EntityManagerFactory</code>, репозитории, <code>TestEntityManager</code>, откат; <strong>не</strong> поднимает web-слой, сервисы, security.</p>
+<p>🪤 Не забудьте <code>em.flush(); em.clear();</code> перед проверками (глава 14) и не тестируйте на H2, если прод на PG.</p>
+<h2 id="1511-10-spring-data">15.11. 🪤 Топ-10 граблей Spring Data</h2>
+<ol>
+<li><code>deleteAll()</code> вместо <code>deleteAllInBatch()</code>.</li>
+<li><code>@Modifying</code> без <code>clearAutomatically</code> → «обновилось, но читается старое».</li>
+<li>Native + <code>Pageable</code> без <code>countQuery</code>.</li>
+<li>Глубокий OFFSET вместо keyset.</li>
+<li>Пользовательский <code>sort</code> без whitelist → исключение/инъекция в ORDER BY.</li>
+<li><code>JpaRepository</code> наружу как «публичный API домена» → нарушение инкапсуляции.</li>
+<li>Specification с fetch и COUNT без проверки <code>getResultType()</code>.</li>
+<li><code>findByOwnerName</code> вместо <code>findByOwner_Name</code>.</li>
+<li><code>Stream</code> без закрытия/транзакции.</li>
+<li><code>AuditorAware</code> без fallback в фоновых задачах.</li>
+</ol>
+<h2 id="1512">15.12. 🧪 Практика</h2>
+<ol>
+<li>Соберите фильтруемый список задач через Specification с 4 необязательными критериями.</li>
+<li>Реализуйте keyset-пагинацию и сравните план запроса с OFFSET 100000.</li>
+<li>Сделайте bulk-обновление и докажите тестом, что без <code>clearAutomatically</code> контекст устаревает.</li>
+<li>Добавьте custom-фрагмент с native-запросом и полнотекстовым поиском.</li>
+<li>Настройте аудит и проверьте <code>createdBy</code> в запросе и в <code>@Async</code>.</li>
+<li>Сравните <code>deleteAll()</code> и <code>deleteAllInBatch()</code> на 10 000 строк.</li>
+</ol>
+<h2 id="1513-">15.13. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Репозитории узкие, без «всего CRUD наружу».</li>
+<li>[ ] Сложные фильтры — Specification/<code>@Query</code>, не «монстры» из имён методов.</li>
+<li>[ ] Пагинация осознанная: <code>Slice</code> для лент, keyset для глубоких страниц.</li>
+<li>[ ] Bulk-операции учитывают persistence context.</li>
+<li>[ ] Тесты на реальном движке БД, с <code>flush/clear</code>.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Как создаётся реализация интерфейса репозитория? 2) Почему опечатка в derived-методе падает на старте? 3) Чем <code>Slice</code> дешевле <code>Page</code>? 4) Что делает <code>clearAutomatically</code>? 5) Почему <code>deleteAll()</code> медленный? 6) Как сделать динамический фильтр типобезопасно? 7) Что не так с <code>OFFSET 100000</code>?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="14-jpa-hibernate.html">Глава 14</a> · <strong>Дальше:</strong> <a href="16-migracii-flyway-liquibase.html">Глава 16. Миграции схемы →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 8. AOP и прокси: как Spring «оборачивает» ваш код</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 8. AOP и прокси: как Spring «оборачивает» ваш код</h1>
+</header>
+<main>
+<h1 id="8-aop-spring">Глава 8. AOP и прокси: как Spring «оборачивает» ваш код</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 4–5 часов
+<strong>Цель:</strong> писать свои аспекты, понимать, почему <code>@Transactional</code> «не работает», читать стектрейсы с <code>CglibAopProxy</code> и объяснять порядок интерсепторов.</p>
+</blockquote>
+<h2 id="81-aop">8.1. Зачем AOP</h2>
+<p>Есть логика, которая <strong>размазана по всему приложению</strong> и не относится к бизнес-смыслу: транзакции, логирование, метрики, аудит, кэш, retry, проверка прав, мультитенантность. Это cross-cutting concerns. Без AOP вы пишете одно и то же в 200 методах; с AOP — один аспект.</p>
+<p>Spring сам построен на AOP:</p>
+<table>
+<thead>
+<tr>
+<th>Фича</th>
+<th>Что перехватывает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Transactional</code></td>
+<td><code>TransactionInterceptor</code></td>
+</tr>
+<tr>
+<td><code>@Cacheable</code>/<code>@CacheEvict</code></td>
+<td><code>CacheInterceptor</code></td>
+</tr>
+<tr>
+<td><code>@Async</code></td>
+<td><code>AsyncExecutionInterceptor</code></td>
+</tr>
+<tr>
+<td><code>@PreAuthorize</code></td>
+<td><code>AuthorizationManagerBeforeMethodInterceptor</code></td>
+</tr>
+<tr>
+<td><code>@Retryable</code>, <code>@ConcurrencyLimit</code> <strong>[4.x]</strong></td>
+<td>интерсепторы core-resilience</td>
+</tr>
+<tr>
+<td><code>@Timed</code>, <code>@Counted</code>, <code>@Observed</code></td>
+<td>Micrometer-аспекты</td>
+</tr>
+<tr>
+<td>Spring Data репозитории</td>
+<td>прокси с <code>QueryExecutorMethodInterceptor</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="82">8.2. Терминология (её спрашивают дословно)</h2>
+<ul>
+<li><strong>Join point</strong> — точка выполнения. В Spring AOP это <strong>всегда вызов метода</strong> (не поле, не конструктор).</li>
+<li><strong>Pointcut</strong> — предикат, выбирающий join point-ы.</li>
+<li><strong>Advice</strong> — код, выполняемый в выбранной точке (before/after/around).</li>
+<li><strong>Aspect</strong> — класс, содержащий pointcut-ы и advice-ы.</li>
+<li><strong>Target</strong> — целевой объект; <strong>Proxy</strong> — обёртка; <strong>Weaving</strong> — процесс связывания.</li>
+<li><strong>Introduction</strong> — добавление интерфейса бину (<code>@DeclareParents</code>).</li>
+</ul>
+<h2 id="83-spring-aop-vs-aspectj">8.3. Spring AOP vs AspectJ</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Spring AOP</th>
+<th>AspectJ (CTW/LTW)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Механизм</td>
+<td>прокси во время выполнения</td>
+<td>изменение байткода (compile/load-time weaving)</td>
+</tr>
+<tr>
+<td>Join points</td>
+<td>вызовы public-методов бинов</td>
+<td>+ поля, конструкторы, private, static, любые классы</td>
+</tr>
+<tr>
+<td>Self-invocation</td>
+<td><strong>не перехватывается</strong></td>
+<td>перехватывается</td>
+</tr>
+<tr>
+<td>Требования</td>
+<td>бин в контейнере</td>
+<td>аспект-компилятор/агент</td>
+</tr>
+<tr>
+<td>Сложность</td>
+<td>низкая</td>
+<td>выше (агент, конфигурация сборки)</td>
+</tr>
+<tr>
+<td>Скорость</td>
+<td>оверхед прокси на вызов</td>
+<td>почти нет оверхеда</td>
+</tr>
+<tr>
+<td>Когда</td>
+<td>95 % задач</td>
+<td>нужен перехват внутри класса/не-бинов</td>
+</tr>
+</tbody>
+</table>
+<p>Spring использует <strong>аннотации AspectJ</strong> (<code>@Aspect</code>, <code>@Around</code>) и его синтаксис pointcut-ов, но <strong>не</strong> его weaving. Это гибрид, который часто путают.</p>
+<h2 id="84">8.4. Подключение</h2>
+<p><strong>[4.x]</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-aspectj&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p><strong>[3.5]</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-aop&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p>🪤 <strong>[4.x] Важный нюанс модуляризации:</strong> стартер переименован, чтобы показать — он нужен для <strong>AspectJ-аннотаций</strong>. Проксирование (<code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>) работает и <strong>без</strong> него: <code>spring-aop</code> входит в базовые стартеры. Добавляйте <code>starter-aspectj</code>, только если реально пишете <code>@Aspect</code> (или используете библиотеку с аспектами, например Micrometer <code>@Timed</code>).</p>
+<p>Boot включает AOP автоматически (<code>AopAutoConfiguration</code>), дефолт — <strong>CGLIB</strong> (<code>spring.aop.proxy-target-class=true</code>). Ручное включение:</p>
+<pre><code class="language-java">@Configuration
+@EnableAspectJAutoProxy(proxyTargetClass = true, exposeProxy = false)
+class AopConfig {}
+</code></pre>
+<h2 id="85">8.5. Первый аспект: аннотация + замер времени</h2>
+<pre><code class="language-java">@Target(ElementType.METHOD) @Retention(RetentionPolicy.RUNTIME)
+public @interface LogExecution { String value() default &quot;&quot;; }
+</code></pre>
+<pre><code class="language-java">@Aspect
+@Component
+@RequiredArgsConstructor
+public class ExecutionLoggingAspect {
+    private static final Logger log = LoggerFactory.getLogger(&quot;EXEC&quot;);
+
+    @Around(&quot;@annotation(logExecution)&quot;)
+    public Object measure(ProceedingJoinPoint pjp, LogExecution logExecution) throws Throwable {
+        String label = logExecution.value().isEmpty()
+                ? pjp.getSignature().toShortString() : logExecution.value();
+        long t0 = System.nanoTime();
+        try {
+            Object result = pjp.proceed();                    // ← вызов целевого метода
+            log.info(&quot;{} ok за {} мс&quot;, label, (System.nanoTime()-t0)/1_000_000);
+            return result;
+        } catch (Throwable ex) {
+            log.warn(&quot;{} упал за {} мс: {}&quot;, label, (System.nanoTime()-t0)/1_000_000, ex.toString());
+            throw ex;                                          // ← ВСЕГДА пробрасываем
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-java">@Service
+class TaskService {
+    @LogExecution(&quot;создание задачи&quot;)
+    public TaskId create(CreateTaskRequest req) { ... }
+}
+</code></pre>
+<p>Три обязательных правила <code>@Around</code>:
+1. Возвращайте результат <code>proceed()</code> (иначе метод «вернёт null»).
+2. Пробрасывайте исключение (иначе сломаете rollback-правила транзакций).
+3. Сигнатура: <code>Object method(ProceedingJoinPoint pjp) throws Throwable</code>.</p>
+<h2 id="86-pointcut-">8.6. Pointcut-выражения: полный рабочий набор</h2>
+<table>
+<thead>
+<tr>
+<th>Designator</th>
+<th>Что выбирает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>execution</code></td>
+<td>сигнатуры методов (основной)</td>
+<td><code>execution(* dev.book..service.*.*(..))</code></td>
+</tr>
+<tr>
+<td><code>within</code></td>
+<td>все методы внутри типов/пакетов</td>
+<td><code>within(dev.book.taskflow..*)</code></td>
+</tr>
+<tr>
+<td><code>@annotation</code></td>
+<td>метод помечен аннотацией</td>
+<td><code>@annotation(org.springframework.transaction.annotation.Transactional)</code></td>
+</tr>
+<tr>
+<td><code>@within</code></td>
+<td>тип помечен аннотацией</td>
+<td><code>@within(dev.book.ApplicationService)</code></td>
+</tr>
+<tr>
+<td><code>@target</code></td>
+<td>рантайм-класс цели помечен</td>
+<td><code>@target(javax.annotation.ManagedBean)</code></td>
+</tr>
+<tr>
+<td><code>this</code></td>
+<td><strong>прокси</strong> является типом</td>
+<td><code>this(dev.book.api.TaskApi)</code></td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td><strong>целевой объект</strong> является типом</td>
+<td><code>target(dev.book.task.TaskService)</code></td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>типы аргументов (+ биндинг)</td>
+<td><code>args(id,..) &amp;&amp; args(Long)</code></td>
+</tr>
+<tr>
+<td><code>@args</code></td>
+<td>аннотации на типах аргументов</td>
+<td><code>@args(dev.book.Validated)</code></td>
+</tr>
+<tr>
+<td><code>bean</code></td>
+<td>имя бина (Spring-специфичный)</td>
+<td><code>bean(*Service)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Разбор <code>execution</code>:</p>
+<pre><code class="language-text">execution(modifiers? ret-type declaring-type?.name(params) throws?)
+execution(public * dev.book..*Service.find*(Long, ..))
+          │      │  │            │        │      └─ первый аргумент Long, далее любые
+          │      │  │            │        └─ имя метода начинается с find
+          │      │  │            └─ любой класс, оканчивающийся на Service
+          │      │  └─ любой подпакет dev.book
+          │      └─ любой возвращаемый тип
+          └─ только public
+</code></pre>
+<p>Композиция и именованные pointcut-ы:</p>
+<pre><code class="language-java">@Aspect @Component
+public class ArchitecturePointcuts {
+    @Pointcut(&quot;within(dev.book.taskflow..*)&quot;)            public void inApp() {}
+    @Pointcut(&quot;execution(public * *(..))&quot;)               public void publicMethod() {}
+    @Pointcut(&quot;@annotation(dev.book.LogExecution)&quot;)      public void logged() {}
+    @Pointcut(&quot;inApp() &amp;&amp; publicMethod() &amp;&amp; !logged()&quot;)  public void needsLogging() {}
+}
+
+@Around(&quot;dev.book.aop.ArchitecturePointcuts.needsLogging()&quot;)
+public Object log(ProceedingJoinPoint pjp) throws Throwable { ... }
+</code></pre>
+<p>Биндинг аргументов и аннотаций:</p>
+<pre><code class="language-java">@Before(&quot;execution(* dev.book..*Service.*(id,..)) &amp;&amp; args(id,..)&quot;)
+public void checkId(Long id) { Assert.isTrue(id &gt; 0, &quot;id должен быть положительным&quot;); }
+
+@Around(&quot;@annotation(audited)&quot;)
+public Object audit(ProceedingJoinPoint pjp, Audited audited) throws Throwable { ... }
+</code></pre>
+<p>🪤 <code>this</code> vs <code>target</code>: при JDK-прокси <code>this</code> — прокси (реализует интерфейс, но <strong>не</strong> является подклассом целевого класса), поэтому <code>target(...)</code> для класса и <code>this(...)</code> для интерфейса. При CGLIB两者 совпадают. Это любимый вопрос на собеседовании.</p>
+<h2 id="87-advice">8.7. Типы advice и порядок</h2>
+<pre><code class="language-java">@Before(&quot;pc()&quot;)                 void before(JoinPoint jp) {}
+@AfterReturning(pointcut=&quot;pc()&quot;, returning=&quot;result&quot;) void ok(JoinPoint jp, Object result) {}
+@AfterThrowing(pointcut=&quot;pc()&quot;, throwing=&quot;ex&quot;)       void fail(JoinPoint jp, Exception ex) {}
+@After(&quot;pc()&quot;)                  void finallyAlways(JoinPoint jp) {}   // finally-семантика
+@Around(&quot;pc()&quot;)                 Object around(ProceedingJoinPoint pjp) throws Throwable { return pjp.proceed(); }
+</code></pre>
+<p><strong>Порядок между аспектами</strong> — <code>@Order</code> / <code>Ordered</code> (меньше значение = выше приоритет = «внешнее» кольцо):</p>
+<pre><code class="language-java">@Aspect @Component @Order(100) class SecurityAspect {}     // войдёт первым, выйдет последним
+@Aspect @Component @Order(200) class TransactionAspect {}
+@Aspect @Component @Order(300) class LoggingAspect {}
+</code></pre>
+<pre><code class="language-text">Security.before → Tx.before → Logging.before → METHOD → Logging.after → Tx.after → Security.after
+</code></pre>
+<p><strong>Порядок advice внутри одного аспекта</strong> (Spring 5.2.7+, зафиксировано в документации): <code>@Around</code> → <code>@Before</code> → <code>@After</code> → <code>@AfterReturning</code> → <code>@AfterThrowing</code>. Если нужен строгий контроль — разносите по разным аспектам с <code>@Order</code> или объединяйте в один <code>@Around</code>.</p>
+<p>🎯 <strong>Важнейший практический кейс:</strong> <code>@Transactional</code> имеет приоритет <code>Ordered.LOWEST_PRECEDENCE</code> по умолчанию. Значит ваш <code>@Order(100)</code>-аспект выполнится <strong>вне</strong> транзакции. Если аспект должен видеть данные внутри транзакции (например, аудит с чтением БД) — дайте ему <code>@Order(Ordered.LOWEST_PRECEDENCE)</code> или больше, либо явно задайте порядок транзакций: <code>@EnableTransactionManagement(order = 200)</code>.</p>
+<h2 id="88">8.8. ⚙️ Под капотом: как рождается прокси</h2>
+<pre><code class="language-text">AnnotationAwareAspectJAutoProxyCreator (это SmartInstantiationAwareBeanPostProcessor)
+  └─ postProcessAfterInitialization(bean, name)
+      └─ wrapIfNecessary(bean, name, cacheKey)
+          ├─ getAdvicesAndAdvisorsForBean: найти ВСЕ подходящие Advisor-ы
+          │    ├─ BeanFactoryAspectJAdvisorsBuilder: распарсить @Aspect-бины → Advisor на каждый advice
+          │    ├─ MethodMatcher.matches(method, targetClass) для каждого метода (статический матчинг)
+          │    └─ отсортировать по @Order
+          ├─ если Advisor-ов нет → вернуть исходный объект (прокси не нужен!)
+          └─ createProxy → ProxyFactory
+               ├─ есть интерфейсы и proxyTargetClass=false → JdkDynamicAopProxy
+               └─ иначе → ObjenesisCglibAopProxy (подкласс, создаётся через Objenesis без вызова конструктора)
+</code></pre>
+<p>Вызов метода:</p>
+<pre><code class="language-text">proxy.method()
+ └─ JdkDynamicAopProxy#invoke / CglibAopProxy$DynamicAdvisedInterceptor#intercept
+     ├─ получить цепочку интерсепторов (кэшируется по методу)
+     ├─ добавить ExposeInvocationInterceptor (для AopContext.currentInvocation())
+     └─ new ReflectiveMethodInvocation(...).proceed()
+          └─ рекурсивно: interceptor[0].invoke(this) → interceptor[1] ... → invokeJoinpoint() (reflection)
+</code></pre>
+<p>Отсюда важные следствия:
+* <strong>Прокси создаётся только если есть хотя бы один подходящий Advisor.</strong> «Почему мой бин не проксируется?» — потому что pointcut не совпал.
+* Цепочка — это <strong>рекурсия</strong>, а не цикл: поэтому <code>@Around</code> обязан вызвать <code>proceed()</code>.
+* Матчинг кэшируется → оверхед на вызов невелик (десятки наносекунд + рефлексия), но не нулевой.
+* Objenesis создаёт CGLIB-прокси <strong>без вызова конструктора</strong> → поля прокси не инициализированы; работать должен только перехват. Поэтому нельзя полагаться на состояние прокси-объекта.</p>
+<p>Программное проксирование (полезно в тестах и библиотеках):</p>
+<pre><code class="language-java">ProxyFactory pf = new ProxyFactory(target);
+pf.addAdvice((MethodInterceptor) inv -&gt; { long t = System.nanoTime(); try { return inv.proceed(); }
+                                          finally { log.info(&quot;{} ns&quot;, System.nanoTime()-t); } });
+pf.setProxyTargetClass(true);
+TaskService proxy = (TaskService) pf.getProxy();
+</code></pre>
+<h2 id="89-self-invocation-aop">8.9. Self-invocation: главная грабля AOP</h2>
+<pre><code class="language-java">@Service
+class TaskService {
+    public void bulk(List&lt;CreateTaskRequest&gt; reqs) {
+        reqs.forEach(this::create);        // ❌ @Transactional на create НЕ сработает
+    }
+    @Transactional public TaskId create(CreateTaskRequest req) { ... }
+}
+</code></pre>
+<p>Причина: <code>this</code> — целевой объект, а не прокси. Вызов не проходит через цепочку интерсепторов.</p>
+<p>Четыре решения (в порядке предпочтения):
+1. <strong>Рефакторинг:</strong> вынести <code>create</code> в другой бин (<code>TaskCreator</code>) — чище всего и лучше для дизайна.
+2. <strong>Само-инъекция через прокси:</strong>
+   <code>java
+   @Service
+   class TaskService {
+       private final ObjectProvider&lt;TaskService&gt; self;
+       void bulk(List&lt;CreateTaskRequest&gt; reqs) { reqs.forEach(r -&gt; self.getObject().create(r)); }
+   }</code>
+3. <strong><code>AopContext.currentProxy()</code></strong> — требует <code>exposeProxy = true</code>, «грязно» и связывает код с Spring:
+   <code>java
+   ((TaskService) AopContext.currentProxy()).create(req);</code>
+4. <strong>AspectJ weaving</strong> — если таких мест много и рефакторинг невозможен.</p>
+<p>🪤 Тот же механизм объясняет: <code>@Transactional</code> на <code>private</code>/<code>final</code>/<code>static</code> методе не работает; <code>@Async</code> внутри того же класса не работает; <code>@Cacheable</code> при внутреннем вызове не кэширует.</p>
+<h2 id="810-proxyable-4x">8.10. Управление типом прокси: <code>@Proxyable</code> <strong>[4.x]</strong></h2>
+<p>Framework 7 унифицировал дефолт (CGLIB для всех proxy-процессоров, включая <code>@Async</code>) и добавил точечный контроль:</p>
+<pre><code class="language-java">@Service
+@Proxyable(Proxyable.Kind.INTERFACES)      // для этого бина — JDK-прокси по интерфейсам
+class TaskServiceImpl implements TaskService { ... }
+
+@Bean
+@Proxyable(interfaces = TaskService.class) // конкретные интерфейсы прокси
+TaskServiceImpl taskService() { ... }
+</code></pre>
+<p>Глобальный дефолт — бин <code>ProxyConfig</code> с именем <code>AutoProxyUtils.DEFAULT_PROXY_CONFIG_BEAN_NAME</code>. <strong>[3.5]</strong> — только <code>spring.aop.proxy-target-class</code> и <code>@EnableAspectJAutoProxy</code>.</p>
+<p>Практическое правило: <strong>не полагайтесь на тип прокси</strong>. Инжектите интерфейс, а если инжектите класс — помните, что это CGLIB-подкласс, и <code>getClass()</code> вернёт <code>TaskService$$SpringCGLIB$$0</code>. Для получения реального класса: <code>AopUtils.getTargetClass(bean)</code>, для разворачивания: <code>AopProxyUtils.getSingletonTarget(bean)</code>.</p>
+<h2 id="811">8.11. Практические аспекты, которые реально нужны</h2>
+<p><strong>Метрики без Micrometer-аннотаций:</strong></p>
+<pre><code class="language-java">@Around(&quot;@within(org.springframework.web.bind.annotation.RestController)&quot;)
+public Object meter(ProceedingJoinPoint pjp) throws Throwable {
+    Timer.Sample s = Timer.start(registry);
+    try { return pjp.proceed(); }
+    finally { s.stop(registry.timer(&quot;app.controller&quot;, &quot;method&quot;, pjp.getSignature().toShortString())); }
+}
+</code></pre>
+<p><strong>Аудит с SpEL-ключом:</strong></p>
+<pre><code class="language-java">@Around(&quot;@annotation(audited)&quot;)
+public Object audit(ProceedingJoinPoint pjp, Audited audited) throws Throwable {
+    var ctx = new SimpleEvaluationContext.Builder(/* read-only */).build();   // безопасный контекст
+    // ... вычислить ключ из аргументов, записать «до», выполнить, записать «после»
+    return pjp.proceed();
+}
+</code></pre>
+<p><strong>Resilience штатными средствами [4.x]:</strong></p>
+<pre><code class="language-java">@Configuration @EnableResilientMethods class ResilienceConfig {}
+
+@Service
+class PaymentsGateway {
+    @Retryable(includes = IOException.class, maxAttempts = 4, delay = 200, multiplier = 2, maxDelay = 2000)
+    @ConcurrencyLimit(20)
+    public Receipt charge(Order order) throws IOException { ... }
+}
+</code></pre>
+<p><strong>[3.5]</strong> то же через Spring Retry: <code>@EnableRetry</code>, <code>@Retryable(retryFor = IOException.class, backoff = @Backoff(...))</code>, <code>@Recover</code>. В Boot 4 dependency management для Spring Retry <strong>удалён</strong> — переходите на core.</p>
+<p>🪤 Аспект <strong>не заменяет</strong> идемпотентность: retry платежа без idempotency-key = двойное списание. Retry — только для идемпотентных операций или с ключом идемпотентности (глава 19).</p>
+<h2 id="812-12-aop">8.12. 🪤 Топ-12 граблей AOP</h2>
+<ol>
+<li>Self-invocation (см. 8.9).</li>
+<li><code>final</code> класс/метод → CGLIB не может перехватить (Kotlin: классы final по умолчанию → плагин <code>kotlin-spring</code>/<code>allopen</code>).</li>
+<li><code>private</code>/<code>static</code>/<code>package-private</code> методы — не перехватываются.</li>
+<li>Аспект на бине, созданным через <code>new</code> — не работает вообще.</li>
+<li>Забыли <code>return pjp.proceed()</code> → метод возвращает <code>null</code>.</li>
+<li>Проглотили исключение → транзакция не откатилась.</li>
+<li>Порядок с <code>@Transactional</code> (аспект вне транзакции).</li>
+<li><code>@Async</code> + <code>@Transactional</code> на одном методе: транзакция откроется в другом потоке — поведение не то, что ожидалось.</li>
+<li>Двойное проксирование (аспект + <code>@Transactional</code> + <code>@Async</code>) → неожиданный порядок и «прокси прокси».</li>
+<li><code>instanceof</code>/<code>getClass()</code> на прокси → неверные выводы.</li>
+<li>Аспект на репозитории Spring Data: интерфейс уже проксируется — легко получить конфликт типов; матчите по <code>target</code>, не по <code>this</code>.</li>
+<li>Pointcut слишком широкий (<code>execution(* *(..))</code>) → приложение тормозит и логи тонут.</li>
+</ol>
+<h2 id="813">8.13. Тестирование аспектов</h2>
+<pre><code class="language-java">@Test
+void aspectMeasuresExecution() {
+    TaskService target = new TaskService(fakeRepo);
+    ProxyFactory pf = new ProxyFactory(target);
+    AspectJProxyFactory factory = new AspectJProxyFactory(target);
+    factory.addAspect(new ExecutionLoggingAspect());
+    TaskService proxy = factory.getProxy();
+    proxy.create(request);
+    // проверяем лог/метрику
+}
+</code></pre>
+<p>Плюс интеграционный тест: поднять контекст с аспектом и убедиться, что <code>AopUtils.isAopProxy(bean)</code> и что advice реально сработал. 🎯 На middle+ просят объяснить, <strong>как проверить, что бин проксируется</strong> — вот эти два API.</p>
+<h2 id="814-aspectj">8.14. Когда всё-таки AspectJ</h2>
+<p>Нужен перехват: внутри класса (self-invocation), конструкторов, полей, <code>private</code>, классов вне контейнера (например, JPA-сущностей), статических методов. Тогда:
+* <strong>CTW</strong> — компиляция аспектов на этапе сборки (плагин <code>aspectj-maven-plugin</code>), лучший вариант по скорости;
+* <strong>LTW</strong> — <code>-javaagent:aspectjweaver.jar</code> + <code>@EnableLoadTimeWeaving</code>.</p>
+<p>Цена: усложнение сборки, конфликты с AOT/native, «невидимая» магия для новых разработчиков. Используйте осознанно и документируйте.</p>
+<h2 id="815">8.15. 🧪 Практика</h2>
+<ol>
+<li>Сделайте <code>@LogExecution</code> и примените к трём методам; проверьте, что при internal-вызове лога нет.</li>
+<li>Напишите два аспекта с <code>@Order(100)</code> и <code>@Order(200)</code>, распечатайте порядок «вход/выход».</li>
+<li>Добавьте <code>@Transactional</code> и определите, где оказался ваш аспект относительно транзакции; измените <code>@EnableTransactionManagement(order=...)</code>.</li>
+<li>Сделайте аспект, который «глотает» исключение, и покажите тестом, что транзакция закоммитилась. Потом исправьте.</li>
+<li><strong>[4.x]</strong> Замените Spring Retry на <code>@Retryable</code> из core и <code>@ConcurrencyLimit</code>.</li>
+</ol>
+<h2 id="816-">8.16. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Понимаю разницу Spring AOP и AspectJ и когда нужен второй.</li>
+<li>[ ] Знаю, где в жизненном цикле создаётся прокси и почему это важно.</li>
+<li>[ ] Умею написать pointcut с биндингом аргументов и аннотации.</li>
+<li>[ ] Помню про self-invocation и четыре способа обхода.</li>
+<li>[ ] Управляю порядком аспектов относительно транзакций.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Что такое <code>Advisor</code> и чем отличается от <code>Advice</code>? 2) Почему <code>this</code> и <code>target</code> дают разный результат при JDK-прокси? 3) На каком шаге <code>refresh()</code> появляются прокси? 4) Почему CGLIB-прокси создаётся через Objenesis и что это значит? 5) Как проверить, что метод реально перехвачен? 6) Почему <code>@Around</code> обязан пробрасывать исключения? 7) Что делает <code>exposeProxy=true</code> и чем это плохо?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="07-resursy-spel-sobytiya.html">Глава 7</a> · <strong>Дальше:</strong> <a href="../02-boot/09-avtokonfiguraciya-i-startery.html">Глава 9. Автоконфигурация и свои стартеры →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

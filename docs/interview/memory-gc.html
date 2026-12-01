@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Память и Garbage Collection</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Память и Garbage Collection</h1>
+</header>
+<main>
+<h1 id="garbage-collection">Память и Garbage Collection</h1>
+<h3 id="1-heap-stack">1. В чём разница между Heap и Stack</h3>
+<p>Stack и Heap — это две ключевые области памяти в JVM, которые используются для разных целей и управляются по-разному.</p>
+<ul>
+<li><strong>Stack (стек)</strong>: используется для хранения локальных переменных и фреймов методов. Когда вызывается метод, в стеке создаётся фрейм для этого метода, содержащий его локальные переменные и служебную информацию. Когда метод завершается, его фрейм уничтожается. Память стека организована как LIFO (Last-In-First-Out) и управляется автоматически при входе в метод и выходе из него. У каждого потока есть свой собственный стек.</li>
+<li><strong>Heap (куча)</strong>: используется для хранения всех объектов (создаваемых через <code>new</code>) и массивов. Это общая область памяти для всех потоков. Объекты в куче живут до тех пор, пока на них есть достижимые ссылки (из стека, статических полей и т.д.). Когда объект становится недостижимым, он может быть удалён сборщиком мусора (Garbage Collector). Память в куче не освобождается автоматически при выходе из метода — для этого нужен GC.</li>
+</ul>
+<pre><code class="language-java">public class MemoryDemo {
+    void method() {
+        int local = 42;          // → Stack (примитив)
+        String ref = &quot;hello&quot;;    // ссылка → Stack, объект &quot;hello&quot; → Heap
+        Object obj = new Object(); // объект → Heap, ссылка → Stack
+        // при выходе из method(): фрейм (local, ref) удаляется из Stack,
+        // obj в Heap живёт, пока есть другие ссылки
+    }
+}
+</code></pre>
+<p>Ключевое отличие: стек — это быстрая, автоматически управляемая память для локальных переменных с временем жизни, ограниченным вызовом метода. Куча — это более медленная, но более гибкая память для объектов с временем жизни, определяемым достижимостью ссылок.</p>
+<h3 id="2-heap">2. Что хранится в Heap</h3>
+<p>В куче (Heap) хранятся все экземпляры классов (объекты) и массивы. Это включает в себя объекты, созданные с помощью ключевого слова <code>new</code>, а также массивы любого типа. Куча является общей для всех потоков JVM, и память в ней управляется сборщиком мусора. Любой объект, на который есть хотя бы одна достижимая ссылка (из стека, статического поля, JNI и т.д.), считается живым и хранится в куче.</p>
+<h3 id="3-stack">3. Что хранится в Stack</h3>
+<p>В стеке (Stack) хранятся фреймы методов и локальные переменные. Каждый поток имеет свой собственный стек. При вызове метода в стек помещается новый фрейм, содержащий:
+- Локальные переменные (примитивы и ссылки на объекты в куче).
+- Параметры метода.
+- Служебную информацию (например, адрес возврата).</p>
+<p>Когда метод завершается, его фрейм автоматически удаляется из стека. Время жизни данных в стеке ограничено временем выполнения метода.</p>
+<h3 id="4-garbage-collection">4. Что такое Garbage Collection</h3>
+<p>Garbage Collection (GC, сборка мусора) — это автоматический процесс управления памятью в Java, который освобождает память в куче, занятую объектами, которые больше недостижимы из корневых ссылок (GC roots) программы. JVM периодически запускает GC, чтобы найти такие «мёртвые» объекты и вернуть занимаемую ими память для будущих аллокаций. Это избавляет разработчика от необходимости вручную управлять памятью (как в C/C++) и предотвращает утечки, связанные с забытыми <code>free</code>/<code>delete</code>.</p>
+<h3 id="5-gc">5. Когда объект становится кандидатом на удаление GC</h3>
+<p>Объект становится кандидатом на удаление сборщиком мусора, когда он больше не достижим ни по одной цепочке ссылок от GC roots. Другими словами, если ни один поток, ни одно статическое поле, ни один JNI-хэндл и т.д. не ссылаются на объект (прямо или косвенно), объект считается «мусором» и может быть собран. Важно, что GC не удаляет объект сразу — он помечает его как недостижимый, и память освобождается при следующем цикле сборки.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    R1[GC root — локальная переменная] --&gt;|ссылка| A[Объект A]
+    R2[GC root — static field] --&gt;|ссылка| B[Объект B]
+    A --&gt;|ссылка| C[Объект C]
+    B --&gt;|ссылка| D[Объект D]
+    X[Объект X — мусор]
+    Y[Объект Y — мусор]
+    C -.-&gt; X
+    D -.-&gt; Y
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class R1 n0
+    class R2 n0
+    class A n1
+    class B n1
+    class C n2
+    class D n2
+    class X n3
+    class Y n3
+</pre>
+<p>Объекты A, B, C, D — достижимы и живы. X и Y — недостижимы, кандидаты на сборку.</p>
+<h3 id="6-java">6. Что такое утечка памяти в Java</h3>
+<p>Утечка памяти (memory leak) в Java — это ситуация, когда объект, который больше не нужен приложению, остаётся достижимым из GC roots и поэтому не может быть удалён сборщиком мусора. В отличие от C/C++, где утечка — это забытый <code>free</code>, в Java утечка происходит из-за сохранения ненужных ссылок на объекты. Со временем такие объекты накапливаются, потребление памяти растёт, что приводит к деградации производительности и, в конечном итоге, к <code>OutOfMemoryError</code>.</p>
+<h3 id="7-java">7. Как может возникнуть утечка памяти в Java</h3>
+<p>Утечка памяти в Java может возникнуть по нескольким причинам:
+- <strong>Статические поля</strong>: ссылки на объекты в статических полях живут всё время жизни приложения (или класса).
+- <strong>Долгоживущие коллекции</strong>: например, <code>static Map</code> или <code>List</code>, в которые добавляются объекты и которые никогда не очищаются.
+- <strong>Незакрытые ресурсы</strong>: открытые потоки, соединения с БД, сокеты, которые не закрываются и удерживают ссылки.
+- <strong>Внутренние классы (non-static inner classes)</strong>: они неявно содержат ссылку на внешний объект, что может удерживать его в памяти.
+- <strong><code>ThreadLocal</code> без очистки</strong>: в пулах потоков <code>ThreadLocal</code> может удерживать объекты после завершения запроса, если не вызывать <code>remove()</code>.
+- <strong>Слушатели и колбэки</strong>: зарегистрированные слушатели, которые не удаляются, когда становятся ненужными.
+- <strong>Переопределение <code>equals()</code>/<code>hashCode()</code> без переопределения <code>finalize()</code></strong> (для кэшей на основе <code>WeakHashMap</code>).</p>
+<pre><code class="language-java">// ❌ Утечка: static-коллекция, в которую добавляют объекты и никогда не удаляют
+public class UserCache {
+    private static final Map&lt;String, User&gt; cache = new HashMap&lt;&gt;();
+    public static void put(String key, User user) { cache.put(key, user); }
+    // нет метода remove, нет ограничения размера
+}
+
+// ❌ Утечка: ThreadLocal в пуле потоков, remove() не вызывается
+public class RequestContext {
+    private static final ThreadLocal&lt;User&gt; current = new ThreadLocal&lt;&gt;();
+    public static void set(User u) { current.set(u); }
+    public static User get() { return current.get(); }
+    // забыли: current.remove() после обработки запроса
+}
+
+// ❌ Утечка: слушатель, который не удаляется
+public class EventService {
+    private final List&lt;Listener&gt; listeners = new ArrayList&lt;&gt;();
+    public void register(Listener l) { listeners.add(l); }
+    // нет unregister — слушатели накапливаются
+}
+
+// ✅ Исправление: WeakHashMap для кэша
+private static final Map&lt;String, User&gt; cache = new WeakHashMap&lt;&gt;();
+// ✅ ThreadLocal: вызывать remove() в finally
+try {
+    current.set(user);
+    // обработка
+} finally {
+    current.remove();
+}
+// ✅ Слушатели: удалять после использования
+listeners.remove(l);
+</code></pre>
+<h3 id="8-gc-young-old-metaspace">8. Что такое поколения в GC (young, old, metaspace)</h3>
+<p>Поколения — это способ организации памяти в куче, основанный на гипотезе о том, что большинство объектов умирают молодыми (infant mortality). Куча делится на два основных поколения:
+- <strong>Young Generation (молодое поколение)</strong>: где создаются все новые объекты. Оно делится на Eden и два Survivor пространства (S0, S1). Объекты, пережившие несколько сборок в young generation, продвигаются (promoted) в old generation.
+- <strong>Old Generation (Tenured, старое поколение)</strong>: где хранятся долгоживущие объекты, пережившие несколько циклов young GC.</p>
+<p>Metaspace — это область памяти (вне кучи, в native memory с Java 8), где хранятся метаданные классов (определения классов, методы, константы). До Java 8 эту роль выполнял PermGen (Permanent Generation), который был частью кучи.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    subgraph Heap[Heap]
+        subgraph Young[Young Generation]
+            Eden[Eden]
+            S0[Survivor 0]
+            S1[Survivor 1]
+        end
+        Old[Old Generation]
+    end
+    Meta[Metaspace]
+    Eden --&gt;|Minor GC| S0
+    S0 --&gt;|Minor GC| S1
+    S1 --&gt;|TenuringThreshold| Old
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class Eden n0
+    class S0 n1
+    class S1 n1
+    class Young n4
+    class Old n3
+    class Heap n4
+    class Meta n5
+</pre>
+<h3 id="9-young-generation">9. Что такое Young Generation</h3>
+<p>Young Generation — это часть кучи, где выделяются все новые объекты. Она оптимизирована для быстрой аллокации и частой сборки мусора. Состоит из:
+- <strong>Eden</strong>: основное пространство для новых объектов.
+- <strong>Survivor spaces (S0 и S1)</strong>: два пространства, куда копируются объекты, пережившие одну сборку.</p>
+<p>Сборка мусора в young generation называется Minor GC. Она работает по copying-алгоритму: живые объекты из Eden и одного Survivor-пространства копируются в другое Survivor-пространство. Объекты, пережившие несколько Minor GC (порог <code>TenuringThreshold</code>), продвигаются в Old Generation. Minor GC обычно быстрый и вызывает короткие паузы.</p>
+<h3 id="10-old-generation-tenured">10. Что такое Old Generation (Tenured)</h3>
+<p>Old Generation (Tenured, старое поколение) — это часть кучи, где хранятся долгоживущие объекты, которые пережили несколько циклов сборки в young generation (достигли порога <code>TenuringThreshold</code>, по умолчанию 15). Сборка мусора в old generation называется Major GC (или Full GC). Она обычно происходит реже, но занимает больше времени и может вызывать длительные паузы <code>stop-the-world</code>.</p>
+<h3 id="11-metaspace-permgen">11. Что такое Metaspace (или PermGen)</h3>
+<p>Metaspace — это область памяти в JVM (начиная с Java 8), предназначенная для хранения метаданных классов, загруженных загрузчиками классов (определения классов, методы, константы, аннотации и т.д.). В отличие от PermGen (Permanent Generation), который был частью кучи до Java 8 и имел фиксированный размер, Metaspace располагается в native memory (вне кучи) и по умолчанию может расти динамически, ограничиваясь лишь доступной памятью системы (или параметром <code>-XX:MaxMetaspaceSize</code>). Замена PermGen на Metaspace решила многие проблемы с <code>OutOfMemoryError: PermGen space</code>.</p>
+<h3 id="12-gc">12. Какие алгоритмы GC существуют</h3>
+<p>В JVM существует несколько сборщиков мусора (Garbage Collectors), каждый со своими алгоритмами и стратегиями. Основные из них:
+- <strong>Serial GC</strong>: простой, однопоточный, с полным <code>stop-the-world</code>. Подходит для небольших приложений и сред с одним CPU.
+- <strong>Parallel GC</strong>: многопоточная версия Serial GC, также с полным <code>stop-the-world</code>, но использует несколько потоков для сборки. Был GC по умолчанию в Java 8. Ориентирован на пропускную способность.
+- <strong>CMS (Concurrent Mark Sweep)</strong>: преимущественно конкурентный сборщик, минимизирующий паузы, но не выполняющий компактизацию. Удалён в Java 14.
+- <strong>G1 (Garbage-First)</strong>: поколенческий, инкрементальный, параллельный, преимущественно конкурентный сборщик с ограниченными паузами. GC по умолчанию с Java 9. Хорошо подходит для серверных приложений с кучей 4–64 ГБ.
+- <strong>ZGC</strong>: масштабируемый сборщик с низкими задержками (паузы &lt;1 мс), способный работать с очень большими кучами (терабайты). Доступен в production с Java 15.
+- <strong>Shenandoah</strong>: сборщик с низкими паузами (цель &lt;10 мс), выполняющий конкурентную компактизацию. Доступен в OpenJDK.</p>
+<h3 id="13-g1-gc">13. Что такое G1 GC</h3>
+<p>G1 (Garbage-First) GC — это сборщик мусора, представленный в Java 7 и ставший стандартным в Java 9. Он предназначен для серверных приложений с большими объёмами памяти (4–64 ГБ) и требованием к предсказуемым паузам. G1 делит кучу на множество регионов (regions) одинакового размера и собирает в первую очередь те регионы, которые содержат больше всего мусора (отсюда «Garbage-First»). Он является поколенческим, параллельным и преимущественно конкурентным сборщиком с ограниченными паузами (<code>-XX:MaxGCPauseMillis</code>). Критические фазы (например, initial mark, remark) выполняются с короткими паузами <code>stop-the-world</code>.</p>
+<pre><code class="language-java">// Настройка G1 для серверного приложения (Java 17+)
+// java -XX:+UseG1GC -Xms4g -Xmx4g \
+//      -XX:MaxGCPauseMillis=200 \
+//      -XX:G1HeapRegionSize=16m \
+//      -XX:InitiatingHeapOccupancyPercent=45 \
+//      -jar app.jar
+
+// Ключевые параметры:
+// -XX:MaxGCPauseMillis=200       — целевая пауза (G1 стремится, но не гарантирует)
+// -XX:G1HeapRegionSize=16m       — размер региона (64KB..32MB)
+// -XX:InitiatingHeapOccupancyPercent=45 — начать concurrent marking при 45% heap
+// -XX:G1ReservePercent=10        — резерв для live-объектов при перемещении
+</code></pre>
+<h3 id="14-zgc">14. Что такое ZGC</h3>
+<p>ZGC (Z Garbage Collector) — это масштабируемый сборщик мусора с низкой задержкой, представленный в Java 11 (экспериментально) и стабильный в Java 15. Его главная особенность — паузы <code>stop-the-world</code> менее 1 миллисекунды, которые не зависят от размера кучи (даже для кучи в несколько терабайт). ZGC выполняет почти всю работу (маркировку, перемещение объектов, компактизацию) конкурентно, пока приложение продолжает работать. Он использует цветные указатели (colored pointers) и барьеры загрузки (load barriers) для отслеживания ссылок. ZGC идеален для приложений с экстремально низкими требованиями к задержкам и очень большими кучами.</p>
+<pre><code class="language-java">// Запуск с ZGC (Java 15+)
+// java -XX:+UseZGC -Xms16g -Xmx64g -jar app.jar
+//
+// Java 21: ZGC по умолчанию для больших куч, generational ZGC
+// java -XX:+UseZGC -XX:+ZGenerational -Xmx64g -jar app.jar
+//
+// Мониторинг:
+// jcmd &lt;pid&gt; GC.heap_info
+// jstat -gc &lt;pid&gt; 1000   — каждые секунду
+</code></pre>
+<h3 id="15-shenandoah-gc">15. Что такое Shenandoah GC</h3>
+<p>Shenandoah GC — это сборщик мусора с низкой задержкой, разработанный в Red Hat (OpenJDK). Его цель — обеспечить паузы <code>stop-the-world</code> менее 10 миллисекунд, при этом паузы также не зависят от размера кучи. Shenandoah выполняет конкурентную компактизацию (перемещение объектов) во время работы приложения, используя forwarding pointers и barrier-механизмы. Он хорошо подходит для приложений, чувствительных к задержкам, в средах OpenJDK. В отличие от ZGC, Shenandoah в некоторых версиях не является поколенческим сборщиком.</p>
+<h3 id="16-stop-the-world">16. Что такое stop-the-world</h3>
+<p>Stop-the-world (STW) — это событие в работе JVM, когда все потоки приложения временно приостанавливаются для выполнения критических операций сборщика мусора, которые не могут быть выполнены конкурентно (например, начальная маркировка корневых объектов, финальная remark-фаза, перемещение объектов в некоторых сборщиках). Во время STW-паузы приложение «замирает», что напрямую влияет на задержку (latency) и пользовательский опыт. Цель современных сборщиков (G1, ZGC, Shenandoah) — минимизировать длительность и частоту STW-пауз.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph App[Приложение]
+        T1[Поток 1]
+        T2[Поток 2]
+        T3[Поток N]
+    end
+    GC[GC]
+    T1 --&gt;|пауза| STW[STW pause]
+    T2 --&gt;|пауза| STW
+    T3 --&gt;|пауза| STW
+    GC --&gt;|запускает| STW
+    STW --&gt;|возобновление| T1
+    STW --&gt;|возобновление| T2
+    STW --&gt;|возобновление| T3
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    class App n4
+    class T1 n0
+    class T2 n0
+    class T3 n0
+    class STW n2
+    class GC n3
+</pre>
+<h3 id="17-gc-stop-the-world">17. Какие GC минимизируют stop-the-world паузы</h3>
+<p>Современные сборщики мусора, специально разработанные для минимизации STW-пауз:
+- <strong>ZGC</strong>: паузы менее 1 мс, не зависят от размера кучи. Лучший выбор для экстремально низких задержек.
+- <strong>Shenandoah</strong>: паузы менее 10 мс, также не зависят от размера кучи. Хорошая альтернатива для OpenJDK-сред.
+- <strong>G1 GC</strong>: обеспечивает ограниченные паузы (настраиваются через <code>-XX:MaxGCPauseMillis</code>, по умолчанию ~200 мс), но всё же имеет STW-фазы для некоторых операций.</p>
+<p>Для сравнения, Serial и Parallel GC имеют полные STW-паузы, которые могут быть длительными для больших куч.</p>
+<h3 id="18-xms-xmx">18. Что такое параметры -Xms и -Xmx</h3>
+<ul>
+<li><strong><code>-Xms</code></strong> задаёт начальный размер кучи (initial heap size), который JVM выделяет при запуске.</li>
+<li><strong><code>-Xmx</code></strong> задаёт максимальный размер кучи (maximum heap size), до которого куча может расти.</li>
+</ul>
+<p>Рекомендуется устанавливать <code>-Xms</code> и <code>-Xmx</code> равными, чтобы избежать динамического изменения размера кучи во время работы приложения, которое может вызывать дополнительные паузы и снижать предсказуемость производительности. Например: <code>-Xms4g -Xmx4g</code>.</p>
+<pre><code class="language-bash"># Пример запуска JVM с фиксированным размером кучи
+java -Xms4g -Xmx4g -XX:+UseG1GC -jar app.jar
+
+# -Xms4g — начальный размер кучи 4 ГБ
+# -Xmx4g — максимальный размер кучи 4 ГБ
+# -XX:+UseG1GC — использовать G1 GC
+</code></pre>
+<h3 id="19-outofmemoryerror">19. Что произойдёт при OutOfMemoryError</h3>
+<p><code>OutOfMemoryError</code> — это <code>Error</code> (наследник <code>Throwable</code>), который выбрасывается JVM, когда она не может выделить память для нового объекта или для выполнения операции, и сборщик мусора уже не может освободить достаточно памяти. Это фатальная ошибка для приложения: обычно после неё приложение не может продолжать нормальную работу. В зависимости от типа ошибки, JVM может завершиться. Для диагностики важно включить автоматическое создание heap dump при OOM с помощью флага <code>-XX:+HeapDumpOnOutOfMemoryError</code>.</p>
+<h3 id="20-outofmemoryerror">20. Какие типы OutOfMemoryError существуют</h3>
+<p>Основные типы <code>OutOfMemoryError</code>:
+- <strong><code>Java heap space</code></strong>: куча заполнена, и GC не может освободить память. Самая распространённая форма.
+- <strong><code>GC overhead limit exceeded</code></strong>: GC тратит слишком много времени (более 98%), но освобождает очень мало памяти (менее 2%). JVM выбрасывает эту ошибку, чтобы приложение не «зависло» в бесконечных попытках GC.
+- <strong><code>Metaspace</code></strong>: исчерпано пространство Metaspace (метаданные классов). Возникает при утечке классов или неограниченном создании классов (например, через динамические прокси).
+- <strong><code>Unable to create native thread</code></strong>: ОС не может создать новый поток (достигнут лимит потоков в системе). Часто возникает при неограниченном создании потоков без пула.
+- <strong><code>Direct buffer memory</code></strong>: исчерпана память, выделенная для прямых (<code>DirectByteBuffer</code>) буферов вне кучи (<code>-XX:MaxDirectMemorySize</code>).</p>
+<pre><code class="language-java">// Протекция от OOM: graceful degradation
+public class OomGuard {
+    // 1. Heap dump при OOM (в JVM args):
+    // -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps/
+
+    // 2. Catch и graceful shutdown
+    public void criticalOperation() {
+        try {
+            // бизнес-логика
+        } catch (OutOfMemoryError e) {
+            log.error(&quot;OOM detected, triggering graceful shutdown&quot;, e);
+            metrics.counter(&quot;oom.count&quot;).increment();
+            // 3. Освободить кэш (если есть)
+            cache.clear();
+            // 4. Дать GC шанс
+            System.gc();
+            // 5. Если не помогло — сигнализировать оркестратору
+            shutdownHook.run();
+        }
+    }
+}
+
+// 4. Direct buffer: ограничить и мониторить
+// -XX:MaxDirectMemorySize=512m
+// Monitoring: BufferPoolMXBean (direct buffer count/used)
+</code></pre>
+<h3 id="21-memory-leak">21. Что такое memory leak и как его обнаружить</h3>
+<p>Memory leak (утечка памяти) — это ситуация, когда объекты, которые больше не нужны приложению, остаются достижимыми и не могут быть собраны GC, что приводит к постепенному росту потребления памяти.</p>
+<p>Обнаружение:
+1.  <strong>Мониторинг</strong>: отслеживание потребления памяти с течением времени (через VisualVM, JConsole, метрики Prometheus/Grafana). Устойчивый рост потребления памяти без снижения после GC — тревожный признак.
+2.  <strong>Анализ GC-логов</strong>: если после Full GC занятая память не уменьшается, это указывает на утечку.
+3.  <strong>Heap dump</strong>: снятие снимка кучи (heap dump) в момент подозрения на утечку.
+4.  <strong>Анализ heap dump</strong>: использование инструментов (Eclipse MAT, VisualVM) для поиска объектов, которые занимают много памяти и имеют длинные цепочки ссылок до GC roots. Отчёт Leak Suspects в MAT и Dominator Tree помогают быстро выявить проблемные объекты.</p>
+<pre><code class="language-bash"># 1. Получить PID приложения
+jps -l
+
+# 2. Создать heap dump
+jcmd &lt;pid&gt; GC.heap_dump /path/to/heap.hprof
+
+# 3. Анализировать в Eclipse MAT:
+#    - Leak Suspects Report
+#    - Dominator Tree
+#    - Path to GC Roots
+</code></pre>
+<h3 id="22">22. Какие инструменты помогают анализировать память</h3>
+<p>Основные инструменты:
+- <strong>VisualVM</strong>: входит в JDK (до Java 8) или доступен отдельно. Многофункциональный инструмент для мониторинга, профилирования и создания heap dump в реальном времени.
+- <strong>Eclipse Memory Analyzer (MAT)</strong>: мощный офлайн-анализатор heap dump. Специализируется на поиске утечек: отчёт Leak Suspects, Dominator Tree, Path to GC Roots, OQL-запросы. Стандарт де-факто для глубокого анализа больших дампов.
+- <strong>JProfiler / YourKit</strong>: коммерческие профайлеры с расширенными возможностями анализа памяти и CPU.
+- <strong><code>jmap</code> / <code>jcmd</code></strong>: утилиты командной строки для создания heap dump и получения статистики памяти.
+- <strong><code>jstat</code></strong>: для мониторинга GC в реальном времени.</p>
+<h3 id="23-heap-dump">23. Что такое heap dump</h3>
+<p>Heap dump (дамп кучи) — это снимок (snapshot) всех объектов в куче JVM на определённый момент времени. Он содержит информацию о классах, полях, ссылках между объектами, а также о том, какие объекты являются достижимыми (live). Heap dump используется для посмертного анализа проблем с памятью: утечек, <code>OutOfMemoryError</code>, неэффективного использования памяти. Он может быть большим (размером с кучу), но содержит всю необходимую информацию для диагностики.</p>
+<h3 id="24-heap-dump">24. Как получить heap dump</h3>
+<p>Способы получения heap dump:
+- <strong>Автоматически при OOM</strong>: флаг <code>-XX:+HeapDumpOnOutOfMemoryError</code> вместе с <code>-XX:HeapDumpPath=/path/to/dumps/</code> создаст дамп при возникновении <code>OutOfMemoryError</code>.
+- <strong>Вручную через <code>jmap</code></strong>: <code>jmap -dump:format=b,file=heap.hprof &lt;pid&gt;</code> (или <code>jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;</code> — только живые объекты, с предварительным GC).
+- <strong>Вручную через <code>jcmd</code></strong> (предпочтительно для Java 9+): <code>jcmd &lt;pid&gt; GC.heap_dump /path/to/heap.hprof</code>.
+- <strong>Через VisualVM / JConsole / другие инструменты</strong>: в их UI есть кнопка для создания heap dump.</p>
+<pre><code class="language-bash"># Автоматически при OOM (в командной строке JVM)
+java -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/path/to/dumps/ -jar app.jar
+
+# Вручную через jcmd (предпочтительно для Java 9+)
+jcmd &lt;pid&gt; GC.heap_dump /path/to/heap.hprof
+
+# Вручную через jmap (устаревший способ)
+jmap -dump:format=b,file=heap.hprof &lt;pid&gt;
+# или только живые объекты (с предварительным GC):
+jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
+</code></pre>
+<h3 id="25-gc-roots">25. Что такое GC roots</h3>
+<p>GC roots — это корневые объекты, от которых начинается обход достижимости при сборке мусора. Любой объект, до которого можно добраться по цепочке ссылок от GC root, считается живым и не подлежит сборке. Если объект недостижим ни от одного GC root, он может быть собран. К GC roots относятся:
+- Локальные переменные в стеках потоков.
+- Параметры методов.
+- Статические поля классов.
+- JNI-ссылки (нативные ссылки).
+- Объекты, используемые в качестве мониторов для синхронизации.
+- Классы, загруженные системным загрузчиком классов.</p>
+<pre><code class="language-java">// GC roots в действии:
+public class GcRootsDemo {
+    // 1. Static field = GC root
+    private static Object staticRef = new Object(); // жив всегда
+
+    // 2. Local variable = GC root (пока метод не завершился)
+    void method() {
+        Object local = new Object(); // жив, пока method() выполняется
+        helper(local);              // параметр = GC root в helper()
+    }
+
+    void helper(Object param) {     // param = GC root
+        Object x = new Object();    // жив
+    }
+
+    // 3. Thread-local value = GC root (пока поток жив)
+    private static final ThreadLocal&lt;Object&gt; tl = new ThreadLocal&lt;&gt;();
+
+    // 4. Synchronized monitor = GC root
+    void syncMethod() {
+        synchronized (staticRef) {  // staticRef = GC root во время sync
+            // ...
+        }
+    }
+}
+</code></pre>
+<h3 id="26-reachability-gc">26. Что такое reachability в контексте GC</h3>
+<p>Reachability (достижимость) — это свойство объекта, определяющее, можно ли до него «добраться» от GC roots по цепочке ссылок. Объект считается достижимым (reachable), если существует хотя бы один путь от GC root к этому объекту. Все достижимые объекты являются живыми и не могут быть собраны. Объекты, которые недостижимы (unreachable), считаются мусором и могут быть удалены сборщиком. Таким образом, GC решает, что удалять, анализируя граф достижимости объектов от корней.</p>
+<h3 id="27-gc">27. Можно ли вручную вызвать GC</h3>
+<p>Да, технически можно вызвать <code>System.gc()</code> или <code>Runtime.getRuntime().gc()</code>. Однако это не гарантирует немедленного выполнения сборки. JVM может проигнорировать вызов или выполнить его не сразу. Спецификация Java не обязывает JVM реагировать на <code>System.gc()</code>. Некоторые реализации (например, с флагом <code>-XX:+DisableExplicitGC</code>) полностью игнорируют явные вызовы GC.</p>
+<pre><code class="language-java">// Явный вызов GC (не гарантирует немедленное выполнение)
+System.gc();
+// или
+Runtime.getRuntime().gc();
+
+// Отключить явные вызовы GC
+// java -XX:+DisableExplicitGC -jar app.jar
+</code></pre>
+<h3 id="28-systemgc">28. Почему не стоит вызывать System.gc()</h3>
+<p>Вызов <code>System.gc()</code> считается плохой практикой по нескольким причинам:
+- <strong>Непредсказуемость</strong>: JVM может проигнорировать вызов или выполнить его в неподходящий момент.
+- <strong>Производительность</strong>: явный вызов часто инициирует Full GC — длительную <code>stop-the-world</code> паузу, которая «замораживает» приложение. Частые вызовы могут серьёзно снизить производительность.
+- <strong>Нарушение работы GC</strong>: современные сборщики (G1, ZGC) сами оптимально планируют сборку. Вмешательство извне сбивает их эвристики и может привести к неоптимальному поведению.
+- <strong>Скрытие проблем</strong>: если приложению требуется явный вызов GC, это часто указывает на утечку памяти или проблему с дизайном, которую нужно исправлять, а не «лечить» вызовом GC.</p>
+<p>Единственные допустимые случаи — некоторые сценарии бенчмаркинга или работа с <code>DirectByteBuffer</code> (для принудительного освобождения off-heap памяти), но и там это не рекомендуется как постоянная практика. Вместо вызова <code>System.gc()</code> следует полагаться на автоматическую работу сборщика мусора и правильно управлять ссылками.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

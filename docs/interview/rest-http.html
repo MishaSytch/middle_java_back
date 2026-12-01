@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REST / HTTP</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>REST / HTTP</h1>
+</header>
+<main>
+<h1 id="rest-http">REST / HTTP</h1>
+<h3 id="1-rest">1. Что такое REST</h3>
+<p>REST (Representational State Transfer — перенос репрезентации состояния) — это архитектурный стиль для построения распределённых систем, описанный Роем Филдингом в 2000 году. REST не является протоколом или стандартом, это набор архитектурных ограничений (constraints — правила, которые должны соблюдаться):</p>
+<ul>
+<li><strong>Client-Server</strong> (клиент-сервер — разделение на две роли): разделение ответственности между клиентом (UI/логика представления) и сервером (хранение данных, бизнес-логика).</li>
+<li><strong>Stateless</strong> (бессостоянный — без сохранения контекста между запросами): каждый запрос содержит всю информацию, необходимую для его обработки; сервер не хранит состояние (state — данные о текущем статусе) клиента между запросами.</li>
+<li><strong>Cacheable</strong> (кэшируемый — результат может быть закэширован): ответы должны явно или неявно указывать, можно ли их кэшировать (cache — временное хранение для ускорения повторного доступа).</li>
+<li><strong>Uniform Interface</strong> (единый интерфейс — стандартный способ взаимодействия): ресурсы идентифицируются URI (Uniform Resource Identifier — унифицированный идентификатор ресурса), манипуляция через представления (representation — сериализованная форма ресурса: JSON, XML), самоописываемые сообщения, HATEOAS (Hypermedia as the Engine of Application State — гипермедиа как движок состояния приложения).</li>
+<li><strong>Layered System</strong> (слойная система — многоступенчатая архитектура): клиент не знает, общается ли он напрямую с сервером или через промежуточные слои (прокси, балансировщики, шлюзы).</li>
+<li><strong>Code on Demand</strong> (код по запросу — сервер может отдать исполняемый код) (опционально): сервер может передавать клиенту исполняемый код (например, JavaScript).</li>
+</ul>
+<h3 id="2-stateless-rest">2. Что означает Stateless в контексте REST</h3>
+<p><strong>Stateless</strong> означает, что сервер <strong>не хранит состояние клиента</strong> между запросами. Каждый HTTP-запрос должен содержать <strong>всю информацию</strong>, необходимую серверу для его обработки: аутентификационные данные (токен, API-ключ), идентификаторы, параметры и т.д. Сервер не полагается на предыдущие запросы и не хранит сессии в памяти.</p>
+<p>Преимущества: масштабируемость (любой экземпляр сервера может обработать любой запрос), простота восстановления после сбоев, отсутствие проблем с синхронизацией сессий между узлами.</p>
+<h3 id="3-http-rest">3. Какие основные HTTP методы используются в REST</h3>
+<ul>
+<li><strong>GET</strong>: получение ресурса (чтение).</li>
+<li><strong>POST</strong>: создание нового ресурса (или выполнение действия).</li>
+<li><strong>PUT</strong>: полная замена ресурса или создание по известному URI.</li>
+<li><strong>PATCH</strong>: частичное обновление ресурса.</li>
+<li><strong>DELETE</strong>: удаление ресурса.</li>
+<li><strong>HEAD</strong>: как GET, но без тела ответа (только заголовки).</li>
+<li><strong>OPTIONS</strong>: получение информации о поддерживаемых методах/CORS-запросах.</li>
+</ul>
+<h3 id="4-put-patch">4. В чём разница между PUT и PATCH</h3>
+<ul>
+<li><strong>PUT</strong> — <strong>полная замена</strong> ресурса. Клиент передаёт <strong>полное представление</strong> ресурса, и сервер заменяет им текущее состояние. Поля, не включённые в запрос, обычно <strong>удаляются</strong> (или сбрасываются к значениям по умолчанию). PUT идемпотентен.</li>
+<li><strong>PATCH</strong> — <strong>частичное обновление</strong>. Клиент передаёт <strong>только те поля</strong>, которые нужно изменить. Остальные поля остаются нетронутыми. PATCH не обязан быть идемпотентным (хотя может быть, в зависимости от формата патча, например JSON Merge Patch идемпотентен, а JSON Patch с операциями <code>add</code>/<code>remove</code> — нет).</li>
+</ul>
+<h3 id="5-idempotency">5. Что такое идемпотентность (idempotency)</h3>
+<p><strong>Идемпотентность</strong> — это свойство операции, при котором <strong>повторное выполнение</strong> той же операции даёт <strong>тот же результат</strong>, что и однократное. Применительно к HTTP: сколько бы раз вы ни повторили запрос, состояние сервера будет таким же, как после первого успешного выполнения. Идемпотентность <strong>не означает</strong>, что ответ будет идентичным (например, <code>DELETE</code> при повторном вызове может вернуть <code>404</code> вместо <code>200</code>), но <strong>состояние сервера</strong> не изменится.</p>
+<h3 id="6-http">6. Какие HTTP методы идемпотентны</h3>
+<p>Идемпотентными являются:
+- <strong>GET</strong> — только чтение, состояние не меняется.
+- <strong>HEAD</strong> — как GET, только заголовки.
+- <strong>PUT</strong> — полная замена ресурса; повторная замена тем же представлением даёт то же состояние.
+- <strong>DELETE</strong> — удаление ресурса; повторное удаление не меняет состояние (ресурс уже удалён).
+- <strong>OPTIONS</strong> — только метаданные.</p>
+<p><strong>POST</strong> и <strong>PATCH</strong> — <strong>не идемпотентны</strong> (POST всегда создаёт новый ресурс при повторном вызове; PATCH может содержать неидемпотентные операции).</p>
+<h3 id="7-get-delete">7. Почему GET и DELETE идемпотентны</h3>
+<ul>
+<li><strong>GET</strong> идемпотентен, потому что это <strong>операция чтения</strong>: он не изменяет состояние сервера. Сколько бы раз вы ни вызвали <code>GET /users/1</code>, состояние ресурса останется прежним.</li>
+<li><strong>DELETE</strong> идемпотентен, потому что <strong>повторное удаление уже удалённого ресурса не меняет состояние</strong> сервера. Первый вызов удаляет ресурс (состояние меняется), последующие вызовы либо возвращают ошибку (<code>404</code>), либо успех (<code>204</code>), но состояние остаётся «ресурс отсутствует». Главное — <strong>состояние сервера</strong> после N вызовов такое же, как после одного.</li>
+</ul>
+<h3 id="8-post">8. Является ли POST идемпотентным</h3>
+<p><strong>Нет</strong>, POST по умолчанию <strong>не идемпотентен</strong>. Каждый вызов <code>POST /orders</code> создаёт <strong>новый</strong> заказ. Повторная отправка того же запроса (например, из-за сетевого сбоя) приведёт к созданию дубликата. Для защиты от дублирования используется <strong>idempotency key</strong> — уникальный ключ, передаваемый в заголовке (например, <code>Idempotency-Key</code>), по которому сервер распознаёт повторный запрос и возвращает результат первого выполнения.</p>
+<h3 id="9-http">9. Какие HTTP статус коды вы знаете</h3>
+<p>Статус-коды делятся на пять классов:</p>
+<ul>
+<li><strong>1xx (Informational)</strong>: <code>100 Continue</code>, <code>101 Switching Protocols</code>.</li>
+<li><strong>2xx (Success)</strong>: <code>200 OK</code>, <code>201 Created</code>, <code>202 Accepted</code>, <code>204 No Content</code>, <code>206 Partial Content</code>.</li>
+<li><strong>3xx (Redirection)</strong>: <code>301 Moved Permanently</code>, <code>302 Found</code>, <code>304 Not Modified</code>, <code>307 Temporary Redirect</code>, <code>308 Permanent Redirect</code>.</li>
+<li><strong>4xx (Client Error)</strong>: <code>400 Bad Request</code>, <code>401 Unauthorized</code>, <code>403 Forbidden</code>, <code>404 Not Found</code>, <code>405 Method Not Allowed</code>, <code>409 Conflict</code>, <code>410 Gone</code>, <code>422 Unprocessable Entity</code>, <code>429 Too Many Requests</code>.</li>
+<li><strong>5xx (Server Error)</strong>: <code>500 Internal Server Error</code>, <code>502 Bad Gateway</code>, <code>503 Service Unavailable</code>, <code>504 Gateway Timeout</code>.</li>
+</ul>
+<h3 id="10-401-403">10. В чём разница между 401 и 403</h3>
+<ul>
+<li><strong><code>401 Unauthorized</code></strong> — клиент <strong>не аутентифицирован</strong>: не предоставил учётные данные или они недействительны (просроченный токен, неверный пароль). Ответ должен содержать заголовок <code>WWW-Authenticate</code>, указывающий, как аутентифицироваться. Семантически это «кто ты?».</li>
+<li><strong><code>403 Forbidden</code></strong> — клиент <strong>аутентифицирован</strong>, но <strong>не имеет прав</strong> на доступ к ресурсу. Сервер знает, кто вы, но отказывает в доступе. Повторная аутентификация не поможет. Семантически это «я знаю, кто ты, но тебе нельзя».</li>
+</ul>
+<h3 id="11-restful-api">11. Что такое RESTful API дизайн</h3>
+<p><strong>RESTful API дизайн</strong> — это проектирование API в соответствии с принципами REST:
+- <strong>Ресурсы идентифицируются URI</strong> (существительные, а не глаголы).
+- <strong>Единый интерфейс</strong>: стандартные HTTP-методы для CRUD-операций.
+- <strong>Stateless</strong>: каждый запрос самодостаточен.
+- <strong>Использование HTTP-статусов</strong> для семантики ответов.
+- <strong>HATEOAS</strong> (опционально): ответы содержат ссылки на связанные действия/ресурсы.
+- <strong>Кэшируемость</strong>, <strong>слоистость</strong>, <strong>клиент-серверное разделение</strong>.
+- <strong>Корректное использование заголовков</strong> (<code>Content-Type</code>, <code>Accept</code>, <code>ETag</code>, <code>Cache-Control</code>).</p>
+<pre><code>GET    /api/users            → 200 OK
+GET    /api/users/1          → 200 OK
+POST   /api/users            → 201 Created
+PUT    /api/users/1          → 200 OK
+PATCH  /api/users/1          → 200 OK
+DELETE /api/users/1          → 204 No Content
+</code></pre>
+<h3 id="12-rest-endpoints">12. Как правильно именовать REST endpoints</h3>
+<p>Основные правила:
+- Использовать <strong>существительные во множественном числе</strong> для коллекций: <code>/users</code>, <code>/orders</code>, <code>/products</code>.
+- <strong>Иерархия</strong> для вложенных ресурсов: <code>/users/1/orders</code> — заказы пользователя 1.
+- <strong>Идентификатор</strong> как часть пути: <code>/users/1</code>.
+- Использовать <strong>kebab-case</strong> (<code>/order-items</code>) или <strong>camelCase</strong> (<code>/orderItems</code>) — главное, придерживаться одного стиля.
+- <strong>Не использовать расширения</strong> файлов (<code>.json</code>, <code>.xml</code>) — формат определяется заголовком <code>Accept</code>.
+- <strong>Не использовать глаголы</strong> в пути для CRUD-операций — для этого есть HTTP-методы.
+- <strong>Фильтрация, сортировка, пагинация</strong> — через query-параметры: <code>/users?age=30&amp;sort=name&amp;page=2&amp;size=20</code>.</p>
+<h3 id="13-url">13. Стоит ли использовать глаголы в URL</h3>
+<p><strong>В большинстве случаев — нет</strong>. Для CRUD-операций семантика уже заложена в HTTP-методы: <code>GET /users/1</code> (получить), <code>DELETE /users/1</code> (удалить), <code>PUT /users/1</code> (заменить). Использование глаголов (<code>/getUser?id=1</code>, <code>/deleteUser?id=1</code>) — это <strong>RPC-стиль</strong>, а не REST.</p>
+<p><strong>Исключения</strong>: для <strong>действий</strong>, которые не укладываются в CRUD (например, <code>/orders/1/cancel</code>, <code>/users/1/activate</code>, <code>/payments/1/refund</code>), глагол в пути допустим, так как это не манипуляция ресурсом, а команда. Альтернатива — смоделировать действие как ресурс (<code>POST /orders/1/cancellations</code>).</p>
+<h3 id="14-hateoas">14. Что такое HATEOAS</h3>
+<p><strong>HATEOAS (Hypermedia as the Engine of Application State)</strong> — один из принципов REST, согласно которому сервер в ответе возвращает <strong>гиперссылки</strong> на доступные действия и связанные ресурсы. Клиент не должен знать URL заранее — он «навигируется» по ссылкам, как в веб-браузере.</p>
+<p>Пример ответа:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: 1,
+  &quot;name&quot;: &quot;John&quot;,
+  &quot;links&quot;: {
+    &quot;self&quot;: &quot;/users/1&quot;,
+    &quot;orders&quot;: &quot;/users/1/orders&quot;,
+    &quot;deactivate&quot;: &quot;/users/1/deactivate&quot;
+  }
+}
+</code></pre>
+<p>Преимущества: слабая связанность клиента и сервера, возможность менять URL без поломки клиентов, самоописываемость API. На практике HATEOAS используется редко из-за сложности реализации и отсутствия строгих стандартов формата ссылок.</p>
+<h3 id="15-rest-api">15. Как организовать версионирование REST API</h3>
+<p>Основные стратегии:
+- <strong>URI versioning</strong>: <code>/api/v1/users</code> — самый распространённый и простой. Версия видна сразу, легко маршрутизировать. Минус — «загрязняет» URI и нарушает принцип «один ресурс — один URI».
+- <strong>Query parameter</strong>: <code>/api/users?version=1</code> — проще менять версию, но легко забыть параметр.
+- <strong>Custom header</strong>: <code>X-API-Version: 1</code> — URI остаётся чистым, но версия не видна в браузере и сложнее кэшировать.
+- <strong>Content Negotiation (Accept header)</strong>: <code>Accept: application/vnd.myapp.v1+json</code> — самый «RESTful» подход, но сложнее в реализации и отладке.</p>
+<p>На практике чаще всего выбирают <strong>URI versioning</strong> за простоту и наглядность. Важно: версия должна быть <strong>явной</strong> и <strong>обратно совместимой</strong> в рамках одной мажорной версии (добавление полей — ок, удаление/переименование — нет).</p>
+<h3 id="16-content-type-header">16. Что такое Content-Type header</h3>
+<p><strong><code>Content-Type</code></strong> — заголовок HTTP-запроса или ответа, который указывает <strong>тип и кодировку тела сообщения</strong> (media type). Например:
+- <code>Content-Type: application/json</code> — тело содержит JSON.
+- <code>Content-Type: application/json; charset=utf-8</code> — JSON в кодировке UTF-8.
+- <code>Content-Type: application/x-www-form-urlencoded</code> — данные формы.
+- <code>Content-Type: multipart/form-data</code> — форма с файлами.</p>
+<p>Сервер использует <code>Content-Type</code> запроса, чтобы понять, <strong>как десериализовать</strong> тело. Клиент использует <code>Content-Type</code> ответа, чтобы понять, <strong>как интерпретировать</strong> полученные данные. Если тип не указан, поведение зависит от реализации и может привести к ошибкам.</p>
+<h3 id="17-accept-header">17. Что такое Accept header</h3>
+<p><strong><code>Accept</code></strong> — заголовок HTTP-запроса, которым клиент сообщает серверу, <strong>какие media types он готов принять</strong> в ответе. Например:
+- <code>Accept: application/json</code> — клиент хочет JSON.
+- <code>Accept: application/xml, application/json;q=0.9</code> — предпочитает XML, но примет и JSON (q — вес/приоритет от 0 до 1).
+- <code>Accept: */*</code> — принимает любой тип.</p>
+<p>Сервер через <strong>content negotiation</strong> выбирает наиболее подходящий формат из поддерживаемых и указывает его в <code>Content-Type</code> ответа. Если сервер не может предоставить ни один из запрошенных типов, он должен вернуть <code>406 Not Acceptable</code>. <code>Accept</code> позволяет одному и тому же URI возвращать разные представления ресурса (JSON, XML, HTML) без изменения URL.</p>
+<h3 id="18-http2-http11">18. Что такое HTTP/2 и чем он отличается от HTTP/1.1</h3>
+<p><strong>HTTP/1.1</strong>:
+- Текстовый протокол.
+- Head-of-line blocking: запросы на одном соединении обрабатываются последовательно (каждый ждёт ответ предыдущего).
+- Одно соединение = один запрос (pipelining теоретически существует, но практически не используется).
+- Keep-alive: соединение остаётся открытым.</p>
+<p><strong>HTTP/2</strong>:
+- Бинарный протокол.
+- Мультиплексирование: N запросов на одном соединении одновременно.
+- Нет head-of-line blocking на уровне приложения.
+- Сжатие заголовков (HPACK).
+- Server push: сервер может отправить ресурсы до запроса.</p>
+<p><strong>Сравнение</strong>:
+| Фича | HTTP/1.1 | HTTP/2 |
+|------|----------|--------|
+| Кодирование | Текст | Бинарное |
+| Мультиплексирование | Нет | Да (N запросов на 1 соединение) |
+| Head-of-line blocking | Да | Нет |
+| Сжатие заголовков | Нет | Да (HPACK) |
+| Server push | Нет | Да |
+| Приоритеты | Нет | Да |</p>
+<p><strong>Мультиплексирование</strong>:</p>
+<pre><code>HTTP/1.1:
+  Запрос 1 → [ждём ответ 1] → Запрос 2 → [ждём ответ 2] → ...
+
+HTTP/2:
+  Запрос 1, Запрос 2, Запрос 3, ... (параллельно) → [ответы в любом порядке]
+</code></pre>
+<p><strong>Сжатие заголовков (HPACK)</strong>:
+- Таблица заголовков, общая для клиента и сервера.
+- Дельта-кодирование: передаются только изменения заголовков.
+- HPACK — бинарный формат.</p>
+<p><strong>Server push</strong>:
+- Сервер отправляет ресурсы до запроса (например, CSS, JS).
+- Проблема: клиент может не использовать pushed-ресурсы (мощение трафика).</p>
+<p><strong>Вывод</strong>: HTTP/2 = бинарный протокол, мультиплексирование (N запросов на 1 соединение), нет head-of-line blocking, HPACK (сжатие заголовков), server push. HTTP/1.1 = текстовый протокол, 1 запрос на 1 соединение, head-of-line blocking.</p>
+<h3 id="19-http3-quic">19. Что такое HTTP/3 (QUIC) и когда он нужен</h3>
+<p><strong>HTTP/3</strong> = HTTP поверх QUIC (вместо TCP).</p>
+<p><strong>QUIC</strong> (Quick UDP Internet Connections):
+- UDP-протокол (не TCP).
+- 0-RTT handshake: соединение устанавливается без задержки на рукопожатие (при повторном подключении).
+- Мультиплексирование на уровне транспорта (потоки независимы, потеря одного не блокирует другие).
+- Передача потерянных пакетов (retransmission) на уровне потоков, а не всего соединения (в отличие от TCP, где потеря пакета блокирует весь поток).
+- Миграция соединения: смена IP (Wi-Fi ↔ LTE) без разрыва соединения.</p>
+<p><strong>Сравнение</strong>:
+| Фича | HTTP/1.1 (TCP) | HTTP/2 (TCP) | HTTP/3 (QUIC) |
+|------|----------------|--------------|---------------|
+| Транспорт | TCP | TCP | UDP |
+| Рукопожатие | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 0 RTT (QUIC + TLS) |
+| Мультиплексирование | Нет | Да (на уровне приложения) | Да (на уровне транспорта) |
+| Head-of-line blocking | Да | Нет (приложение), но есть на уровне TCP | Нет (поток независим) |
+| Сжатие заголовков | Нет | Да (HPACK) | Да (QPACK) |
+| Миграция соединения | Нет | Нет | Да (UDP) |</p>
+<p><strong>Когда нужен</strong>:
+1. Мобильные устройства (смена Wi-Fi ↔ LTE без разрыва соединения).
+2. Высокая задержка (0-RTT handshake).
+3. Перегруженные сети (независимость потоков).
+4. Видео-стриминг (мультиплексирование на уровне транспорта).</p>
+<p><strong>Пример (cURL)</strong>:</p>
+<pre><code class="language-bash"># HTTP/3:
+curl --http3 https://example.com
+
+# HTTP/2 (fallback):
+curl --http2 https://example.com
+</code></pre>
+<p><strong>Вывод</strong>: HTTP/3 = QUIC (UDP-протокол). 0-RTT handshake, мультиплексирование на уровне транспорта, независимость потоков, миграция соединения (смена IP без разрыва). Когда нужен: мобильные устройства, высокая задержка, перегруженные сети, видео-стриминг.</p>
+<h3 id="20-http-headers-set-cookie-authorization-cors">20. Как работать с HTTP headers: Set-Cookie, Authorization, CORS</h3>
+<p><strong>HTTP headers</strong> — метаданные запроса/ответа.</p>
+<p><strong>Set-Cookie</strong>:</p>
+<pre><code class="language-http">Set-Cookie: session_id=abc123; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600
+</code></pre>
+<ul>
+<li><code>session_id=abc123</code> — имя и значение cookie.</li>
+<li><code>Path=/</code> — cookie доступен на всех путях.</li>
+<li><code>HttpOnly</code> — cookie недоступен для JavaScript (защита от XSS).</li>
+<li><code>Secure</code> — cookie передаётся только через HTTPS.</li>
+<li><code>SameSite=Strict</code> — cookie не отправляется на cross-site запросы (защита от CSRF).</li>
+<li><code>Max-Age=3600</code> — cookie живёт 3600 секунд (1 час).</li>
+</ul>
+<p><strong>Authorization</strong>:</p>
+<pre><code class="language-http">Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+</code></pre>
+<ul>
+<li><code>Bearer</code> — схема авторизации (токен в заголовке).</li>
+<li><code>eyJhbGci...</code> — JWT (JSON Web Token).</li>
+<li><code>Basic</code> (legacy): <code>Authorization: Basic base64(user:pass)</code>.</li>
+</ul>
+<p><strong>CORS</strong> (Cross-Origin Resource Sharing):
+- Проблема: браузер блокирует cross-origin запросы (same-origin policy).
+- Решение: сервер отправляет CORS-заголовки.</p>
+<p><strong>CORS headers</strong>:</p>
+<pre><code class="language-http">Access-Control-Allow-Origin: https://api.example.com
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Max-Age: 3600
+</code></pre>
+<ul>
+<li><code>Access-Control-Allow-Origin</code> — разрешённый origin (или <code>*</code>).</li>
+<li><code>Access-Control-Allow-Methods</code> — разрешённые HTTP-методы.</li>
+<li><code>Access-Control-Allow-Headers</code> — разрешённые заголовки.</li>
+<li><code>Access-Control-Max-Age</code> — время кэширования preflight-запроса (3600 сек).</li>
+</ul>
+<p><strong>CORS preflight</strong> (OPTIONS):</p>
+<pre><code class="language-http">OPTIONS /api/orders HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: Content-Type, Authorization
+</code></pre>
+<ul>
+<li>Браузер отправляет OPTIONS-запрос до фактического запроса.</li>
+<li>Сервер отвечает CORS-заголовками (разрешает/запрещает).</li>
+<li>Если разрешено → браузер отправляет фактический запрос.</li>
+</ul>
+<p><strong>Spring Boot CORS</strong>:</p>
+<pre><code class="language-java">@Configuration
+public class CorsConfig implements WebMvcConfigurer {
+  @Override
+  public void addCorsMappings(CorsRegistry registry) {
+    registry.addMapping(&quot;/api/**&quot;)
+      .allowedOrigins(&quot;https://app.example.com&quot;)
+      .allowedMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+      .allowedHeaders(&quot;Content-Type&quot;, &quot;Authorization&quot;)
+      .allowCredentials(true)
+      .maxAge(3600);
+  }
+}
+</code></pre>
+<p><strong>Вывод</strong>: Set-Cookie (session, HttpOnly, Secure, SameSite, Max-Age). Authorization (Bearer JWT). CORS (Access-Control-Allow-Origin, Methods, Headers, Max-Age, preflight OPTIONS). Spring Boot: WebMvcConfigurer + addCorsMappings.</p>
+<h3 id="21-http-caching-cache-control-etag-if-none-match">21. Что такое HTTP caching: Cache-Control, ETag, If-None-Match</h3>
+<p><strong>HTTP caching</strong> = <strong>client</strong> <strong>кэширует</strong> <strong>response</strong> (не <strong>повторяет</strong> <strong>request</strong>).</p>
+<p><strong>Cache-Control</strong>:</p>
+<pre><code class="language-http">Cache-Control: max-age=3600, public, no-cache
+</code></pre>
+<ul>
+<li><strong>max-age=3600</strong> — <strong>cache</strong> <strong>живёт</strong> <strong>3600</strong> <strong>сек</strong> (1 час).</li>
+<li><strong>public</strong> — <strong>cache</strong> <strong>допустим</strong> для <strong>shared cache</strong> (прокси).</li>
+<li><strong>private</strong> — <strong>cache</strong> <strong>только</strong> для <strong>client</strong> (не <strong>shared cache</strong>).</li>
+<li><strong>no-cache</strong> — <strong>cache</strong> <strong>допустим</strong>, но <strong>нужно</strong> <strong>revalidate</strong> (If-None-Match).</li>
+<li><strong>no-store</strong> — <strong>не</strong> <strong>кэшировать</strong> (например: <strong>sensitive data</strong>).</li>
+<li><strong>must-revalidate</strong> — <strong>если</strong> <strong>cache</strong> <strong>expired</strong> → <strong>revalidate</strong> (не <strong>serve</strong> <strong>stale</strong>).</li>
+<li><strong>stale-while-revalidate=600</strong> — <strong>serve</strong> <strong>stale</strong> <strong>response</strong>, <strong>revalidate</strong> <strong>background</strong>.</li>
+</ul>
+<p><strong>ETag</strong> (Entity Tag):</p>
+<pre><code class="language-http">ETag: &quot;abc123&quot;
+</code></pre>
+<ul>
+<li><strong>ETag</strong> = <strong>hash</strong> <strong>content</strong> (например: <strong>MD5</strong>, <strong>SHA</strong>).</li>
+<li><strong>Client</strong> <strong>кэширует</strong> <strong>response</strong> + <strong>ETag</strong>.</li>
+<li><strong>Next request</strong>: <strong>If-None-Match: "abc123"</strong>.</li>
+<li><strong>Server</strong>: <strong>если</strong> <strong>ETag</strong> <strong>создаёт</strong> → <strong>304 Not Modified</strong> (no <strong>body</strong>).</li>
+<li><strong>Если</strong> <strong>ETag</strong> <strong>не</strong> <strong>создаёт</strong> → <strong>200 OK</strong> + <strong>new</strong> <strong>body</strong>.</li>
+</ul>
+<p><strong>If-None-Match</strong>:</p>
+<pre><code class="language-http">If-None-Match: &quot;abc123&quot;
+</code></pre>
+<ul>
+<li><strong>Client</strong> <strong>отправляет</strong> <strong>ETag</strong> <strong>кэшированного</strong> <strong>response</strong>.</li>
+<li><strong>Server</strong>: <strong>если</strong> <strong>ETag</strong> <strong>создаёт</strong> → <strong>304 Not Modified</strong>.</li>
+</ul>
+<p><strong>If-Modified-Since</strong>:</p>
+<pre><code class="language-http">If-Modified-Since: Wed, 15 Jan 2025 10:30:00 GMT
+</code></pre>
+<ul>
+<li><strong>Client</strong> <strong>отправляет</strong> <strong>last-modified</strong> <strong>date</strong>.</li>
+<li><strong>Server</strong>: <strong>если</strong> <strong>content</strong> <strong>not modified</strong> → <strong>304 Not Modified</strong>.</li>
+</ul>
+<p><strong>Пример</strong>:</p>
+<pre><code class="language-http">GET /api/products/123 HTTP/1.1
+If-None-Match: &quot;abc123&quot;
+
+HTTP/1.1 304 Not Modified
+ETag: &quot;abc123&quot;
+</code></pre>
+<p><strong>Spring Boot caching</strong>:</p>
+<pre><code class="language-java">@GetMapping(&quot;/api/products/{id}&quot;)
+public ResponseEntity&lt;Product&gt; getProduct(@PathVariable Long id) {
+    Product product = productRepo.findById(id).orElseThrow();
+
+    // ETag на основе хэша содержимого (SHA-256 для безопасности)
+    String etag = &quot;\&quot;&quot; + DigestUtils.sha256DigestAsHex(product.toString().getBytes(StandardCharsets.UTF_8)) + &quot;\&quot;&quot;;
+
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.maxAge(3600).cachePublic())
+        .eTag(etag)
+        .body(product);
+}
+
+// Обработка If-None-Match (Spring делает это автоматически для ResponseEntity с ETag):
+// Если клиент прислал If-None-Match с тем же ETag → Spring вернёт 304 Not Modified без тела.
+</code></pre>
+<blockquote>
+<p><strong>Важно:</strong> аннотаций <code>@CacheControl</code> и <code>@ETag</code> в Spring Boot <strong>не существует</strong>. Кэширование настраивается через <code>ResponseEntity</code> (<code>.cacheControl()</code>, <code>.eTag()</code>) или через <code>WebMvcConfigurer.addInterceptors()</code> для глобальной настройки.</p>
+</blockquote>
+<p><strong>Вывод</strong>: <strong>HTTP caching</strong> = <strong>client</strong> <strong>кэширует</strong> <strong>response</strong>. <strong>Cache-Control</strong> (<strong>max-age</strong>, <strong>public</strong>, <strong>private</strong>, <strong>no-cache</strong>, <strong>no-store</strong>, <strong>must-revalidate</strong>, <strong>stale-while-revalidate</strong>). <strong>ETag</strong> + <strong>If-None-Match</strong> (<strong>304 Not Modified</strong>). <strong>If-Modified-Since</strong> (<strong>last-modified</strong> <strong>date</strong>). <strong>Spring Boot</strong>: <strong>ResponseEntity.cacheControl()</strong> + <strong>ResponseEntity.eTag()</strong> (аннотаций @CacheControl/@ETag нет).</p>
+<h3 id="22-websocket-sse-server-sent-events">22. Как работать с WebSocket и SSE (Server-Sent Events)</h3>
+<p><strong>WebSocket</strong> = <strong>full-duplex</strong> <strong>connection</strong> (client ↔ server).
+<strong>SSE</strong> (Server-Sent Events) = <strong>server-push</strong> (server → client).</p>
+<p><strong>Сравнение</strong>:
+| Фича | WebSocket | SSE |
+|------|-----------|-----|
+| Direction | <strong>full-duplex</strong> (client ↔ server) | <strong>server-push</strong> (server → client) |
+| Protocol | <strong>WS</strong> (upgrade от <strong>HTTP</strong>) | <strong>HTTP</strong> (long-polling) |
+| Data format | <strong>binary</strong> или <strong>text</strong> | <strong>text</strong> (UTF-8) |
+| Reconnection | <strong>manual</strong> (client) | <strong>auto</strong> (browser) |
+| Bandwidth | <strong>low</strong> (binary) | <strong>high</strong> (text) |
+| Use case | <strong>real-time</strong> (chat, gaming) | <strong>notifications</strong>, <strong>live updates</strong> |</p>
+<p><strong>WebSocket (Spring Boot)</strong>:</p>
+<pre><code class="language-java">// Spring Boot: WebSocketHandler + WebSocketConfigurer
+@Component
+public class EchoWebSocketHandler extends TextWebSocketHandler {
+  @Override
+  public void handle(TextWebSocketMessage message, WebSocketSession session) throws Exception {
+    session.sendMessage(new TextWebSocketMessage(&quot;echo: &quot; + message.getPayload()));
+  }
+}
+
+@Configuration
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
+  @Override
+  public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+    registry.addHandler(echoWebSocketHandler(), &quot;/ws&quot;).setAllowedOrigins(&quot;*&quot;);
+  }
+
+  private EchoWebSocketHandler echoWebSocketHandler() {
+    return new EchoWebSocketHandler();
+  }
+}
+
+// Client (JavaScript):
+const ws = new WebSocket(&quot;ws://localhost:8080/ws&quot;);
+ws.onopen = () =&gt; ws.send(&quot;hello&quot;);
+ws.onmessage = (e) =&gt; console.log(e.data);
+</code></pre>
+<p><strong>SSE (Java)</strong>:</p>
+<pre><code class="language-java">// Spring Boot:
+@GetMapping(value = &quot;/events&quot;, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+public SseEmitter events() {
+  SseEmitter emitter = new SseEmitter();
+  // Push events:
+  new Thread(() -&gt; {
+    for (int i = 0; i &lt; 100; i++) {
+      emitter.send(SseEmitter.event().data(&quot;event-&quot; + i));
+      Thread.sleep(1000);
+    }
+    emitter.complete();
+  }).start();
+  return emitter;
+}
+
+// Client:
+EventSource es = new EventSource(&quot;http://localhost:8080/events&quot;);
+es.onmessage = (e) =&gt; console.log(e.data);
+es.onerror = () =&gt; console.error(&quot;SSE error&quot;);
+</code></pre>
+<p><strong>Когда использовать</strong>:
+- <strong>WebSocket</strong>: <strong>real-time</strong> (chat, gaming, collaborative editing).
+- <strong>SSE</strong>: <strong>notifications</strong>, <strong>live updates</strong> (например: <strong>stock price</strong>, <strong>feed</strong>).</p>
+<p><strong>Вывод</strong>: <strong>WebSocket</strong> = <strong>full-duplex</strong> (client ↔ server), <strong>binary</strong>/<strong>text</strong>, <strong>manual reconnection</strong>, <strong>real-time</strong> (chat, gaming). <strong>SSE</strong> = <strong>server-push</strong> (server → client), <strong>text</strong> (UTF-8), <strong>auto reconnection</strong>, <strong>notifications</strong>, <strong>live updates</strong>. <strong>Выбор</strong>: <strong>real-time</strong> → <strong>WebSocket</strong>, <strong>notifications</strong> → <strong>SSE</strong>.</p>
+<h3 id="23-rest-api-pagination-filtering-sorting">23. Как правильно проектировать REST API: pagination, filtering, sorting</h3>
+<p><strong>Pagination</strong>:</p>
+<pre><code class="language-http">GET /api/products?page=1&amp;size=20&amp;sort=price,desc
+</code></pre>
+<ul>
+<li><strong>page=1</strong> — <strong>номер</strong> <strong>страницы</strong> (1-based).</li>
+<li><strong>size=20</strong> — <strong>размер</strong> <strong>страницы</strong> (20 <strong>items</strong>).</li>
+<li><strong>sort=price,desc</strong> — <strong>sort</strong> по <strong>price</strong> <strong>descending</strong>.</li>
+</ul>
+<p><strong>Filtering</strong>:</p>
+<pre><code class="language-http">GET /api/products?category=electronics&amp;minPrice=100&amp;maxPrice=1000
+</code></pre>
+<ul>
+<li><strong>category=electronics</strong> — <strong>filter</strong> по <strong>category</strong>.</li>
+<li><strong>minPrice=100</strong> — <strong>min</strong> <strong>price</strong>.</li>
+<li><strong>maxPrice=1000</strong> — <strong>max</strong> <strong>price</strong>.</li>
+</ul>
+<p><strong>Spring Boot</strong>:</p>
+<pre><code class="language-java">@GetMapping(&quot;/api/products&quot;)
+public Page&lt;Product&gt; getProducts(
+  @RequestParam(defaultValue = &quot;1&quot;) int page,
+  @RequestParam(defaultValue = &quot;20&quot;) int size,
+  @RequestParam(defaultValue = &quot;price,desc&quot;) String sort,
+  @RequestParam(required = false) String category,
+  @RequestParam(required = false) Integer minPrice,
+  @RequestParam(required = false) Integer maxPrice) {
+  Pageable pageable = PageRequest.of(page - 1, size,
+    Sort.by(sort.split(&quot;,&quot;)[0]).descending(sort.contains(&quot;desc&quot;)));
+  return productRepo.findByCategoryAndPriceBetween(category, minPrice, maxPrice, pageable);
+}
+</code></pre>
+<p><strong>Response</strong>:</p>
+<pre><code class="language-json">{
+  &quot;content&quot;: [...],
+  &quot;page&quot;: 1,
+  &quot;size&quot;: 20,
+  &quot;totalElements&quot;: 1000,
+  &quot;totalPages&quot;: 50,
+  &quot;last&quot;: false
+}
+</code></pre>
+<p><strong>Вывод</strong>: <strong>Pagination</strong> (<strong>page</strong>, <strong>size</strong>, <strong>sort</strong>). <strong>Filtering</strong> (<strong>category</strong>, <strong>minPrice</strong>, <strong>maxPrice</strong>). <strong>Spring Boot</strong>: <strong>@RequestParam</strong>, <strong>Pageable</strong>, <strong>PageRequest</strong>. <strong>Response</strong>: <strong>content</strong>, <strong>page</strong>, <strong>size</strong>, <strong>totalElements</strong>, <strong>totalPages</strong>, <strong>last</strong>.</p>
+<h3 id="24-api-gateway">24. Что такое API gateway и когда он нужен</h3>
+<p><strong>API gateway</strong> = <strong>single entry point</strong> для <strong>all</strong> <strong>APIs</strong> (reverse proxy).</p>
+<p><strong>Когда нужен</strong>:
+1. <strong>Multiple microservices</strong> (например: <strong>10</strong> <strong>services</strong> → <strong>1</strong> <strong>gateway</strong>).
+2. <strong>Cross-cutting concerns</strong> (<strong>auth</strong>, <strong>rate limiting</strong>, <strong>logging</strong>).
+3. <strong>Protocol translation</strong> (например: <strong>REST</strong> → <strong>gRPC</strong>).
+4. <strong>Caching</strong> (<strong>response</strong> <strong>cache</strong> на <strong>gateway</strong>).</p>
+<p><strong>Пример (Spring Cloud Gateway)</strong>:</p>
+<pre><code class="language-java">// application.yml:
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: orders-service
+          uri: lb://orders-service
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - StripPrefix=1
+            - name: RateLimiter
+              args:
+                replenishRate: 10
+                requestedTokens: 2
+
+# /api/orders/123 → orders-service /123
+</code></pre>
+<p><strong>Filters</strong>:
+- <strong>StripPrefix</strong> (убрать <strong>prefix</strong> из <strong>path</strong>).
+- <strong>RateLimiter</strong> (<strong>rate limiting</strong>).
+- <strong>Auth</strong> (<strong>auth</strong> <strong>filter</strong>).
+- <strong>Logging</strong> (<strong>logging</strong> <strong>filter</strong>).</p>
+<p><strong>Вывод</strong>: <strong>API gateway</strong> = <strong>single entry point</strong> для <strong>all</strong> <strong>APIs</strong>. <strong>Когда нужен</strong>: <strong>multiple microservices</strong>, <strong>cross-cutting concerns</strong> (<strong>auth</strong>, <strong>rate limiting</strong>, <strong>logging</strong>), <strong>protocol translation</strong>, <strong>caching</strong>. <strong>Spring Cloud Gateway</strong>: <strong>routes</strong>, <strong>predicates</strong>, <strong>filters</strong> (<strong>StripPrefix</strong>, <strong>RateLimiter</strong>, <strong>Auth</strong>, <strong>Logging</strong>).</p>
+<h3 id="25-http2-multiplexing-stream-priority">25. Как работает HTTP/2 multiplexing и stream priority</h3>
+<p><strong>HTTP/2 multiplexing</strong> = N потоков (streams) на 1 соединении.</p>
+<p><strong>Поток (stream)</strong>:
+- 1 запрос = 1 поток.
+- Поток имеет ID (нечётный ID для клиента, чётный для сервера).
+- Поток имеет приоритет (weight, dependency).</p>
+<p><strong>Приоритет</strong>:</p>
+<pre><code>Поток 1 (weight=16, без зависимости)
+Поток 2 (weight=8, зависит от Потока 1)
+Поток 3 (weight=4, зависит от Потока 2)
+</code></pre>
+<ul>
+<li>Weight (1-256) — относительный вес потока.</li>
+<li>Dependency — какой поток ждёт этот поток.</li>
+</ul>
+<p><strong>Мультиплексирование</strong>:</p>
+<pre><code>Клиент:
+  Поток 1 (GET /api/orders) → [ждём]
+  Поток 2 (GET /api/products) → [ждём]
+  Поток 3 (GET /api/users) → [ждём]
+
+Сервер:
+  Поток 1 (ответ) → [отправка]
+  Поток 3 (ответ) → [отправка]  (высокий приоритет)
+  Поток 2 (ответ) → [отправка]  (низкий приоритет)
+</code></pre>
+<p><strong>Head-of-line blocking</strong>:
+- HTTP/1.1: 1 соединение = 1 запрос → head-of-line blocking.
+- HTTP/2: N потоков на 1 соединении → нет head-of-line blocking (на уровне приложения).
+- HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).</p>
+<p><strong>Вывод</strong>: HTTP/2 multiplexing = N потоков на 1 соединении (не 1 запрос на 1 соединение). Поток имеет ID, weight (1-256), dependency. Нет head-of-line blocking (на уровне приложения). HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).</p>
+<h3 id="26-grpc-vs-rest">26. gRPC vs REST: когда что использовать</h3>
+<p><strong>REST</strong> (HTTP/1.1 + JSON):
+- <strong>Плюсы</strong>: читаемость, browser support, кэширование, простота отладки (curl, browser).
+- <strong>Минусы</strong>: verbosity JSON, нет streaming из коробки, overhead на сериализацию.
+- <strong>Когда использовать</strong>: публичные API, интеграции с внешними клиентами, browser-based приложения.</p>
+<p><strong>gRPC</strong> (HTTP/2 + Protobuf):
+- <strong>Плюсы</strong>: бинарный протокол (быстрее JSON в 3–10 раз), HTTP/2 multiplexing, встроенный streaming, code generation из <code>.proto</code>, строгие контракты.
+- <strong>Минусы</strong>: не читается человеком, нет нативного browser support, сложнее отладка.
+- <strong>Когда использовать</strong>: internal service-to-service в микросервисах, high-load системы, streaming данных.</p>
+<p><strong>Сравнение:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>REST</th>
+<th>gRPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Протокол</td>
+<td>HTTP/1.1 (или 2)</td>
+<td>HTTP/2 (обязательно)</td>
+</tr>
+<tr>
+<td>Формат</td>
+<td>JSON (text)</td>
+<td>Protobuf (binary)</td>
+</tr>
+<tr>
+<td>Производительность</td>
+<td>Средняя</td>
+<td>Высокая (×3–10)</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>Нет (только SSE/WebSocket)</td>
+<td>Да (4 типа)</td>
+</tr>
+<tr>
+<td>Browser support</td>
+<td>Да</td>
+<td>Нет (нужен gRPC-Web + proxy)</td>
+</tr>
+<tr>
+<td>Кэширование</td>
+<td>Да (HTTP cache)</td>
+<td>Ограничено</td>
+</tr>
+<tr>
+<td>Schema</td>
+<td>OpenAPI (опционально)</td>
+<td><code>.proto</code> (обязательно)</td>
+</tr>
+<tr>
+<td>Отладка</td>
+<td>Просто (curl, browser)</td>
+<td>Сложнее (grpcurl, gRPC-Web UI)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Типы streaming в gRPC:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+flowchart LR
+    subgraph &quot;1. Unary&quot;
+        C1[&quot;Client&quot;] --&gt;|&quot;request&quot;| S1[&quot;Server&quot;]
+        S1 --&gt;|&quot;response&quot;| C1
+    end
+    subgraph &quot;2. Server streaming&quot;
+        C2[&quot;Client&quot;] --&gt;|&quot;request&quot;| S2[&quot;Server&quot;]
+        S2 --&gt;|&quot;stream of responses&quot;| C2
+    end
+    subgraph &quot;3. Client streaming&quot;
+        C3[&quot;Client&quot;] --&gt;|&quot;stream of requests&quot;| S3[&quot;Server&quot;]
+        S3 --&gt;|&quot;single response&quot;| C3
+    end
+    subgraph &quot;4. Bidirectional&quot;
+        C4[&quot;Client&quot;] --&gt;|&quot;stream of requests&quot;| S4[&quot;Server&quot;]
+        S4 --&gt;|&quot;stream of responses&quot;| C4
+    end
+
+    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef server fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+    class C1,C2,C3,C4 client
+    class S1,S2,S3,S4 server
+</pre>
+<ol>
+<li><strong>Unary</strong>: обычный request-response.</li>
+<li><strong>Server streaming</strong>: клиент шлёт 1 запрос, сервер стримит ответы.</li>
+<li><strong>Client streaming</strong>: клиент стримит запросы, сервер отвечает 1 раз.</li>
+<li><strong>Bidirectional streaming</strong>: оба стримят одновременно (chat, real-time data).</li>
+</ol>
+<p><strong>Пример <code>.proto</code>:</strong></p>
+<pre><code class="language-protobuf">syntax = &quot;proto3&quot;;
+
+service OrderService {
+  rpc GetOrder (OrderRequest) returns (OrderResponse);           // Unary
+  rpc StreamOrders (StreamRequest) returns (stream OrderResponse); // Server streaming
+  rpc StreamUpdates (stream UpdateRequest) returns (AckResponse);  // Client streaming
+  rpc RealtimeData (stream Query) returns (stream Data);          // Bidirectional
+}
+
+message OrderRequest { int64 order_id = 1; }
+message OrderResponse { int64 order_id = 1; string status = 2; double total = 3; }
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- gRPC для internal API → максимальная производительность, но нужна инфраструктура (Envoy для browser).
+- REST для public API → максимальная совместимость, но ниже производительность.
+- <strong>Гибрид (рекомендация)</strong>: gRPC для internal communication между микросервисами + REST API Gateway для внешних клиентов.</p>
+<p><strong>Follow-up:</strong>
+- «Как gRPC работает через браузер?» → gRPC-Web + Envoy proxy (транслирует gRPC-Web → gRPC).
+- «Почему gRPC не подходит для публичных API?» → Нет browser support, нет кэширования, сложно для third-party интеграций.
+- «Когда REST лучше gRPC даже для internal communication?» → Когда нужна простота, отладка, или команда не знакома с gRPC.</p>
+<h3 id="27-graphql-vs-rest">27. GraphQL vs REST: когда использовать</h3>
+<p><strong>Проблема REST — over/under-fetching:</strong>
+- <code>GET /users/1</code> возвращает <strong>все</strong> поля пользователя, даже если UI нужен только <code>name</code>.
+- Для отображения профиля нужны данные из 3 сервисов → 3 отдельных запроса (или N+1).</p>
+<p><strong>GraphQL решает:</strong>
+- Клиент запрашивает <strong>ровно те поля</strong>, которые нужны.
+- <strong>Single endpoint</strong> (<code>POST /graphql</code>) вместо множества REST-эндпоинтов.
+- <strong>Schema-first</strong>: <code>.graphql</code> файл описывает типы, resolvers маппят на данные.</p>
+<pre><code class="language-graphql"># Schema
+type User { id: ID!, name: String, email: String, orders: [Order!]! }
+type Order { id: ID!, total: Float, status: String }
+
+# Query (клиент выбирает только нужное)
+query {
+  user(id: 1) {
+    name
+    orders {
+      total
+    }
+  }
+}
+</code></pre>
+<p><strong>Сравнение:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>REST</th>
+<th>GraphQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Endpoints</td>
+<td>Множество (<code>/users</code>, <code>/orders</code>)</td>
+<td>Один (<code>/graphql</code>)</td>
+</tr>
+<tr>
+<td>Fetching</td>
+<td>Over/under</td>
+<td>Только нужное</td>
+</tr>
+<tr>
+<td>Кэширование</td>
+<td>HTTP cache (GET)</td>
+<td>Сложнее (POST, один endpoint)</td>
+</tr>
+<tr>
+<td>Документация</td>
+<td>OpenAPI</td>
+<td>Schema (автогенерация)</td>
+</tr>
+<tr>
+<td>Интроспекция</td>
+<td>Нет</td>
+<td>Да (built-in)</td>
+</tr>
+<tr>
+<td>Поддержка браузером</td>
+<td>Да</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Подходящий сценарий</td>
+<td>CRUD API, публичный API</td>
+<td>Сложные UI, разные клиенты</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Проблемы GraphQL:</strong>
+- <strong>N+1 на сервере</strong>: один запрос может вызвать N резолверов → Dataloaders для батчинга.
+- <strong>Кэширование сложнее</strong>: POST-запросы не кэшируются браузером/CDN.
+- <strong>Сложные запросы</strong>: клиент может отправить запрос с глубоким вложенным уровнем → нужны лимиты (<code>query depth</code>, <code>max complexity</code>).
+- <strong>Инструменты</strong>: нужен schema registry, code generation, introspection.</p>
+<p><strong>Когда GraphQL оправдан:</strong>
+- Разные клиенты (Web, Mobile, IoT) с разными потребностями в данных.
+- Сложные UI с агрегацией данных из нескольких сервисов.
+- Нужна интроспекция и автогенерация документации.</p>
+<p><strong>Когда overkill:</strong>
+- Простой CRUD API с фиксированным набором полей.
+- Публичный API с множеством внешних потребителей (кэширование важно).
+- Команда не готова к сложностям (N+1, глубина запросов).</p>
+<h3 id="28-rate-limiting">28. Rate Limiting: паттерны и реализация</h3>
+<p><strong>Зачем:</strong> защита от DDoS, защита платных API от злоупотребления, гарантия стабильности.</p>
+<p><strong>Алгоритмы:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Алгоритм</th>
+<th>Как работает</th>
+<th>Плюс</th>
+<th>Минус</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fixed Window</strong></td>
+<td>Счётчик запросов за фиксированный период (минуту). Сброс в начале окна.</td>
+<td>Простой</td>
+<td>Burst на границе окон (2×limit за 2 минуты)</td>
+</tr>
+<tr>
+<td><strong>Sliding Window</strong></td>
+<td>Считает запросы за скользящий период (последние 60 сек).</td>
+<td>Нет burst на границе</td>
+<td>Дороже (нужна история)</td>
+</tr>
+<tr>
+<td><strong>Token Bucket</strong></td>
+<td>Кад (bucket) на N токенов, пополняется со скоростью R/sec. Запрос = 1 токен.</td>
+<td>Гибко, допускает burst до N</td>
+<td>Более сложная логика</td>
+</tr>
+<tr>
+<td><strong>Leaky Bucket</strong></td>
+<td>Кад переливается со постоянной скоростью R/sec. Избыток отбрасывается.</td>
+<td>Сглаживает traffic</td>
+<td>Не допускает burst</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Token Bucket (самый популярный):</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+flowchart TD
+    REQ[&quot;Incoming request&quot;] --&gt; CHECK{&quot;Tokens &gt; 0?&quot;}
+    CHECK --&gt;|&quot;yes&quot;| DECR[&quot;Decrement tokens&quot;]
+    DECR --&gt; OK[&quot;200 OK&quot;]
+    CHECK --&gt;|&quot;no&quot;| REJECT[&quot;429 Too Many Requests&quot;]
+
+    REPLEN[&quot;Refill: +rate/sec&lt;br/&gt;up to capacity&quot;] -.-&gt;|&quot;background&quot;| CHECK
+
+    classDef req fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef decision fill:#faf5ff,stroke:#9333ea,stroke-width:2px
+    classDef action fill:#e0f2fe,stroke:#0284c7,stroke-width:2px
+    classDef ok fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+    classDef err fill:#fef2f2,stroke:#dc2626,stroke-width:2px
+    classDef refill fill:#fff7ed,stroke:#ea580c,stroke-width:2px
+    class REQ req
+    class CHECK decision
+    class DECR action
+    class OK ok
+    class REJECT err
+    class REPLEN refill
+</pre>
+<p><strong>HTTP-заголовки (рекомендация RFC 6585 + IETF draft):</strong></p>
+<pre><code class="language-http"># Response 200:
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 85
+X-RateLimit-Reset: 1700000000
+
+# Response 429:
+Retry-After: 60
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 0
+</code></pre>
+<p><strong>Где хранить счётчики:</strong>
+- <strong>In-memory</strong> (Caffeine, ConcurrentHashMap): простой, но не масштабируется на несколько инстансов.
+- <strong>Redis</strong>: <code>INCR</code> + <code>EXPIRE</code> или Lua-скрипт для атомарной проверки. Рекомендуется для distributed rate limiting.</p>
+<p><strong>Spring Boot реализация:</strong>
+- <strong>Bucket4j</strong>: программная библиотека для rate limiting (без аннотаций). Используется через <code>Bucket4j</code> API + Redis backend для distributed.
+- <strong>Resilience4j</strong>: <code>@RateLimiter</code> аннотация (in-memory или через кастомный backend).
+- <strong>Spring Cloud Gateway</strong>: <code>RateLimiter</code> filter (Redis-based).</p>
+<p><strong>Follow-up:</strong>
+- «Как реализовать distributed rate limiting?» → Redis + Lua-скрипт (атомарная проверка и инкремент).
+- «Почему Token Bucket лучше Fixed Window?» → Нет burst на границе, допускает контролируемый burst до capacity.</p>
+<h3 id="29-idempotency-key-post">29. Idempotency Key: как защитить POST от дублирования</h3>
+<p><strong>Проблема:</strong> <code>POST /payments</code> отправлен, сеть потеряла ответ. Клиент повторяет запрос → <strong>два платежа</strong>.</p>
+<p><strong>Решение — Idempotency Key:</strong>
+1. Клиент генерирует уникальный UUID для операции.
+2. Передаёт в заголовке <code>Idempotency-Key: &lt;uuid&gt;</code>.
+3. Сервер проверяет Redis/БД: есть ли уже результат для этого ключа?
+   - <strong>Да</strong> → возвращает кэшированный ответ (не выполняет операцию повторно).
+   - <strong>Нет</strong> → выполняет операцию, сохраняет результат по ключу, возвращает.
+4. TTL ключа: обычно <strong>24 часа</strong> (после этого операция считается "забытой").</p>
+<pre><code class="language-java">@RestController
+public class PaymentController {
+
+    @PostMapping(&quot;/payments&quot;)
+    public ResponseEntity&lt;PaymentResponse&gt; pay(
+            @RequestHeader(&quot;Idempotency-Key&quot;) String idempotencyKey,
+            @Valid @RequestBody PaymentRequest request) {
+
+        // 1. Проверяем кэш
+        Optional&lt;PaymentResponse&gt; cached = redis.get(idempotencyKey);
+        if (cached.isPresent()) {
+            return ResponseEntity.ok(cached.get()); // Повторный запрос
+        }
+
+        // 2. Выполняем операцию
+        PaymentResponse response = paymentService.process(request);
+
+        // 3. Кэшируем результат (TTL 24h)
+        redis.setex(idempotencyKey, 86400, response);
+
+        return ResponseEntity.status(201).body(response);
+    }
+}
+</code></pre>
+<p><strong>Пример из Stripe API:</strong></p>
+<pre><code class="language-http">POST /v1/charges
+Idempotency-Key: a3f8c2e1-7b4d-4e9a-8c6f-1d2e3f4a5b6c
+Content-Type: application/json
+
+{ &quot;amount&quot;: 5000, &quot;currency&quot;: &quot;usd&quot;, &quot;source&quot;: &quot;tok_visa&quot; }
+</code></pre>
+<p>Stripe хранит idempotency key 24 часа. Повторный запрос с тем же ключом вернёт тот же <code>charge</code> объект.</p>
+<p><strong>Когда нужен:</strong>
+- <code>POST</code>/<code>DELETE</code> с побочными эффектами (платежи, создание заказов, отправка писем).
+- Retries в distributed systems (Kafka consumer, message queue).
+- <strong>Не нужен</strong> для <code>GET</code> (идемпотентен по определению) и <code>PUT</code> (полная замена).</p>
+<p><strong>Важно:</strong>
+- Ключ должен быть <strong>уникальным на операцию</strong>, а не на запрос. Повторная та же логическая операция → тот же ключ.
+- Хранить результат <strong>до</strong> commit транзакции (иначе race condition).
+- Использовать <strong>Redis</strong> (быстро, TTL) или <strong>БД</strong> (надёжно, но медленнее).</p>
+<h3 id="30-webhook-vs-callback-vs-polling">30. Webhook vs Callback vs Polling: как получать уведомления</h3>
+<p><strong>Сравнение:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Направление</th>
+<th>Нужен публичный endpoint</th>
+<th>Latency</th>
+<th>Надёжность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Polling</strong></td>
+<td>Клиент → Сервер (периодический запрос)</td>
+<td>Нет</td>
+<td>Высокая (зависит от интервала)</td>
+<td>Высокая (просто)</td>
+</tr>
+<tr>
+<td><strong>Callback</strong></td>
+<td>Сервер → Клиент (по URL из запроса)</td>
+<td>Да</td>
+<td>Низкая</td>
+<td>Средняя (нужны retry)</td>
+</tr>
+<tr>
+<td><strong>Webhook</strong></td>
+<td>Сервер → Клиент (зарегистрированный URL + подпись)</td>
+<td>Да</td>
+<td>Низкая</td>
+<td>Высокая (подпись + retry)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Polling:</strong></p>
+<pre><code>Client: GET /api/orders/123/status (каждые 30 сек)
+Server: 200 { &quot;status&quot;: &quot;processing&quot; }
+... (повторяется до завершения)
+</code></pre>
+<ul>
+<li><strong>Плюс</strong>: простой, нет публичного endpoint.</li>
+<li><strong>Минус</strong>: неэффективно (лишние запросы), высокая задержка.</li>
+</ul>
+<p><strong>Callback:</strong></p>
+<pre><code>Client: POST /api/jobs { &quot;url&quot;: &quot;https://client.com/done&quot;, &quot;data&quot;: ... }
+Server: (выполняет задачу) → POST https://client.com/done { &quot;result&quot;: ... }
+</code></pre>
+<ul>
+<li><strong>Плюс</strong>: push-модель, низкая задержка.</li>
+<li><strong>Минус</strong>: клиент должен иметь публичный endpoint, нет стандарта подписи.</li>
+</ul>
+<p><strong>Webhook (стандартизированный callback):</strong></p>
+<pre><code>1. Клиент регистрирует webhook:
+   POST /webhooks { &quot;url&quot;: &quot;https://client.com/webhook&quot;, &quot;events&quot;: [&quot;payment.succeeded&quot;] }
+
+2. Сервер при событии:
+   POST https://client.com/webhook
+   X-Stripe-Signature: t=1700000000,v1=5257a86aaa...
+   Content-Type: application/json
+   { &quot;id&quot;: &quot;evt_1&quot;, &quot;type&quot;: &quot;payment.succeeded&quot;, &quot;data&quot;: {...} }
+
+3. Клиент верифицирует подпись (HMAC-SHA256):
+   signature = HMAC_SHA256(webhook_secret, timestamp + &quot;.&quot; + payload)
+</code></pre>
+<p><strong>Безопасность webhook:</strong>
+- <strong>HMAC-подпись</strong>: сервер подписывает <code>payload + timestamp</code> общим секретом (shared secret между сервером и клиентом), клиент проверяет подпись с тем же секретом.
+- <strong>Timestamp</strong>: защита от replay-атак (отклонять если <code>|now - timestamp| &gt; 5 мин</code>).
+- <strong>Retry-политика</strong>: exponential backoff (1 мин, 5 мин, 30 мин, 2 часа, 12 часов).
+- <strong>Идемпотентность</strong>: клиент должен обрабатывать повторные webhook-вызовы (однако тот же event ID).</p>
+<p><strong>Когда что использовать:</strong>
+- <strong>Polling</strong>: внутренние системы, нет публичного endpoint, low frequency.
+- <strong>Callback</strong>: простые интеграции, оба стороны в одном домене.
+- <strong>Webhook</strong>: внешние интеграции (Stripe, GitHub, payment gateways), нужна верификация.</p>
+<h3 id="31-circuit-breaker">31. Circuit Breaker: паттерн отказоустойчивости</h3>
+<p><strong>Проблема:</strong> внешний сервис падает. Каждый запрос ждёт timeout (5 сек) → поток блокируется → cascade failure.</p>
+<p><strong>Решение — Circuit Breaker:</strong>
+- <strong>Closed</strong> (норма): запросы проходят. Считаем ошибки.
+- <strong>Open</strong> (срабатывает): после N ошибок подряд → <strong>отказываем сразу</strong> (fail fast), не ждём timeout.
+- <strong>Half-Open</strong> (проверка): после timeout-периода пропускаем 1 запрос. Если успех → Closed. Если ошибка → Open снова.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+stateDiagram-v2
+    [*] --&gt; Closed
+    Closed --&gt; Open: N errors in window
+    Open --&gt; HalfOpen: timeout (e.g. 30s)
+    HalfOpen --&gt; Closed: test request succeeds
+    HalfOpen --&gt; Open: test request fails
+    classDef s0 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef s1 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef s2 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    state &quot;Closed&quot; as Closed
+    state &quot;Open&quot; as Open
+    state &quot;Half-Open&quot; as HalfOpen
+    class Closed s0
+    class Open s1
+    class HalfOpen s2
+</pre>
+<p><strong>Spring Boot (Resilience4j):</strong></p>
+<pre><code class="language-java">@RestController
+public class OrderController {
+
+    @CircuitBreaker(name = &quot;inventoryService&quot;, fallbackMethod = &quot;fallbackInventory&quot;)
+    public Inventory checkInventory(@PathVariable Long productId) {
+        return inventoryClient.check(productId); // Вызов внешнего сервиса
+    }
+
+    // Fallback: вызывается при open circuit или исключении
+    private Inventory fallbackInventory(Long productId, Throwable t) {
+        return Inventory.unknown(); // Кэшированные данные или дефолт
+    }
+}
+</code></pre>
+<pre><code class="language-yaml"># application.yml
+resilience4j:
+  circuitbreaker:
+    instances:
+      inventoryService:
+        failureRateThreshold: 50        # 50% ошибок → open
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10           # окно из 10 запросов
+        waitDurationInOpenState: 30s    # 30 сек в open state
+        permittedNumberOfCallsInHalfOpenState: 3
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- Вызовы внешних API (payment gateways, email, SMS).
+- Вызовы других микросервисов.
+- БД-операции (если БД может деградировать).</p>
+<p><strong>Trade-offs:</strong>
+- <strong>Плюс</strong>: fail fast (миллисекунды вместо секунд), защита от cascade failure.
+- <strong>Минус</strong>: сложность, нужно правильно настроить пороги (слишком чувствительный → false positive).</p>
+<p><strong>Связь с другими паттерни:</strong>
+- <strong>Timeout</strong>: circuit breaker часто комбинируется с timeout (Resilience4j <code>@TimeLimiter</code>).
+- <strong>Retry</strong>: retry <strong>внутри</strong> circuit breaker (не наоборот — иначе retry-шторм).
+- <strong>Bulkhead</strong>: ограничение числа concurrent-вызовов (отдельный паттерн).</p>
+<h3 id="32-openapi-swagger-rest-api">32. OpenAPI / Swagger: документирование REST API</h3>
+<p><strong>OpenAPI 3.0</strong> — стандарт де-факто для описания REST API (YAML/JSON).</p>
+<p><strong>Что описывает:</strong>
+- Endpoints (path, method, params, request body, responses).
+- Схемы (сущности, DTO, enum).
+- Security schemes (OAuth2, API key, Bearer).
+- Серверы (base URL, environment).</p>
+<p><strong>Пример (YAML):</strong></p>
+<pre><code class="language-yaml">openapi: 3.0.3
+info:
+  title: Order API
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/v1
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+components:
+  schemas:
+    CreateOrderRequest:
+      type: object
+      required: [customerId, items]
+      properties:
+        customerId: { type: string, format: uuid }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
+</code></pre>
+<p><strong>Springdoc-openapi (автогенерация из Spring Boot кода):</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springdoc&lt;/groupId&gt;
+    &lt;artifactId&gt;springdoc-openapi-starter-webmvc-ui&lt;/artifactId&gt;
+    &lt;version&gt;2.5.0&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-yaml">springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+</code></pre>
+<ul>
+<li>Swagger UI доступен по <code>/swagger-ui.html</code>.</li>
+<li>OpenAPI JSON — по <code>/api-docs</code>.</li>
+<li>Автогенерация из <code>@RestController</code> + <code>@Operation</code>, <code>@Schema</code> аннотаций.</li>
+</ul>
+<p><strong>Code-first vs Design-first:</strong>
+- <strong>Code-first</strong>: пишем Java-код → springdoc генерирует OpenAPI. Быстро, но documentation лags behind.
+- <strong>Design-first</strong>: пишем OpenAPI YAML → генерируем клиент/сервер код. Лучший для команды, где API меняется редко.</p>
+<p><strong>Когда нужен:</strong>
+- Публичный API (внешние потребители).
+- Большая команда (несколько сервисов).
+- Нужна автогенерация клиентского кода.</p>
+<h3 id="33-bff-backend-for-frontend">33. BFF (Backend for Frontend) паттерн</h3>
+<p><strong>Проблема микросервисов:</strong> один UI (Web/Mobile) нуждается в данных из 5–10 микросервисов. Каждый запрос UI → 5+ HTTP-вызовов к разным сервисам → N+1 на клиенте.</p>
+<p><strong>Решение — BFF:</strong>
+- Отдельный слой API, который <strong>агрегирует</strong> данные из нескольких микросервисов и отдаёт <strong>один ответ</strong> под конкретный UI.
+- Разные BFF для разных клиентов: Web BFF, Mobile BFF, IoT BFF.</p>
+<pre><code>Web Client → Web BFF → [Order Service, User Service, Payment Service, Inventory Service]
+Mobile Client → Mobile BFF → [Order Service, User Service, Notification Service]
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- Разные клиенты с разными потребностями (Web показывает 10 полей, Mobile — 3).
+- Агрегация данных из 3+ микросервисов в один ответ.
+- Оптимизация payload под конкретный клиент (Mobile → меньше данных).</p>
+<p><strong>Когда не нужен:</strong>
+- Один клиент, один сервис (overkill).
+- Простой CRUD API.</p>
+<p><strong>Trade-offs:</strong>
+- <strong>Плюс</strong>: меньше запросов с клиента, оптимизация payload, изоляция клиентов.
+- <strong>Минус</strong>: ещё один слой (latency), дублирование логики между BFF, сложнее deployment.</p>
+<h3 id="34-api-security-">34. API Security: чек-лист безопасности</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Тема</th>
+<th>Рекомендация</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>HTTPS</strong></td>
+<td>Всегда TLS 1.2+. HSTS header (<code>Strict-Transport-Security</code>).</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Аутентификация</strong></td>
+<td>OAuth2 / JWT для user-to-service. API key для machine-to-machine.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Авторизация</strong></td>
+<td>RBAC/ABAC. Не полагаться только на аутентификацию.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Input validation</strong></td>
+<td><code>@Valid</code> + Bean Validation (<code>@Size</code>, <code>@Pattern</code>, <code>@NotNull</code>). Whitelist, не blacklist.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>SQL Injection</strong></td>
+<td>Parameterized queries (JPA, PreparedStatement). Никогда не конкатенация SQL.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>XSS</strong></td>
+<td><code>Content-Security-Policy</code> header. Escape HTML в ответах.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Rate limiting</strong></td>
+<td>Защита от brute force и DDoS (см. Q28).</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>CORS</strong></td>
+<td>Не использовать <code>*</code> с <code>credentials: true</code>. Whitelist origin.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Секреты</strong></td>
+<td>Не логировать токены, API keys, пароли. Env vars / secrets manager.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Ошибки</strong></td>
+<td>Не раскрывать stack trace в production. ProblemDetail (RFC 7807).</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>CORS + Preflight</strong></td>
+<td>Кэшировать preflight (<code>Access-Control-Max-Age</code>).</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Webhook</strong></td>
+<td>HMAC-подпись + timestamp verification (см. Q30).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Пример ProblemDetail (RFC 7807):</strong></p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;https://api.example.com/errors/validation&quot;,
+  &quot;title&quot;: &quot;Validation failed&quot;,
+  &quot;status&quot;: 422,
+  &quot;detail&quot;: &quot;Field 'email' is invalid&quot;,
+  &quot;errors&quot;: {
+    &quot;email&quot;: &quot;Must be a valid email address&quot;
+  }
+}
+</code></pre>
+<h3 id="35-api-contract-testing-pact">35. API Contract Testing: Pact и другие подходы</h3>
+<p><strong>Проблема:</strong> микросервис A вызывает B. B меняет API (переименовал поле) → A ломается. Обнаруживается только в integration test (дорого) или в production.</p>
+<p><strong>Решение — Contract Testing:</strong>
+- <strong>Consumer-driven contract</strong>: потребитель (A) описывает, что он ожидает от провайдера (B). Провайдер проверяет, что его API соответствует контракту.
+- <strong>OpenAPI-based</strong>: провайдер публикует OpenAPI spec, потребитель генерирует mock из неё и проверяет совместимость.</p>
+<p><strong>Pact (consumer-driven):</strong></p>
+<pre><code>1. Consumer (A) пишет тест с mock-сервером:
+   - Ожидает: GET /orders/123 → 200 { &quot;id&quot;: 123, &quot;status&quot;: &quot;shipped&quot; }
+   - Pact-файл: { &quot;consumer&quot;: &quot;A&quot;, &quot;provider&quot;: &quot;B&quot;, &quot;interactions&quot;: [...] }
+
+2. Provider (B) запускает verification:
+   - Проверяет свой API против pact-файла.
+   - Если несовместимость → CI падает **до** deployment.
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- Микросервисы (10+ сервисов, часто меняются).
+- Публичный API с внешними потребителями.
+- CI/CD pipeline с автоматической проверкой совместимости.</p>
+<p><strong>Trade-offs:</strong>
+- <strong>Плюс</strong>: раннее обнаружение breaking changes, независимость consumer/provider.
+- <strong>Минус</strong>: сложность настройки (Pact Broker), overhead на тестирование.</p>
+<h3 id="36-common-pitfalls-rest-api">36. Common Pitfalls: частые ошибки в REST API</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Последствие</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>GET</code> с побочными эффектами</td>
+<td>Нарушение идемпотентности, кэширование GET с мутациями</td>
+<td>Использовать <code>POST</code>/<code>PUT</code>/<code>DELETE</code> для мутаций</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Отсутствие <code>Retry-After</code> в <code>429</code></td>
+<td>Клиент не знает, когда повторять</td>
+<td>Всегда добавлять <code>Retry-After: &lt;seconds&gt;</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Access-Control-Allow-Origin: *</code> + <code>credentials: true</code></td>
+<td>Браузер <strong>запрещает</strong> (CORS spec)</td>
+<td>Указывать конкретный origin или не использовать credentials</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Чувствительные данные в URL (query params)</td>
+<td>Логируются в proxy, browser history, referer header</td>
+<td>Переносить в body (POST) или header</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Отсутствие idempotency для <code>POST</code>/<code>DELETE</code></td>
+<td>Дубликаты при retry</td>
+<td><code>Idempotency-Key</code> header + Redis (см. Q29)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Версионирование через <code>Accept</code> header</td>
+<td>Сложно кэшировать, debug, test</td>
+<td>URI versioning (<code>/api/v1/</code>)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>PUT</code> с частичным payload</td>
+<td>Поля, не переданные, сбрасываются</td>
+<td>Использовать <code>PATCH</code> для частичного обновления</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>404</code> для защищённых ресурсов</td>
+<td>Раскрытие существования ресурса</td>
+<td><code>403</code> для аутентифицированных без права, <code>404</code> для анонимных</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Нет rate limiting на публичных API</td>
+<td>DDoS, brute force</td>
+<td>Rate limiter на gateway (см. Q28)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Stack trace в production error</td>
+<td>Раскрытие информации о внутреннем состоянии</td>
+<td>ProblemDetail (RFC 7807), generic message</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>🔗 Про OAuth2 flows — см. <code>spring-security.md</code>.
+🔗 Про ProblemDetail (RFC 7807) — см. <code>spring-boot.md</code>.
+🔗 Про Circuit Breaker / Resilience4j — см. <code>spring-boot.md</code>.</p>
+</blockquote>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

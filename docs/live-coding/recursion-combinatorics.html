@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рекурсия и комбинаторика</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Рекурсия и комбинаторика</h1>
+</header>
+<main>
+<h1 id="_1">Рекурсия и комбинаторика</h1>
+<blockquote>
+<p>Что проверяют: выход из рекурсии, копирование состояния при возврате (backtracking), оценка числа путей.</p>
+</blockquote>
+<p><a id="r6-t1"></a>
+<strong>1. [Классика] Все перестановки</strong></p>
+<pre><code class="language-java">static List&lt;List&lt;Integer&gt;&gt; permutations(int[] a) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    backtrack(a, new boolean[a.length], new ArrayList&lt;&gt;(), res);
+    return res;
+}
+private static void backtrack(int[] a, boolean[] used, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (cur.size() == a.length) { res.add(new ArrayList&lt;&gt;(cur)); return; } // КОПИЯ!
+    for (int i = 0; i &lt; a.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        cur.add(a[i]);
+        backtrack(a, used, cur, res);
+        cur.remove(cur.size() - 1);            // откат состояния
+        used[i] = false;
+    }
+}
+</code></pre>
+<p>O(n·n!). Главная ошибка — положить в результат сам <code>cur</code> без копии: он продолжит мутировать.</p>
+<p><a id="r6-t2"></a>
+<strong>2. [Классика] Все подмножества (power set)</strong></p>
+<pre><code class="language-java">static List&lt;List&lt;Integer&gt;&gt; subsets(int[] a) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    dfs(a, 0, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+private static void dfs(int[] a, int i, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (i == a.length) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    dfs(a, i + 1, cur, res);                               // без a[i]
+    cur.add(a[i]);
+    dfs(a, i + 1, cur, res);                               // с a[i]
+    cur.remove(cur.size() - 1);
+}
+</code></pre>
+<p>O(2^n). Битовый вариант: перебор масок 0..2^n−1 — сказать как альтернатива.</p>
+<p><a id="r6-t3"></a>
+<strong>3. [Классика] Combination Sum: набор монет, дающий сумму (повторения разрешены)</strong></p>
+<pre><code class="language-java">static List&lt;List&lt;Integer&gt;&gt; combinationSum(int[] candidates, int target) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    Arrays.sort(candidates);
+    cs(candidates, 0, target, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+private static void cs(int[] cand, int start, int target, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (target == 0) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int i = start; i &lt; cand.length; i++) {
+        if (cand[i] &gt; target) break;                    // отсортированы — дальше только больше
+        cur.add(cand[i]);
+        cs(cand, i, target - cand[i], cur, res);        // i, а не i+1: элемент можно брать повторно
+        cur.remove(cur.size() - 1);
+    }
+}
+</code></pre>
+<p><code>start</code> отсекает дубликатные комбинации — «2,2,3» и «2,3,2» не обе.</p>
+<p><a id="r6-t4"></a>
+<strong>4. [Классика] Буквы телефонного калькулятора</strong></p>
+<pre><code class="language-java">private static final String[] KEYS = {&quot;&quot;, &quot;&quot;, &quot;abc&quot;, &quot;def&quot;, &quot;ghi&quot;, &quot;jkl&quot;, &quot;mno&quot;, &quot;pqrs&quot;, &quot;tuv&quot;, &quot;wxyz&quot;};
+
+static List&lt;String&gt; keypad(String digits) {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    if (!digits.isEmpty()) backtrack(digits, 0, new StringBuilder(), res);
+    return res;
+}
+private static void backtrack(String d, int i, StringBuilder sb, List&lt;String&gt; res) {
+    if (i == d.length()) { res.add(sb.toString()); return; }
+    for (char c : KEYS[d.charAt(i) - '0'].toCharArray()) {
+        sb.append(c);
+        backtrack(d, i + 1, sb, res);
+        sb.deleteCharAt(sb.length() - 1);
+    }
+}
+</code></pre>
+<p>O(4^n). StringBuilder переиспользуется — append/delete на каждом шаге.</p>
+<p><a id="r6-t5"></a>
+<strong>5. [Классика] Сгенерировать все корректные скобочные последовательности</strong></p>
+<pre><code class="language-java">static List&lt;String&gt; generateParentheses(int n) {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    gen(n, n, new StringBuilder(), res);
+    return res;
+}
+private static void gen(int open, int close, StringBuilder sb, List&lt;String&gt; res) {
+    if (open == 0 &amp;&amp; close == 0) { res.add(sb.toString()); return; }
+    if (open &gt; 0)     { sb.append('('); gen(open - 1, close, sb, res); sb.deleteCharAt(sb.length() - 1); }
+    if (close &gt; open) { sb.append(')'); gen(open, close - 1, sb, res); sb.deleteCharAt(sb.length() - 1); }
+}
+</code></pre>
+<p>Инварианты: открывающих осталось ≥ 0; закрывающую ставим только если уже есть незакрытая открывающая (<code>close &gt; open</code>). Число Каталана.</p>
+<p><a id="r6-t6"></a>
+<strong>6. [Классика] Развернуть произвольно вложенный список</strong></p>
+<pre><code class="language-java">static void flatten(List&lt;Object&gt; nested, List&lt;Integer&gt; out) {
+    for (Object o : nested) {
+        if (o instanceof List&lt;?&gt; inner) flatten((List&lt;Object&gt;) inner, out);  // Java 16+ pattern matching
+        else out.add((Integer) o);
+    }
+}
+</code></pre>
+<p>Фоллоу-ап: та же задача итеративно через явный стек <code>Deque&lt;Iterator&lt;?&gt;&gt;</code> — частый вопрос на middle, уметь набросать.</p>
+<p><a id="r6-t7"></a>
+<strong>7. [Классика] Рекурсивный реверс строки и разговор о TCO</strong></p>
+<pre><code class="language-java">static String reverse(String s) {
+    return s.isEmpty() ? s : reverse(s.substring(1)) + s.charAt(0);
+}
+</code></pre>
+<p>O(n²) по времени (конкатенация) и O(n²) памяти; глубина стека O(n), на строке в миллионы символов — StackOverflowError. В Java НЕТ оптимизации хвостовой рекурсии — итеративный вариант со StringBuilder обязателен. Любят спрашивать «чем плох этот красивый однострочник».</p>
+<p><a id="r6-t8"></a>
+<strong>8. [Классика] Ханойские башни</strong></p>
+<pre><code class="language-java">static void hanoi(int n, char from, char to, char via, List&lt;String&gt; moves) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to, moves);
+    moves.add(from + &quot; -&gt; &quot; + to);
+    hanoi(n - 1, via, to, from, moves);
+}
+// число перемещений: 2^n - 1
+</code></pre>
+<p>Классика объяснения рекурсии: «снимаем n−1 на запасную, перекладываем нижний, возвращаем n−1 сверху».</p>
+<hr />
+<p><a id="razdel-7"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

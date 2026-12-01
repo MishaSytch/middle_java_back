@@ -1,0 +1,2161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CompletableFuture: пособие с примерами и задачами</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>CompletableFuture: пособие с примерами и задачами</h1>
+</header>
+<main>
+<h1 id="completablefuture">CompletableFuture: пособие с примерами и задачами</h1>
+<p><strong>Уровень:</strong> с нуля до уверенного middle. <strong>Язык:</strong> Java. <strong>Базовая версия:</strong> Java 17 (фичи более новых версий помечены <code>9+</code>, <code>12+</code>, <code>21+</code>).</p>
+<p>Все примеры и решения прогнаны на OpenJDK 17.0.21. Вывод программ приведён реальный (имена потоков и миллисекунды у вас будут другими). Фрагменты про Java 21 помечены отдельно и на 17 не запускались.</p>
+<blockquote>
+<p><strong>Главная мысль пособия.</strong> <code>CompletableFuture</code> — это не «поток» и не «способ сделать параллельно». Это <strong>коробка, в которой однажды появится результат (или ошибка), плюс список тех, кого надо позвать, когда это случится</strong>. Как только вы держите в голове эту модель, 90 % вопросов («в каком потоке выполнится колбэк?», «почему не работает <code>exceptionally</code>?», «почему всё последовательно?») отвечаются сами.</p>
+</blockquote>
+<hr />
+<h2 id="_1">Оглавление</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Раздел</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><a href="#s0">Как работать с пособием</a></td>
+<td>песочница, план на 3 вечера</td>
+</tr>
+<tr>
+<td>1</td>
+<td><a href="#s1">Зачем нужен CompletableFuture</a></td>
+<td>боль блокирующего кода, <code>Future</code> vs <code>CompletableFuture</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="#s2">Быстрый старт за 5 минут</a></td>
+<td>первый пайплайн построчно</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="#s3">Создание</a></td>
+<td>8 способов создать future</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="#s4">Как забрать результат</a></td>
+<td><code>join</code>/<code>get</code>/<code>getNow</code>, таймауты, прерывания</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="#s5">Цепочки и комбинаторы</a></td>
+<td><code>thenApply</code>, <code>thenCompose</code>, <code>thenCombine</code>, <code>either</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="#s6">Ошибки</a></td>
+<td>обёртки, <code>exceptionally</code>, <code>handle</code>, <code>whenComplete</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="#s7">Потоки и пулы</a></td>
+<td>commonPool, свой executor, deadlock, MDC</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="#s8">Таймауты и отмена</a></td>
+<td><code>orTimeout</code>, <code>completeOnTimeout</code>, правда про <code>cancel</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="#s9">Много future: allOf / anyOf</a></td>
+<td>сбор результатов, частичный успех, first-success</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="#s10">Боевые паттерны</a></td>
+<td>агрегатор, retry, дедупликация, лимиты, тесты</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="#s11">14 ловушек</a></td>
+<td>«плохо → хорошо»</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="#s12">Шпаргалка и чек-лист ревью</a></td>
+<td>таблицы всех методов</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="#s13">Задачи: 25 штук</a></td>
+<td>блоки A–E, от разминки до code review</td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="#s14">Контрольные вопросы</a></td>
+<td>12 вопросов на понимание</td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="#s15">Решения и ответы</a></td>
+<td>ко всем задачам</td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="#s16">Что дальше</a></td>
+<td>Java 21, реактивщина, литература</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><a id="s0"></a></p>
+<h2 id="0">0. Как работать с пособием</h2>
+<p><strong>План на три вечера:</strong>
+1. Разделы 1–6 + блок задач A и B. Цель — свободно писать цепочки и не путать <code>thenApply</code>/<code>thenCompose</code>.
+2. Разделы 7–9 + блок C. Цель — понимать, где выполняется код, и не терять исключения.
+3. Раздел 10 + блок D и E. Цель — собрать агрегатор с таймаутами, ретраями и лимитами и уметь его тестировать.</p>
+<p><strong>Правило:</strong> каждый пример запускайте сами. Асинхронный код невозможно «понять глазами» — интуиция врёт именно там, где всё выглядит очевидно.</p>
+<h3 id="_2">Песочница</h3>
+<p>Все примеры ниже используют одни и те же вспомогательные методы. Создайте класс и кладите примеры внутрь него как методы (или в <code>main</code>).</p>
+<pre><code class="language-java">import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import java.util.stream.*;
+
+public class Sandbox {
+
+    /** Пул для «внешних вызовов». Daemon — чтобы JVM не висела после main. */
+    static final ExecutorService IO = Executors.newFixedThreadPool(8, r -&gt; {
+        Thread t = new Thread(r);
+        t.setName(&quot;io-&quot; + t.getId());
+        t.setDaemon(true);
+        return t;
+    });
+
+    static void log(String msg) {
+        System.out.printf(&quot;[%s] %s%n&quot;, Thread.currentThread().getName(), msg);
+    }
+
+    /** Имитация сетевого вызова. */
+    static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();          // всегда восстанавливаем флаг
+            throw new CompletionException(e);
+        }
+    }
+
+    /** Снимает обёртки CompletionException / ExecutionException. */
+    static Throwable unwrap(Throwable t) {
+        Throwable cur = t;
+        while ((cur instanceof CompletionException || cur instanceof ExecutionException)
+                &amp;&amp; cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        return cur;
+    }
+
+    static &lt;T&gt; T timed(String label, Supplier&lt;T&gt; body) {
+        long start = System.currentTimeMillis();
+        T value = body.get();
+        log(label + &quot; = &quot; + value + &quot; за &quot; + (System.currentTimeMillis() - start) + &quot; мс&quot;);
+        return value;
+    }
+}
+</code></pre>
+<p>Компилируйте с UTF-8, если в коде русские комментарии: <code>javac -encoding UTF-8 Sandbox.java</code>.</p>
+<p><strong>Про замеры в пособии.</strong> Все приведённые цифры получены на OpenJDK 17.0.21, 2 vCPU. Там, где важно поведение <code>commonPool</code>, запуск был с явным <code>-Djava.util.concurrent.ForkJoinPool.common.parallelism=N</code> — эта настройка меняет и число воркеров, и то, какой поток выполнит колбэк. Ваши миллисекунды будут другими; важны порядок величин и соотношения (в 4 раза быстрее / в 2 раза медленнее), а не точные числа.</p>
+<hr />
+<p><a id="s1"></a></p>
+<h2 id="1-completablefuture">1. Зачем нужен CompletableFuture</h2>
+<h3 id="11">1.1. Боль</h3>
+<p>Карточка товара в интернет-магазине собирается из четырёх источников, каждый отвечает 200 мс:</p>
+<pre><code class="language-java">Product product = productService.find(id);   // 200 мс
+Price price     = priceService.price(id);    // 200 мс
+int stock       = stockService.stock(id);    // 200 мс
+double rating   = reviewService.rating(id);  // 200 мс
+return new Card(product, price, stock, rating);
+</code></pre>
+<p>Пользователь ждёт <strong>800 мс</strong>, хотя данные независимы и могли бы прилететь за <strong>200 мс</strong>. Процессор при этом не занят — все четыре потока просто спят в ожидании сокета. Классическая ситуация, где асинхронность даёт выигрыш «в 4 раза» без единой оптимизации алгоритма.</p>
+<h3 id="12-future">1.2. Почему не хватит <code>Future</code></h3>
+<p><code>Future</code> появился в Java 5 и умеет ровно одно: «спроси результат, заблокируйся». Чтобы объединить два <code>Future</code>, придётся писать цикл с <code>get()</code> руками; колбэков нет, вручную завершить нельзя, ошибку можно получить только поймав <code>ExecutionException</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Возможность</th>
+<th><code>Future</code> (Java 5)</th>
+<th><code>CompletableFuture</code> (Java 8)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Забрать результат</td>
+<td><code>get()</code> — блокировка</td>
+<td><code>get()</code>/<code>join()</code> <strong>и</strong> колбэки</td>
+</tr>
+<tr>
+<td>Колбэк «когда готово»</td>
+<td>—</td>
+<td><code>thenApply</code>, <code>thenAccept</code>, <code>whenComplete</code>, …</td>
+</tr>
+<tr>
+<td>Цепочка преобразований</td>
+<td>—</td>
+<td><code>thenApply</code> / <code>thenCompose</code></td>
+</tr>
+<tr>
+<td>Объединить два результата</td>
+<td>вручную</td>
+<td><code>thenCombine</code>, <code>thenAcceptBoth</code></td>
+</tr>
+<tr>
+<td>Дождаться всех / первого</td>
+<td>вручную</td>
+<td><code>allOf</code> / <code>anyOf</code></td>
+</tr>
+<tr>
+<td>Завершить самому (из колбэка, из кэша)</td>
+<td>—</td>
+<td><code>complete</code>, <code>completeExceptionally</code></td>
+</tr>
+<tr>
+<td>Обработать ошибку без <code>try/catch</code></td>
+<td>—</td>
+<td><code>exceptionally</code>, <code>handle</code></td>
+</tr>
+<tr>
+<td>Таймаут без блокировки потока</td>
+<td>—</td>
+<td><code>orTimeout</code>, <code>completeOnTimeout</code> <code>9+</code></td>
+</tr>
+<tr>
+<td><code>cancel(true)</code> прерывает работу</td>
+<td>да (<code>FutureTask</code>)</td>
+<td><strong>нет</strong>, только помечает future отменённой</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13">1.3. Модель в голове</h3>
+<p><code>CompletableFuture&lt;T&gt;</code> реализует два интерфейса:
+* <code>Future&lt;T&gt;</code> — «результат когда-нибудь будет, можно спросить/отменить»;
+* <code>CompletionStage&lt;T&gt;</code> — «на результат можно подписаться и построить конвейер».</p>
+<p>Внутри — ссылка на результат (<code>null</code>, пока не готово) и стек подписчиков. Как только результат появляется, все подписчики запускаются: <strong>в том потоке, который завершил future, или в пуле — это зависит от метода</strong> (раздел 7).</p>
+<p>Три состояния: <strong>не завершена</strong> → <strong>завершена успешно</strong> / <strong>завершена с ошибкой</strong>. Отмена — это частный случай ошибки (<code>CancellationException</code>). Переход происходит <strong>ровно один раз</strong>: второй <code>complete(...)</code> вернёт <code>false</code> и будет проигнорирован (проверено).</p>
+<hr />
+<p><a id="s2"></a></p>
+<h2 id="2-5">2. Быстрый старт за 5 минут</h2>
+<pre><code class="language-java">public static void main(String[] args) {
+    CompletableFuture&lt;String&gt; future = CompletableFuture
+            .supplyAsync(() -&gt; {                       // 1. запустить в пуле IO
+                log(&quot;читаю товар&quot;);
+                sleep(200);
+                return &quot;Товар-42&quot;;
+            }, IO)
+            .thenApply(title -&gt; {                      // 2. преобразовать результат
+                log(&quot;строю DTO&quot;);
+                return title.toUpperCase();
+            })
+            .thenApply(title -&gt; &quot;Карточка: &quot; + title); // 3. ещё одно преобразование
+
+    log(&quot;main свободен, занимаюсь другими делами&quot;);
+    String card = future.join();                       // 4. дождаться на границе мира
+    log(card);
+}
+</code></pre>
+<p>Реальный вывод:</p>
+<pre><code>[main] main свободен, занимаюсь другими делами
+[io-12] читаю товар
+[io-12] строю DTO
+[main] Карточка: ТОВАР-42
+</code></pre>
+<p>Построчно:
+1. <code>supplyAsync(supplier, executor)</code> — «выполни это в пуле и верни future результата». Вызов <strong>возвращается сразу</strong>, тело ещё не выполнено.
+2. <code>thenApply(fn)</code> — «когда результат будет, прогони его через функцию». Обратите внимание: <code>thenApply</code> выполнился <strong>в том же потоке <code>io-12</code></strong>, а не в <code>main</code> и не в новом потоке.
+3. Цепочка возвращает <strong>новый</strong> future. Исходный не мутирует.
+4. <code>join()</code> — блокировка до готовности. Здесь она уместна: <code>main</code> — граница программы. Внутри бизнес-логики <code>join</code> почти всегда признак ошибки дизайна.</p>
+<blockquote>
+<p>⚠️ <strong>Первые грабли.</strong> <code>supplyAsync</code> без второго аргумента уходит в <code>ForkJoinPool.commonPool()</code> — общий на всю JVM пул с числом потоков <code>ядра − 1</code>. Для блокирующих сетевых вызовов он не предназначен (раздел 7). В этом пособии <strong>везде передаём свой executor</strong>.</p>
+</blockquote>
+<hr />
+<p><a id="s3"></a></p>
+<h2 id="3-future">3. Создание future</h2>
+<pre><code class="language-java">// 1. Уже готовое значение (заглушки, кэш, тесты)
+CompletableFuture&lt;String&gt; a = CompletableFuture.completedFuture(&quot;готово&quot;);
+
+// 2. Задача со результатом
+CompletableFuture&lt;String&gt; b = CompletableFuture.supplyAsync(() -&gt; load(), IO);
+
+// 3. Задача без результата — CompletableFuture&lt;Void&gt;
+CompletableFuture&lt;Void&gt; c = CompletableFuture.runAsync(() -&gt; sendMetric(), IO);
+
+// 4. Пустая коробка: завершу сам, когда придёт колбэк/событие
+CompletableFuture&lt;String&gt; d = new CompletableFuture&lt;&gt;();
+d.complete(&quot;значение&quot;);                    // true
+d.complete(&quot;другое&quot;);                      // false — значение уже зафиксировано
+d.completeExceptionally(new IOException());// false — поздно
+
+// 5. Уже упавшая future (9+)
+CompletableFuture&lt;String&gt; e = CompletableFuture.failedFuture(new IOException(&quot;нет сети&quot;));
+
+// 6. Завершить эту future значением из supplier, посчитанным в пуле (9+)
+CompletableFuture&lt;String&gt; f = new CompletableFuture&lt;String&gt;().completeAsync(() -&gt; load(), IO);
+
+// 7. Отложенный старт (9+): выполнится через 200 мс
+CompletableFuture&lt;String&gt; g = CompletableFuture.supplyAsync(
+        () -&gt; load(), CompletableFuture.delayedExecutor(200, TimeUnit.MILLISECONDS, IO));
+
+// 8. Только интерфейс CompletionStage, без методов Future (9+) — «нельзя отменить/дождаться»
+CompletionStage&lt;String&gt; h = CompletableFuture.completedStage(&quot;read-only&quot;);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Способ</th>
+<th>Когда применять</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>completedFuture(v)</code></td>
+<td>результат уже известен: кэш, дефолт, заглушка в тесте</td>
+</tr>
+<tr>
+<td><code>supplyAsync(s, ex)</code></td>
+<td>есть блокирующий/долгий вызов, нужен результат</td>
+</tr>
+<tr>
+<td><code>runAsync(r, ex)</code></td>
+<td>нужен только сайд-эффект (<code>Void</code>)</td>
+</tr>
+<tr>
+<td><code>new CompletableFuture&lt;&gt;()</code></td>
+<td>мост из callback/listener-API, ручное управление, retry, лимитеры</td>
+</tr>
+<tr>
+<td><code>failedFuture(t)</code> <code>9+</code></td>
+<td>быстро вернуть ошибку в едином асинхронном контракте</td>
+</tr>
+<tr>
+<td><code>completeAsync</code> <code>9+</code></td>
+<td>нужно вручную решить, когда завершить, но значение посчитать в пуле</td>
+</tr>
+<tr>
+<td><code>delayedExecutor</code> <code>9+</code></td>
+<td>отложенный запуск, backoff между ретраями, polling</td>
+</tr>
+<tr>
+<td><code>completedStage</code> / <code>minimalCompletionStage</code> <code>9+</code></td>
+<td>отдать наружу только «подписку», спрятав <code>complete</code>/<code>cancel</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Важный приём — единый контракт.</strong> Если метод возвращает <code>CompletableFuture</code>, он не должен бросать исключение синхронно: вызывающий обязан обрабатывать два разных канала ошибок. Плохо и хорошо:</p>
+<pre><code class="language-java">// ПЛОХО: ошибка валидации летит синхронно, сетевая — асинхронно
+CompletableFuture&lt;User&gt; find(long id) {
+    if (id &lt;= 0) throw new IllegalArgumentException(&quot;id&quot;);   // вызывающий не ждёт этого
+    return supplyAsync(() -&gt; api.user(id), IO);
+}
+
+// ХОРОШО: все ошибки внутри future
+CompletableFuture&lt;User&gt; find(long id) {
+    if (id &lt;= 0) return CompletableFuture.failedFuture(new IllegalArgumentException(&quot;id&quot;));
+    return supplyAsync(() -&gt; api.user(id), IO);
+}
+</code></pre>
+<hr />
+<p><a id="s4"></a></p>
+<h2 id="4">4. Как забрать результат</h2>
+<pre><code class="language-java">String v1 = cf.join();                       // блокирует; CompletionException (unchecked)
+String v2 = cf.get();                        // блокирует; ExecutionException + InterruptedException (checked)
+String v3 = cf.get(200, TimeUnit.MILLISECONDS); // + TimeoutException
+String v4 = cf.getNow(&quot;default&quot;);            // не блокирует: дефолт, если ещё не готово
+boolean done = cf.isDone();                  // готово ЛЮБЫМ способом, включая ошибку/отмену
+boolean bad  = cf.isCompletedExceptionally();
+boolean canc = cf.isCancelled();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>join()</code></th>
+<th><code>get()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ошибка результата</td>
+<td><code>CompletionException</code> (unchecked)</td>
+<td><code>ExecutionException</code> (checked)</td>
+</tr>
+<tr>
+<td>Прерывание потока</td>
+<td><strong>не реагирует</strong>, ждёт дальше</td>
+<td>бросает <code>InterruptedException</code></td>
+</tr>
+<tr>
+<td>Отменённая future</td>
+<td><code>CancellationException</code></td>
+<td><code>CancellationException</code></td>
+</tr>
+<tr>
+<td>Где применять</td>
+<td>внутри цепочек, в стримах, в лямбдах</td>
+<td>когда нужен таймаут или реакция на interrupt</td>
+</tr>
+</tbody>
+</table>
+<p>Три факта, которые регулярно становятся сюрпризом (все проверены):</p>
+<pre><code class="language-java">// 1. getNow на УПАВШЕЙ future бросает исключение, а не возвращает дефолт
+CompletableFuture&lt;String&gt; failed = CompletableFuture.failedFuture(new IllegalStateException(&quot;bad&quot;));
+failed.getNow(&quot;default&quot;);   // CompletionException! дефолт только для «ещё не готово»
+
+// 2. join() игнорирует interrupt. Поток, застрявший в join, нельзя разбудить
+//    ни interrupt(), ни executor.shutdownNow(). Отсюда — вечные висяки при deadlock.
+
+// 3. get(timeout) НЕ отменяет работу. Таймаут истёк — задача продолжает бежать.
+CompletableFuture&lt;String&gt; slow = CompletableFuture.supplyAsync(() -&gt; { sleep(300); return &quot;поздно&quot;; }, IO);
+try { slow.get(50, TimeUnit.MILLISECONDS); } catch (TimeoutException e) { /* работа идёт дальше */ }
+</code></pre>
+<p>Корректная обработка <code>get()</code> на границе сервиса:</p>
+<pre><code class="language-java">try {
+    return cf.get(200, TimeUnit.MILLISECONDS);
+} catch (TimeoutException e) {
+    return fallback;                                  // деградация
+} catch (ExecutionException e) {
+    throw new ServiceException(unwrap(e));            // разворачиваем обёртку
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();               // ОБЯЗАТЕЛЬНО восстановить флаг
+    throw new ServiceException(&quot;прервано&quot;, e);
+}
+</code></pre>
+<blockquote>
+<p>✅ <strong>Правило границ.</strong> <code>join</code>/<code>get</code> живут на границах: <code>main</code>, контроллер, тест, адаптер к синхронному API. Внутри асинхронного пайплайна результат передаётся через <code>thenApply</code>/<code>thenCompose</code>, а не достаётся блокировкой.</p>
+</blockquote>
+<hr />
+<p><a id="s5"></a></p>
+<h2 id="5">5. Цепочки и комбинаторы</h2>
+<h3 id="51">5.1. Три базовых продолжения</h3>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Лямбда</th>
+<th>Возвращает</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>thenApply</code></td>
+<td><code>T -&gt; U</code></td>
+<td><code>CF&lt;U&gt;</code></td>
+<td><strong>map</strong>: преобразовать значение</td>
+</tr>
+<tr>
+<td><code>thenAccept</code></td>
+<td><code>T -&gt; void</code></td>
+<td><code>CF&lt;Void&gt;</code></td>
+<td><strong>peek</strong>: потребить значение</td>
+</tr>
+<tr>
+<td><code>thenRun</code></td>
+<td><code>() -&gt; void</code></td>
+<td><code>CF&lt;Void&gt;</code></td>
+<td>сделать что-то после, значение не нужно</td>
+</tr>
+</tbody>
+</table>
+<p>У каждого есть две асинхронные версии: <code>thenApplyAsync(fn)</code> (в пул по умолчанию) и <code>thenApplyAsync(fn, executor)</code> (в ваш пул). <strong>Только <code>*Async</code>-версии принимают <code>Executor</code></strong> — <code>thenApply(fn, executor)</code> не скомпилируется.</p>
+<h3 id="52">5.2. Кто выполняет колбэк (проверено)</h3>
+<pre><code class="language-java">CompletableFuture.supplyAsync(() -&gt; { log(&quot;supplyAsync&quot;); return &quot;A&quot;; }, IO)
+    .thenApply(s      -&gt; { log(&quot;thenApply&quot;);                return s + &quot;B&quot;; })
+    .thenApplyAsync(s -&gt; { log(&quot;thenApplyAsync (common)&quot;);  return s + &quot;C&quot;; })
+    .thenApplyAsync(s -&gt; { log(&quot;thenApplyAsync (IO)&quot;);      return s + &quot;D&quot;; }, IO)
+    .thenAccept(s -&gt; log(&quot;итог &quot; + s))
+    .join();
+
+CompletableFuture.completedFuture(&quot;X&quot;)
+    .thenApply(s -&gt; { log(&quot;thenApply на уже готовой future&quot;); return s; });
+</code></pre>
+<pre><code>[io-12] supplyAsync
+[io-12] thenApply
+[ForkJoinPool.commonPool-worker-1] thenApplyAsync (common)
+[io-14] thenApplyAsync (IO)
+[io-14] итог ABCD
+[main] thenApply на уже готовой future
+</code></pre>
+<p><em>(Вывод получен с <code>-Djava.util.concurrent.ForkJoinPool.common.parallelism=3</code>. На машине с двумя ядрами параллельность commonPool равна 1, и вместо <code>commonPool-worker-1</code> вы увидите отдельный поток <code>Thread-N</code> — см. §7.1.)</em></p>
+<p><strong>Три правила, которые надо знать наизусть:</strong>
+1. <code>thenXxx</code> (без <code>Async</code>) выполняется в потоке, который <strong>завершил</strong> предыдущую стадию.
+2. Если предыдущая стадия <strong>уже завершена</strong> на момент подписки — в потоке, который <strong>вызвал</strong> <code>thenXxx</code> (в примере — <code>main</code>).
+3. <code>thenXxxAsync</code> всегда уходит в executor: явный или <code>commonPool</code>.</p>
+<p><strong>Четвёртое правило, о котором почти никто не знает (проверено экспериментом).</strong> <code>join()</code> и <code>get()</code> внутри себя вызывают <code>postComplete()</code> — то есть «помогают» разобрать очередь подписчиков. Поэтому не-Async колбэк иногда выполняется <strong>в потоке, вызвавшем <code>join</code></strong>, а не в том, который завершил future: это гонка. Замер: 300 прогонов «подписка → завершение из другого потока → join» дали 297 выполнений в потоке-завершителе и <strong>3 в <code>main</code></strong>; в варианте без <code>join</code> (ожидание на <code>CountDownLatch</code>) — 300 из 300 в завершителе.</p>
+<p>Практический вывод: <strong>никогда не полагайтесь на конкретный поток</strong> для не-Async колбэка. Он может оказаться на потоке Netty/HTTP-клиента, на потоке, завершившем стадию, или на вашем потоке из <code>join</code>. Если поток важен (тяжёлый расчёт, блокирующий вызов, контекст) — только <code>thenApplyAsync(fn, свойПул)</code>.</p>
+<h3 id="53-thencompose">5.3. <code>thenCompose</code> — когда следующий шаг тоже асинхронный</h3>
+<p>Классическая ошибка: <code>thenApply</code> с функцией, которая сама возвращает future.</p>
+<pre><code class="language-java">// ПЛОХО: получили матрёшку
+CompletableFuture&lt;CompletableFuture&lt;List&lt;Order&gt;&gt;&gt; nested =
+        api.user(id).thenApply(user -&gt; api.orders(user.id()));   // CF&lt;CF&lt;...&gt;&gt;
+List&lt;Order&gt; orders = nested.join().join();                       // двойной join — запах
+
+// ХОРОШО: thenCompose = flatMap
+CompletableFuture&lt;List&lt;Order&gt;&gt; flat =
+        api.user(id).thenCompose(user -&gt; api.orders(user.id()));
+</code></pre>
+<p><strong>Правило выбора:</strong> функция возвращает обычное значение → <code>thenApply</code>; возвращает <code>CompletableFuture</code> → <code>thenCompose</code>.</p>
+<p><code>thenCompose</code> выстраивает <strong>последовательность</strong>: второй вызов стартует только после первого. Замер (оба вызова по 200 мс):</p>
+<pre><code class="language-java">timed(&quot;последовательно&quot;, () -&gt; api.user(1).thenCompose(u -&gt; api.orders(u.id())).join());
+// [main] последовательно = ... за 409 мс
+</code></pre>
+<h3 id="54-thencombine">5.4. <code>thenCombine</code> — два независимых вызова параллельно</h3>
+<pre><code class="language-java">CompletableFuture&lt;User&gt; user = api.user(1);      // стартовал СЕЙЧАС
+CompletableFuture&lt;Promo&gt; promo = api.promo(1);   // стартовал СЕЙЧАС
+CompletableFuture&lt;Page&gt; page = user.thenCombine(promo, (u, p) -&gt; new Page(u, p));
+// [main] параллельно = ... за 205 мс
+</code></pre>
+<p>Аргументы вычисляются до вызова метода, поэтому <code>promo</code> уже бежит, пока <code>user</code> не готов. Родственники:</p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Что делает</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>thenCombine(other, (a,b) -&gt; c)</code></td>
+<td>объединить два значения</td>
+<td><code>CF&lt;C&gt;</code></td>
+</tr>
+<tr>
+<td><code>thenAcceptBoth(other, (a,b) -&gt; {})</code></td>
+<td>потребить оба</td>
+<td><code>CF&lt;Void&gt;</code></td>
+</tr>
+<tr>
+<td><code>runAfterBoth(other, () -&gt; {})</code></td>
+<td>просто дождаться обоих</td>
+<td><code>CF&lt;Void&gt;</code></td>
+</tr>
+<tr>
+<td><code>applyToEither(other, a -&gt; c)</code></td>
+<td>взять <strong>первый пришедший</strong> результат</td>
+<td><code>CF&lt;C&gt;</code></td>
+</tr>
+<tr>
+<td><code>acceptEither(other, a -&gt; {})</code></td>
+<td>потребить первый</td>
+<td><code>CF&lt;Void&gt;</code></td>
+</tr>
+<tr>
+<td><code>runAfterEither(other, () -&gt; {})</code></td>
+<td>отреагировать на первый</td>
+<td><code>CF&lt;Void&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>Если любой из участников <code>thenCombine</code> упал — итог упал (проверено), второй результат никого не интересует, но его работа не отменяется.</p>
+<h3 id="55">5.5. Дерево решений</h3>
+<pre><code>Следующий шаг зависит от результата?
+├── нет  → два независимых вызова: thenCombine / allOf
+└── да   → функция возвращает future?
+           ├── да  → thenCompose
+           └── нет → thenApply (значение) / thenAccept (сайд-эффект) / thenRun (ничего не нужно)
+Нужен первый из нескольких? → anyOf (первый ЛЮБОЙ) или firstSuccessful (первый УСПЕШНЫЙ, §10.4)
+Нужны все?                  → allOf + сбор через join (§9)
+</code></pre>
+<hr />
+<p><a id="s6"></a></p>
+<h2 id="6">6. Ошибки</h2>
+<h3 id="61-travels">6.1. Как исключение travels по цепочке</h3>
+<p>Исключение из любого звена «проваливается» вниз, <strong>пропуская</strong> все <code>thenApply</code>/<code>thenAccept</code>/<code>thenCompose</code>, пока не встретит <code>exceptionally</code>/<code>handle</code>/<code>whenComplete</code>.</p>
+<pre><code class="language-java">CompletableFuture.supplyAsync(() -&gt; { throw new IllegalStateException(&quot;бум&quot;); }, IO)
+    .thenApply(s -&gt; s + &quot;!&quot;)        // пропущен
+    .thenApply(s -&gt; s + &quot;?&quot;)        // пропущен
+    .exceptionally(ex -&gt; &quot;дефолт&quot;)  // сработал
+    .thenAccept(v -&gt; log(v));       // дефолт
+</code></pre>
+<p>Исключение, брошенное <strong>внутри</strong> <code>supplyAsync</code>, не вылетает в вызывающий поток: оно фиксируется в future. Значит <code>try/catch</code> вокруг <code>supplyAsync(...)</code> бесполезен — ловить надо в цепочке или на <code>join</code>.</p>
+<h3 id="62">6.2. Обёртки: главная бытовая боль</h3>
+<p><code>CompletableFuture</code> оборачивает исключения в <code>CompletionException</code> (при <code>join</code>/колбэках) и <code>ExecutionException</code> (при <code>get</code>). Что именно увидит ваш обработчик — <strong>зависит от того, где произошла ошибка</strong>. Измерено на JDK 17:</p>
+<table>
+<thead>
+<tr>
+<th>Сценарий</th>
+<th>Что получает <code>exceptionally</code>/<code>handle</code>/<code>whenComplete</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>supplyAsync</code> бросил <code>IllegalStateException</code></td>
+<td><code>CompletionException</code> → <code>IllegalStateException</code></td>
+</tr>
+<tr>
+<td><code>failedFuture(new IOException())</code>, обработчик сразу за ней</td>
+<td><strong>сам <code>IOException</code></strong>, без обёртки</td>
+</tr>
+<tr>
+<td>та же future, но между ней и обработчиком есть <code>thenApply</code></td>
+<td><code>CompletionException</code> → <code>IOException</code></td>
+</tr>
+<tr>
+<td><code>cf.completeExceptionally(new IOException())</code>, обработчик сразу</td>
+<td><strong>сам <code>IOException</code></strong></td>
+</tr>
+<tr>
+<td><code>join()</code> упавшей future</td>
+<td><code>CompletionException</code> → исходное</td>
+</tr>
+<tr>
+<td><code>get()</code> упавшей future</td>
+<td><code>ExecutionException</code> → исходное</td>
+</tr>
+<tr>
+<td>отменённая future: <code>join()</code></td>
+<td><code>CancellationException</code></td>
+</tr>
+<tr>
+<td>отменённая future: <code>join()</code> у <strong>потомка</strong> (<code>thenApply</code>)</td>
+<td><code>CompletionException</code> → <code>CancellationException</code></td>
+</tr>
+</tbody>
+</table>
+<p>Вывод: <strong>никогда не пишите <code>catch (CompletionException e)</code> в надежде на конкретный тип</strong>. Разворачивайте:</p>
+<pre><code class="language-java">static Throwable unwrap(Throwable t) {
+    Throwable cur = t;
+    while ((cur instanceof CompletionException || cur instanceof ExecutionException)
+            &amp;&amp; cur.getCause() != null) cur = cur.getCause();
+    return cur;
+}
+
+// применение
+.exceptionally(ex -&gt; {
+    Throwable cause = unwrap(ex);
+    if (cause instanceof TimeoutException) return cachedValue;
+    if (cause instanceof NotFoundException) return null;
+    throw new CompletionException(cause);   // остальные — дальше
+})
+</code></pre>
+<h3 id="63">6.3. Три обработчика: чем отличаются</h3>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Когда вызывается</th>
+<th>Может изменить результат?</th>
+<th>Что летит дальше</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exceptionally(ex -&gt; T)</code></td>
+<td>только при ошибке</td>
+<td><strong>да</strong>, вернуть запасное значение</td>
+<td>ваш результат либо ваша новая ошибка</td>
+</tr>
+<tr>
+<td><code>handle((v, ex) -&gt; U)</code></td>
+<td>всегда</td>
+<td><strong>да</strong>, оба канала</td>
+<td>новый результат/ошибка</td>
+</tr>
+<tr>
+<td><code>whenComplete((v, ex) -&gt; {})</code></td>
+<td>всегда</td>
+<td><strong>нет</strong></td>
+<td><strong>исходный</strong> результат/ошибка</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// exceptionally — «запасной аэродром», тип результата сохраняется
+api.rating(id).exceptionally(ex -&gt; 0.0);
+
+// handle — превратить и успех, и ошибку в общий тип
+api.rating(id).handle((value, ex) -&gt; ex == null ? Result.ok(value) : Result.err(unwrap(ex)));
+
+// whenComplete — только наблюдение (лог, метрика, освобождение ресурса)
+api.rating(id).whenComplete((value, ex) -&gt; {
+    if (ex != null) log.warn(&quot;рейтинг недоступен&quot;, unwrap(ex));
+});
+</code></pre>
+<p>Тонкости, проверенные экспериментом:</p>
+<pre><code class="language-java">// 1. whenComplete НЕ лечит ошибку. Классический баг:
+cf.whenComplete((v, ex) -&gt; log(&quot;ошибка &quot; + ex))  // дальше ошибка летит как летела
+  .thenAccept(v -&gt; log(&quot;сюда не попадём&quot;));
+
+// 2. Если колбэк whenComplete сам бросил исключение, а источник уже упал —
+//    выживает ИСХОДНОЕ исключение, новое теряется.
+// 3. Если источник успешен, а whenComplete бросил — потомок упадёт с новым исключением.
+// 4. Исключение, брошенное внутри exceptionally/handle, заменяет исходное.
+// 5. exceptionally на успешной future не вызывается вообще.
+</code></pre>
+<h3 id="64-fallback-exceptionallycompose-12">6.4. Асинхронный fallback: <code>exceptionallyCompose</code> <code>12+</code></h3>
+<pre><code class="language-java">// нужно сходить в резервный сервис — он тоже асинхронный
+api.primaryPrice(id)
+   .exceptionallyCompose(ex -&gt; api.backupPrice(id))     // 12+
+   .exceptionally(ex -&gt; Price.DEFAULT);                 // последний рубеж
+
+// на Java 8–11 то же самое через handle + thenCompose:
+api.primaryPrice(id)
+   .handle((price, ex) -&gt; ex == null ? CompletableFuture.completedFuture(price) : api.backupPrice(id))
+   .thenCompose(Function.identity());
+</code></pre>
+<h3 id="65-checked-">6.5. Checked-исключения в лямбдах</h3>
+<p><code>Supplier</code>/<code>Function</code> не объявляют <code>throws</code>, поэтому checked-исключение приходится оборачивать:</p>
+<pre><code class="language-java">CompletableFuture.supplyAsync(() -&gt; {
+    try {
+        return objectMapper.readValue(json, Product.class);   // throws JsonProcessingException
+    } catch (JsonProcessingException e) {
+        throw new CompletionException(e);                     // сохранили причину
+    }
+}, IO);
+</code></pre>
+<p>Не глотайте (<code>catch (Exception e) { return null; }</code>) — <code>null</code> вернётся как валидный результат и упадёт <code>NPE</code> через три звена, где уже никто не поймёт, что случилось.</p>
+<h2 id="whencomplete">&gt; ✅ <strong>Правило одного логирования.</strong> Логируйте ошибку один раз — на границе, где принимаете решение (деградация/проброс). <code>whenComplete</code> с логом на каждой стадии превращает один сбой в десять строк стектрейса.</h2>
+<p><a id="s7"></a></p>
+<h2 id="7">7. Потоки и пулы: где на самом деле выполняется ваш код</h2>
+<h3 id="71-commonpool">7.1. Что такое <code>commonPool</code> и почему он вам не подходит</h3>
+<p><code>ForkJoinPool.commonPool()</code> — общий пул на всю JVM:
+* размер по умолчанию <code>Runtime.availableProcessors() − 1</code>;
+* потоки <strong>daemon</strong> — при завершении <code>main</code> работа может быть брошена на середине;
+* если параллельность получилась <code>≤ 1</code> (одно ядро, контейнер с лимитом CPU), <code>CompletableFuture</code> вообще <strong>создаёт новый поток на каждую задачу</strong> — это легко не заметить и получить тысячи потоков;
+* им же пользуются <code>parallelStream()</code>, другие библиотеки, ваш фреймворк.</p>
+<p>Эксперимент (запуск с <code>-Djava.util.concurrent.ForkJoinPool.common.parallelism=2</code>): забиваем <code>commonPool</code> двумя блокирующими делами и просим выполнить дешёвую задачу:</p>
+<pre><code class="language-java">for (int i = 0; i &lt; 2; i++) CompletableFuture.runAsync(() -&gt; sleep(600));  // забили пул
+sleep(50);
+long start = System.currentTimeMillis();
+CompletableFuture.supplyAsync(() -&gt; &quot;дешёвая задача&quot;).join();
+log(&quot;ждала &quot; + (System.currentTimeMillis() - start) + &quot; мс&quot;);
+// [main] ждала 551 мс
+</code></pre>
+<p>Дешёвая задача ждала полсекунды, потому что все воркеры спали в <code>Thread.sleep</code>. В продакшене это выглядит как «под нагрузкой необъяснимо тормозит всё приложение», включая <code>parallelStream</code> в соседнем модуле.</p>
+<blockquote>
+<p>✅ <strong>Правило.</strong> Блокирующий IO (HTTP, JDBC, файлы) — <strong>только в свой выделенный пул</strong>. <code>commonPool</code> — для коротких CPU-задач без блокировок.</p>
+</blockquote>
+<h3 id="72-executor-">7.2. Свой executor: минимальный продакшен-вариант</h3>
+<pre><code class="language-java">static ExecutorService ioPool(String name, int threads, int queueCapacity) {
+    AtomicInteger counter = new AtomicInteger();
+    return new ThreadPoolExecutor(
+            threads, threads,
+            60, TimeUnit.SECONDS,
+            new ArrayBlockingQueue&lt;&gt;(queueCapacity),                 // очередь ОГРАНИЧЕНА
+            r -&gt; {
+                Thread t = new Thread(r, name + &quot;-&quot; + counter.incrementAndGet());
+                t.setDaemon(false);                                  // для бизнес-задач лучше не daemon
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());                   // лучше явный отказ, чем тихая потеря
+}
+</code></pre>
+<p>Что здесь важно и почему:
+* <strong>Имя потока</strong> (<code>billing-io-3</code>) — без него разбор инцидента по логам невозможен.
+* <strong>Ограниченная очередь</strong>: <code>Executors.newFixedThreadPool</code> использует неограниченную <code>LinkedBlockingQueue</code> — при перегрузе вы получите <code>OutOfMemoryError</code> вместо честного отказа.
+* <strong>Политика отказа</strong>: <code>AbortPolicy</code> бросит <code>RejectedExecutionException</code> <strong>синхронно из <code>supplyAsync</code></strong> — ещё один повод оборачивать создание future в <code>try/catch</code> на границе. <code>CallerRunsPolicy</code> даёт естественный backpressure, но выполняет блокирующий вызов на потоке вызывающего (для HTTP-сервера это часто хуже).
+* <strong><code>shutdown()</code></strong> при остановке приложения. Пул, созданный внутри метода на каждый запрос, — утечка потоков (ловушка № 9).</p>
+<p><strong>Сколько потоков?</strong>
+* CPU-bound: <code>ядра</code> или <code>ядра + 1</code>. Больше — только лишние переключения контекста.
+* IO-bound: <code>ядра × (1 + время_ожидания / время_счёта)</code>. При 200 мс ожидания и 1 мс счёта на 4 ядрах формула даёт ~800 — на практике ставят поменьше и ограничивают сверху возможностями downstream-сервиса (нет смысла в 800 потоках, если у сервиса лимит 50 RPS). Реальный ориентир: начните с <code>2 × ядра … 50</code>, измерьте, скорректируйте.
+* <strong>Отдельный пул на каждый downstream</strong> (bulkhead): медленный сервис рекомендаций не должен съедать потоки, нужные для оплаты.</p>
+<h3 id="73-deadlock">7.3. Deadlock, который сложно диагностировать</h3>
+<pre><code class="language-java">ExecutorService single = Executors.newFixedThreadPool(1);
+
+CompletableFuture&lt;String&gt; outer = CompletableFuture.supplyAsync(() -&gt; {
+    CompletableFuture&lt;String&gt; inner = CompletableFuture.supplyAsync(() -&gt; &quot;inner&quot;, single);
+    return inner.join();          // ждём задачу, которой нужен ЕДИНСТВЕННЫЙ занятый поток
+}, single);
+
+outer.get(400, TimeUnit.MILLISECONDS);   // TimeoutException — стадия не завершится никогда
+</code></pre>
+<p>Проверено: не завершится. Хуже того — <code>join()</code> <strong>не реагирует на interrupt</strong>, поэтому <code>single.shutdownNow()</code> не разбудит поток, и JVM не остановится. Симптомы в бою: тред-дамп с воркерами в <code>CompletableFuture.waitingGet</code>, растущая очередь, «сервис завис после деплоя».</p>
+<p>Правила: <strong>никогда не <code>join</code>/<code>get</code> внутри стадии на том же пуле</strong>; вместо вложенного <code>join</code> — <code>thenCompose</code>; для вложенных задач — отдельный пул.</p>
+<h3 id="74-threadlocal-mdc-securitycontext">7.4. ThreadLocal, MDC, SecurityContext не переезжают в другой поток</h3>
+<pre><code class="language-java">MDC.put(&quot;traceId&quot;, &quot;req-42&quot;);
+CompletableFuture.runAsync(() -&gt; log.info(&quot;...&quot;), IO);   // traceId потерян
+</code></pre>
+<p>Решение — декоратор executor, который снимает контекст в вызывающем потоке и восстанавливает в рабочем (проверено на <code>ThreadLocal</code>):</p>
+<pre><code class="language-java">static Executor contextAware(Executor delegate) {
+    Map&lt;String, String&gt; captured = MDC.getCopyOfContextMap();   // снимок ЗДЕСЬ, в вызывающем потоке
+    return task -&gt; delegate.execute(() -&gt; {
+        Map&lt;String, String&gt; previous = MDC.getCopyOfContextMap();
+        if (captured != null) MDC.setContextMap(captured); else MDC.clear();
+        try {
+            task.run();
+        } finally {
+            if (previous != null) MDC.setContextMap(previous); else MDC.clear();
+        }
+    });
+}
+
+// использовать КАЖДЫЙ раз, когда передаёте executor:
+CompletableFuture.supplyAsync(() -&gt; load(), contextAware(IO))
+                 .thenApplyAsync(this::map, contextAware(IO));
+</code></pre>
+<p>Осторожно: снимок делается в момент вызова <code>contextAware(...)</code>, а не в момент выполнения задачи — для длинных цепочек создавайте обёртку один раз рядом со стартом запроса. <code>SecurityContextHolder</code>, транзакции Spring и <code>RequestScope</code> через границу потока тоже не переносятся — транзакцию нельзя «продолжить» в другом потоке.</p>
+<h3 id="75">7.5. Куда девать тяжёлый колбэк</h3>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Колбэк — чистая функция на микросекунды</td>
+<td><code>thenApply</code> (не плодим переключения)</td>
+</tr>
+<tr>
+<td>Колбэк парсит 10 МБ JSON / считает</td>
+<td><code>thenApplyAsync(fn, cpuPool)</code></td>
+</tr>
+<tr>
+<td>Колбэк делает блокирующий вызов</td>
+<td>вынести в отдельную стадию <code>thenComposeAsync(x -&gt; supplyAsync(..., ioPool), ioPool)</code></td>
+</tr>
+<tr>
+<td>Future завершает поток HTTP-клиента (Netty)</td>
+<td><strong>обязательно</strong> <code>*Async</code> со своим пулом: иначе блокируете event loop</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><a id="s8"></a></p>
+<h2 id="8">8. Таймауты и отмена</h2>
+<h3 id="81-ortimeout-completeontimeout-9">8.1. <code>orTimeout</code> и <code>completeOnTimeout</code> <code>9+</code></h3>
+<pre><code class="language-java">CompletableFuture&lt;Price&gt; price = api.price(id)
+        .orTimeout(500, TimeUnit.MILLISECONDS);          // упадёт TimeoutException
+
+CompletableFuture&lt;Double&gt; rating = api.rating(id)
+        .completeOnTimeout(0.0, 300, TimeUnit.MILLISECONDS);  // вернёт дефолт
+</code></pre>
+<p>Четыре факта, которые надо помнить (все проверены):
+1. Оба метода <strong>мутируют ту же самую future и возвращают <code>this</code></strong>, а не копию. <code>api.rating(id).completeOnTimeout(...)</code> меняет future, которую вам вернул клиент, — если она где-то расшарена, дефолт увидят все.
+2. Они <strong>не останавливают работу</strong>. Задача доработает и потратит ресурсы; результат просто будет проигнорирован.
+3. <code>orTimeout</code> даёт <code>TimeoutException</code>, обёрнутый в <code>CompletionException</code> при <code>join</code>.
+4. <code>get(50, MS)</code> ведёт себя иначе: он не меняет future, а лишь ограничивает <strong>ваше</strong> ожидание. Future остаётся живой, и позже её можно использовать.</p>
+<p>Разница на практике:</p>
+<pre><code class="language-java">// «Мне нужен ответ ИЛИ дефолт через 300 мс» — completeOnTimeout
+// «Мне нужен ответ ИЛИ ошибка через 500 мс» — orTimeout
+// «Я подожду 200 мс, а future пусть живёт (например, она в кэше)» — get(200, MS)
+</code></pre>
+<h3 id="82-java-8">8.2. Таймаут на Java 8 (и когда нужен свой)</h3>
+<pre><code class="language-java">static final ScheduledExecutorService TIMER = Executors.newScheduledThreadPool(1, r -&gt; {
+    Thread t = new Thread(r, &quot;cf-timeout&quot;); t.setDaemon(true); return t;
+});
+
+static &lt;T&gt; CompletableFuture&lt;T&gt; withTimeout(CompletableFuture&lt;T&gt; source, long ms) {
+    CompletableFuture&lt;T&gt; result = new CompletableFuture&lt;&gt;();       // отдельная future!
+    ScheduledFuture&lt;?&gt; alarm = TIMER.schedule(
+            () -&gt; result.completeExceptionally(new TimeoutException(&quot;timeout &quot; + ms + &quot; ms&quot;)),
+            ms, TimeUnit.MILLISECONDS);
+    source.whenComplete((value, ex) -&gt; {
+        alarm.cancel(false);                                       // не течём таймерами
+        if (ex != null) result.completeExceptionally(ex); else result.complete(value);
+    });
+    return result;
+}
+</code></pre>
+<p>Этот вариант полезен и на новых JDK, когда нельзя мутировать исходную future (она в кэше и её ждут другие).</p>
+<h3 id="83-cancel">8.3. Правда про <code>cancel</code></h3>
+<pre><code class="language-java">AtomicBoolean interrupted = new AtomicBoolean(false);
+CompletableFuture&lt;String&gt; task = CompletableFuture.supplyAsync(() -&gt; {
+    try { Thread.sleep(400); } catch (InterruptedException e) { interrupted.set(true); }
+    return &quot;готово&quot;;
+}, IO);
+sleep(50);
+task.cancel(true);      // true — «прервать, если выполняется»? НЕТ.
+sleep(500);
+log(&quot;прервана ли задача: &quot; + interrupted.get());   // false — проверено
+</code></pre>
+<ul>
+<li><code>cancel(mayInterruptIfRunning)</code> у <code>CompletableFuture</code> <strong>игнорирует аргумент</strong>. Это просто <code>completeExceptionally(new CancellationException())</code>. Работа продолжается, поток не прерывается. В javadoc это написано прямым текстом — и это регулярно спрашивают на собеседованиях.</li>
+<li>Отменённая future: <code>isCancelled() == true</code>, <code>join()</code> бросает <code>CancellationException</code>.</li>
+<li><strong>Потомки</strong> (<code>thenApply</code> и др.) получают <code>CompletionException(CancellationException)</code>, и их <code>isCancelled()</code> — <code>false</code>. Не проверяйте отмену по потомку.</li>
+</ul>
+<p>Как сделать настоящую отмену — протащить её в клиент:</p>
+<pre><code class="language-java">static CompletableFuture&lt;Response&gt; call(Request request) {
+    CompletableFuture&lt;Response&gt; cf = new CompletableFuture&lt;&gt;();
+    Call http = httpClient.newCall(request);            // пример: OkHttp
+    cf.whenComplete((v, ex) -&gt; { if (cf.isCancelled()) http.cancel(); });
+    http.enqueue(new Callback() {
+        public void onResponse(Call c, Response r) { cf.complete(r); }
+        public void onFailure(Call c, IOException e) { cf.completeExceptionally(e); }
+    });
+    return cf;
+}
+</code></pre>
+<blockquote>
+<p>✅ <strong>Правило.</strong> Таймаут ставьте <strong>в клиенте</strong> (connect/read timeout) — он реально освобождает сокет и поток. <code>orTimeout</code> — страховка сверху, чтобы ваш пайплайн не завис, если клиент чего-то не учёл.</p>
+</blockquote>
+<hr />
+<p><a id="s9"></a></p>
+<h2 id="9-future-allof-anyof">9. Много future: <code>allOf</code> и <code>anyOf</code></h2>
+<h3 id="91-allof">9.1. <code>allOf</code> — дождаться всех</h3>
+<pre><code class="language-java">CompletableFuture&lt;Void&gt; all = CompletableFuture.allOf(f1, f2, f3);
+</code></pre>
+<p>Что важно (проверено):
+* Возвращает <code>CompletableFuture&lt;Void&gt;</code> — <strong>результатов внутри нет</strong>, их собирают отдельно.
+* Ждёт <strong>все</strong> future, даже если одна упала через 50 мс, а остальные работают 400 мс: <code>allOf</code> завершился через 402 мс. Раннего выхода нет.
+* Если упала хотя бы одна — итог упавший. <strong>Какое именно исключение вы получите — деталь реализации</strong> (зависит от порядка аргументов, а не от времени падения). В эксперименте <code>allOf(f_late, f_early)</code> дал <code>late-fail</code>, а <code>allOf(f_early, f_late)</code> — <code>early-fail</code>. Никогда не стройте логику на «первом» исключении.
+* <code>allOf()</code> без аргументов — уже завершённая future.
+* <code>allOf</code> <strong>не ограничивает параллелизм</strong>: 1000 future — это 1000 одновременных запросов к downstream (§10.6).</p>
+<h3 id="92-sequence">9.2. Правильный сбор результатов: <code>sequence</code></h3>
+<pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;List&lt;T&gt;&gt; sequence(List&lt;CompletableFuture&lt;T&gt;&gt; futures) {
+    return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+            .thenApply(ignored -&gt; futures.stream()
+                    .map(CompletableFuture::join)     // безопасно: все уже завершены
+                    .collect(Collectors.toList()));
+}
+</code></pre>
+<p>Порядок сохраняется (он берётся из списка, а не из порядка завершения), <code>join</code> не блокирует, ошибка любой future корректно проваливается в итог. Это самый полезный утилитный метод в теме — выучите наизусть.</p>
+<h3 id="93-">9.3. Частичный успех: не ронять всё из-за одного источника</h3>
+<pre><code class="language-java">record Result&lt;T&gt;(T value, String error) {
+    static &lt;T&gt; Result&lt;T&gt; ok(T v) { return new Result&lt;&gt;(v, null); }
+    static &lt;T&gt; Result&lt;T&gt; err(String e) { return new Result&lt;&gt;(null, e); }
+}
+
+List&lt;CompletableFuture&lt;Result&lt;Product&gt;&gt;&gt; stages = ids.stream()
+        .map(id -&gt; api.product(id)
+                .&lt;Result&lt;Product&gt;&gt;thenApply(Result::ok)                 // явный тип-параметр обязателен
+                .exceptionally(ex -&gt; Result.err(unwrap(ex).getMessage())))
+        .collect(Collectors.toList());
+
+List&lt;Result&lt;Product&gt;&gt; results = sequence(stages).join();
+// [OK(Product[1]), ERR(product unavailable), OK(Product[3])]
+</code></pre>
+<p>Ключ: <code>exceptionally</code> ставится <strong>на каждую</strong> future до <code>allOf</code>. Тогда <code>allOf</code> не падает и вы получаете полную картину: что удалось, что нет. Это стандарт для агрегаторов и батч-эндпоинтов.</p>
+<h3 id="94-anyof">9.4. <code>anyOf</code> — первый завершившийся (не первый успешный!)</h3>
+<pre><code class="language-java">CompletableFuture&lt;Object&gt; any = CompletableFuture.anyOf(mirror1, mirror2);
+</code></pre>
+<ul>
+<li>Тип — <code>Object</code> (общий предок), придётся кастовать.</li>
+<li>Завершается <strong>первым любым</strong> исходом, включая ошибку: если самое быстрое зеркало падает за 30 мс, <code>anyOf</code> упадёт, хотя через 120 мс пришёл бы успешный ответ (проверено).</li>
+<li>Подходит для «гонки» однотипных запросов, где ошибка тоже приемлема, и для «первый сигнал» (данные или таймаут).</li>
+</ul>
+<p>Для «первый <strong>успешный</strong>» нужен свой комбинатор — §10.4.</p>
+<hr />
+<p><a id="s10"></a></p>
+<h2 id="10-middle">10. Боевые паттерны (набор уверенного middle)</h2>
+<p>Домен для всех примеров — карточка товара. Клиент выглядит так (мок с задержкой 150 мс):</p>
+<pre><code class="language-java">record Product(long id, String title) {}
+record Price(long id, double amount, String currency) {}
+record Card(Product product, Price price, int stock, double rating, List&lt;String&gt; recs) {}
+
+interface ShopApi {
+    CompletableFuture&lt;Product&gt; product(long id);
+    CompletableFuture&lt;Price&gt; price(long id);
+    CompletableFuture&lt;Integer&gt; stock(long id);
+    CompletableFuture&lt;Double&gt; rating(long id);        // некритичный
+    CompletableFuture&lt;List&lt;String&gt;&gt; recs(long id);    // некритичный
+}
+</code></pre>
+<h3 id="101-fan-out-fan-in">10.1. Агрегатор: fan-out / fan-in с деградацией</h3>
+<pre><code class="language-java">static CompletableFuture&lt;Card&gt; card(ShopApi api, long id) {
+    CompletableFuture&lt;Product&gt; product = api.product(id);          // критичный
+    CompletableFuture&lt;Price&gt;   price   = api.price(id);            // критичный
+    CompletableFuture&lt;Integer&gt; stock   = api.stock(id);            // критичный
+
+    CompletableFuture&lt;Double&gt; rating = api.rating(id)              // некритичный
+            .completeOnTimeout(0.0, 300, TimeUnit.MILLISECONDS)
+            .exceptionally(ex -&gt; 0.0);
+
+    CompletableFuture&lt;List&lt;String&gt;&gt; recs = api.recs(id)            // некритичный
+            .completeOnTimeout(List.&lt;String&gt;of(), 300, TimeUnit.MILLISECONDS)
+            .exceptionally(ex -&gt; List.of());
+
+    return CompletableFuture.allOf(product, price, stock, rating, recs)
+            .thenApply(ignored -&gt; new Card(product.join(), price.join(), stock.join(),
+                                           rating.join(), recs.join()))
+            .orTimeout(2, TimeUnit.SECONDS);                       // общий бюджет
+}
+</code></pre>
+<p>Измеренное поведение (5 источников по 150 мс):</p>
+<table>
+<thead>
+<tr>
+<th>Сценарий</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>всё живо</td>
+<td>карточка за <strong>165 мс</strong> (вместо 750 мс последовательно)</td>
+</tr>
+<tr>
+<td>упал <code>price</code> (критичный)</td>
+<td>вся future падает с <code>IllegalStateException: price unavailable</code></td>
+</tr>
+<tr>
+<td>упали <code>rating</code> и <code>recs</code></td>
+<td>карточка собрана: <code>rating=0.0, recs=[]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Три принципа, которые здесь зашиты:
+1. <strong>Разделяйте критичные и некритичные источники.</strong> Для некритичных — таймаут + дефолт, для критичных — честная ошибка.
+2. <strong>Таймаут на источник + общий бюджет.</strong> Иначе 5 источников по 300 мс «легально» съедят 1.5 с.
+3. <strong>Никаких <code>join</code> до <code>allOf</code>.</strong> <code>join</code> внутри <code>thenApply</code> после <code>allOf</code> безопасен: всё уже готово.</p>
+<h3 id="102-retry-backoff">10.2. Retry с экспоненциальным backoff</h3>
+<pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;T&gt; retry(Supplier&lt;CompletableFuture&lt;T&gt;&gt; action,
+                                      int maxAttempts,
+                                      long baseDelayMs,
+                                      Predicate&lt;Throwable&gt; retryable) {
+    CompletableFuture&lt;T&gt; result = new CompletableFuture&lt;&gt;();
+    attempt(action, maxAttempts, baseDelayMs, retryable, 1, result);
+    return result;
+}
+
+private static &lt;T&gt; void attempt(Supplier&lt;CompletableFuture&lt;T&gt;&gt; action, int max, long base,
+                                Predicate&lt;Throwable&gt; retryable, int n, CompletableFuture&lt;T&gt; result) {
+    CompletableFuture&lt;T&gt; call;
+    try {
+        call = action.get();                                   // Supplier, а не готовая future!
+    } catch (Throwable t) {
+        call = CompletableFuture.failedFuture(t);              // синхронный отказ тоже обрабатываем
+    }
+    call.whenComplete((value, error) -&gt; {
+        if (error == null) { result.complete(value); return; }
+        Throwable cause = unwrap(error);
+        if (n &gt;= max || !retryable.test(cause)) { result.completeExceptionally(cause); return; }
+        long delay = base * (1L &lt;&lt; (n - 1));                   // 100, 200, 400, ...
+        CompletableFuture.delayedExecutor(delay, TimeUnit.MILLISECONDS)
+                .execute(() -&gt; attempt(action, max, base, retryable, n + 1, result));
+    });
+}
+
+// использование
+retry(() -&gt; api.price(id), 3, 100, ex -&gt; ex instanceof IOException).join();
+</code></pre>
+<p>Замеры: <code>retry</code> c третьей попытки → <code>ok on attempt 3</code>; при постоянно падающем вызове — 3 попытки за 183 мс (10+50 + 10+100 + 10 мс) и последнее исключение наверх.</p>
+<p>Почему именно так:
+* <strong><code>Supplier</code>, а не <code>CompletableFuture</code>.</strong> Уже созданная future завершена один раз навсегда — «повторить» её невозможно. Каждая попытка обязана создавать новый вызов.
+* <strong>Никакого <code>Thread.sleep</code> для backoff</strong> — <code>delayedExecutor</code> <code>9+</code> не занимает поток.
+* <strong>Рекурсия через executor</strong>, а не прямой вызов — иначе на длинных сериях получите <code>StackOverflowError</code>.
+* <strong>Предикат <code>retryable</code></strong>: ретраить нужно только временные сбои (сеть, 503, таймаут). 400/401/404 ретраить бессмысленно и вредно.
+* Ретраи допустимы для <strong>идемпотентных</strong> операций либо при наличии idempotency-key. В бою добавьте jitter (<code>delay/2 + random(delay/2)</code>) и общий бюджет времени, иначе ретраи усилят аварию downstream.</p>
+<h3 id="103-fallback-">10.3. Fallback-цепочка</h3>
+<pre><code class="language-java">api.priceFromService(id)
+   .exceptionallyCompose(ex -&gt; api.priceFromCache(id))      // 12+
+   .exceptionallyCompose(ex -&gt; api.priceFromBackup(id))
+   .completeOnTimeout(Price.DEFAULT, 700, TimeUnit.MILLISECONDS)
+   .exceptionally(ex -&gt; { metrics.inc(&quot;price.degraded&quot;); return Price.DEFAULT; });
+</code></pre>
+<p>Порядок важен: сначала конкретные попытки, в конце — общий дефолт и метрика деградации.</p>
+<h3 id="104-anyof">10.4. Первый успешный (<code>anyOf</code> так не умеет)</h3>
+<pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;T&gt; firstSuccessful(List&lt;CompletableFuture&lt;T&gt;&gt; futures) {
+    CompletableFuture&lt;T&gt; result = new CompletableFuture&lt;&gt;();
+    if (futures.isEmpty()) {
+        result.completeExceptionally(new NoSuchElementException(&quot;нет источников&quot;));
+        return result;
+    }
+    AtomicInteger failuresLeft = new AtomicInteger(futures.size());
+    for (CompletableFuture&lt;T&gt; f : futures) {
+        f.whenComplete((value, error) -&gt; {
+            if (error == null) result.complete(value);                     // первый успех побеждает
+            else if (failuresLeft.decrementAndGet() == 0)
+                result.completeExceptionally(unwrap(error));               // упали все
+        });
+    }
+    return result;
+}
+</code></pre>
+<p>Проверено: быстрое зеркало падает за 20 мс, второе отвечает за 120 мс → результат <code>m2</code>; когда упали все — ошибка наверх. Побеждающая <code>complete</code> игнорирует поздние ответы (переход состояния один раз).</p>
+<p>Что стоит доработать в бою: отменять проигравших (иначе платите за лишние запросы) и добавлять общий таймаут.</p>
+<h3 id="105-in-flight">10.5. Дедупликация одинаковых запросов (in-flight кэш)</h3>
+<p>20 одновременных запросов одного товара должны дать <strong>один</strong> поход в сервис:</p>
+<pre><code class="language-java">static class AsyncCache&lt;K, V&gt; {
+    private final ConcurrentHashMap&lt;K, CompletableFuture&lt;V&gt;&gt; map = new ConcurrentHashMap&lt;&gt;();
+    private final Function&lt;K, CompletableFuture&lt;V&gt;&gt; loader;
+
+    AsyncCache(Function&lt;K, CompletableFuture&lt;V&gt;&gt; loader) { this.loader = loader; }
+
+    CompletableFuture&lt;V&gt; get(K key) {
+        CompletableFuture&lt;V&gt; f = map.computeIfAbsent(key, loader);   // атомарно: один loader на ключ
+        f.whenComplete((v, ex) -&gt; { if (ex != null) map.remove(key, f); });  // ошибки не кэшируем
+        return f;
+    }
+}
+</code></pre>
+<p>Проверено: 20 параллельных <code>get(42)</code> → <strong>1 вызов</strong> downstream. Наивный вариант <code>if (!map.containsKey(k)) map.put(k, load(k))</code> в том же тесте дал <strong>2 вызова</strong> — гонка.</p>
+<p>Тонкости:
+* Кэшируется <strong>future, а не значение</strong> — именно это склеивает одновременные запросы.
+* <code>loader</code> обязан быть быстрым и неблокирующим (он выполняется под внутренней блокировкой мапы) и не должен трогать эту же мапу.
+* <code>map.remove(key, f)</code> — двухаргументный, чтобы не удалить чужую более свежую future.
+* Это защита от «стада», а не TTL-кэш. Для TTL храните пару «future + время» и инвалидируйте отдельно.</p>
+<h3 id="106">10.6. Ограничение параллелизма</h3>
+<p><code>allOf</code> на 1000 элементов = 1000 одновременных запросов. Downstream умрёт, вы получите 503 и ретраи, которые добьют его. Четыре рабочих способа (все измерены на 12 задачах по 100 мс с лимитом 3):</p>
+<table>
+<thead>
+<tr>
+<th>Способ</th>
+<th>Макс. одновременно</th>
+<th>Время</th>
+<th>Когда выбирать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Выделенный пул на N потоков</td>
+<td>3</td>
+<td>~400 мс</td>
+<td>вызов <strong>блокирующий</strong> (JDBC, старый HTTP-клиент)</td>
+</tr>
+<tr>
+<td>B. Семафор, permit берёт подающий поток</td>
+<td>3</td>
+<td>411 мс</td>
+<td>быстрый fan-out из одного потока, 5 строк кода</td>
+</tr>
+<tr>
+<td>C. Чанки по N</td>
+<td>3</td>
+<td>404 мс</td>
+<td>простая пакетная обработка</td>
+</tr>
+<tr>
+<td>D. N воркеров над очередью</td>
+<td>3</td>
+<td>404 мс</td>
+<td>большие батчи, нужна максимальная утилизация</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A. Блокирующий вызов — просто ограничьте пул:</strong></p>
+<pre><code class="language-java">ExecutorService limited = Executors.newFixedThreadPool(3);   // в бою — с именем и ограниченной очередью
+List&lt;CompletableFuture&lt;Product&gt;&gt; stages = ids.stream()
+        .map(id -&gt; CompletableFuture.supplyAsync(() -&gt; blockingClient.product(id), limited))
+        .collect(Collectors.toList());
+</code></pre>
+<p><strong>B. Семафор (для уже асинхронного клиента):</strong></p>
+<pre><code class="language-java">static &lt;T, R&gt; CompletableFuture&lt;List&lt;R&gt;&gt; semaphoreMap(List&lt;T&gt; items, int limit,
+                                                      Function&lt;T, CompletableFuture&lt;R&gt;&gt; action) {
+    Semaphore sem = new Semaphore(limit);
+    List&lt;CompletableFuture&lt;R&gt;&gt; stages = new ArrayList&lt;&gt;();
+    for (T item : items) {
+        sem.acquireUninterruptibly();                    // блокируется ПОДАЮЩИЙ поток, не рабочий
+        CompletableFuture&lt;R&gt; f;
+        try {
+            f = action.apply(item);
+        } catch (Throwable t) {
+            sem.release();                               // не забываем permit при синхронном отказе
+            throw t;
+        }
+        stages.add(f.whenComplete((v, ex) -&gt; sem.release()));   // освобождаем и при ошибке тоже
+    }
+    return sequence(stages);
+}
+</code></pre>
+<p>Проверено: после серии падений все permit на месте (<code>availablePermits() == 2</code>).</p>
+<blockquote>
+<p>⚠️ Не делайте <code>supplyAsync(() -&gt; { sem.acquire(); ... })</code> — так permit ждут <strong>рабочие</strong> потоки пула, и вы блокируете именно то, что хотели сэкономить.</p>
+</blockquote>
+<p><strong>C. Чанки</strong> — просто, но каждый чанк ждёт самого медленного:</p>
+<pre><code class="language-java">static &lt;T, R&gt; CompletableFuture&lt;List&lt;R&gt;&gt; chunkMap(List&lt;T&gt; items, int size,
+                                                  Function&lt;T, CompletableFuture&lt;R&gt;&gt; action) {
+    CompletableFuture&lt;List&lt;R&gt;&gt; acc = CompletableFuture.completedFuture(new ArrayList&lt;&gt;());
+    for (int i = 0; i &lt; items.size(); i += size) {
+        List&lt;T&gt; chunk = items.subList(i, Math.min(i + size, items.size()));
+        acc = acc.thenCompose(done -&gt; sequence(chunk.stream().map(action).collect(Collectors.toList()))
+                .thenApply(rs -&gt; { done.addAll(rs); return done; }));
+    }
+    return acc;
+}
+</code></pre>
+<p><strong>D. N воркеров</strong> — точный лимит без блокировок, «конвейер»: каждый воркер, закончив элемент, берёт следующий.</p>
+<pre><code class="language-java">static &lt;T, R&gt; CompletableFuture&lt;List&lt;R&gt;&gt; workerMap(List&lt;T&gt; items, int limit,
+                                                   Function&lt;T, CompletableFuture&lt;R&gt;&gt; action,
+                                                   Executor scheduler) {
+    int n = items.size();
+    List&lt;CompletableFuture&lt;R&gt;&gt; results = new ArrayList&lt;&gt;(n);
+    for (int i = 0; i &lt; n; i++) results.add(new CompletableFuture&lt;&gt;());   // слоты = порядок сохранён
+    AtomicInteger cursor = new AtomicInteger();
+    Runnable[] worker = new Runnable[1];
+    worker[0] = () -&gt; {
+        int i = cursor.getAndIncrement();
+        if (i &gt;= n) return;
+        CompletableFuture&lt;R&gt; slot = results.get(i);
+        CompletableFuture&lt;R&gt; call;
+        try { call = action.apply(items.get(i)); }
+        catch (Throwable t) { call = CompletableFuture.failedFuture(t); }
+        call.whenComplete((v, ex) -&gt; {
+            if (ex != null) slot.completeExceptionally(ex); else slot.complete(v);
+            scheduler.execute(worker[0]);        // трамплин: следующий элемент — новой задачей
+        });
+    };
+    for (int w = 0; w &lt; Math.min(limit, n); w++) scheduler.execute(worker[0]);
+    return sequence(results);
+}
+</code></pre>
+<p>Проверено: 12 задач, лимит 3 → максимум 3 в работе, порядок сохранён; 20 000 мгновенных future — без переполнения стека. <strong>Трамплин <code>scheduler.execute(...)</code> обязателен</strong>: если вызывать <code>worker[0].run()</code> напрямую, а future завершаются синхронно (<code>completedFuture</code>), получится рекурсия глубиной в размер списка. В эксперименте с <code>Runnable::run</code> в качестве scheduler это привело к зависанию — часть слотов никогда не завершилась.</p>
+<h3 id="107-callback-api">10.7. Мост из callback-API</h3>
+<pre><code class="language-java">static CompletableFuture&lt;Response&gt; call(Request request) {
+    CompletableFuture&lt;Response&gt; cf = new CompletableFuture&lt;&gt;();
+    client.executeAsync(request, new Callback() {
+        @Override public void onSuccess(Response r) { cf.complete(r); }
+        @Override public void onFailure(Throwable t) { cf.completeExceptionally(t); }
+    });
+    return cf;
+}
+</code></pre>
+<p>Правила моста: <strong>ровно один</strong> <code>complete</code>/<code>completeExceptionally</code> на всех путях (включая исключения при подписке), таймаут сверху, отмена — пробросить в клиент (§8.3). Если клиент бросает исключение синхронно при подписке — оберните в <code>try/catch</code> и завершите future ошибкой, иначе вызывающий получит исключение мимо асинхронного контракта.</p>
+<h3 id="108-polling">10.8. Polling: ждать состояния, не занимая поток</h3>
+<pre><code class="language-java">static CompletableFuture&lt;Void&gt; pollUntil(Supplier&lt;CompletableFuture&lt;Boolean&gt;&gt; check,
+                                         Duration interval, Duration timeout) {
+    CompletableFuture&lt;Void&gt; result = new CompletableFuture&lt;&gt;();
+    long deadline = System.nanoTime() + timeout.toNanos();
+    Runnable[] tick = new Runnable[1];
+    tick[0] = () -&gt; {
+        if (result.isDone()) return;
+        if (System.nanoTime() &gt; deadline) {
+            result.completeExceptionally(new TimeoutException(&quot;poll timeout&quot;));
+            return;
+        }
+        check.get().whenComplete((ready, err) -&gt; {
+            if (result.isDone()) return;
+            if (err != null) { result.completeExceptionally(err); return; }
+            if (Boolean.TRUE.equals(ready)) { result.complete(null); return; }
+            CompletableFuture.delayedExecutor(interval.toMillis(), TimeUnit.MILLISECONDS).execute(tick[0]);
+        });
+    };
+    tick[0].run();
+    return result;
+}
+</code></pre>
+<p>Проверено: условие стало истинным на 3-й проверке → успех; вечно ложное условие → <code>TimeoutException</code> ровно по дедлайну. Ни один поток не спит между проверками.</p>
+<h3 id="109">10.9. Как тестировать асинхронный код детерминированно</h3>
+<p>Три приёма, которые убирают <code>Thread.sleep</code> и флаки-тесты.</p>
+<p><strong>1) Прямой executor — всё выполняется в потоке теста:</strong></p>
+<pre><code class="language-java">Executor direct = Runnable::run;
+String value = CompletableFuture.supplyAsync(() -&gt; &quot;stub&quot;, direct)
+        .thenApplyAsync(s -&gt; s + &quot;-mapped&quot;, direct)     // помните: Executor есть только у *Async
+        .join();
+assertEquals(&quot;stub-mapped&quot;, value);
+</code></pre>
+<p><strong>2) Ручные «шлюзы» — вы сами решаете, когда придёт ответ:</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;Product&gt; gate = new CompletableFuture&lt;&gt;();   // stub api возвращает gate
+when(api.product(42)).thenReturn(gate);
+
+CompletableFuture&lt;Card&gt; card = service.card(42);
+assertFalse(card.isDone());          // ещё ничего не завершено
+gate.complete(new Product(42, &quot;x&quot;)); // «ответ пришёл»
+assertEquals(42, card.join().product().id());
+</code></pre>
+<p>Проверено: до <code>complete</code> конвейер стоит и колбэки не выполнялись; после — выполнились ровно один раз, в потоке теста.</p>
+<p><strong>3) Проверка ошибок и таймаутов:</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;Card&gt; failed = service.card(42);
+gate.completeExceptionally(new IllegalStateException(&quot;price down&quot;));
+
+CompletionException ex = assertThrows(CompletionException.class, failed::join);
+assertInstanceOf(IllegalStateException.class, unwrap(ex));
+
+// таймаут тестируется на НИКОГДА не завершающейся future — тест длится миллисекунды
+CompletableFuture&lt;String&gt; never = new CompletableFuture&lt;&gt;();
+assertThrows(CompletionException.class,
+        () -&gt; never.orTimeout(10, TimeUnit.MILLISECONDS).join());
+</code></pre>
+<p>Чек-лист теста агрегатора: успех всех источников; падение критичного; падение/таймаут некритичного → дефолт; порядок результатов в батче; лимит параллелизма (счётчик <code>AtomicInteger</code> max-in-flight); число вызовов downstream при дедупликации.</p>
+<p>Если совсем без шлюзов — используйте Awaitility (<code>await().atMost(1, SECONDS).until(...)</code>), но <strong>не</strong> <code>Thread.sleep(500)</code>: это медленно и нестабильно на CI.</p>
+<hr />
+<p><a id="s11"></a></p>
+<h2 id="11_1">11. Четырнадцать ловушек</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ловушка</th>
+<th>Почему плохо</th>
+<th>Как надо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>supplyAsync</code> без executor для IO</td>
+<td><code>commonPool</code> на <code>ядра−1</code>, общий с <code>parallelStream</code>, daemon</td>
+<td>свой именованный пул</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>.map(x -&gt; supplyAsync(...)).map(CF::join)</code> в одном стриме</td>
+<td>ленивый стрим → строго последовательно (замер: 804 мс вместо 202)</td>
+<td>сначала <code>.collect(toList())</code>, потом второй стрим с <code>join</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>thenApply</code> с функцией, возвращающей future</td>
+<td><code>CF&lt;CF&lt;T&gt;&gt;</code>, двойной <code>join</code></td>
+<td><code>thenCompose</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>join</code>/<code>get</code> внутри стадии на том же пуле</td>
+<td>deadlock; <code>join</code> не прерывается, <code>shutdownNow</code> не спасает</td>
+<td><code>thenCompose</code>, отдельный пул</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>whenComplete</code> как «обработка ошибки»</td>
+<td>не меняет исход, ошибка летит дальше</td>
+<td><code>exceptionally</code> / <code>handle</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>exceptionally(ex -&gt; null)</code></td>
+<td>маскирует сбой, <code>NPE</code> через три звена</td>
+<td>дефолт по типу ошибки или проброс</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>catch (CompletionException e)</code> с расчётом на тип</td>
+<td>обёртки зависят от места падения (§6.2)</td>
+<td><code>unwrap</code> + <code>instanceof</code> по причине</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>try/catch</code> вокруг <code>supplyAsync</code></td>
+<td>исключение уходит в future, а не в вызывающий поток</td>
+<td>обработка в цепочке</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>Executors.newFixedThreadPool(...)</code> внутри метода на каждый запрос</td>
+<td>утечка потоков, JVM не останавливается</td>
+<td>один пул на компонент, <code>shutdown</code> на остановке</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>cancel(true)</code> «останавливает задачу»</td>
+<td>не прерывает; работа продолжается</td>
+<td>отмена в клиенте + таймауты</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>orTimeout</code> «останавливает работу»</td>
+<td>только завершает future; ресурсы тратятся</td>
+<td>таймауты в клиенте</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>allOf</code> «вернёт результаты» / «упадёт сразу»</td>
+<td><code>Void</code>, ждёт всех, исключение — деталь реализации</td>
+<td><code>sequence</code> + <code>exceptionally</code> на каждую</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>anyOf</code> как «первый успешный»</td>
+<td>первый <strong>любой</strong>, в том числе ошибка</td>
+<td><code>firstSuccessful</code> (§10.4)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>MDC/транзакция/SecurityContext «сами переедут»</td>
+<td><code>ThreadLocal</code> привязан к потоку</td>
+<td>декоратор executor, явная передача контекста</td>
+</tr>
+</tbody>
+</table>
+<p>Бонус-ловушка № 15: <code>CompletableFuture</code> без единого обработчика ошибок. Если никто не вызвал <code>join</code>, <code>exceptionally</code>, <code>handle</code> или <code>whenComplete</code>, исключение <strong>исчезает молча</strong> — ни в логах, ни в метриках. У любого «fire-and-forget» пайплайна должен быть терминальный <code>.whenComplete((v, ex) -&gt; { if (ex != null) log.error(...); })</code>.</p>
+<hr />
+<p><a id="s12"></a></p>
+<h2 id="12">12. Шпаргалка</h2>
+<h3 id="121">12.1. Все методы по группам</h3>
+<table>
+<thead>
+<tr>
+<th>Группа</th>
+<th>Методы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Создание</td>
+<td><code>completedFuture</code>, <code>supplyAsync</code>, <code>runAsync</code>, <code>new CompletableFuture&lt;&gt;()</code>, <code>failedFuture</code> <code>9+</code>, <code>completedStage</code> <code>9+</code>, <code>completeAsync</code> <code>9+</code>, <code>delayedExecutor</code> <code>9+</code></td>
+</tr>
+<tr>
+<td>Завершение вручную</td>
+<td><code>complete</code>, <code>completeExceptionally</code>, <code>cancel</code>, <code>obtrudeValue</code>/<code>obtrudeException</code> (не используйте)</td>
+</tr>
+<tr>
+<td>Состояние</td>
+<td><code>isDone</code>, <code>isCompletedExceptionally</code>, <code>isCancelled</code>, <code>getNumberOfDependents</code></td>
+</tr>
+<tr>
+<td>Получение</td>
+<td><code>join</code>, <code>get</code>, <code>get(timeout)</code>, <code>getNow</code>, <code>resultNow</code> <code>19+</code>, <code>exceptionNow</code> <code>19+</code></td>
+</tr>
+<tr>
+<td>Продолжения</td>
+<td><code>thenApply(Async)</code>, <code>thenAccept(Async)</code>, <code>thenRun(Async)</code></td>
+</tr>
+<tr>
+<td>Последовательно</td>
+<td><code>thenCompose(Async)</code></td>
+</tr>
+<tr>
+<td>Два вместе</td>
+<td><code>thenCombine(Async)</code>, <code>thenAcceptBoth(Async)</code>, <code>runAfterBoth(Async)</code></td>
+</tr>
+<tr>
+<td>Первый из двух</td>
+<td><code>applyToEither(Async)</code>, <code>acceptEither(Async)</code>, <code>runAfterEither(Async)</code></td>
+</tr>
+<tr>
+<td>Ошибки</td>
+<td><code>exceptionally</code>, <code>exceptionallyCompose</code> <code>12+</code>, <code>exceptionallyAsync</code> <code>12+</code>, <code>handle(Async)</code>, <code>whenComplete(Async)</code></td>
+</tr>
+<tr>
+<td>Таймауты</td>
+<td><code>orTimeout</code> <code>9+</code>, <code>completeOnTimeout</code> <code>9+</code></td>
+</tr>
+<tr>
+<td>Много future</td>
+<td><code>allOf</code>, <code>anyOf</code></td>
+</tr>
+<tr>
+<td>Прочее</td>
+<td><code>copy</code> <code>9+</code>, <code>minimalCompletionStage</code> <code>9+</code>, <code>newIncompleteFuture</code> <code>9+</code>, <code>defaultExecutor</code> <code>9+</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="122">12.2. Типы в одну строку</h3>
+<pre><code class="language-java">thenApply:      CF&lt;T&gt; × (T -&gt; U)                 → CF&lt;U&gt;
+thenCompose:    CF&lt;T&gt; × (T -&gt; CF&lt;U&gt;)             → CF&lt;U&gt;
+thenCombine:    CF&lt;T&gt; × CF&lt;U&gt; × (T,U -&gt; V)       → CF&lt;V&gt;
+exceptionally:  CF&lt;T&gt; × (Throwable -&gt; T)         → CF&lt;T&gt;
+handle:         CF&lt;T&gt; × (T,Throwable -&gt; U)       → CF&lt;U&gt;
+whenComplete:   CF&lt;T&gt; × (T,Throwable -&gt; void)    → CF&lt;T&gt;
+allOf:          CF&lt;?&gt;...                         → CF&lt;Void&gt;
+anyOf:          CF&lt;?&gt;...                         → CF&lt;Object&gt;
+</code></pre>
+<h3 id="123-">12.3. Чек-лист ревью асинхронного кода</h3>
+<ul>
+<li>[ ] У каждого <code>*Async</code> указан <strong>свой</strong> executor (или есть обоснование для <code>commonPool</code>).</li>
+<li>[ ] Пулы именованы, ограничены, создаются один раз и закрываются при остановке.</li>
+<li>[ ] Нет <code>join</code>/<code>get</code> внутри стадий; <code>join</code> только на границах.</li>
+<li>[ ] Нет <code>Thread.sleep</code> для задержек/ретраев — <code>delayedExecutor</code>.</li>
+<li>[ ] Все ошибки где-то обработаны; нет <code>exceptionally(ex -&gt; null)</code> и пустых <code>catch</code>.</li>
+<li>[ ] Типы ошибок разбираются через <code>unwrap</code>, а не по обёртке.</li>
+<li>[ ] Есть таймаут на каждый внешний вызов <strong>и</strong> общий бюджет операции.</li>
+<li>[ ] Некритичные источники деградируют, критичные — честно падают.</li>
+<li>[ ] Параллелизм ограничен, если элементов может быть много.</li>
+<li>[ ] Ретраи только для идемпотентных операций и временных ошибок, с backoff и лимитом.</li>
+<li>[ ] Контекст (traceId/MDC) переносится явно.</li>
+<li>[ ] Тесты детерминированы: прямой executor или ручные шлюзы, без <code>sleep</code>.</li>
+</ul>
+<hr />
+<p><a id="s13"></a></p>
+<h2 id="13_1">13. Задачи</h2>
+<p>25 задач: A — основы, B — композиция, C — ошибки и таймауты, D — боевые паттерны, E — code review. Сложность: ★ разминка, ★★ уверенный junior+, ★★★ middle.</p>
+<p>Решения — в <a href="#s15">разделе 15</a>. Сначала попробуйте сами: даже 15 минут борьбы с задачей дают больше, чем прочитанное решение.</p>
+<h3 id="_3">Стенд для задач</h3>
+<p>Мок внешнего сервиса: задержка настраивается, любой метод можно «сломать», счётчик вызовов позволяет проверять дедупликацию и ретраи.</p>
+<pre><code class="language-java">class Api {
+    private final Executor io;
+    private final long delayMs;
+    final Set&lt;String&gt; broken = ConcurrentHashMap.newKeySet();
+    final AtomicInteger calls = new AtomicInteger();
+    final AtomicInteger flakyAttempts = new AtomicInteger();
+
+    Api(Executor io, long delayMs) { this.io = io; this.delayMs = delayMs; }
+
+    private &lt;T&gt; CompletableFuture&lt;T&gt; call(String name, Supplier&lt;T&gt; body) {
+        return CompletableFuture.supplyAsync(() -&gt; {
+            calls.incrementAndGet();
+            sleep(delayMs);
+            if (broken.contains(name)) throw new IllegalStateException(name + &quot; unavailable&quot;);
+            return body.get();
+        }, io);
+    }
+
+    CompletableFuture&lt;Product&gt; product(long id) { return call(&quot;product&quot;, () -&gt; new Product(id, &quot;Товар-&quot; + id)); }
+    CompletableFuture&lt;Price&gt; price(long id)     { return call(&quot;price&quot;, () -&gt; new Price(id, 99.9 * id, &quot;RUB&quot;)); }
+    CompletableFuture&lt;Integer&gt; stock(long id)   { return call(&quot;stock&quot;, () -&gt; (int) (id * 7)); }
+    CompletableFuture&lt;Double&gt; rating(long id)   { return call(&quot;rating&quot;, () -&gt; 4.5); }
+    CompletableFuture&lt;List&lt;String&gt;&gt; recs(long id) { return call(&quot;recs&quot;, () -&gt; List.of(&quot;r1&quot;, &quot;r2&quot;)); }
+
+    CompletableFuture&lt;String&gt; mirror(String name, long ms) {
+        return CompletableFuture.supplyAsync(() -&gt; {
+            sleep(ms);
+            if (broken.contains(name)) throw new IllegalStateException(name + &quot; down&quot;);
+            return name;
+        }, io);
+    }
+
+    /** Падает первые две попытки, потом успешен. */
+    CompletableFuture&lt;String&gt; flaky() {
+        return CompletableFuture.supplyAsync(() -&gt; {
+            int n = flakyAttempts.incrementAndGet();
+            if (n &lt; 3) throw new IllegalStateException(&quot;attempt &quot; + n + &quot; failed&quot;);
+            return &quot;ok on attempt &quot; + n;
+        }, io);
+    }
+}
+</code></pre>
+<hr />
+<h3 id="a">Блок A. Основы</h3>
+<p><strong>A1 ★ Конвейер.</strong> <code>supplyAsync</code> возвращает <code>"  hello  "</code> через 100 мс. Постройте цепочку: обрезать пробелы → в верхний регистр → добавить <code>"!"</code> → напечатать результат вместе с именем потока. В <code>main</code> не должно быть промежуточных <code>join</code>.
+<em>Проверь себя:</em> результат <code>HELLO!</code>; все колбэки выполнились в одном io-потоке; <code>main</code> дошёл до финального <code>join</code> раньше, чем началась работа.</p>
+<p><strong>A2 ★★ Предскажи потоки.</strong> Не запуская код, напишите на бумаге, какой поток выполнит каждую из шести строк. Потом запустите и сравните.</p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; ready = CompletableFuture.completedFuture(&quot;R&quot;);
+ready.thenApply(s -&gt; { log(&quot;1&quot;); return s; });                       // ?
+
+CompletableFuture&lt;String&gt; f = CompletableFuture.supplyAsync(() -&gt; { log(&quot;2&quot;); sleep(100); return &quot;A&quot;; }, IO);
+f.thenApply(s -&gt; { log(&quot;3&quot;); return s; });                           // ?
+f.thenApplyAsync(s -&gt; { log(&quot;4&quot;); return s; });                      // ?
+f.thenApplyAsync(s -&gt; { log(&quot;5&quot;); return s; }, IO);                  // ?
+f.join();
+ready.thenApply(s -&gt; { log(&quot;6&quot;); return s; });                       // ?
+</code></pre>
+<p><em>Проверь себя:</em> объясните каждый ответ одним из трёх правил из §5.2.</p>
+<p><strong>A3 ★★ Мост из listener-API.</strong> Дано:</p>
+<pre><code class="language-java">interface Listener { void onSuccess(String value); void onError(Throwable t); }
+interface Subscription { void cancel(); }
+static Subscription subscribe(String request, Listener listener) { /* ... */ }
+</code></pre>
+<p>Сделайте <code>CompletableFuture&lt;String&gt; fromCallback(String request)</code>. Требования: успех и ошибка попадают в future; повторный вызов <code>onSuccess</code> не меняет результат; при отмене future вызывается <code>subscription.cancel()</code>; синхронное исключение из <code>subscribe</code> не вылетает наружу.
+<em>Проверь себя:</em> <code>complete</code> второй раз возвращает <code>false</code>; после <code>cf.cancel(true)</code> флаг отмены у подписки выставлен.</p>
+<p><strong>A4 ★★ Синхронная граница.</strong> Напишите <code>String awaitOr(CompletableFuture&lt;String&gt; cf, long timeoutMs, String fallback)</code>:
+* успели — вернуть значение;
+* таймаут — вернуть <code>fallback</code> (и не отменять future);
+* ошибка результата — бросить <code>ServiceException</code> с <strong>развёрнутой</strong> причиной;
+* поток прервали — восстановить флаг прерывания и бросить <code>ServiceException</code>.</p>
+<p><em>Проверь себя:</em> три теста (успех / никогда не завершающаяся future / упавшая future) проходят; <code>Thread.currentThread().isInterrupted()</code> после перехвата — <code>true</code>.</p>
+<p><strong>A5 ★ Кэш «если готово».</strong> Напишите <code>String cachedOr(CompletableFuture&lt;String&gt; cached, String fallback)</code>: готово успешно → значение; ещё не готово → <code>fallback</code>; упало → <code>fallback</code> <strong>без исключения</strong>.
+<em>Подвох:</em> наивно написанный вариант падает на третьем сценарии. Объясните, почему.</p>
+<hr />
+<h3 id="b">Блок B. Композиция</h3>
+<p><strong>B1 ★ Убери матрёшку.</strong> Дан код:</p>
+<pre><code class="language-java">CompletableFuture&lt;CompletableFuture&lt;List&lt;String&gt;&gt;&gt; nested =
+        api.product(id).thenApply(p -&gt; api.recs(p.id()));
+List&lt;String&gt; recs = nested.join().join();
+</code></pre>
+<p>Перепишите так, чтобы тип был <code>CompletableFuture&lt;List&lt;String&gt;&gt;</code>. Объясните, почему общее время — сумма задержек, а не максимум.</p>
+<p><strong>B2 ★★ Параллельно за 200 мс.</strong> <code>api.product(id)</code> и <code>api.price(id)</code> работают по 200 мс. Соберите <code>CompletableFuture&lt;String&gt;</code> вида <code>"Товар-1 / 99.9 RUB"</code> за ~200 мс. Замерьте оба варианта — через <code>thenCompose</code> и через <code>thenCombine</code> — и объясните разницу в 2 раза.</p>
+<p><strong>B3 ★★ <code>sequence</code>.</strong> Реализуйте <code>static &lt;T&gt; CompletableFuture&lt;List&lt;T&gt;&gt; sequence(List&lt;CompletableFuture&lt;T&gt;&gt; futures)</code>.
+<em>Проверь себя:</em> пустой список → уже завершённая future с пустым списком; порядок результата совпадает с порядком входа, даже если первая future самая медленная; ошибка любой future → ошибка итога; ни одного блокирующего <code>join</code> до готовности всех.</p>
+<p><strong>B4 ★★★ Батч с лимитом.</strong> 50 id, задержка 100 мс на вызов, одновременно — не больше 5. Требования: порядок результатов сохранён; максимум 5 «в полёте» (проверяется счётчиком); пул не забит блокирующими ожиданиями; при ошибке одного элемента итог падает. Вторая часть: соберите <strong>частичные</strong> результаты (<code>OK</code>/<code>ERR</code>), не роняя весь батч.
+<em>Проверь себя:</em> общее время ≈ 50/5 × 100 мс = 1 с; <code>maxInFlight == 5</code>.</p>
+<p><strong>B5 ★★★ Первый успешный.</strong> Три зеркала: <code>m1</code> падает через 20 мс, <code>m2</code> отвечает через 120 мс, <code>m3</code> — через 300 мс. Нужен результат <code>m2</code> и общий таймаут 500 мс. Объясните, почему <code>anyOf</code> здесь не годится, и реализуйте <code>firstSuccessful</code>.
+<em>Дополнительно:</em> отмените проигравшие future после победы.</p>
+<hr />
+<h3 id="c">Блок C. Ошибки и таймауты</h3>
+<p><strong>C1 ★ Почини обработку.</strong> Что вернёт этот код и почему обработчик «не работает»? Исправьте двумя способами.</p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; result = api.recs(1)
+        .thenApply(list -&gt; list.get(0))
+        .whenComplete((v, ex) -&gt; { if (ex != null) log(&quot;упало: &quot; + ex); })
+        .thenApply(s -&gt; &quot;первая рекомендация: &quot; + s);
+</code></pre>
+<p><strong>C2 ★★ Разбор исключений.</strong> Цепочка из четырёх звеньев, второе падает. Напишите обработчик, который: <code>NotFoundException</code> → дефолтное значение; <code>TimeoutException</code> → значение из кэша; остальное → пробросить дальше с сохранением причины. Проверьте на двух источниках ошибки: <code>supplyAsync(() -&gt; { throw ...; })</code> и <code>cf.completeExceptionally(...)</code>. Объясните, почему обработчик видит разные типы обёрток.</p>
+<p><strong>C3 ★★ Таймауты.</strong> Соберите: рейтинг — дефолт <code>0.0</code> через 300 мс; цена — ошибка через 500 мс. Докажите счётчиком, что работа <strong>не остановилась</strong> после таймаута. Объясните разницу между <code>completeOnTimeout</code>, <code>orTimeout</code> и <code>get(timeout)</code> и когда нужен каждый.</p>
+<p><strong>C4 ★★★ Retry.</strong> Реализуйте <code>retry(Supplier&lt;CompletableFuture&lt;T&gt;&gt; action, int maxAttempts, long baseDelayMs, Predicate&lt;Throwable&gt; retryable)</code> c экспоненциальным backoff (100 → 200 → 400), без <code>Thread.sleep</code>. Требования: <code>api.flaky()</code> успешен с третьей попытки; <code>IllegalArgumentException</code> не ретраится; после исчерпания попыток наверх уходит <strong>последнее</strong> исключение, развёрнутое; синхронное исключение из <code>action.get()</code> тоже обрабатывается.
+<em>Проверь себя:</em> <code>calls == 3</code> в обоих сценариях; суммарная задержка ≈ 300 мс + время вызовов.</p>
+<p><strong>C5 ★★ Отмена.</strong> Докажите экспериментом, что <code>cancel(true)</code> не прерывает уже запущенную задачу. Затем сделайте отмену, которая действительно останавливает работу (через <code>Subscription</code> из A3). Ответьте: что вернёт <code>isCancelled()</code> у потомка <code>cf.thenApply(...)</code> и какое исключение поймает <code>join()</code> у потомка?</p>
+<hr />
+<h3 id="d">Блок D. Боевые паттерны</h3>
+<p><strong>D1 ★★★ Агрегатор карточки.</strong> Соберите <code>CompletableFuture&lt;Card&gt; card(Api api, long id)</code> из пяти источников (§10.1): <code>product</code>, <code>price</code>, <code>stock</code> — критичные; <code>rating</code>, <code>recs</code> — некритичные (таймаут 300 мс + дефолт). Общий бюджет — 2 с.
+<em>Проверь себя (4 сценария):</em> всё живо → ~150 мс при задержке 150 мс; <code>broken.add("price")</code> → ошибка; <code>broken.add("rating"); broken.add("recs")</code> → карточка с дефолтами; задержка 3 с у критичного источника → <code>TimeoutException</code> через 2 с.</p>
+<p><strong>D2 ★★★ In-flight кэш.</strong> Реализуйте <code>AsyncCache&lt;K, V&gt;</code> c дедупликацией. Требования: 20 одновременных <code>get(42)</code> → ровно <strong>один</strong> вызов <code>api.product</code>; упавшая загрузка не остаётся в кэше; успешная — остаётся; <code>loader</code> не вызывается под блокирующей работой.
+<em>Дополнительно:</em> объясните, почему наивный <code>containsKey</code> + <code>put</code> даёт дубли (в эксперименте — 2 вызова вместо 1), и добавьте TTL.</p>
+<p><strong>D3 ★★★ Лимитер без блокировок.</strong> Реализуйте <code>workerMap(items, limit, action, scheduler)</code> (§10.6 D). Требования: максимум <code>limit</code> в полёте; порядок сохранён; работает на 20 000 мгновенных <code>completedFuture</code> без <code>StackOverflowError</code>; ошибка элемента попадает в его слот и не ломает остальных.
+<em>Проверь себя:</em> объясните, зачем нужен <code>scheduler.execute(...)</code> вместо прямого <code>run()</code>.</p>
+<p><strong>D4 ★★ Polling.</strong> Реализуйте <code>pollUntil(check, interval, timeout)</code> на <code>delayedExecutor</code>. Требования: успех на третьей проверке; вечная ложь → <code>TimeoutException</code> по дедлайну; ни один поток не спит между проверками; ошибка проверки уходит наверх немедленно.</p>
+<p><strong>D5 ★★★ Детерминированные тесты.</strong> Покройте агрегатор из D1 тремя тестами <strong>без <code>Thread.sleep</code></strong>: успех, падение критичного источника, таймаут некритичного. Используйте ручной шлюз (<code>new CompletableFuture&lt;&gt;()</code>) и/или прямой executor. Четвёртый тест: батч из B4 не превышает лимит параллелизма.</p>
+<hr />
+<h3 id="e-code-review">Блок E. Code review: найди баг</h3>
+<p>Для каждого фрагмента: (1) что не так, (2) к чему приведёт в бою, (3) как исправить.</p>
+<p><strong>E1 ★★</strong></p>
+<pre><code class="language-java">List&lt;Product&gt; products = ids.stream()
+        .map(id -&gt; CompletableFuture.supplyAsync(() -&gt; client.product(id), IO))
+        .map(CompletableFuture::join)
+        .collect(Collectors.toList());
+</code></pre>
+<p><strong>E2 ★★★</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; load(long id) {
+    return CompletableFuture.supplyAsync(() -&gt; {
+        CompletableFuture&lt;String&gt; price = CompletableFuture.supplyAsync(() -&gt; client.price(id), IO);
+        return client.title(id) + &quot; / &quot; + price.join();
+    }, IO);
+}
+// IO = Executors.newFixedThreadPool(2)
+</code></pre>
+<p><strong>E3 ★★</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;Price&gt; price(long id) {
+    return client.priceAsync(id)
+            .whenComplete((p, ex) -&gt; { if (ex != null) log.error(&quot;цена упала&quot;, ex); })
+            .exceptionally(ex -&gt; null)
+            .thenApply(p -&gt; p.withDiscount(0.1));
+}
+</code></pre>
+<p><strong>E4 ★★</strong></p>
+<pre><code class="language-java">public CompletableFuture&lt;Card&gt; card(long id) {
+    ExecutorService pool = Executors.newFixedThreadPool(4);
+    CompletableFuture&lt;Product&gt; p = CompletableFuture.supplyAsync(() -&gt; client.product(id), pool);
+    CompletableFuture&lt;Price&gt; pr = CompletableFuture.supplyAsync(() -&gt; client.price(id), pool);
+    return p.thenCombine(pr, Card::of);
+}
+</code></pre>
+<p><strong>E5 ★★★</strong></p>
+<pre><code class="language-java">class PriceCache {
+    private final Map&lt;Long, CompletableFuture&lt;Price&gt;&gt; map = new ConcurrentHashMap&lt;&gt;();
+
+    CompletableFuture&lt;Price&gt; get(long id) {
+        if (!map.containsKey(id)) {
+            map.put(id, client.priceAsync(id));
+        }
+        return map.get(id);
+    }
+}
+</code></pre>
+<hr />
+<p><a id="s14"></a></p>
+<h2 id="14">14. Контрольные вопросы</h2>
+<ol>
+<li>Почему <code>CompletableFuture</code> — это не поток? Что именно хранится внутри?</li>
+<li>В каком потоке выполнится <code>thenApply</code>, если предыдущая стадия уже завершена? А если нет?</li>
+<li>Чем <code>thenCompose</code> отличается от <code>thenApply</code> и как выбрать?</li>
+<li>Почему <code>allOf</code> не возвращает результаты и как их правильно собрать?</li>
+<li><code>allOf</code> из трёх future: одна упала через 10 мс, две другие работают секунду. Когда завершится <code>allOf</code>?</li>
+<li>Чем <code>anyOf</code> отличается от «первого успешного»?</li>
+<li>Что увидит <code>exceptionally</code>, если ошибка брошена в <code>supplyAsync</code>? А если future создана через <code>failedFuture</code>?</li>
+<li>Почему <code>whenComplete</code> не подходит для восстановления после ошибки?</li>
+<li>Что делает <code>cancel(true)</code> у <code>CompletableFuture</code> и чего он <strong>не</strong> делает?</li>
+<li><code>orTimeout</code> vs <code>completeOnTimeout</code> vs <code>get(timeout)</code> — три разных поведения. Какие?</li>
+<li>Почему блокирующий IO в <code>commonPool</code> — плохая идея? Назовите два конкретных последствия.</li>
+<li>Как протестировать асинхронный агрегатор без <code>Thread.sleep</code>?</li>
+</ol>
+<hr />
+<p><a id="s15"></a></p>
+<h2 id="15">15. Решения и ответы</h2>
+<h3 id="a_1">Блок A</h3>
+<p><strong>A1.</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; pipeline = CompletableFuture
+        .supplyAsync(() -&gt; { sleep(100); return &quot;  hello  &quot;; }, IO)
+        .thenApply(String::trim)
+        .thenApply(String::toUpperCase)
+        .thenApply(s -&gt; s + &quot;!&quot;);
+
+log(&quot;main свободен&quot;);                       // напечатается ДО работы
+pipeline.thenAccept(s -&gt; log(&quot;результат: &quot; + s)).join();
+</code></pre>
+<p>Все колбэки выполнятся в одном io-потоке (правило 1 из §5.2). <code>join</code> вызван у последней стадии — только он и блокирует <code>main</code>.</p>
+<p><strong>A2.</strong> Реальный вывод одного из прогонов:</p>
+<pre><code>[main]  1
+[io-12] 2
+[main]  3      ← сюрприз!
+[main]  6
+[Thread-2] 4
+[io-13] 5
+</code></pre>
+<p>Разбор:
+* <strong>1</strong> — <code>main</code>: future уже завершена на момент подписки (правило 2).
+* <strong>2</strong> — io-поток: тело <code>supplyAsync</code> (правило 3, явный executor).
+* <strong>3</strong> — «обычно io, но может и <code>main</code>». Здесь сработало правило 4: <code>main</code> стоял в <code>join()</code>, увидел завершение и помог разобрать очередь подписчиков раньше, чем это сделал io-поток. Гонка, а не баг.
+* <strong>4</strong> — поток <code>commonPool</code>. На машине с 2 ядрами параллельность commonPool = 1, поэтому вместо <code>ForkJoinPool.commonPool-worker-N</code> создан отдельный поток <code>Thread-2</code> (§7.1).
+* <strong>5</strong> — io-поток из явного executor (правило 3), причём <strong>другой</strong> io-поток, не тот, что выполнял тело.
+* <strong>6</strong> — <code>main</code> (правило 2).</p>
+<p>Вывод, который надо усвоить: у не-Async колбэка нет «своего» потока. Если поток важен — <code>*Async</code> + executor.</p>
+<p><strong>A3.</strong></p>
+<pre><code class="language-java">static CompletableFuture&lt;String&gt; fromCallback(String request) {
+    CompletableFuture&lt;String&gt; cf = new CompletableFuture&lt;&gt;();
+    Subscription subscription;
+    try {
+        subscription = subscribe(request, new Listener() {
+            @Override public void onSuccess(String value) { cf.complete(value); }
+            @Override public void onError(Throwable t)    { cf.completeExceptionally(t); }
+        });
+    } catch (Throwable t) {
+        cf.completeExceptionally(t);            // синхронный сбой — тоже в future
+        return cf;
+    }
+    final Subscription s = subscription;
+    cf.whenComplete((v, ex) -&gt; { if (cf.isCancelled()) s.cancel(); });
+    return cf;
+}
+</code></pre>
+<p>Повторный <code>onSuccess</code> безопасен: второй <code>complete</code> вернёт <code>false</code> (проверено: значение осталось <code>value-1</code>). Если future отменят до подписки на <code>whenComplete</code>, колбэк выполнится сразу и отмена всё равно доедет до клиента.</p>
+<p><strong>A4.</strong></p>
+<pre><code class="language-java">static class ServiceException extends RuntimeException {
+    ServiceException(Throwable cause) { super(cause); }
+    ServiceException(String msg, Throwable cause) { super(msg, cause); }
+}
+
+static String awaitOr(CompletableFuture&lt;String&gt; cf, long timeoutMs, String fallback) {
+    try {
+        return cf.get(timeoutMs, TimeUnit.MILLISECONDS);
+    } catch (TimeoutException e) {
+        log(&quot;таймаут &quot; + timeoutMs + &quot; мс — деградация&quot;);
+        return fallback;                       // future НЕ отменяем
+    } catch (ExecutionException e) {
+        throw new ServiceException(unwrap(e));
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();    // без этого вы «съедите» прерывание
+        throw new ServiceException(&quot;прервано&quot;, e);
+    }
+}
+</code></pre>
+<p>Проверено: успех → <code>V</code>; никогда не завершающаяся future → <code>FB</code>; упавшая → <code>ServiceException</code> с причиной <code>NotFoundException</code>; interrupt → <code>isInterrupted() == true</code>.</p>
+<p><strong>A5.</strong></p>
+<pre><code class="language-java">static String cachedOr(CompletableFuture&lt;String&gt; cached, String fallback) {
+    if (!cached.isDone()) return fallback;
+    try {
+        return cached.getNow(fallback);
+    } catch (CompletionException | CancellationException e) {
+        log(&quot;кэш упал: &quot; + unwrap(e));
+        return fallback;
+    }
+}
+</code></pre>
+<p>Подвох: <code>getNow</code> возвращает дефолт <strong>только для незавершённой</strong> future; на упавшей он бросает <code>CompletionException</code>, а на отменённой — <code>CancellationException</code>.Важно: <code>CancellationException</code> <strong>не наследуется</strong> от <code>CompletionException</code> (это <code>IllegalStateException</code>), поэтому ловить надо оба типа.</p>
+<h3 id="b_1">Блок B</h3>
+<p><strong>B1.</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;List&lt;String&gt;&gt; recs = api.product(id).thenCompose(p -&gt; api.recs(p.id()));
+</code></pre>
+<p><code>thenApply</code> оборачивает результат в ещё одну future (<code>CF&lt;CF&lt;T&gt;&gt;</code>), <code>thenCompose</code> «расплющивает» её. Время = сумма (замер: <strong>405 мс</strong> при двух вызовах по 200 мс), потому что второй запрос зависит от результата первого и стартует только после него. Это не недостаток <code>thenCompose</code> — это природа зависимости.</p>
+<p><strong>B2.</strong></p>
+<pre><code class="language-java">String page = api.product(1)
+        .thenCombine(api.price(1), (p, pr) -&gt; p.title() + &quot; / &quot; + pr.amount() + &quot; &quot; + pr.currency())
+        .join();
+// thenCombine: Товар-1 / 99.9 RUB за 213 мс   (thenCompose дал 405 мс)
+</code></pre>
+<p>Оба вызова стартуют в момент вычисления аргументов, то есть одновременно. <code>thenCombine</code> только ждёт оба результата.</p>
+<p><strong>B3.</strong></p>
+<pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;List&lt;T&gt;&gt; sequence(List&lt;CompletableFuture&lt;T&gt;&gt; futures) {
+    return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+            .thenApply(ignored -&gt; futures.stream()
+                    .map(CompletableFuture::join)
+                    .collect(Collectors.toList()));
+}
+</code></pre>
+<ul>
+<li>Пустой список: <code>allOf()</code> уже завершён → <code>thenApply</code> выполнится сразу в вызывающем потоке, результат — пустой список.</li>
+<li>Порядок: берём из исходного списка, а не из порядка завершения.</li>
+<li>Ошибка: <code>allOf</code> упадёт, <code>thenApply</code> пропустится, ошибка доедет до итога.</li>
+<li><code>join</code> внутри <code>thenApply</code> не блокирует: <code>allOf</code> гарантирует готовность всех.</li>
+</ul>
+<p><strong>B4.</strong> Каркас с семафором (полные варианты — §10.6):</p>
+<pre><code class="language-java">Semaphore sem = new Semaphore(5);
+List&lt;CompletableFuture&lt;Product&gt;&gt; stages = new ArrayList&lt;&gt;();
+for (long id : ids) {
+    sem.acquireUninterruptibly();                              // permit берёт подающий поток
+    stages.add(api.product(id).whenComplete((v, ex) -&gt; sem.release()));
+}
+List&lt;Product&gt; products = sequence(stages).join();              // порядок сохранён
+</code></pre>
+<p>Проверка лимита — счётчик в моке:</p>
+<pre><code class="language-java">AtomicInteger inFlight = new AtomicInteger(), max = new AtomicInteger();
+// внутри вызова: max.accumulateAndGet(inFlight.incrementAndGet(), Math::max); ... inFlight.decrementAndGet();
+assertEquals(5, max.get());
+</code></pre>
+<p>Частичные результаты (батч не падает целиком):</p>
+<pre><code class="language-java">stages.add(api.product(id)
+        .&lt;Result&lt;Product&gt;&gt;thenApply(Result::ok)
+        .exceptionally(ex -&gt; Result.err(unwrap(ex).getMessage()))
+        .whenComplete((r, ex) -&gt; sem.release()));               // release — в самом конце
+</code></pre>
+<p>Замер на 12 элементах с лимитом 3 и задержкой 100 мс: максимум 3 в полёте, ~400 мс, порядок сохранён.</p>
+<p><strong>B5.</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; best = firstSuccessful(List.of(
+        api.mirror(&quot;m1&quot;, 20),      // падает
+        api.mirror(&quot;m2&quot;, 120),
+        api.mirror(&quot;m3&quot;, 300)))
+    .orTimeout(500, TimeUnit.MILLISECONDS);
+// результат: m2
+</code></pre>
+<p>Реализация <code>firstSuccessful</code> — §10.4. <code>anyOf</code> не годится: он завершается <strong>первым любым</strong> исходом, и падение <code>m1</code> за 20 мс уронило бы всю гонку (проверено). Отмена проигравших:</p>
+<pre><code class="language-java">best.whenComplete((v, ex) -&gt; futures.forEach(f -&gt; f.cancel(true)));
+</code></pre>
+<p>Честная оговорка: это отменит только future — реальный запрос продолжится, пока вы не пробросите отмену в клиент (§8.3).</p>
+<h3 id="c_1">Блок C</h3>
+<p><strong>C1.</strong> Код <strong>не</strong> восстанавливается: <code>whenComplete</code> лишь наблюдает, ошибка летит дальше, <code>thenApply</code> пропускается, итоговая future — упавшая. На <code>join()</code> вы получите <code>CompletionException(IllegalStateException: recs unavailable)</code> (проверено). Два исправления:</p>
+<pre><code class="language-java">// 1) запасное значение того же типа
+.exceptionally(ex -&gt; &quot;нет рекомендаций&quot;)
+.thenApply(s -&gt; &quot;первая: &quot; + s)          // → «первая: нет рекомендаций»
+
+// 2) обработать оба канала сразу
+.handle((v, ex) -&gt; ex == null ? &quot;первая: &quot; + v : &quot;нет рекомендаций&quot;)   // → «нет рекомендаций»
+</code></pre>
+<p><strong>C2.</strong></p>
+<pre><code class="language-java">.exceptionally(ex -&gt; {
+    Throwable cause = unwrap(ex);
+    if (cause instanceof NotFoundException) return DEFAULT;
+    if (cause instanceof TimeoutException)    return cache.get(id);
+    throw new CompletionException(cause);     // остальное — наверх, причина сохранена
+})
+</code></pre>
+<p>Проверено на четырёх сценариях: <code>NotFoundException</code> из <code>supplyAsync</code> → <code>DEFAULT</code>; <code>TimeoutException</code> → <code>CACHED</code>; <code>completeExceptionally(new NotFoundException(...))</code> → <code>DEFAULT</code>; <code>IllegalStateException</code> → проброс. Обёртки разные (§6.2): ошибка из <code>supplyAsync</code> приходит в <code>CompletionException</code>, а «ручная» — как есть; <code>unwrap</code> делает обработчик одинаковым для обоих случаев.</p>
+<p><strong>C3.</strong></p>
+<pre><code class="language-java">AtomicInteger finished = new AtomicInteger();
+
+CompletableFuture&lt;Double&gt; rating = CompletableFuture
+        .supplyAsync(() -&gt; { sleep(600); finished.incrementAndGet(); return 4.5; }, IO)
+        .completeOnTimeout(0.0, 300, TimeUnit.MILLISECONDS);
+log(&quot;rating = &quot; + rating.join());                 // 0.0 через 300 мс
+sleep(500);
+log(&quot;работа всё равно закончилась: &quot; + finished.get());   // 1 — доказательство
+
+CompletableFuture&lt;Price&gt; price = api.price(id).orTimeout(500, TimeUnit.MILLISECONDS);
+// join() → CompletionException(TimeoutException)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Что происходит с future</th>
+<th>Что происходит с работой</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>completeOnTimeout(v, t)</code></td>
+<td>завершается <strong>значением</strong> <code>v</code></td>
+<td>продолжается</td>
+</tr>
+<tr>
+<td><code>orTimeout(t)</code></td>
+<td>завершается <strong>ошибкой</strong> <code>TimeoutException</code></td>
+<td>продолжается</td>
+</tr>
+<tr>
+<td><code>get(t)</code></td>
+<td><strong>не меняется</strong>, остаётся живой</td>
+<td>продолжается</td>
+</tr>
+</tbody>
+</table>
+<p><strong>C4.</strong> Реализация — §10.2 (<code>retry</code> + <code>attempt</code>). Использование:</p>
+<pre><code class="language-java">retry(api::flaky, 3, 100, ex -&gt; !(ex instanceof IllegalArgumentException)).join();
+// ok on attempt 3, calls == 3, задержка ≈ 100 + 200 мс
+</code></pre>
+<p>Ключевые моменты: <code>Supplier</code> вместо готовой future (иначе повторять нечего); <code>delayedExecutor</code> вместо <code>sleep</code>; рекурсия через executor; <code>unwrap</code> перед предикатом; последнее исключение уходит наверх развёрнутым; синхронный сбой <code>action.get()</code> превращается в <code>failedFuture</code>.</p>
+<p><strong>C5.</strong></p>
+<pre><code class="language-java">AtomicBoolean interrupted = new AtomicBoolean();
+CompletableFuture&lt;String&gt; task = CompletableFuture.supplyAsync(() -&gt; {
+    try { Thread.sleep(400); } catch (InterruptedException e) { interrupted.set(true); }
+    return &quot;готово&quot;;
+}, IO);
+sleep(50);
+task.cancel(true);
+sleep(500);
+log(&quot;прервана: &quot; + interrupted.get());     // false — работа доработала
+</code></pre>
+<p>Настоящая отмена — проброс в клиента: <code>cf.whenComplete((v, ex) -&gt; { if (cf.isCancelled()) subscription.cancel(); })</code> (см. A3).
+Ответы: у потомка <code>cf.thenApply(...)</code> <code>isCancelled()</code> — <strong><code>false</code></strong>, а <code>join()</code> бросит <strong><code>CompletionException</code> с причиной <code>CancellationException</code></strong>; у самой отменённой future <code>join()</code> бросает <code>CancellationException</code> напрямую.</p>
+<h3 id="d_1">Блок D</h3>
+<p><strong>D1.</strong> Базовый вариант — §10.1. Для тестируемости вынесите таймауты в параметры:</p>
+<pre><code class="language-java">static CompletableFuture&lt;Card&gt; card(Api api, long id, long sideTimeoutMs, long budgetMs) {
+    CompletableFuture&lt;Product&gt; product = api.product(id);
+    CompletableFuture&lt;Price&gt;   price   = api.price(id);
+    CompletableFuture&lt;Integer&gt; stock   = api.stock(id);
+    CompletableFuture&lt;Double&gt; rating = api.rating(id)
+            .completeOnTimeout(0.0, sideTimeoutMs, TimeUnit.MILLISECONDS).exceptionally(ex -&gt; 0.0);
+    CompletableFuture&lt;List&lt;String&gt;&gt; recs = api.recs(id)
+            .completeOnTimeout(List.&lt;String&gt;of(), sideTimeoutMs, TimeUnit.MILLISECONDS).exceptionally(ex -&gt; List.of());
+
+    return CompletableFuture.allOf(product, price, stock, rating, recs)
+            .thenApply(v -&gt; new Card(product.join(), price.join(), stock.join(), rating.join(), recs.join()))
+            .orTimeout(budgetMs, TimeUnit.MILLISECONDS);
+}
+</code></pre>
+<p>Проверенные сценарии: успех — 165 мс при пяти источниках по 150 мс; <code>broken.add("price")</code> — ошибка <code>price unavailable</code>; <code>broken.add("rating"); broken.add("recs")</code> — карточка с <code>0.0</code> и <code>[]</code>; «вечный» критичный источник — <code>TimeoutException</code> ровно по бюджету.</p>
+<p><strong>D2.</strong></p>
+<pre><code class="language-java">static class AsyncCache&lt;K, V&gt; {
+    private final ConcurrentHashMap&lt;K, CompletableFuture&lt;V&gt;&gt; map = new ConcurrentHashMap&lt;&gt;();
+    private final Function&lt;K, CompletableFuture&lt;V&gt;&gt; loader;
+
+    AsyncCache(Function&lt;K, CompletableFuture&lt;V&gt;&gt; loader) { this.loader = loader; }
+
+    CompletableFuture&lt;V&gt; get(K key) {
+        CompletableFuture&lt;V&gt; f = map.computeIfAbsent(key, loader);
+        f.whenComplete((v, ex) -&gt; { if (ex != null) map.remove(key, f); });
+        return f;
+    }
+}
+</code></pre>
+<p>Проверено: 20 одновременных <code>get(42)</code> → <code>api.calls == 1</code>; после неудачной загрузки ключа в мапе нет; наивный <code>containsKey</code> + <code>put</code> дал 2 вызова.</p>
+<p>Почему так:
+* <code>computeIfAbsent</code> атомарен — второй поток видит уже созданную future и подписывается на неё, а не создаёт вторую загрузку;
+* кэшируем <strong>future</strong>: она «склеивает» всех, кто пришёл, пока результат ещё в пути;
+* <code>remove(key, f)</code> (двухаргументный) не удалит более свежую загрузку, если кто-то уже успел её положить;
+* <code>loader</code> выполняется под внутренней блокировкой корзины мапы — если он блокирующий, вы задержите несвязанные ключи; он должен только <strong>создать</strong> future, а не ждать её.</p>
+<p>TTL-вариант: храните <code>record Entry&lt;V&gt;(CompletableFuture&lt;V&gt; future, long expiresAt)</code> и в <code>get</code> проверяйте срок, заменяя запись через <code>map.compute(...)</code>; для «обновить, но пока отдать старое» — отдавайте старую future и параллельно запускайте обновление.</p>
+<p><strong>D3.</strong> Реализация — §10.6 D. Ответ на «зачем <code>scheduler.execute</code>»: без него воркер вызывает сам себя напрямую из <code>whenComplete</code>. Если future завершаются синхронно (<code>completedFuture</code>), вызовы вкладываются друг в друга на глубину списка → <code>StackOverflowError</code>; ошибка при этом «съедается» внутри колбэка, часть слотов никогда не завершается и <code>join</code> висит вечно (воспроизведено на 20 000 элементов). Трамплин превращает рекурсию в очередь задач. Проверено: с реальным executor 20 000 мгновенных future обрабатываются корректно и в порядке.</p>
+<p><strong>D4.</strong> Реализация — §10.8. Проверено: условие истинно на 3-й проверке → успех; вечная ложь → <code>TimeoutException</code> по дедлайну; ошибка проверки уходит наверх сразу. Между проверками нет ни одного спящего потока: <code>delayedExecutor</code> держит только задачу в таймере. <code>if (result.isDone()) return;</code> в двух местах защищает от гонки «таймаут и успешный ответ одновременно».</p>
+<p><strong>D5.</strong> Детерминированные тесты на ручных шлюзах (JUnit 5). <code>card(...)</code> — статический метод из D1 (подразумевается статический импорт). Стаб — наследник стенда, который отдаёт заготовленные future:</p>
+<pre><code class="language-java">class CardTest {
+    private final CompletableFuture&lt;Product&gt; productGate = new CompletableFuture&lt;&gt;();
+    private final CompletableFuture&lt;Price&gt;   priceGate   = new CompletableFuture&lt;&gt;();
+    private final CompletableFuture&lt;Integer&gt; stockGate   = new CompletableFuture&lt;&gt;();
+    private final CompletableFuture&lt;Double&gt;  ratingGate  = new CompletableFuture&lt;&gt;();
+    private final CompletableFuture&lt;List&lt;String&gt;&gt; recsGate = new CompletableFuture&lt;&gt;();
+
+    private final Api stub = new Api(Runnable::run, 0) {
+        @Override CompletableFuture&lt;Product&gt; product(long id) { return productGate; }
+        @Override CompletableFuture&lt;Price&gt; price(long id)     { return priceGate; }
+        @Override CompletableFuture&lt;Integer&gt; stock(long id)   { return stockGate; }
+        @Override CompletableFuture&lt;Double&gt; rating(long id)   { return ratingGate; }
+        @Override CompletableFuture&lt;List&lt;String&gt;&gt; recs(long id) { return recsGate; }
+    };
+
+    @Test void собираетКарточкуКогдаВсеОтветили() {
+        CompletableFuture&lt;Card&gt; card = card(stub, 42, 20, 500);
+        assertFalse(card.isDone());                       // ничего не завершено — конвейер стоит
+        productGate.complete(new Product(42, &quot;x&quot;));
+        priceGate.complete(new Price(42, 10, &quot;RUB&quot;));
+        stockGate.complete(3);
+        ratingGate.complete(4.8);
+        recsGate.complete(List.of(&quot;r&quot;));
+        assertEquals(4.8, card.join().rating());
+    }
+
+    @Test void падаетКогдаУпалКритичныйИсточник() {
+        CompletableFuture&lt;Card&gt; card = card(stub, 42, 20, 500);
+        priceGate.completeExceptionally(new IllegalStateException(&quot;price down&quot;));
+        CompletionException ex = assertThrows(CompletionException.class, card::join);
+        assertInstanceOf(IllegalStateException.class, unwrap(ex));
+    }
+
+    @Test void деградируетКогдаНекритичныйМолчит() {
+        productGate.complete(new Product(42, &quot;x&quot;));
+        priceGate.complete(new Price(42, 10, &quot;RUB&quot;));
+        stockGate.complete(3);
+        // ratingGate и recsGate не завершаем никогда
+        Card card = card(stub, 42, 20, 500).join();       // таймаут 20 мс — тест быстрый
+        assertEquals(0.0, card.rating());
+        assertTrue(card.recs().isEmpty());
+    }
+
+    @Test void соблюдаетОбщийБюджет() {
+        // productGate не завершаем
+        CompletableFuture&lt;Card&gt; card = card(stub, 42, 20, 30);
+        CompletionException ex = assertThrows(CompletionException.class, card::join);
+        assertInstanceOf(TimeoutException.class, unwrap(ex));
+    }
+}
+</code></pre>
+<p>Все четыре сценария проверены (третий длится ~20 мс, четвёртый ~30 мс). Тот же приём с Mockito: <code>when(api.price(42)).thenReturn(priceGate)</code>.</p>
+<p>Тест лимита параллелизма — тоже без <code>sleep</code>: считаем <strong>стартовавшие</strong> вызовы.</p>
+<pre><code class="language-java">List&lt;CompletableFuture&lt;Integer&gt;&gt; gates = new ArrayList&lt;&gt;();
+CompletableFuture&lt;List&lt;Integer&gt;&gt; all = workerMap(ids, 3, i -&gt; {
+    CompletableFuture&lt;Integer&gt; gate = new CompletableFuture&lt;&gt;();
+    gates.add(gate);
+    return gate;
+}, Runnable::run);
+
+assertEquals(3, gates.size());     // стартовало ровно limit
+gates.get(0).complete(1);
+assertEquals(4, gates.size());     // освободился слот — стартовал следующий
+</code></pre>
+<p>Проверено: 3 → 4 → 6 после трёх ответов, итоговый порядок <code>[1..10]</code>.</p>
+<h3 id="e">Блок E</h3>
+<p><strong>E1.</strong> Ленивый стрим: <code>map</code> с <code>join</code> выполняется поэлементно, поэтому вызовы идут <strong>последовательно</strong> (замер: 804 мс вместо 202 мс на четырёх задачах по 200 мс). Исправление — материализовать future до блокировок:</p>
+<pre><code class="language-java">List&lt;CompletableFuture&lt;Product&gt;&gt; futures = ids.stream()
+        .map(id -&gt; CompletableFuture.supplyAsync(() -&gt; client.product(id), IO))
+        .collect(Collectors.toList());                     // все стартовали
+List&lt;Product&gt; products = futures.stream().map(CompletableFuture::join).collect(Collectors.toList());
+// или просто: sequence(futures).join()
+</code></pre>
+<p><strong>E2.</strong> Deadlock: внешняя задача занимает поток пула и внутри <code>join</code> ждёт внутреннюю, которой нужен тот же пул. На пуле из 2 потоков при двух одновременных запросах всё встаёт навсегда; <code>join</code> не прерывается, <code>shutdownNow</code> не поможет (§7.3). Исправление — композиция без блокировок:</p>
+<pre><code class="language-java">CompletableFuture&lt;String&gt; load(long id) {
+    return client.titleAsync(id).thenCombine(client.priceAsync(id), (title, price) -&gt; title + &quot; / &quot; + price);
+}
+// если title блокирующий:
+CompletableFuture&lt;String&gt; load(long id) {
+    return CompletableFuture.supplyAsync(() -&gt; client.title(id), IO)
+            .thenCombine(client.priceAsync(id), (title, price) -&gt; title + &quot; / &quot; + price);
+}
+</code></pre>
+<p><strong>E3.</strong> Два бага: <code>whenComplete</code> не обрабатывает ошибку (только логирует), а <code>exceptionally(ex -&gt; null)</code> превращает сбой в «валидный» <code>null</code> → <code>NPE</code> в <code>thenApply(p -&gt; p.withDiscount(...))</code>, причём в стеке не будет ни слова про цену. Исправление:</p>
+<pre><code class="language-java">CompletableFuture&lt;Price&gt; price(long id) {
+    return client.priceAsync(id)
+            .exceptionally(ex -&gt; {
+                Throwable cause = unwrap(ex);
+                if (cause instanceof TimeoutException) return Price.UNKNOWN;   // осмысленная деградация
+                throw new CompletionException(cause);                          // остальное — наверх
+            })
+            .thenApply(p -&gt; p.withDiscount(0.1));
+}
+</code></pre>
+<p>Логирование — один раз на границе, где принимается решение; метрика деградации обязательна.</p>
+<p><strong>E4.</strong> Пул создаётся <strong>на каждый запрос</strong> и никогда не закрывается: 4 потока на запрос, при 1000 запросов — 4000 живых потоков, <code>OutOfMemoryError: unable to create native thread</code>, JVM не завершается. Плюс <code>Card::of</code> из двух аргументов не соберёт карточку из пяти источников — но главная проблема именно пул. Исправление — один разделяемый пул на компонент (инжектится, закрывается при остановке приложения):</p>
+<pre><code class="language-java">class CardService {
+    private final Executor io;                       // один пул, имя, ограниченная очередь
+    CardService(Executor io) { this.io = io; }
+
+    CompletableFuture&lt;Card&gt; card(long id) {
+        return CompletableFuture.supplyAsync(() -&gt; client.product(id), io)
+                .thenCombine(CompletableFuture.supplyAsync(() -&gt; client.price(id), io), Card::of);
+    }
+}
+</code></pre>
+<p><strong>E5.</strong> Три бага: (1) <code>containsKey</code> + <code>put</code> — гонка, одновременные запросы создают несколько загрузок (замер: 2 вместо 1); (2) <code>map.get(id)</code> может вернуть <code>null</code>, если другой поток ещё не положил запись → <code>NPE</code> у вызывающего; (3) упавшая future остаётся в кэше <strong>навсегда</strong> — один сбой отравляет ключ до перезапуска. Исправление — <code>AsyncCache</code> из D2: <code>computeIfAbsent</code> + удаление при ошибке (и TTL, если нужно).</p>
+<h3 id="_4">Ответы на контрольные вопросы</h3>
+<ol>
+<li>Внутри — ссылка на результат (или ошибку) и стек подписчиков; поток — лишь исполнитель. Future можно завершить из любого потока, включая тот, где пришёл колбэк; несколько future могут обслуживаться одним потоком.</li>
+<li>Если стадия уже завершена — в потоке, вызвавшем <code>thenXxx</code>. Если нет — в потоке, завершившем стадию, <strong>но</strong> <code>join</code>/<code>get</code> тоже разбирают очередь подписчиков, поэтому возможен поток, вызвавший <code>join</code> (§5.2, правило 4).</li>
+<li><code>thenApply</code> — для функции <code>T -&gt; U</code>; <code>thenCompose</code> — для <code>T -&gt; CompletableFuture&lt;U&gt;</code> (flatMap), иначе получите <code>CF&lt;CF&lt;U&gt;&gt;</code>.</li>
+<li><code>allOf</code> возвращает <code>CF&lt;Void&gt;</code>: типы участников могут быть разными. Результаты собирают через <code>sequence</code>: <code>allOf(...).thenApply(v -&gt; futures.stream().map(CF::join)...)</code>.</li>
+<li>Через секунду — <code>allOf</code> ждёт <strong>все</strong> future, раннего выхода при ошибке нет (замер: 402 мс при падении на 50-й мс).</li>
+<li><code>anyOf</code> завершается первым <strong>любым</strong> исходом, включая исключение; «первый успешный» ждёт успеха и падает только если упали все.</li>
+<li>Из <code>supplyAsync</code> — <code>CompletionException</code> с причиной; из <code>failedFuture</code> (без промежуточных стадий) — само исключение. Поэтому нужен <code>unwrap</code> (§6.2).</li>
+<li>Он не меняет результат: возвращает future с тем же исходом. Для восстановления — <code>exceptionally</code>/<code>handle</code>.</li>
+<li>Завершает future <code>CancellationException</code>; <strong>не</strong> прерывает поток и не останавливает работу, аргумент <code>mayInterruptIfRunning</code> игнорируется.</li>
+<li><code>completeOnTimeout</code> — завершить значением; <code>orTimeout</code> — завершить ошибкой (оба мутируют ту же future и возвращают <code>this</code>); <code>get(timeout)</code> — ограничить только ожидание, future остаётся живой. Ни один не останавливает работу.</li>
+<li>Пул крошечный (<code>ядра − 1</code>) и общий: блокирующие задачи выедают воркеров, из-за чего ждут даже дешёвые задачи и <code>parallelStream</code> в других модулях (замер: 551 мс ожидания); потоки daemon — работа может быть брошена при завершении <code>main</code>; при параллельности ≤ 1 создаётся новый поток на каждую задачу.</li>
+<li>Прямой executor (<code>Runnable::run</code>) и/или ручные шлюзы <code>new CompletableFuture&lt;&gt;()</code>, которые тест завершает сам; таймауты параметризовать и ставить маленькими; проверять <code>isDone()</code> до и после; ошибки — через <code>assertThrows(CompletionException.class, cf::join)</code> + <code>unwrap</code>.</li>
+</ol>
+<hr />
+<p><a id="s16"></a></p>
+<h2 id="16">16. Что дальше</h2>
+<h3 id="161-java-21">16.1. Java 21+: виртуальные потоки меняют экономику, но не композицию</h3>
+<pre><code class="language-java">// Java 21+, на JDK 17 не запускается
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    CompletableFuture&lt;Product&gt; product = CompletableFuture.supplyAsync(() -&gt; client.product(id), executor);
+    CompletableFuture&lt;Price&gt; price     = CompletableFuture.supplyAsync(() -&gt; client.price(id), executor);
+    return product.thenCombine(price, Card::of).join();
+}   // close() ждёт завершения задач
+</code></pre>
+<p>Что изменилось: блокирующий вызов больше не «съедает» дорогой поток ОС, поэтому пулы на 200 потоков ради IO не нужны — можно писать простой блокирующий код на виртуальных потоках. Что <strong>не</strong> изменилось: композиция результатов, таймауты, деградация, дедупликация, лимиты параллелизма (теперь их держат семафоры, а не размер пула) — всё это по-прежнему удобно выражать через <code>CompletableFuture</code>.</p>
+<p><code>StructuredTaskScope</code> (structured concurrency) — идейная альтернатива для «дерева задач» с автоматической отменой сиблингов при ошибке. API всё ещё в статусе preview: в JDK 25 это <a href="https://openjdk.org/jeps/525">JEP 525</a> (шестой preview, конструкторы заменены статическими фабриками), в JDK 27 — <a href="https://openjdk.org/jeps/533">JEP 533</a> (седьмой preview). В продакшен-код на LTS пока брать рано, но знать направление полезно.</p>
+<h3 id="162-completablefuture">16.2. Когда <code>CompletableFuture</code>, а когда другое</h3>
+<table>
+<thead>
+<tr>
+<th>Инструмент</th>
+<th>Сильная сторона</th>
+<th>Когда брать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CompletableFuture</code></td>
+<td>композиция конечного числа асинхронных операций, ошибки, таймауты</td>
+<td>запрос-ответ, агрегаторы, батчи — 90 % прикладных задач</td>
+</tr>
+<tr>
+<td>Виртуальные потоки (21+)</td>
+<td>простой блокирующий стиль без цены за поток</td>
+<td>много IO-ожиданий, «поток на запрос»</td>
+</tr>
+<tr>
+<td>Reactor / RxJava</td>
+<td>потоки событий, backpressure, операторы над последовательностями</td>
+<td>стриминг, SSE, реактивные драйверы, сложные пайплайны данных</td>
+</tr>
+<tr>
+<td><code>ExecutorService.invokeAll</code></td>
+<td>простой синхронный fan-out с таймаутом</td>
+<td>небольшой батч в синхронном коде, где асинхронность не нужна наружу</td>
+</tr>
+<tr>
+<td>Spring <code>@Async</code></td>
+<td>интеграция с DI, транзакциями, контекстом</td>
+<td>«выстрелить и забыть» в Spring-приложении (возвращайте <code>CompletableFuture</code>, а не <code>void</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="163">16.3. Что почитать</h3>
+<ul>
+<li><strong>Javadoc <code>CompletableFuture</code></strong> — реально хороший текст, особенно про <code>cancel</code> и про то, кто выполняет колбэки.</li>
+<li><strong>Исходники JDK</strong>: <code>AsyncSupply.run</code>, <code>uniApply</code>, <code>postComplete</code>, <code>UniExceptionally</code>, <code>andTree</code>. Час чтения снимает 90 % вопросов «почему так».</li>
+<li><strong>Aleksey Shipilëv</strong> — доклады и статьи про <code>ForkJoinPool</code>, <code>commonPool</code> и JMH; «JDK-8160402» и родственные баги хорошо показывают эволюцию семантики.</li>
+<li><strong>Brian Goetz, «Java Concurrency in Practice»</strong> — база про пулы, отмену, прерывания и публикацию объектов (главы 6–8).</li>
+<li><strong>JEP 444</strong> (виртуальные потоки) и JEP 525/533 (structured concurrency) — куда движется платформа.</li>
+</ul>
+<h3 id="164">16.4. Проверка себя: что вы теперь умеете</h3>
+<ul>
+<li>[ ] Объяснить, в каком потоке выполнится колбэк, и почему полагаться на это нельзя.</li>
+<li>[ ] Собрать агрегатор из 5 источников с деградацией некритичных и общим бюджетом.</li>
+<li>[ ] Написать <code>sequence</code>, <code>firstSuccessful</code>, <code>retry</code>, <code>AsyncCache</code>, лимитер — по памяти.</li>
+<li>[ ] Найти в чужом коде <code>join</code> внутри стадии, <code>exceptionally(ex -&gt; null)</code> и пул на каждый запрос.</li>
+<li>[ ] Протестировать всё это без единого <code>Thread.sleep</code>.</li>
+</ul>
+<p>Если все пять пунктов даются легко — вы уверенно закрываете тему на уровне middle. Дальше растёт не знание API, а вкус: где асинхронность действительно нужна, а где она лишь усложняет код.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

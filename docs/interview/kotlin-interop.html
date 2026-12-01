@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kotlin Interop</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Kotlin Interop</h1>
+</header>
+<main>
+<h1 id="kotlin-interop">Kotlin Interop</h1>
+<h3 id="1-kotlin-java-null-safety-data-classes-extension-functions">1. Kotlin для Java-разработчиков: null-safety, data classes, extension functions</h3>
+<p><strong>Null-safety:</strong></p>
+<pre><code class="language-kotlin">// Kotlin: null-safety в компайлере
+fun process(name: String) { ... }       // не может быть null
+fun processNullable(name: String?) { ... } // явно nullable
+
+// Safe call
+val length = name?.length ?: 0
+
+// Elvis
+val default = name ?: &quot;Anonymous&quot;
+
+// !! (non-null assertion) — избегай, аналог NPE
+val risky = name!!.length
+</code></pre>
+<p>В Java: <code>@Nullable</code> / <code>@NonNull</code> (JSR 305, JetBrains annotations) — только hints для IDE, runtime не проверяет.</p>
+<p><strong>Data classes:</strong></p>
+<pre><code class="language-kotlin">data class Order(
+    val id: String,
+    val total: BigDecimal,
+    val items: List&lt;Item&gt;
+)
+// Auto: equals(), hashCode(), toString(), component1()..., copy()
+
+// copy — immutable update
+val updated = order.copy(total = order.total * 1.1)
+</code></pre>
+<p>Аналог в Java: record (Java 16+), но нет <code>copy()</code>.</p>
+<p><strong>Extension functions:</strong></p>
+<pre><code class="language-kotlin">fun String.truncateTo(maxLen: Int): String =
+    if (length &lt;= maxLen) this else take(maxLen) + &quot;...&quot;
+
+// Use
+val short = &quot;Very long string...&quot;.truncateTo(20)
+</code></pre>
+<p>В Java: utility classes (StringUtils), или Kotlin extension вызывается статически.</p>
+<p><strong>Other Kotlin features:</strong>
+- <strong>Type inference</strong>: <code>val x = 42</code> (int), <code>val s = "hello"</code> (String)
+- <strong>Operators overloading</strong>: <code>+</code>, <code>-</code>, <code>*</code>, <code>in</code>, <code>is</code>
+- <strong>Destructuring</strong>: <code>val (id, name) = pair</code>
+- <strong>Scope functions</strong>: <code>let</code>, <code>run</code>, <code>with</code>, <code>apply</code>, <code>also</code>
+- <strong>Sealed classes</strong> (подробнее в вопросе 6)</p>
+<p><strong>Когда Java-разработчику переходить на Kotlin:</strong>
+- Новые проекты (Android, microservices, scripts)
+- Legacy Java → Kotlin (incremental)
+- Data-heavy code (data classes, immutability)</p>
+<h3 id="2-interop-java-kotlin">2. Interop: вызов Java из Kotlin и наоборот</h3>
+<p><strong>Kotlin → Java:</strong></p>
+<pre><code class="language-kotlin">// Java class
+public class OrderService {
+    public Order getOrder(String id) { ... }
+    public void process(Order order) { ... }
+}
+
+// Kotlin: прямой вызов
+val service = OrderService()
+val order = service.getOrder(&quot;123&quot;)
+service.process(order)
+
+// Java static:
+Math.max(1, 2)
+// Java companion object:
+MyCompanion.doSomething()
+
+// Java generics:
+val list: List&lt;String&gt; = ArrayList()
+</code></pre>
+<p><strong>Java → Kotlin:</strong></p>
+<pre><code class="language-java">// Kotlin
+class OrderService {
+    fun getOrder(id: String): Order { ... }
+    fun process(order: Order) { ... }
+}
+
+// Java: прямой вызов (если top-level или @JvmStatic)
+OrderService service = new OrderService();
+Order order = service.getOrder(&quot;123&quot;);
+service.process(order);
+
+// Kotlin extension functions:
+StringKt.truncateTo(&quot;long string&quot;, 20);
+// or import as static:
+import static org.example.StringKt.truncateTo;
+truncateTo(&quot;long string&quot;, 20);
+
+// Kotlin top-level functions:
+// компилируются в class с именем файла (FileKt)
+GreetingKt.greet(&quot;World&quot;);
+</code></pre>
+<p><strong>Pitfalls:</strong>
+- Kotlin <code>val</code> / <code>var</code> → Java getter/setter (если не <code>@JvmField</code>)
+- Kotlin <code>suspend</code> functions → Java: <code>CompletableFuture</code> или callback
+- Kotlin <code>sealed</code> → Java: interface + implementations
+- Kotlin <code>enum</code> → Java: enum (совместимо)</p>
+<h3 id="3-jvmoverloads-jvmstatic-jvmfield">3. @JvmOverloads, @JvmStatic, @JvmField</h3>
+<p><strong>@JvmOverloads:</strong></p>
+<pre><code class="language-kotlin">@JvmOverloads
+fun connect(
+    host: String,
+    port: Int = 8080,
+    timeout: Int = 5000
+) { ... }
+
+// Генерирует:
+// connect(host)
+// connect(host, port)
+// connect(host, port, timeout)
+</code></pre>
+<p>Без аннотации: только <code>connect(host, port, timeout)</code> в Java.</p>
+<p><strong>@JvmStatic:</strong></p>
+<pre><code class="language-kotlin">class Utils {
+    companion object {
+        @JvmStatic
+        fun parseId(raw: String): Long = raw.toLong()
+    }
+}
+
+// Java: Utils.parseId(&quot;123&quot;) (static, без Companion)
+</code></pre>
+<p><strong>@JvmField:</strong></p>
+<pre><code class="language-kotlin">class Config {
+    @JvmField
+    var maxRetries = 3
+    @JvmField
+    val timeout: Int = 5000
+}
+
+// Java: config.maxRetries (field, не getter/setter)
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- <code>@JvmOverloads</code>: API с default params, используемое из Java
+- <code>@JvmStatic</code>: utility functions в companion object
+- <code>@JvmField</code>: public fields (исключительно для interop, лучше избегать)</p>
+<p><strong>Другие interop annotations:</strong>
+- <code>@JvmName("customName")</code> — переименовать function в bytecode
+- <code>@JvmMultifunctionClass</code> — для functional interface
+- <code>@JvmDefault</code> / <code>@JvmDefaultWithCompatibility</code> — default methods в interface</p>
+<h3 id="4-kotlin-coroutines-vs-java-virtual-threads">4. Kotlin coroutines vs Java Virtual Threads</h3>
+<p><strong>Coroutines (Kotlin):</strong></p>
+<pre><code class="language-kotlin">suspend fun fetchOrder(id: String): Order {
+    delay(100) // non-blocking
+    return orderRepo.findById(id)
+}
+
+// Sequential
+val order = fetchOrder(&quot;123&quot;)
+val items = fetchItems(order.id)
+
+// Parallel
+coroutineScope {
+    val orderDeferred = async { fetchOrder(&quot;123&quot;) }
+    val inventoryDeferred = async { checkInventory(orderDeferred.await().items) }
+    val total = orderDeferred.await() + inventoryDeferred.await()
+}
+</code></pre>
+<p><strong>Virtual Threads (Java 21):</strong></p>
+<pre><code class="language-java">// Virtual thread per request
+try (var virtualThread = Thread.ofVirtual().start(() -&gt; {
+    Order order = fetchOrder(&quot;123&quot;);
+    List&lt;Item&gt; items = fetchItems(order.getId());
+})) {
+    virtualThread.join();
+}
+
+// Structured concurrency (Java 21+)
+try (var scope = StructuredTaskScope.open()) {
+    Subtask&lt;Optional&lt;Order&gt;&gt; order = scope.fork(() -&gt; fetchOrder(&quot;123&quot;));
+    Subtask&lt;List&lt;Item&gt;&gt; items = scope.fork(() -&gt; fetchItems(&quot;123&quot;));
+    scope.join();
+}
+</code></pre>
+<p><strong>Сравнение:</strong>
+| | Coroutines | Virtual Threads |
+|---|---|---|
+| Language | Kotlin only | Java 21+ |
+| Syntax | <code>suspend</code>, <code>async</code>, <code>await</code> | Threads, <code>fork</code>, <code>join</code> |
+| Cancellation | Cooperative (checkpoints) | Thread interrupt |
+| Context | CoroutineContext (scope, dispatcher) | ThreadLocal, StructuredTaskScope |
+| Interop | Java: callback, CompletableFuture | Kotlin: Thread, ExecutorService |
+| Ecosystem | kotlinx.coroutines, Spring | Spring, JDK |
+| Learning curve | Высокая (concepts: scope, dispatcher, context) | Низкая (threads, как в Java 8+) |</p>
+<p><strong>Когда что:</strong>
+- <strong>Kotlin + coroutines</strong>: новый Kotlin-проект, Android
+- <strong>Java + virtual threads</strong>: Java 21+, минимальные изменения, Spring Boot 3.2+
+- <strong>Mixed</strong>: Kotlin coroutines + Java virtual threads (через <code>ExecutorService</code>)</p>
+<p><strong>Практика 2026:</strong> Virtual threads — стандарт для Java. Coroutines — стандарт для Kotlin. Interop через <code>ExecutorService</code>.</p>
+<h3 id="5-kotlin-spring-kotlin-spring-plugin-coroutine-support">5. Kotlin + Spring: kotlin-spring plugin, coroutine support</h3>
+<p><strong>kotlin-spring plugin:</strong></p>
+<pre><code class="language-kotlin">// Kotlin: @Component, @Autowired работает как в Java
+@Component
+class OrderService(
+    private val orderRepo: OrderRepository,
+    private val paymentClient: PaymentClient
+) {
+    @Autowired
+    lateinit var cache: Cache
+}
+</code></pre>
+<p><strong>Dependency injection:</strong></p>
+<pre><code class="language-kotlin">// Constructor injection (preferred)
+@Service
+class OrderService(
+    private val orderRepo: OrderRepository,
+    private val paymentClient: PaymentClient
+) { ... }
+
+// Field injection (avoid)
+@Service
+class OrderService {
+    @Autowired
+    lateinit var orderRepo: OrderRepository
+}
+</code></pre>
+<p><strong>Coroutines + Spring:</strong></p>
+<pre><code class="language-kotlin">// kotlinx-coroutines-spring
+@Service
+class OrderService(private val repo: OrderRepository) {
+    suspend fun processOrder(id: String): Order {
+        val order = repo.findById(id)
+        repo.save(order.copy(status = Status.PROCESSED))
+        return order
+    }
+}
+
+// Controller
+@RestController
+class OrderController(private val service: OrderService) {
+    @GetMapping(&quot;/orders/{id}&quot;)
+    suspend fun getOrder(@PathVariable id: String): Order =
+        service.processOrder(id)
+}
+</code></pre>
+<p><strong>Maven:</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.jetbrains.kotlinx&lt;/groupId&gt;
+    &lt;artifactId&gt;kotlinx-coroutines-spring&lt;/artifactId&gt;
+    &lt;version&gt;1.7.3&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p><strong>Best practices:</strong>
+- <code>suspend</code> functions в service layer
+- <code>@Transactional</code> + <code>suspend</code> (Spring 6+ support)
+- Structured concurrency: <code>coroutineScope</code> для parallel
+- Error handling: <code>try/catch</code> или <code>CoroutineExceptionHandler</code></p>
+<h3 id="6-sealed-classes-kotlin-vs-java">6. Sealed classes в Kotlin vs Java</h3>
+<p><strong>Kotlin sealed classes:</strong></p>
+<pre><code class="language-kotlin">sealed interface Result&lt;out T&gt; {
+    data class Success&lt;T&gt;(val data: T) : Result&lt;T&gt;
+    data class Error(val code: String, val message: String) : Result&lt;Nothing&gt;
+    object Loading : Result&lt;Nothing&gt;
+}
+
+// Exhaustive when
+fun handle(result: Result&lt;String&gt;): String = when (result) {
+    is Result.Success -&gt; &quot;OK: ${result.data}&quot;
+    is Result.Error -&gt; &quot;Error: ${result.code}&quot;
+    Result.Loading -&gt; &quot;Loading...&quot;
+}
+// Компилятор: все случаи покрыты, нет default needed
+</code></pre>
+<p><strong>Java equivalents:</strong></p>
+<pre><code class="language-java">// Java 17+: sealed interface
+public sealed interface Result&lt;T&gt; permits Success, Error, Loading {}
+record Success&lt;T&gt;(T data) implements Result&lt;T&gt; {}
+record Error(String code, String message) implements Result&lt;Nothing&gt; {}
+record Loading() implements Result&lt;Nothing&gt; {}
+
+// Exhaustive switch (Java 21+)
+String handle(Result&lt;String&gt; result) {
+    return switch (result) {
+        case Success&lt;String&gt; s -&gt; &quot;OK: &quot; + s.data();
+        case Error e -&gt; &quot;Error: &quot; + e.code();
+        case Loading l -&gt; &quot;Loading...&quot;;
+    };
+}
+</code></pre>
+<p><strong>Сравнение:</strong>
+| | Kotlin sealed | Java sealed (17+) |
+|---|---|---|
+| Syntax | <code>sealed interface</code> / <code>sealed class</code> | <code>sealed interface</code> / <code>sealed class</code> |
+| Exhaustive when/switch | Да (без default) | Да (Java 21+, без default) |
+| Nesting | Subtypes must be nested (Kotlin 1.5+) | Subtypes in same package (Java) |
+| Data class | <code>data class</code> | <code>record</code> |
+| Companion object | Да | No (static methods) |</p>
+<p><strong>Практика:</strong> Java 21+ sealed + records = эквивалент Kotlin sealed + data classes. В Java-проектах предпочитайте Java syntax.</p>
+<h3 id="7-when-to-choose-kotlin-vs-java-in-2026">7. When to choose Kotlin vs Java in 2026</h3>
+<p><strong>Kotlin preferred:</strong>
+- Новые проекты (особенно Android, mobile)
+- Data-heavy code (data classes, immutability)
+- Functional style (extension functions, higher-order functions)
+- Team comfortable with Kotlin
+- Spring projects (excellent support)</p>
+<p><strong>Java preferred:</strong>
+- Legacy codebase (Java 8/11, migration cost)
+- Performance-critical (JVM tuning, AOT)
+- Team only knows Java
+- GraalVM Native Image (Java 21+ better support)
+- Enterprise with strict Java-only policy</p>
+<p><strong>Mixed approach:</strong>
+- New modules in Kotlin, legacy in Java
+- Interop: <code>@JvmOverloads</code>, <code>@JvmStatic</code> для Java callers
+- Build: Gradle Kotlin DSL, Maven kotlin-maven-plugin</p>
+<p><strong>2026 reality:</strong>
+- Java 21+ (virtual threads, sealed, records, pattern matching) закрывает 80% Kotlin advantages
+- Kotlin остаётся preferred для Android
+- Для Spring: оба языка excellent, выбор по team preference
+- Trend: новые проекты — Kotlin, legacy — Java, mixed — common</p>
+<p><strong>Decision framework:</strong>
+1. Is it Android? → Kotlin
+2. Is it new project? → Kotlin (если team OK)
+3. Is it legacy Java? → Stay Java (migration cost)
+4. Is it Spring? → Either, team preference
+5. Is it performance-critical? → Java (AOT, tuning)
+6. Is it data-heavy? → Kotlin (data classes) или Java records</p>
+<h3 id="8-kotlin-null-safety-interop-platform-types">8. Kotlin null-safety в interop: platform types</h3>
+<p><strong>Platform types</strong> — типы, пришедшие из Java, компилятор Kotlin не может гарантировать их null-safety.</p>
+<pre><code class="language-kotlin">// Java метод возвращает String (может быть null)
+// Kotlin видит: String! (platform type)
+val name: String! = javaObj.getName()
+
+// Компилятор НЕ ругается, но runtime может бросить NPE
+val length = name.length  // NPE если name == null
+
+// Решение: явно аннотировать Java-код
+// @Nullable String getName() — Kotlin видит String?
+// @NonNull String getName() — Kotlin видит String
+</code></pre>
+<p><strong>Аннотации (JSR 305, JetBrains annotations):</strong></p>
+<pre><code class="language-java">// Java:
+@Nullable
+public String maybeNull() { return null; }
+
+@NonNull
+public String notNull() { return &quot;value&quot;; }
+</code></pre>
+<p><strong>Правило:</strong> platform types (<code>Type!</code>) — это «дыра» в null-safety. Всегда принудительно приводи к <code>Type?</code> или <code>Type</code> при interop.</p>
+<h3 id="9-kotlin-collections-vs-java-collections">9. Kotlin collections vs Java collections</h3>
+<p><strong>Различия:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Kotlin</th>
+<th>Java</th>
+<th>Примечание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>List&lt;T&gt;</code></td>
+<td><code>List&lt;T&gt;</code></td>
+<td>read-only (в Kotlin <code>mutableListOf</code> = MutableList)</td>
+</tr>
+<tr>
+<td><code>MutableList&lt;T&gt;</code></td>
+<td><code>List&lt;T&gt;</code> (mutable)</td>
+<td>Kotlin разделяет read-only и mutable</td>
+</tr>
+<tr>
+<td><code>Map&lt;K,V&gt;</code></td>
+<td><code>Map&lt;K,V&gt;</code></td>
+<td>read-only</td>
+</tr>
+<tr>
+<td><code>MutableMap&lt;K,V&gt;</code></td>
+<td><code>Map&lt;K,V&gt;</code> (mutable)</td>
+<td>mutable version</td>
+</tr>
+<tr>
+<td><code>Set&lt;T&gt;</code></td>
+<td><code>Set&lt;T&gt;</code></td>
+<td>read-only</td>
+</tr>
+<tr>
+<td><code>MutableSet&lt;T&gt;</code></td>
+<td><code>Set&lt;T&gt;</code> (mutable)</td>
+<td>mutable version</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-kotlin">// Kotlin: read-only List
+val list: List&lt;String&gt; = listOf(&quot;a&quot;, &quot;b&quot;)
+// list.add(&quot;c&quot;) — compile error (read-only)
+
+val mutableList: MutableList&lt;String&gt; = mutableListOf(&quot;a&quot;, &quot;b&quot;)
+mutableList.add(&quot;c&quot;)  // OK
+
+// Java List передаётся в Kotlin как MutableList!
+// (потому что Java List — mutable по умолчанию)
+fun acceptList(list: List&lt;String&gt;) {
+    // list — read-only view
+}
+</code></pre>
+<p><strong>Параметры функций:</strong></p>
+<pre><code class="language-kotlin">// Принимает read-only List, но Java передаст mutable
+fun process(list: List&lt;String&gt;) {
+    // list — read-only (можно только читать)
+}
+
+// Принимает mutable List
+fun modify(list: MutableList&lt;String&gt;) {
+    list.add(&quot;new&quot;)  // OK
+}
+</code></pre>
+<h3 id="10-kotlin-property-vs-java-field-backing-field-getter-setter">10. Kotlin property vs Java field: backing field, getter, setter</h3>
+<pre><code class="language-kotlin">class User {
+    var name: String = &quot;Anonymous&quot;
+    // Kotlin создаёт:
+    // private String name (backing field)
+    // public String getName()
+    // public void setName(String name)
+}
+</code></pre>
+<pre><code class="language-java">// Java:
+public class User {
+    private String name = &quot;Anonymous&quot;;
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+}
+</code></pre>
+<p><strong>Различия:</strong>
+- <strong>Kotlin property</strong> = backing field + getter + setter (автоматически).
+- <strong>Java field</strong> = только поле (getter/setter вручную).
+- <strong>@JvmField</strong> = только поле (без getter/setter).
+- <strong>@JvmStatic</strong> = static method (в Java).
+- <strong>@JvmOverloads</strong> = перегрузки по default-параметрам.</p>
+<pre><code class="language-kotlin">class User {
+    @JvmField
+    var name: String = &quot;Anonymous&quot;
+    // Kotlin создаёт ТОЛЬКО поле (без getter/setter)
+    // Java видит: public String name (поле, не property)
+}
+</code></pre>
+<h3 id="11-kotlin-default-parameters-vs-java-overloads">11. Kotlin default parameters vs Java overloads</h3>
+<pre><code class="language-kotlin">// Kotlin:
+fun greet(name: String, greeting: String = &quot;Hello&quot;, punctuation: String = &quot;!&quot;) {
+    println(&quot;$greeting, $name$punctuation&quot;)
+}
+
+greet(&quot;Alice&quot;)                    // Hello, Alice!
+greet(&quot;Alice&quot;, &quot;Hi&quot;)             // Hi, Alice!
+greet(&quot;Alice&quot;, &quot;Hi&quot;, &quot;?&quot;)        // Hi, Alice?
+</code></pre>
+<pre><code class="language-java">// Java (без @JvmOverloads):
+// Только 1 метод: greet(String name, String greeting, String punctuation)
+// Default-параметры НЕ видны в Java
+
+// Kotlin:
+fun greet(name: String, greeting: String = &quot;Hello&quot;, punctuation: String = &quot;!&quot;) {
+    println(&quot;$greeting, $name$punctuation&quot;)
+}
+
+// С @JvmOverloads:
+@JvmOverloads
+fun greet(name: String, greeting: String = &quot;Hello&quot;, punctuation: String = &quot;!&quot;) {
+    println(&quot;$greeting, $name$punctuation&quot;)
+}
+// Java видит 3 перегрузки:
+// greet(String name)
+// greet(String name, String greeting)
+// greet(String name, String greeting, String punctuation)
+</code></pre>
+<h3 id="12-kotlin-scope-functions-let-run-with-apply-also">12. Kotlin scope functions: let, run, with, apply, also</h3>
+<pre><code class="language-kotlin">// let — получает объект как `it`, возвращает результат
+val length = &quot;Hello&quot;.let { it.length }  // 5
+
+// run — получает объект как `this`, возвращает результат
+val length = &quot;Hello&quot;.run { length }  // 5
+
+// with — получает объект как `this`, возвращает результат
+val length = with(&quot;Hello&quot;) { length }  // 5
+
+// apply — получает объект как `this`, возвращает ОБЪЕКТ
+val list = mutableListOf&lt;String&gt;().apply {
+    add(&quot;a&quot;)
+    add(&quot;b&quot;)
+}  // list = [&quot;a&quot;, &quot;b&quot;]
+
+// also — получает объект как `it`, возвращает ОБЪЕКТ
+val list = mutableListOf&lt;String&gt;().also {
+    it.add(&quot;a&quot;)
+    it.add(&quot;b&quot;)
+}  // list = [&quot;a&quot;, &quot;b&quot;]
+</code></pre>
+<p><strong>Когда использовать:</strong>
+- <strong>let</strong> — null-check + действие: <code>if (obj != null) obj.let { ... }</code>
+- <strong>run</strong> — блок с <code>this</code>
+- <strong>with</strong> — блок с <code>this</code> (для существующего объекта)
+- <strong>apply</strong> — инициализация объекта
+- <strong>also</strong> — побочное действие (logging)</p>
+<h3 id="13-kotlin-extension-functions-vs-java-static-methods">13. Kotlin extension functions vs Java static methods</h3>
+<pre><code class="language-kotlin">// Kotlin extension function:
+fun String.truncateTo(maxLen: Int): String {
+    return if (length &lt;= maxLen) this else take(maxLen) + &quot;...&quot;
+}
+
+// Use:
+val short = &quot;Very long string...&quot;.truncateTo(20)  // &quot;Very long string....&quot;
+</code></pre>
+<pre><code class="language-java">// Java: static method
+public class StringUtils {
+    public static String truncateTo(String str, int maxLen) {
+        return str.length() &lt;= maxLen ? str : str.substring(0, maxLen) + &quot;...&quot;;
+    }
+}
+
+// Use:
+String short = StringUtils.truncateTo(&quot;Very long string...&quot;, 20);
+</code></pre>
+<p><strong>Различия:</strong>
+- <strong>Kotlin extension</strong> = вызов на объекте (<code>str.truncateTo(20)</code>)
+- <strong>Java static</strong> = вызов на классе (<code>StringUtils.truncateTo(str, 20)</code>)
+- <strong>Kotlin extension</strong> не имеет доступа к private-полям (это просто синтаксический сахар)
+- <strong>Kotlin extension</strong> можно вызывать на объекте, Java static — только на классе</p>
+<h3 id="14-kotlin-suspend-functions-java">14. Kotlin suspend functions и как они выглядят из Java</h3>
+<pre><code class="language-kotlin">// Kotlin:
+suspend fun fetchUser(id: Long): User {
+    // suspend function — может suspending
+    return userRepository.findById(id)
+}
+
+// Call:
+val user = fetchUser(42L)  // только из suspend context
+</code></pre>
+<pre><code class="language-java">// Java: suspend function выглядит как метод с CoroutineScope
+// Нужно передать Continuation
+public User fetchUser(long id, Continuation&lt;? super User&gt; $completion) {
+    // ...
+}
+
+// Удобнее: использовать kotlinx.coroutines
+// или вызывать через runBlocking
+</code></pre>
+<p><strong>Правило:</strong> suspend function из Java выглядит как метод с <code>Continuation</code>. Удобнее вызывать через <code>kotlinx.coroutines</code>.</p>
+<h3 id="15-kotlin-type-system-generics-variance-inout">15. Kotlin type system: generics, variance, in/out</h3>
+<pre><code class="language-kotlin">// Invariant (по умолчанию):
+fun &lt;T&gt; identity(value: T): T = value
+
+// Covariant (out):
+fun &lt;out T : Any&gt; printAll(items: List&lt;T&gt;) {
+    items.forEach { println(it) }
+}
+
+// Contravariant (in):
+fun &lt;in T&gt; addAll(list: MutableList&lt;T&gt;, items: List&lt;T&gt;) {
+    list.addAll(items)
+}
+
+// Star projection:
+fun printList(list: List&lt;*&gt;): String {
+    // list — List&lt;out Any?&gt;
+    return list.toString()
+}
+</code></pre>
+<p><strong>Variance:</strong>
+- <strong>out</strong> (covariant) — только чтение (List<out T> = можно читать T, но не писать)
+- <strong>in</strong> (contravariant) — только запись (List<in T> = можно писать T, но не читать)
+- <strong>star</strong> — неизвестный тип (List&lt;*&gt; = List<out Any?>)</p>
+<h3 id="16-kotlin-operator-overloading">16. Kotlin operator overloading</h3>
+<pre><code class="language-kotlin">// Kotlin: оператор +
+class Vector(val x: Double, val y: Double) {
+    operator fun plus(other: Vector): Vector {
+        return Vector(x + other.x, y + other.y)
+    }
+
+    override fun toString(): String = &quot;($x, $y)&quot;
+}
+
+val v1 = Vector(1.0, 2.0)
+val v2 = Vector(3.0, 4.0)
+val v3 = v1 + v2  // Vector(4.0, 6.0)
+</code></pre>
+<pre><code class="language-java">// Java: static method
+public class Vector {
+    private final double x, y;
+
+    public Vector add(Vector other) {
+        return new Vector(x + other.x, y + other.y);
+    }
+}
+
+Vector v3 = v1.add(v2);
+</code></pre>
+<p><strong>Доступные операторы:</strong> <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code>, <code>plus</code>, <code>minus</code>, <code>times</code>, <code>div</code>, <code>mod</code>, <code>unaryPlus</code>, <code>unaryMinus</code>, <code>invoke</code>, <code>get</code>, <code>set</code>, <code>plusAssign</code>, <code>contains</code></p>
+<h3 id="17-kotlin-destructuring-declarations">17. Kotlin destructuring declarations</h3>
+<pre><code class="language-kotlin">// Pair
+val (first, second) = Pair(&quot;Alice&quot;, 30)
+println(first)  // &quot;Alice&quot;
+println(second)  // 30
+
+// Triple
+val (name, age, city) = Triple(&quot;Alice&quot;, 30, &quot;NYC&quot;)
+
+// Data class
+data class User(val name: String, val age: Int)
+val (name, age) = User(&quot;Alice&quot;, 30)
+
+// Map
+val (key, value) = Map.Entry(&quot;key&quot;, &quot;value&quot;)
+</code></pre>
+<p><strong>Как работает:</strong> destructuring использует <code>componentN()</code> methods (генерируются автоматически для data classes, Pair, Triple, Map.Entry).</p>
+<h3 id="18-kotlin-inline-functions-noinline">18. Kotlin inline functions и noinline</h3>
+<pre><code class="language-kotlin">// Inline function:
+inline fun &lt;T, R&gt; Array&lt;T&gt;.mapInline(transform: (T) -&gt; R): Array&lt;R&gt; {
+    val result = Array&lt;R&gt;(size) { transform(this[it]) }
+    return result
+}
+
+// Use:
+val arr = intArrayOf(1, 2, 3)
+val result = arr.mapInline { it * 2 }  // inlined (no lambda overhead)
+</code></pre>
+<p><strong>Нюансы:</strong>
+- <strong>inline</strong> = тело функции копируется в место вызова (no lambda overhead)
+- <strong>noinline</strong> = lambda не инлайнится (для capture в замыкание)
+- <strong>crossinline</strong> = lambda инлайнится, но может быть вызвана из другого контекста</p>
+<pre><code class="language-kotlin">// crossinline:
+inline fun runCrossinline(block: crossinline () -&gt; Unit) {
+    Thread {
+        block()  // OK: crossinline разрешает вызов из другого потока
+    }.start()
+}
+</code></pre>
+<h3 id="19-kotlin-reified-generics">19. Kotlin reified generics</h3>
+<pre><code class="language-kotlin">// Reified generics (только для inline functions):
+inline fun &lt;reified T : Any&gt; List&lt;*&gt;.filterByType(): List&lt;T&gt; {
+    return filterIsInstance&lt;T&gt;()
+}
+
+val list = listOf(1, &quot;hello&quot;, 3.0, true)
+val strings = list.filterByType&lt;String&gt;()  // [&quot;hello&quot;]
+</code></pre>
+<p><strong>Зачем:</strong> в Java generics стёрты (type erasure). Reified generics позволяют использовать тип в runtime (только для inline functions).</p>
+<pre><code class="language-kotlin">// Без reified:
+fun &lt;T&gt; List&lt;*&gt;.filterByType(): List&lt;T&gt; {
+    // Т не известно в runtime (type erasure)
+    return filter { it is T }  // compile error
+}
+
+// С reified:
+inline fun &lt;reified T : Any&gt; List&lt;*&gt;.filterByType(): List&lt;T&gt; {
+    // T известно в runtime (reified)
+    return filter { it is T }  // OK
+}
+</code></pre>
+<h3 id="20-kotlin-sealed-classes-vs-java-sealed-interfaces-java-17">20. Kotlin sealed classes vs Java sealed interfaces (Java 17)</h3>
+<pre><code class="language-kotlin">// Kotlin:
+sealed class Result&lt;out T&gt; {
+    data class Success&lt;T&gt;(val value: T) : Result&lt;T&gt;()
+    data class Error(val message: String) : Result&lt;Nothing&gt;()
+    object Loading : Result&lt;Nothing&gt;()
+}
+
+// Use:
+when (result) {
+    is Result.Success -&gt; println(result.value)
+    is Result.Error -&gt; println(result.message)
+    is Result.Loading -&gt; println(&quot;Loading...&quot;)
+}  // exhaustive (no default needed)
+</code></pre>
+<pre><code class="language-java">// Java 17:
+sealed interface Result&lt;T&gt; {
+    record Success&lt;T&gt;(T value) implements Result&lt;T&gt; {}
+    record Error(String message) implements Result&lt;Nothing&gt; {}
+    record Loading() implements Result&lt;Nothing&gt; {}
+}
+
+// Use:
+switch (result) {
+    case Result.Success&lt;T&gt; s -&gt; System.out.println(s.value());
+    case Result.Error e -&gt; System.out.println(e.message());
+    case Result.Loading l -&gt; System.out.println(&quot;Loading...&quot;);
+}  // exhaustive (no default needed, Java 21)
+</code></pre>
+<p><strong>Различия:</strong>
+- <strong>Kotlin sealed class</strong> = наследование (extends)
+- <strong>Java sealed interface</strong> = реализация (implements)
+- <strong>Kotlin</strong>: exhaustive when (без default)
+- <strong>Java 17</strong>: exhaustive switch (Java 21, без default)</p>
+<p><strong>Правило:</strong> sealed (Kotlin и Java 17+) = ограниченное множество наследников. Exhaustive matching (без default).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

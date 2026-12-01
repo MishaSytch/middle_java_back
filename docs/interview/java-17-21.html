@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java 17/21: современные фичи языка</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Java 17/21: современные фичи языка</h1>
+</header>
+<main>
+<h1 id="java-1721">Java 17/21: современные фичи языка</h1>
+<h3 id="1-java-17-lts">1. Что нового появилось в Java 17 (LTS)</h3>
+<p>Java 17 — LTS-релиз (сентябрь 2021), целевая версия после миграций с Java 8/11. Ключевые изменения:</p>
+<ul>
+<li><strong>Sealed classes</strong> (JEP 409, финализировано) — ограничение иерархии наследования (см. вопрос про sealed).</li>
+<li><strong>Pattern Matching for instanceof</strong> (JEP 394, финализировано в 16) — проверка типа + привязка переменной одним выражением.</li>
+<li><strong>Records</strong> (финализированы в 16) — неизменяемые классы-данные (см. раздел 20).</li>
+<li><strong>Strongly Encapsulated JDK Internals</strong> (JEP 403) — рефлексия во внутренние API JDK (<code>sun.*</code>) по умолчанию запрещена; старые библиотеки требуют <code>--add-opens</code>.</li>
+<li><strong>Switch expressions</strong> (финализированы в 14) — <code>switch</code> как выражение с <code>-&gt;</code> и <code>yield</code>.</li>
+<li><strong>Text blocks</strong> (финализированы в 15) — многострочные строки.</li>
+<li><strong>Removed</strong>: AOT/JIT-компилятор Graal из JDK, апплеты, RMI Activation; <code>SecurityManager</code> объявлен deprecated for removal.</li>
+<li><strong>New Random</strong> API (<code>RandomGenerator</code>), macOS ARM64-порт, экспериментальный Vector API.</li>
+</ul>
+<p>Практический смысл для прикладного разработчика: меньше boilerplate (records, switch, text blocks), безопаснее код (sealed + pattern matching), строже инкапсуляция JDK.</p>
+<h3 id="2-java-21-lts">2. Что нового появилось в Java 21 (LTS)</h3>
+<p>Java 21 — LTS-релиз (сентябрь 2023), крупнейший релиз языка за годы:</p>
+<ul>
+<li><strong>Virtual Threads</strong> (JEP 444, финализировано) — лёгкие потоки для масштабируемых блокирующих приложений (см. раздел «Многопоточность»).</li>
+<li><strong>Sequenced Collections</strong> (JEP 431) — интерфейсы <code>SequencedCollection/List/Set/Map</code> с <code>getFirst()/getLast()/reversed()</code>.</li>
+<li><strong>Record Patterns</strong> (JEP 440) — деструктуризация record в pattern matching.</li>
+<li><strong>Pattern Matching for switch</strong> (JEP 441, финализировано) — <code>switch</code> по типам, <code>when</code>-условия, exhaustiveness.</li>
+<li><strong>String Templates</strong> (JEP 430, preview) — впоследствии <strong>убраны</strong> из языка (в 2024 Java не пошла дальше preview) — на собесе можно упомянуть, что это preview-эксперимент, не production-фича.</li>
+<li><strong>Generational ZGC</strong> (JEP 439) — поколенческий режим ZGC.</li>
+<li><strong>Key encapsulation mechanism</strong> (post-quantum криптография), <strong>Structured Concurrency</strong> и <strong>Scoped Values</strong> — в preview.</li>
+<li><strong>Deprecation of the Windows 32-bit x86 port</strong>, подготовка к удалению <code>finalization</code> (deprecated).</li>
+</ul>
+<p>Практический эффект: высоконагруженные блокирующие приложения получают дешёвую конкурентность (virtual threads), язык приобретает выразительный pattern matching.</p>
+<h3 id="3-sealed-classes">3. Что такое sealed classes и зачем они нужны</h3>
+<p><strong>Sealed-класс</strong> (Java 17) — класс, который явно перечисляет своих наследников: <code>permits</code>. Наследовать может только перечисленное; сами наследники обязаны быть <code>final</code>, <code>sealed</code> или <code>non-sealed</code>. Это «закрытая» иерархия: компилятор знает <strong>все</strong> возможные подтипы.</p>
+<pre><code class="language-java">public sealed interface Shape permits Circle, Rectangle, Triangle {}
+public record Circle(double radius) implements Shape {}          // final по умолчанию у record
+public record Rectangle(double w, double h) implements Shape {}
+public non-sealed class Polygon implements Shape {}              // открыт для всех
+// class Hexagon implements Shape {}  &lt;- ошибка компиляции: нет в permits
+</code></pre>
+<p>Зачем это нужно:
+- <strong>Доменные модели с конечным набором вариантов</strong> — как enum, но с полями и данными (сумма/перевод/возврат в платёжном домене).
+- <strong>Исчерпывающий pattern matching</strong> (см. следующий вопрос): компилятор проверяет, что switch покрыл все подтипы — добавили новый вариант, и все незакрытые switch'и в проекте перестали компилироваться.
+- <strong>Инкапсуляция API</strong>: библиотека открывает расширение только там, где хочет.</p>
+<p>Sealed-типы + records + pattern matching образуют «алгебраические типы данных» — фундамент для надёжного моделирования состояний (например, <code>sealed interface OrderState permits New, Paid, Shipped, Cancelled</code>).</p>
+<h3 id="4-pattern-matching-for-instanceof-java-16">4. Что такое Pattern Matching for instanceof (Java 16)</h3>
+<p>Классическая последовательность «проверь тип — приведи — используй» сжимается в одно выражение с <strong>привязанной переменной</strong>, область видимости которой — только ветка, где условие истинно:</p>
+<pre><code class="language-java">// Было (до Java 16)
+if (obj instanceof String) {
+    String s = (String) obj;
+    System.out.println(s.length());
+}
+
+// Стало
+if (obj instanceof String s) {
+    System.out.println(s.length());   // s — уже приведённая строка
+}
+// s видна и в негативной ветке, если условие «отрицается» позже:
+if (!(obj instanceof String s) || s.isEmpty()) { ... } // корректно: s в scope
+</code></pre>
+<p>Плюсы: меньше кода, нет возможности ошибиться с приведением, читаемость. В связке со sealed-типами и switch (следующие вопросы) это превращает обработку полиморфных данных в декларативное описание вариантов. Неглубокая ловушка: переменная-паттерн получает значение только после успешной проверки, поэтому в сложных условиях порядок <code>instanceof</code> имеет значение.</p>
+<h3 id="5-pattern-matching-for-switch-java-21">5. Что такое Pattern Matching for switch (Java 21)</h3>
+<p>Java 21 финализировала <code>switch</code> с паттернами: селектор сравнивается с <strong>типовыми паттернами</strong>, условиями <code>when</code> и <code>null</code>. Ключевые свойства:</p>
+<ul>
+<li><strong>Типовые паттерны</strong>: <code>case Circle c -&gt; ...</code>;</li>
+<li><strong>Guard-условия</strong>: <code>case Rectangle r when r.area() &gt; 100 -&gt; ...</code>;</li>
+<li><strong>Null-обработка</strong>: <code>case null -&gt; ...</code> (больше не нужен <code>if (x == null)</code> перед switch);</li>
+<li><strong>Исчерпываемость (exhaustiveness)</strong>: если селектор — sealed-тип, компилятор требует покрыть <strong>все</strong> варианты (или иметь <code>default</code>);</li>
+<li><strong>Доминирование</strong>: более общий паттерн (<code>default</code>) должен идти после специфичных.</li>
+</ul>
+<pre><code class="language-java">static String describe(Shape shape) {
+    return switch (shape) {                    // Shape — sealed interface
+        case Circle c        -&gt; &quot;круг r=&quot; + c.radius();
+        case Rectangle r when r.w() == r.h() -&gt; &quot;квадрат&quot;;
+        case Rectangle r     -&gt; &quot;прямоугольник &quot; + r.w() + &quot;x&quot; + r.h();
+        case null            -&gt; &quot;нет фигуры&quot;;
+        case Triangle t      -&gt; &quot;треугольник&quot;;
+    };  // default не нужен: все подтипы sealed-иерархии покрыты
+}
+</code></pre>
+<p>Это заменяет цепочки <code>if-else instanceof</code> и Visitor-паттерн в простых случаях: обработка всех вариантов модели — в одном месте, а добавление нового подтипа даёт ошибку компиляции во всех неполных switch'ах.</p>
+<h3 id="6-record-patterns-java-21">6. Что такое record patterns (Java 21)</h3>
+<p><strong>Record patterns</strong> — деструктуризация record прямо в паттерне: вместо доступа к компонентам через геттеры вы «распаковываете» значения в переменные. Работает в <code>instanceof</code> и в <code>switch</code>, поддерживает вложенность.</p>
+<pre><code class="language-java">record Point(int x, int y) {}
+record Line(Point start, Point end) {}
+
+static void print(Object obj) {
+    if (obj instanceof Line(Point(var x1, var y1), Point(var x2, var y2))) {
+        // все координаты распакованы за один шаг, без null-проверок компонентов
+        System.out.println(&quot;dx=&quot; + (x2 - x1) + &quot;, dy=&quot; + (y2 - y1));
+    }
+}
+
+static double length(Shape s) {
+    return switch (s) {
+        case Line(Point(var x1, var y1), Point(var x2, var y2)) -&gt;
+            Math.hypot(x2 - x1, y2 - y1);
+        default -&gt; 0;
+    };
+}
+</code></pre>
+<p>Record patterns «параюсятся» с sealed-типами: полная декларативная обработка дерева объектов без Visitor. Нюанс: record pattern не совпадает, если record равен <code>null</code>; вложенные паттерны позволяют описывать структуры произвольной глубины.</p>
+<h3 id="7-switch-expressions-switch">7. Что такое switch expressions и чем они отличаются от классического switch</h3>
+<p><strong>Switch-выражения</strong> (финализированы в Java 14) — <code>switch</code>, который <strong>возвращает значение</strong>. Отличия от старого оператора:</p>
+<ul>
+<li><strong>Стрелочный синтаксис <code>-&gt;</code></strong>: без fall-through, <code>break</code> не нужен.</li>
+<li><strong>Выражение, а не оператор</strong>: результат присваивается переменной.</li>
+<li><strong><code>yield</code></strong> — возврат значения из блочного ветвления <code>case -&gt; { yield value; }</code>.</li>
+<li><strong>Исчерпываемость</strong>: для выражения switch по enum/sealed должны быть покрыты все варианты (или <code>default</code>) — ошибка компиляции иначе.</li>
+<li>Допускается несколько меток в одном case: <code>case MON, TUE -&gt;</code>.</li>
+</ul>
+<pre><code class="language-java">int days = switch (month) {
+    case JAN, MAR, MAY, JUL, AUG, OCT, DEC -&gt; 31;
+    case APR, JUN, SEP, NOV                -&gt; 30;
+    case FEB -&gt; {
+        int y = year;
+        yield (y % 4 == 0 &amp;&amp; y % 100 != 0) || y % 400 == 0 ? 29 : 28; // блок + yield
+    }
+};  // switch как выражение: обязано покрыть все enum-значения
+
+// Старый синтаксис тоже улучшен: multi-label без fall-through
+switch (code) {
+    case 200, 201 -&gt; log.info(&quot;OK&quot;);
+    case 404      -&gt; log.warn(&quot;Not Found&quot;);
+    default       -&gt; log.error(&quot;Unknown&quot;);
+}
+</code></pre>
+<p>Практическая ценность: исчезает целый класс ошибок (забытый <code>break</code>, случайный fall-through), компилятор ловит неполную обработку enum, код «маппинга значения» становится однострочным.</p>
+<h3 id="8-text-blocks">8. Что такое text blocks и как с ними работать</h3>
+<p><strong>Text blocks</strong> (финализированы в Java 15) — многострочные строковые литералы в тройных кавычках <code>"""</code>. Компилятор: определяет <strong>общий отступ</strong> по закрывающему разделителю, убирает его, обрабатывает escape-последовательности; полезные управляющие последовательности: <code>\s</code> (явный пробел), <code>\&lt;перевод строки&gt;</code> (продолжение строки без переноса).</p>
+<pre><code class="language-java">String json = &quot;&quot;&quot;
+    {
+      &quot;name&quot;: &quot;Anna&quot;,
+      &quot;role&quot;: &quot;admin&quot;
+    }&quot;&quot;&quot;;
+// Отступ считается от позиции закрывающих &quot;&quot;&quot;: JSON без ведущих пробелов
+
+String query = &quot;&quot;&quot;
+    SELECT u.name, COUNT(o.id)
+    FROM users u
+    JOIN orders o ON o.user_id = u.id
+    WHERE u.created_at &gt; ?
+      AND u.status = 'ACTIVE'\
+    GROUP BY u.name
+    &quot;&quot;&quot;;
+// Обратный слэш в конце строки склеивает строки: AND ... GROUP BY в одну строку
+
+String html = &quot;&quot;&quot;
+    &lt;html&gt;\
+      &lt;body&gt;Hello&lt;/body&gt;\
+    &lt;/html&gt;&quot;&quot;&quot;;   // однострочный результат
+</code></pre>
+<p>Применение: SQL, JSON, HTML-шаблоны, ожидаемые ответы в тестах (<code>assertEquals(текст-блок, actual)</code>). Тонкость: инцидентный пробел важен — позиция закрывающих <code>"""</code> определяет, сколько отступа срежется; <code>\s</code> сохраняет значимый пробел перед переносом.</p>
+<h3 id="9-var-local-variable-type-inference">9. Что такое var (local variable type inference) и когда его использовать</h3>
+<p><strong><code>var</code></strong> (Java 10) — вывод типа <strong>локальной</strong> переменной: компилятор выводит тип из инициализатора. Это не «динамический тип» — тип строго статический, просто не продублирован текстом.</p>
+<pre><code class="language-java">var users = new HashMap&lt;UUID, List&lt;Order&gt;&gt;();   // очевидно из правой части — var уместен
+for (var entry : users.entrySet()) { ... }      // тип длинный, но однозначный
+var now = LocalDateTime.now();
+
+User user = userService.find(id);  // тип важен слева — лучше явно
+var result = userService.process(input); // тип справа невидим — var скрывает смысл
+</code></pre>
+<p>Рекомендации (совпадают с гайдами OpenJDK/Google): используйте <code>var</code>, когда тип очевиден из правой части (<code>new</code>, литерал, фабрика с именем типа) или когда явный тип — простыня (<code>Map&lt;String, List&lt;CompletableFuture&lt;Order&gt;&gt;&gt;</code>). Не используйте, когда инициализатор не показывает тип (вызов метода с невнятным именем, цепочки, ternary с разными типами). Цель — читаемость, а не «меньше букв».</p>
+<h3 id="10-var">10. Каковы ограничения var</h3>
+<p><code>var</code> работает <strong>только</strong> для локальных переменных с инициализатором. Нельзя:</p>
+<ul>
+<li><strong>Поля класса</strong> — тип поля должен быть объявлен явно;</li>
+<li><strong>Параметры методов</strong> и возвращаемые типы (в Java; в record/lambda-параметрах — можно как в <code>(var x, var y) -&gt; ...</code>);</li>
+<li><strong>Без инициализатора</strong>: <code>var x;</code> — ошибка (нечего выводить);</li>
+<li><strong><code>var x = null;</code></strong> — тип неизвестен;</li>
+<li><strong>Массивы</strong>: <code>var arr = {1, 2, 3};</code> — нельзя, но <code>var arr = new int[]{1,2,3};</code> — можно;</li>
+<li><strong>Лямбды и ссылки на методы</strong> как инициализатор: <code>var f = () -&gt; 1;</code> — нельзя (неоднозначно), нужен явный функциональный тип;</li>
+<li><strong>try-with-resources</strong> — можно; <strong>catch-параметр</strong> — можно (Java 11? нет: catch — нельзя, только с Java 10 var в ресурсах и локальных). Точнее: <code>catch (var ex)</code> не поддерживается, переменная исключения объявляется как раньше.</li>
+</ul>
+<pre><code class="language-java">var list = new ArrayList&lt;String&gt;(); // OK: тип ArrayList&lt;String&gt; (не List!)
+list.add(&quot;a&quot;);
+var copy = list;                    // копия ССЫЛКИ, тип ArrayList&lt;String&gt;
+
+var stream = list.stream();         // OK
+// var nums = {1, 2};               // ошибка компиляции
+// var lambda = s -&gt; s.length();    // ошибка: нужен явный тип Function&lt;String, Integer&gt;
+</code></pre>
+<p>Важная ловушка: <code>var list = new ArrayList&lt;String&gt;()</code> даёт <strong>статический тип ArrayList</strong>, а не <code>List</code> — при рефакторинге на интерфейс это может скрыть зависимость от конкретной реализации.</p>
+<h3 id="11-optional">11. Что такое Optional и как его правильно использовать</h3>
+<p><strong><code>Optional&lt;T&gt;</code></strong> (Java 8) — контейнер, явно выражающий в типе возможность отсутствия значения, вместо возврата <code>null</code> и NPE в рантайме. <code>Optional</code> — часть <strong>API-контракта</strong>: метод, возвращающий <code>Optional</code>, честно говорит «значения может не быть, обработай это».</p>
+<p>Корректные паттерны:</p>
+<pre><code class="language-java">// 1. Возврат из репозитория/поиска
+public Optional&lt;User&gt; findByEmail(String email) { ... }
+
+// 2. Чтение с дефолтом
+String city = user.getAddress()
+                  .map(Address::city)
+                  .orElse(&quot;unknown&quot;);
+
+// 3. Действие только при наличии
+user.getPhone().ifPresent(sms::send);
+
+// 4. Действие с двумя ветками
+findById(id).ifPresentOrElse(this::activate,
+                             () -&gt; log.warn(&quot;Пользователь {} не найден&quot;, id));
+
+// 5. Ошибка, если нет
+User u = findById(id).orElseThrow(() -&gt; new NotFoundException(id));
+</code></pre>
+<p>Метод <code>Optional</code> создают: <code>of(value)</code> (не null, иначе NPE), <code>ofNullable(value)</code>, <code>empty()</code>. Он <strong>иммутабелен</strong> и безопасен для передачи. Основная идея: <code>Optional</code> в цепочках <code>map/flatMap/filter</code> заменяет каскад null-проверок и делает поток данных явным.</p>
+<h3 id="12-orelse-orelseget">12. В чём разница между orElse() и orElseGet()</h3>
+<p>Принципиальная разница — <strong>ленивость</strong>:</p>
+<ul>
+<li><strong><code>orElse(T other)</code></strong> принимает готовое значение: выражение-аргумент вычисляется <strong>всегда</strong>, даже когда Optional не пуст.</li>
+<li><strong><code>orElseGet(Supplier&lt;T&gt;)</code></strong> принимает лямбду: вызывается <strong>только</strong> если значения нет.</li>
+</ul>
+<pre><code class="language-java">Optional&lt;String&gt; name = Optional.of(&quot;Anna&quot;);
+
+// ПЛОХО: expensiveFallback() выполнится всегда, хотя name есть!
+String a = name.orElse(expensiveFallback());
+
+// ХОРОШО: fallback вызовется только при пустом Optional
+String b = name.orElseGet(this::expensiveFallback);
+
+// Проверяемо:
+Optional&lt;Integer&gt; empty = Optional.empty();
+Integer x = empty.orElse(create());  // в логе: &quot;create() вызван&quot;
+Integer y = empty.orElseGet(() -&gt; create()); // то же, но для непустого — не вызовется
+</code></pre>
+<p>Практическое правило: константа или уже вычисленное значение — <code>orElse</code>; anything вычисляемое (вызов метода, запрос в БД, конструирование объекта) — <strong><code>orElseGet</code></strong>. <code>orElse</code> с вызовом тяжёлого метода — классическая скрытая деградация производительности в проде.</p>
+<h3 id="13-map-flatmap-filter-or-ifpresentorelse-optional">13. Как работают map, flatMap, filter, or и ifPresentOrElse у Optional</h3>
+<p><code>Optional</code> — монада с стандартным набором преобразований:</p>
+<ul>
+<li><strong><code>map(Function&lt;T,U&gt;)</code></strong> — преобразовать значение, если есть (аналог <code>Stream.map</code> для 0/1 элемента);</li>
+<li><strong><code>flatMap(Function&lt;T,Optional&lt;U&gt;&gt;)</code></strong> — преобразование, которое само возвращает Optional (не даёт <code>Optional&lt;Optional&lt;T&gt;&gt;</code>);</li>
+<li><strong><code>filter(Predicate)</code></strong> — оставить значение, если предикат истинен;</li>
+<li><strong><code>or(Supplier&lt;Optional&lt;T&gt;&gt;)</code></strong> (Java 9) — альтернативный источник, если текущий пуст (цепочка fallback'ов);</li>
+<li><strong><code>ifPresent(Consumer)</code></strong> / <strong><code>ifPresentOrElse(Consumer, Runnable)</code></strong> (Java 9) — побочный эффект при наличии/отсутствии;</li>
+<li><strong><code>stream()</code></strong> (Java 9) — превратить <code>Optional</code> в <code>Stream</code> из 0/1 элементов — удобно внутри flatMap по потоку.</li>
+</ul>
+<pre><code class="language-java">// Цепочка fallback'ов: кэш -&gt; БД -&gt; внешний сервис
+Optional&lt;Profile&gt; p = cache.get(id)
+    .or(() -&gt; repository.find(id))
+    .or(() -&gt; api.fetch(id));
+
+// flatMap: метод уже возвращает Optional
+Optional&lt;String&gt; email = findById(id)
+    .flatMap(User::getPrimaryAccount)   // возвращает Optional&lt;Account&gt;
+    .map(Account::email);
+
+// Optional в стриме: пропустить «дыры»
+List&lt;String&gt; phones = ids.stream()
+    .map(this::phoneById)      // Stream&lt;Optional&lt;String&gt;&gt;
+    .flatMap(Optional::stream) // только существующие
+    .toList();
+</code></pre>
+<p>Правило выбора: преобразование в обычное значение — <code>map</code>; преобразование, возвращающее Optional — <code>flatMap</code>.</p>
+<h3 id="14-optional">14. Какие антипаттерны использования Optional вы знаете</h3>
+<p><code>Optional</code> часто используют неправильно, сводя пользу на нет:</p>
+<ol>
+<li><strong><code>optional.get()</code> без проверки</strong> — <code>NoSuchElementException</code>, тот же NPE, но с другим именем. <code>get()</code> — наследие Java 8, концептуально renamed в <code>orElseThrow()</code>.</li>
+<li><strong><code>isPresent() + get()</code></strong> — императивный код вместо <code>map/ifPresent/orElse</code>: смысл Optional теряется.</li>
+<li><strong>Optional в полях класса</strong> — поля должны быть nullable-примитивами или гарантированно заполнены; <code>Optional</code> не сериализуем, добавляет аллокации. В доменной модели пустоту выражают <code>null</code> + документация или null-объект.</li>
+<li><strong>Optional в параметрах метода</strong> — делает API запутаннее; лучше перегрузки или nullability-аннотации.</li>
+<li><strong><code>Optional.of(x)</code> на возможном null</strong> — мгновенный NPE; нужен <code>ofNullable</code>.</li>
+<li><strong>Возврат <code>null</code> из метода с Optional</strong> — нарушение контракта (нужен <code>Optional.empty()</code>).</li>
+<li><strong>Optional для коллекций</strong> — вместо <code>Optional&lt;List&lt;T&gt;&gt;</code> возвращайте пустую коллекцию (<code>List.of()</code>).</li>
+<li><strong>Оборачивание в Optional внутри горячих циклов</strong> — лишние объекты; на критичном пути — проверки на null.</li>
+</ol>
+<pre><code class="language-java">// Антипаттерн
+if (userOpt.isPresent()) { return userOpt.get().name(); } else { return &quot;n/a&quot;; }
+
+// Идиоматично
+return userOpt.map(User::name).orElse(&quot;n/a&quot;);
+</code></pre>
+<h3 id="15-listof-arraysaslist">15. Чем List.of() отличается от Arrays.asList()</h3>
+<p>Оба создают «фиксированные» списки, но с разными свойствами:</p>
+<table>
+<thead>
+<tr>
+<th>Свойство</th>
+<th><code>List.of(...)</code> (Java 9)</th>
+<th><code>Arrays.asList(...)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Изменение размера (add/remove)</td>
+<td><code>UnsupportedOperationException</code></td>
+<td><code>UnsupportedOperationException</code></td>
+</tr>
+<tr>
+<td><code>set(index, value)</code></td>
+<td>Запрещён — <strong>полностью иммутабелен</strong></td>
+<td>Разрешён — <strong>изменяет</strong> исходный массив</td>
+</tr>
+<tr>
+<td><code>null</code> элементы</td>
+<td>Запрещены (<code>NullPointerException</code>)</td>
+<td>Разрешены</td>
+</tr>
+<tr>
+<td>Хранение</td>
+<td>Своя компактная структура <code>ImmutableCollections</code></td>
+<td>Обёртка над переданным массивом</td>
+</tr>
+<tr>
+<td>Реакция на изменение исходного массива</td>
+<td>Независим</td>
+<td>Список «видит» изменения массива</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">String[] arr = {&quot;a&quot;, &quot;b&quot;};
+List&lt;String&gt; fromArray = Arrays.asList(arr);
+arr[0] = &quot;X&quot;;
+System.out.println(fromArray.get(0));  // &quot;X&quot; — список ссылается на массив!
+
+List&lt;String&gt; immutable = List.of(&quot;a&quot;, &quot;b&quot;);
+// immutable.set(0, &quot;X&quot;);  // UnsupportedOperationException
+// List.of(&quot;a&quot;, null);     // NPE при создании
+</code></pre>
+<p>Семейство фабрик: <code>Set.of</code>, <code>Map.of</code> (до 10 пар), <code>Map.ofEntries(entry(...))</code> — все полностью иммутабельны, запрещают null, идеальны как константы и дефолты. Копии: <code>List.copyOf(collection)</code> (если источник уже immutable — вернёт его же без копирования), <code>stream().toList()</code>.</p>
+<h3 id="16-streamtolist-java-16-collectcollectorstolist">16. Чем Stream.toList() (Java 16) отличается от collect(Collectors.toList())</h3>
+<p>Java 16 добавила короткий терминальный метод <code>toList()</code>:</p>
+<ul>
+<li><strong><code>stream.toList()</code></strong> — возвращает <strong>неизменяемый</strong> список (аналог <code>List.copyOf</code>); нельзя <code>add/set</code>; не гарантирует конкретный класс реализации; null-элементы допустимы (в отличие от <code>List.of</code>).</li>
+<li><strong><code>collect(Collectors.toList())</code></strong> — возвращает изменяемый <code>ArrayList</code>, поддерживающий последующие модификации.</li>
+<li><strong><code>collect(Collectors.toUnmodifiableList())</code></strong> — неизменяемый список, выбрасывает NPE, если в потоке был null (семантика <code>List.of</code>).</li>
+</ul>
+<pre><code class="language-java">List&lt;String&gt; a = stream.filter(Objects::nonNull).toList();     // immutable
+List&lt;String&gt; b = stream.collect(Collectors.toList());          // ArrayList, изменяемый
+a.add(&quot;x&quot;);   // UnsupportedOperationException
+b.add(&quot;x&quot;);   // OK
+</code></pre>
+<p>Практика: по умолчанию используйте <code>toList()</code> — короче и безопаснее (никто не испортит коллекцию мутацией); если после стрима нужно модифицировать список осознанно — <code>collect(toList())</code> или обёртка <code>new ArrayList&lt;&gt;(stream.toList())</code>.</p>
+<h3 id="17-sequencedcollection-java-21">17. Что такое SequencedCollection (Java 21)</h3>
+<p>Java 21 закрыла многолетнюю дыру API коллекций: не существовало единого интерфейса для коллекций <strong>с определённым порядком встречи</strong>. Теперь:</p>
+<ul>
+<li><strong><code>SequencedCollection&lt;E&gt;</code></strong> — <code>getFirst()</code>, <code>getLast()</code>, <code>addFirst(E)</code>, <code>addLast(E)</code>, <code>removeFirst()</code>, <code>removeLast()</code> + <strong><code>reversed()</code></strong> — реверсивное представление (живой view, а не копия);</li>
+<li><strong><code>SequencedSet</code></strong> (дополнительно гарантирует уникальность) и <strong><code>SequencedMap</code></strong> — <code>putFirst/putLast</code>, <code>pollFirstEntry/pollLastEntry</code>, <code>sequencedKeySet()</code>, <code>reversed()</code>.</li>
+</ul>
+<pre><code class="language-java">List&lt;Integer&gt; list = new ArrayList&lt;&gt;(List.of(1, 2, 3));
+list.addFirst(0);                    // раньше: list.add(0, 0)
+list.getLast();                      // раньше: list.get(list.size() - 1)
+System.out.println(list.reversed()); // [3, 2, 1, 0] — view: изменения синхронны
+
+LinkedHashMap&lt;String, Integer&gt; map = new LinkedHashMap&lt;&gt;();
+map.putFirst(&quot;first&quot;, 1);
+System.out.println(map.reversed());  // реверсивный порядок обхода
+</code></pre>
+<p>До Java 21 операции «первый/последний» были разбросаны: у <code>List</code> — через индексы, у <code>Deque</code> — свои методы, у <code>LinkedHashSet</code> — только через iterator hack. <code>reversed()</code> заменяет <code>descendingIterator()</code>, <code>Collections.reverse</code>-копии и <code>Lists.reverse</code> из Guava. Для <code>ImmutableCollections</code> (<code>List.of</code>) <code>reversed()</code> работает без копирования.</p>
+<h3 id="18-api-java-917">18. Какие полезные мелкие улучшения API появились в Java 9–17</h3>
+<p>Мелочи, которые часто спрашивают «в связке» с фичами:</p>
+<ul>
+<li><strong>Helpful NullPointerExceptions</strong> (Java 14): NPE-сообщение говорит, что именно null: <code>Cannot invoke "String.length()" because the return value of "User.name()" is null</code>.</li>
+<li><strong>String API</strong>: <code>isBlank()</code>, <code>strip()/stripLeading()/stripTrailing()</code> (unicode-aware, в отличие от trim), <code>lines()</code> (Stream по строкам), <code>repeat(n)</code>, <code>chars()</code>; Java 12: <code>indent(n)</code>, <code>transform(Function)</code>; Java 15: <code>formatted(args)</code> (аналог <code>format</code>, но на строке); Java 21: <code>indexOf(str, fromIndex)</code> улучшения не считаются — стоит упомянуть <code>String.split</code> с limit и <code>isEmpty()</code> (давно) как базис.</li>
+<li><strong>Files.readString / writeString</strong> (Java 11) — чтение/запись файла в строку в одну строку кода.</li>
+<li><strong>Collection.toArray(IntFunction)</strong> (Java 11): <code>list.toArray(String[]::new)</code> без каста.</li>
+<li><strong>Predicate.not(...)</strong> (Java 11): <code>.filter(Predicate.not(String::isBlank))</code> вместо <code>x -&gt; !x.isBlank()</code>.</li>
+<li><strong>CompletableFuture improvements</strong> (Java 9): <code>orTimeout</code>, <code>completeOnTimeout</code>, <code>delayedExecutor</code>.</li>
+<li><strong>InputStream.transferTo(OutputStream)</strong> (Java 9), <strong>Process API</strong> обновлён, <strong>HttpClient</strong> новый (Java 11, <code>java.net.http</code>).</li>
+<li><strong>Deprecations</strong>: <code>new Integer(...)</code> (Java 9, используйте <code>Integer.valueOf</code>), ThreadGroup-методы, <code>SecurityManager</code>.</li>
+</ul>
+<pre><code class="language-java">String text = Files.readString(Path.of(&quot;config.json&quot;)); // одна строка вместо чтения в цикле
+List&lt;String&gt; lines = text.lines().filter(Predicate.not(String::isBlank)).toList();
+String s = &quot;  hi  &quot;.strip();               // &quot;hi&quot;
+String report = &quot;Пользователь %s: %d&quot;.formatted(name, count);
+</code></pre>
+<h3 id="19-virtual-threads-java-21">19. Что такое Virtual Threads (Java 21) и как они работают</h3>
+<p><strong>Virtual Threads</strong> (Java 21) = <strong>лёгкие</strong> <strong>потоки</strong> (не <strong>OS threads</strong>).</p>
+<p><strong>Проблема</strong>:
+- <strong>Platform threads</strong> = <strong>OS threads</strong> (1 <strong>MB</strong> stack, <strong>1</strong> <strong>thread</strong> → <strong>1</strong> <strong>CPU core</strong>).
+- <strong>10 000</strong> <strong>threads</strong> → <strong>10 GB</strong> <strong>memory</strong> (не <strong>масштабируется</strong>).</p>
+<p><strong>Virtual Threads</strong>:
+- <strong>1</strong> <strong>virtual thread</strong> = <strong>1</strong> <strong>KB</strong> <strong>stack</strong> (не <strong>1 MB</strong>).
+- <strong>1</strong> <strong>platform thread</strong> → <strong>N</strong> <strong>virtual threads</strong> (multiplexing).
+- <strong>10 000</strong> <strong>virtual threads</strong> → <strong>10 MB</strong> <strong>memory</strong>.</p>
+<p><strong>Пример</strong>:</p>
+<pre><code class="language-java">// Platform thread (blocking):
+ExecutorService executor = Executors.newFixedThreadPool(10);
+for (int i = 0; i &lt; 10000; i++) {
+  executor.submit(() -&gt; {
+    Thread.sleep(1000);  // Block platform thread
+    System.out.println(&quot;Done&quot;);
+  });
+}
+
+// Virtual thread (non-blocking):
+ExecutorService virtualExecutor = Executors.newVirtualThreadPerTaskExecutor();
+for (int i = 0; i &lt; 10000; i++) {
+  virtualExecutor.submit(() -&gt; {
+    Thread.sleep(1000);  // Unmount virtual thread (not block platform thread)
+    System.out.println(&quot;Done&quot;);
+  });
+}
+</code></pre>
+<p><strong>Spring Boot (Java 21)</strong>:</p>
+<pre><code class="language-yaml"># application.yml:
+spring:
+  threads:
+    virtual:
+      enabled: true  # Use virtual threads
+</code></pre>
+<p><strong>Ограничения</strong>:
+- <strong>Pinning</strong>: <strong>synchronized</strong> → <strong>pin</strong> virtual thread (не <strong>unmount</strong>).
+- <strong>ThreadLocal</strong>: <strong>не</strong> <strong>рекомендуется</strong> (virtual threads <strong>lightweight</strong>).
+- <strong>Native code</strong>: <strong>pin</strong> virtual thread (не <strong>unmount</strong>).</p>
+<p><strong>Вывод</strong>: <strong>Virtual Threads</strong> = <strong>лёгкие</strong> <strong>потоки</strong> (1 <strong>KB</strong> stack, <strong>1</strong> <strong>platform thread</strong> → <strong>N</strong> <strong>virtual threads</strong>). <strong>Spring Boot</strong>: <strong>spring.threads.virtual.enabled=true</strong>. <strong>Ограничения</strong>: <strong>pinning</strong> (<strong>synchronized</strong>), <strong>ThreadLocal</strong>.</p>
+<h3 id="20-structured-concurrency-java-21-preview">20. Что такое structured concurrency (Java 21 preview)</h3>
+<p><strong>Structured Concurrency</strong> = <strong>группа</strong> <strong>virtual threads</strong> с <strong>общим</strong> <strong>lifecycle</strong> (вместе <strong>start</strong>, вместе <strong>cancel</strong>).</p>
+<p><strong>Проблема</strong>:
+- <strong>Virtual threads</strong> = <strong>лёгкие</strong>, но <strong>не</strong> <strong>управляемые</strong> (1 <strong>thread</strong> <strong>может</strong> <strong>утечь</strong>).
+- <strong>Нужно</strong>: <strong>управлять</strong> <strong>группой</strong> <strong>threads</strong> (вместе <strong>cancel</strong>, вместе <strong>join</strong>).</p>
+<p><strong>Structured Concurrency (Java 21 preview)</strong>:</p>
+<pre><code class="language-java">// ScopedValue + StructuredTaskScope:
+try (var scope = StructuredTaskScope.open()) {
+  var future1 = scope.submit(() -&gt; fetchUser());
+  var future2 = scope.submit(() -&gt; fetchOrders());
+
+  scope.join();  // Wait for all
+
+  return new Response(future1.get(), future2.get());
+}
+</code></pre>
+<p><strong>ScopedValue</strong> (Java 21 preview):</p>
+<pre><code class="language-java">// ScopedValue (immutable, thread-safe):
+ScopedValue&lt;String&gt; USER_ID = ScopedValue.newInstance();
+
+ScopedValue.where(USER_ID, &quot;user_42&quot;).run(() -&gt; {
+  // Read:
+  String userId = USER_ID.get();
+  System.out.println(userId);  // &quot;user_42&quot;
+
+  // Propagate to child tasks:
+  StructuredTaskScope.open()
+    .submit(() -&gt; {
+      // Child task:
+      String userId = USER_ID.get();  // &quot;user_42&quot;
+    });
+});
+</code></pre>
+<p><strong>Вывод</strong>: <strong>Structured Concurrency</strong> = <strong>группа</strong> <strong>virtual threads</strong> с <strong>общим</strong> <strong>lifecycle</strong>. <strong>StructuredTaskScope</strong>: <strong>submit</strong> (task), <strong>join</strong> (wait). <strong>ScopedValue</strong>: <strong>immutable</strong>, <strong>thread-safe</strong> (propagate к <strong>child tasks</strong>).</p>
+<h3 id="21-string-templates-java-21-preview">21. Что такое String templates (Java 21 preview)</h3>
+<p><strong>String templates</strong> = <strong>template</strong> <strong>strings</strong> с <strong>embedded</strong> <strong>expressions</strong> (как <strong>template literals</strong> в <strong>JS</strong>).</p>
+<p><strong>Пример (Java 21 preview)</strong>:</p>
+<pre><code class="language-java">// TEMPLATE string:
+String name = &quot;World&quot;;
+int age = 25;
+
+String greeting = STR.&quot;Hello, \{name}! You are \{age} years old.&quot;;
+// Result: &quot;Hello, World! You are 25 years old.&quot;
+
+// Raw string (no interpolation):
+String raw = STR.&quot;Hello, \{name}!&quot;;
+// Result: &quot;Hello, \{name}!&quot;
+</code></pre>
+<p><strong>Custom formatter</strong>:</p>
+<pre><code class="language-java">// Custom formatter:
+String date = &quot;2024-01-15&quot;;
+String formatted = STR.&quot;Date: \{date as ISO_LOCAL_DATE}&quot;;
+// Result: &quot;Date: 2024-01-15&quot;
+</code></pre>
+<p><strong>Вывод</strong>: <strong>String templates</strong> = <strong>template</strong> <strong>strings</strong> с <strong>embedded</strong> <strong>expressions</strong>. <strong>STR."..."</strong>: <strong>interpolation</strong> (<strong>{expr}</strong>). <strong>Raw string</strong>: <strong>no interpolation</strong>. <strong>Custom formatter</strong>: <strong>as</strong> <strong>FORMATTER</strong>.</p>
+<h3 id="22-graalvm">22. Как устроен GraalVM и почему он быстрый</h3>
+<p><strong>GraalVM</strong> = <strong>JVM</strong> + <strong>AOT</strong> (Ahead-Of-Time) <strong>compiler</strong> (Graal).</p>
+<p><strong>Проблема</strong>:
+- <strong>JVM</strong> = <strong>JIT</strong> (Just-In-Time) <strong>compiler</strong> (compile <strong>на</strong> <strong>runtime</strong>).
+- <strong>Startup time</strong>: <strong>JIT</strong> <strong>warmup</strong> (например: <strong>10 сек</strong>).</p>
+<p><strong>GraalVM</strong>:
+- <strong>AOT compiler</strong>: <strong>compile</strong> <strong>на</strong> <strong>build time</strong> (не <strong>runtime</strong>).
+- <strong>Startup time</strong>: <strong>&lt; 1 сек</strong> (no <strong>JIT warmup</strong>).
+- <strong>Memory</strong>: <strong>lower</strong> (no <strong>JIT metadata</strong>).</p>
+<p><strong>Native Image (GraalVM)</strong>:</p>
+<pre><code class="language-bash"># Build native image:
+native-image -H:Name=myapp -H:MainClass=com.example.Main
+</code></pre>
+<p><strong>Пример</strong>:</p>
+<pre><code class="language-java">// Main.java:
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(&quot;Hello from GraalVM!&quot;);
+  }
+}
+</code></pre>
+<p><strong>Spring Boot + GraalVM</strong>:</p>
+<pre><code class="language-bash"># Build native image:
+./mvnw native:compile
+</code></pre>
+<p><strong>Ограничения</strong>:
+- <strong>Reflection</strong>: <strong>need</strong> <strong>reflection config</strong> (<strong>native-image.properties</strong>).
+- <strong>Dynamic code</strong>: <strong>not supported</strong> (например: <strong>ClassLoader</strong>).
+- <strong>Build time</strong>: <strong>longer</strong> (AOT <strong>compile</strong>).</p>
+<p><strong>Вывод</strong>: <strong>GraalVM</strong> = <strong>JVM</strong> + <strong>AOT</strong> <strong>compiler</strong> (Graal). <strong>Native Image</strong>: <strong>AOT</strong> <strong>compile</strong> (no <strong>JIT warmup</strong>). <strong>Startup time</strong>: <strong>&lt; 1 сек</strong>. <strong>Ограничения</strong>: <strong>reflection</strong> (config), <strong>dynamic code</strong> (not supported).</p>
+<h3 id="23-record-patterns-java-21">23. Что такое record patterns и как они работают (Java 21)</h3>
+<p><strong>Record patterns</strong> = <strong>pattern matching</strong> для <strong>records</strong> (decompose <strong>record</strong> → <strong>fields</strong>).</p>
+<p><strong>Пример</strong>:</p>
+<pre><code class="language-java">// Record:
+record Point(int x, int y) {}
+
+// Pattern matching:
+Point p = new Point(1, 2);
+
+if (p instanceof Point(int x, int y)) {
+  System.out.println(x);  // 1
+  System.out.println(y);  // 2
+}
+
+// Switch:
+String result = switch (p) {
+  case Point(int x, int y) -&gt; &quot;x=&quot; + x + &quot;, y=&quot; + y;
+  default -&gt; &quot;unknown&quot;;
+};
+// Result: &quot;x=1, y=2&quot;
+</code></pre>
+<p><strong>Nested records</strong>:</p>
+<pre><code class="language-java">// Nested record:
+record Pair(Point first, Point second) {}
+
+Pair pair = new Pair(new Point(1, 2), new Point(3, 4));
+
+if (pair instanceof Pair(Point(int x1, int y1), Point(int x2, int y2))) {
+  System.out.println(x1);  // 1
+  System.out.println(y1);  // 2
+  System.out.println(x2);  // 3
+  System.out.println(y2);  // 4
+}
+</code></pre>
+<p><strong>Вывод</strong>: <strong>Record patterns</strong> = <strong>pattern matching</strong> для <strong>records</strong> (decompose → <strong>fields</strong>). <strong>if</strong> (<strong>instanceof</strong> <strong>Point</strong>(int x, int y)), <strong>switch</strong> (<strong>case</strong> <strong>Point</strong>(int x, int y)). <strong>Nested records</strong>: <strong>decompose</strong> <strong>nested</strong> <strong>records</strong>.</p>
+<h3 id="24-unnamed-variables-java-21">24. Что такое unnamed variables (Java 21)</h3>
+<p><strong>Unnamed variables</strong> = <strong>placeholder</strong> для <strong>unnamed</strong> <strong>variables</strong> (например: <strong>unused</strong> <strong>parameter</strong>).</p>
+<p><strong>Пример</strong>:</p>
+<pre><code class="language-java">// Before Java 21:
+if (p instanceof Point(int x, int y)) {
+  // y is unused:
+  System.out.println(x);
+}
+
+// Java 21 (unnamed variable):
+if (p instanceof Point(int x, int y)) {
+  // y is unused:
+  System.out.println(x);
+}
+
+// Java 21 (unnamed variable with _):
+if (p instanceof Point(int x, int _)) {
+  // _ is unused:
+  System.out.println(x);
+}
+</code></pre>
+<p><strong>Lambda</strong>:</p>
+<pre><code class="language-java">// Before Java 21:
+Consumer&lt;Point&gt; consumer = p -&gt; {
+  // p is unused:
+};
+
+// Java 21 (unnamed variable):
+Consumer&lt;Point&gt; consumer = _ -&gt; {
+  // _ is unused:
+};
+</code></pre>
+<p><strong>Вывод</strong>: <strong>Unnamed variables</strong> = <strong>placeholder</strong> для <strong>unnamed</strong> <strong>variables</strong> (<strong>_</strong>). <strong>Pattern matching</strong>: <strong>Point</strong>(int x, int _). <strong>Lambda</strong>: <strong>_</strong> → <strong>unused</strong>.</p>
+<h3 id="25-class-file-api-java-21-preview">25. Как устроен Class-File API (Java 21 preview)</h3>
+<p><strong>Class-File API</strong> = <strong>low-level</strong> <strong>API</strong> для <strong>чтения/записи</strong> <strong>.class</strong> <strong>файлов</strong> (без <strong>ClassLoader</strong>).</p>
+<p><strong>Проблема</strong>:
+- <strong>ClassFile</strong> = <strong>binary</strong> <strong>format</strong> (не <strong>source</strong>).
+- <strong>ClassLoader</strong> = <strong>load</strong> <strong>.class</strong> → <strong>Class</strong> <strong>object</strong> (но <strong>не</strong> <strong>modify</strong>).</p>
+<p><strong>Class-File API (Java 21 preview)</strong>:</p>
+<pre><code class="language-java">// Read .class file:
+try (InputStream in = Files.newInputStream(Path.of(&quot;MyClass.class&quot;))) {
+  ClassFile.ClassReader reader = ClassFile.ClassReader.newReader(in);
+
+  // Read class:
+  ClassFile.ClassData classData = reader.read();
+
+  // Read methods:
+  for (ClassFile.MethodData method : classData.methods()) {
+    System.out.println(method.name());
+  }
+}
+
+// Write .class file:
+try (OutputStream out = Files.newOutputStream(Path.of(&quot;NewClass.class&quot;))) {
+  ClassFile.ClassWriter writer = ClassFile.ClassWriter.newWriter(out);
+
+  // Write class:
+  writer.write(classData);
+}
+</code></pre>
+<p><strong>Use cases</strong>:
+- <strong>Code generation</strong> (например: <strong>MapStruct</strong>, <strong>Lombok</strong>).
+- <strong>Bytecode manipulation</strong> (например: <strong>ASM</strong>, <strong>ByteBuddy</strong>).
+- <strong>AOT compilation</strong> (например: <strong>GraalVM</strong>).</p>
+<p><strong>Вывод</strong>: <strong>Class-File API</strong> = <strong>low-level</strong> <strong>API</strong> для <strong>.class</strong> <strong>файлов</strong> (без <strong>ClassLoader</strong>). <strong>ClassReader</strong>: <strong>read</strong> <strong>.class</strong>. <strong>ClassWriter</strong>: <strong>write</strong> <strong>.class</strong>. <strong>Use cases</strong>: <strong>code generation</strong>, <strong>bytecode manipulation</strong>, <strong>AOT compilation</strong>.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

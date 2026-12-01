@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 21. Spring Security: архитектура, фильтры, аутентификация и авторизация</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 21. Spring Security: архитектура, фильтры, аутентификация и авторизация</h1>
+</header>
+<main>
+<h1 id="21-spring-security">Глава 21. Spring Security: архитектура, фильтры, аутентификация и авторизация</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+ (ключевая глава книги)
+<strong>Время:</strong> 5 часов
+<strong>Цель:</strong> понимать цепочку фильтров, уметь настраивать доступ осознанно и объяснять, почему «403 вместо 401» и «CSRF token not found».</p>
+</blockquote>
+<h2 id="211">21.1. Базовые понятия</h2>
+<ul>
+<li><strong>Аутентификация</strong> — кто ты (<code>Authentication</code>, <code>Principal</code>).</li>
+<li><strong>Авторизация</strong> — что тебе можно (<code>GrantedAuthority</code>, роли/права).</li>
+<li><code>Authentication</code> содержит: principal (обычно <code>UserDetails</code>), credentials (пароль/токен), authorities, <code>isAuthenticated()</code>.</li>
+<li><strong>Роль</strong> — это authority с префиксом <code>ROLE_</code>. <code>hasRole("ADMIN")</code> ищет <code>ROLE_ADMIN</code>, <code>hasAuthority("ROLE_ADMIN")</code> — то же самое. 🪤 <code>hasAuthority("ADMIN")</code> <strong>не</strong> найдёт <code>ROLE_ADMIN</code>.</li>
+</ul>
+<h2 id="212">21.2. ⚙️ Архитектура: путь запроса</h2>
+<pre><code class="language-text">Servlet container
+ └─ DelegatingFilterProxy (springSecurityFilterChain)
+     └─ FilterChainProxy  → выбирает SecurityFilterChain по RequestMatcher
+         └─ фильтры по порядку:
+             DisableEncodeUrlFilter
+             ForceEagerSessionCreationFilter
+             ChannelProcessingFilter
+             WebAsyncManagerIntegrationFilter
+             SecurityContextHolderFilter          ← загружает SecurityContext из репозитория (сессия)
+             HeaderWriterFilter                   ← security-заголовки
+             CorsFilter
+             CsrfFilter                           ← проверка CSRF-токена
+             LogoutFilter
+             UsernamePasswordAuthenticationFilter ← form login
+             BasicAuthenticationFilter            ← HTTP Basic
+             BearerTokenAuthenticationFilter      ← JWT/OAuth2 resource server
+             RequestCacheAwareFilter
+             SecurityContextHolderAwareRequestFilter
+             AnonymousAuthenticationFilter        ← «аноним», если никто не аутентифицировал
+             SessionManagementFilter              ← фиксация сессии, concurrent sessions
+             ExceptionTranslationFilter           ← ловит AuthnException/AccessDenied → entryPoint/deniedHandler
+             AuthorizationFilter                  ← ★ собственно проверка доступа (authorizeHttpRequests)
+         └─ далее DispatcherServlet → контроллер
+</code></pre>
+<p><strong>Три ключевых вывода:</strong>
+1. <strong>Security работает до MVC.</strong> Поэтому <code>@RestControllerAdvice</code> <strong>не поймает</strong> <code>AccessDeniedException</code>, брошенный <code>AuthorizationFilter</code> — ответ формируется раньше. Обработчики — <code>AuthenticationEntryPoint</code> (401) и <code>AccessDeniedHandler</code> (403).
+2. <code>SecurityContextHolder</code> — по умолчанию <code>ThreadLocal</code>. В <code>@Async</code>/виртуальных потоках контекст нужно переносить явно (<code>DelegatingSecurityContextAsyncTaskExecutor</code>, <code>TaskDecorator</code>).
+3. <code>ExceptionTranslationFilter</code> <strong>выше</strong> <code>AuthorizationFilter</code> — он и превращает исключения в HTTP-ответы.</p>
+<h2 id="213-boot">21.3. Что Boot включает по умолчанию</h2>
+<p>Добавили <code>spring-boot-starter-security</code> → получили:
+* все запросы требуют аутентификации;
+* form login + HTTP Basic;
+* сгенерированный пароль в логах (<code>Using generated security password: ...</code>) и пользователя <code>user</code>;
+* CSRF-защиту включённой;
+* security-заголовки (X-Content-Type-Options, X-Frame-Options, HSTS и др.);
+* сессионное хранение контекста.</p>
+<p>🪤 Это отлично для старта и <strong>непригодно</strong> для API. Первое, что делает зрелая команда — явная конфигурация.</p>
+<h2 id="214-security-7-4x-65-35">21.4. Современная конфигурация (Security 7 <strong>[4.x]</strong> / 6.5 <strong>[3.5]</strong>)</h2>
+<pre><code class="language-java">@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity            // включает @PreAuthorize/@PostAuthorize
+class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain api(HttpSecurity http, ObjectMapper problemMapper) throws Exception {
+        http
+            .securityMatcher(&quot;/api/**&quot;)
+            .csrf(csrf -&gt; csrf.disable())                       // stateless API + Bearer → CSRF не нужен
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers(HttpMethod.GET, &quot;/api/public/**&quot;).permitAll()
+                .requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+                .requestMatchers(HttpMethod.DELETE, &quot;/api/tasks/**&quot;).hasAuthority(&quot;task:delete&quot;)
+                .anyRequest().authenticated())
+            .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))
+            .exceptionHandling(e -&gt; e
+                .authenticationEntryPoint((req, res, ex) -&gt; writeProblem(res, 401, &quot;Не аутентифицирован&quot;))
+                .accessDeniedHandler((req, res, ex) -&gt; writeProblem(res, 403, &quot;Недостаточно прав&quot;)))
+            .headers(h -&gt; h
+                .frameOptions(f -&gt; f.deny())
+                .contentSecurityPolicy(csp -&gt; csp.policyDirectives(&quot;default-src 'self'&quot;)));
+        return http.build();
+    }
+
+    @Bean
+    SecurityFilterChain actuator(HttpSecurity http) throws Exception {
+        http.securityMatcher(&quot;/actuator/**&quot;)
+            .authorizeHttpRequests(a -&gt; a
+                .requestMatchers(&quot;/actuator/health/**&quot;, &quot;/actuator/info&quot;).permitAll()
+                .anyRequest().hasRole(&quot;OPS&quot;))
+            .httpBasic(Customizer.withDefaults());
+        return http.build();
+    }
+
+    @Bean PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();   // {bcrypt}..., {argon2}...
+    }
+}
+</code></pre>
+<p>Важные детали:
+* <strong>Lambda DSL обязателен</strong>: <code>.and()</code> и «плоские» вызовы удалены. Только <code>Customizer</code>.
+* <strong><code>authorizeHttpRequests</code></strong> (на базе <code>AuthorizationManager</code>) — современный API; <code>authorizeRequests</code> удалён.
+* <strong>Порядок правил важен</strong>: от частного к общему, <code>anyRequest()</code> — последним.
+* Несколько <code>SecurityFilterChain</code> различаются <code>securityMatcher</code>; порядок — <code>@Order</code>. Первая подходящая цепочка выигрывает.
+* <strong>[Security 7]</strong> матчинг путей по умолчанию — <code>PathPatternRequestMatcher</code> (выровнен с MVC <code>PathPattern</code>). <code>AntPathRequestMatcher</code>/<code>MvcRequestMatcher</code> — legacy; при миграции проверьте правила с <code>**</code> и trailing slash (в 7 trailing-slash matching удалён).
+* <strong>[Security 7]</strong> Spring Authorization Server входит в состав Security (отдельный проект больше не нужен).</p>
+<h2 id="215-userdetailsservice-passwordencoder-authenticationmanager">21.5. Аутентификация: <code>UserDetailsService</code>, <code>PasswordEncoder</code>, <code>AuthenticationManager</code></h2>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+class DbUserDetailsService implements UserDetailsService {
+    private final UserRepository users;
+
+    @Override public UserDetails loadUserByUsername(String email) {
+        var u = users.findByEmail(email).orElseThrow(() -&gt; new UsernameNotFoundException(email));
+        return User.withUsername(u.email())
+                   .password(u.passwordHash())               // уже с префиксом {bcrypt}
+                   .authorities(u.authorities().toArray(String[]::new))
+                   .accountLocked(u.locked())
+                   .disabled(!u.active())
+                   .build();
+    }
+}
+</code></pre>
+<p>⚙️ Как проходит form/Basic-аутентификация:</p>
+<pre><code class="language-text">UsernamePasswordAuthenticationFilter → AuthenticationManager (ProviderManager)
+  → DaoAuthenticationProvider
+      → UserDetailsService.loadUserByUsername
+      → PasswordEncoder.matches(raw, encoded)
+      → pre/post AuthenticationChecks (locked/disabled/expired)
+  → успешный Authentication → SecurityContextHolder + SecurityContextRepository (сессия)
+</code></pre>
+<p><strong>Пароли:</strong></p>
+<pre><code class="language-java">PasswordEncoder enc = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+String hash = enc.encode(&quot;s3cret&quot;);     // {bcrypt}$2a$10$...
+</code></pre>
+<ul>
+<li>BCrypt (strength 10–12) — дефолт; Argon2id — современнее и лучше против GPU; PBKDF2 — для FIPS.</li>
+<li><code>DelegatingPasswordEncoder</code> хранит префикс алгоритма → можно <strong>плавно мигрировать</strong> алгоритм без сброса паролей.</li>
+<li>Никогда: MD5/SHA-1/«свой» хэш, соль отдельно «в коде», пароль в логах.</li>
+<li>🪤 BCrypt обрезает вход после 72 байт — длинные пароли надо предварительно хэшировать (или использовать Argon2).</li>
+</ul>
+<p>Кастомный <code>AuthenticationProvider</code> (например, вход по одноразовому коду):</p>
+<pre><code class="language-java">@Component
+class OtpAuthenticationProvider implements AuthenticationProvider {
+    @Override public Authentication authenticate(Authentication auth) {
+        // проверка кода → new UsernamePasswordAuthenticationToken(user, null, authorities)
+    }
+    @Override public boolean supports(Class&lt;?&gt; type) { return OtpToken.class.isAssignableFrom(type); }
+}
+</code></pre>
+<h2 id="216-csrf-cors">21.6. Сессии, CSRF, CORS, заголовки</h2>
+<p><strong>Сессии:</strong></p>
+<pre><code class="language-java">http.sessionManagement(s -&gt; s
+    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+    .sessionFixation(f -&gt; f.migrateSession())        // защита от session fixation
+    .maximumSessions(3).maxSessionsPreventsLogin(false));
+</code></pre>
+<p>Для распределённых сессий — Spring Session (JDBC/Redis): <strong>[4.x]</strong> стартеры <code>spring-boot-starter-session-jdbc</code> / <code>-session-data-redis</code>, свойства переехали в <code>spring.session.data.redis.*</code>.</p>
+<p><strong>CSRF:</strong> нужен, когда браузер автоматически отправляет credentials (cookie-сессия). Не нужен для stateless API с <code>Authorization: Bearer</code> (браузер не добавляет его сам).</p>
+<pre><code class="language-java">// SPA + cookie-сессия: токен в cookie, читаемой JS
+http.csrf(csrf -&gt; csrf
+    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+    .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()));   // BREACH-защита, Security 6+
+</code></pre>
+<p>🪤 Классика: SPA получает 403 на POST — забыли передать <code>X-XSRF-TOKEN</code>. В Security 6+ токен ещё и «отложенный» (<code>DeferredCsrfToken</code>), поэтому важно, чтобы фронт делал GET перед первым POST или использовал <code>SpaCsrfTokenRequestHandler</code>.</p>
+<p><strong>CORS:</strong> при включённом Security настраивайте <code>http.cors(...)</code> с <code>CorsConfigurationSource</code> — иначе preflight отбивается до MVC.</p>
+<p><strong>Заголовки:</strong> HSTS (только под HTTPS!), <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>/CSP <code>frame-ancestors</code>, <code>Referrer-Policy</code>, <code>Cache-Control: no-store</code> для чувствительных ответов.</p>
+<h2 id="217-url-vs">21.7. Авторизация: URL vs метод</h2>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Инструмент</th>
+<th>Плюс</th>
+<th>Минус</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>URL</td>
+<td><code>authorizeHttpRequests</code></td>
+<td>централизованно, видно всё</td>
+<td>не знает про id ресурса</td>
+</tr>
+<tr>
+<td>Метод</td>
+<td><code>@PreAuthorize</code></td>
+<td>доступ к аргументам, доменные правила</td>
+<td>размазано по коду</td>
+</tr>
+<tr>
+<td>Домен</td>
+<td>проверка в сервисе</td>
+<td>точные бизнес-правила</td>
+<td>нужно не забывать</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">@PreAuthorize(&quot;hasRole('ADMIN') or #ownerId == authentication.name&quot;)
+public void delete(String ownerId, Long id) { ... }
+
+@PostAuthorize(&quot;returnObject.owner == authentication.name&quot;)
+public TaskView find(Long id) { ... }
+
+@PreFilter(&quot;filterObject.owner == authentication.name&quot;)
+public void process(List&lt;Task&gt; tasks) { ... }
+</code></pre>
+<p>Своя аннотация-правило (лучше строк):</p>
+<pre><code class="language-java">@Target(METHOD) @Retention(RUNTIME)
+@PreAuthorize(&quot;hasAuthority('task:write') and @taskSecurity.isOwner(#id, authentication)&quot;)
+public @interface CanWriteTask {}
+</code></pre>
+<pre><code class="language-java">@Component(&quot;taskSecurity&quot;)
+@RequiredArgsConstructor
+class TaskSecurity {
+    private final TaskRepository repo;
+    public boolean isOwner(Long id, Authentication a) {
+        return repo.findById(id).map(t -&gt; t.owner().email().equals(a.getName())).orElse(false);
+    }
+}
+</code></pre>
+<p>Кастомный <code>AuthorizationManager</code> <strong>[Security 6+/7]</strong>:</p>
+<pre><code class="language-java">@Component
+class TenantAuthorizationManager implements AuthorizationManager&lt;RequestAuthorizationContext&gt; {
+    @Override public AuthorizationDecision check(Supplier&lt;Authentication&gt; auth, RequestAuthorizationContext ctx) {
+        var tenant = ctx.getRequest().getHeader(&quot;X-Tenant&quot;);
+        var ok = auth.get() != null &amp;&amp; auth.get().getAuthorities().stream()
+                .anyMatch(a -&gt; a.getAuthority().equals(&quot;TENANT_&quot; + tenant));
+        return new AuthorizationDecision(ok);
+    }
+}
+// .requestMatchers(&quot;/api/**&quot;).access(tenantAuthorizationManager)
+</code></pre>
+<p>🎯 <strong>BOLA/IDOR — самая частая реальная уязвимость API.</strong> <code>hasRole("USER")</code> не защищает от чтения чужой задачи. Проверка владения обязательна и должна быть в одном месте (сервис или <code>@PreAuthorize</code>), покрыта тестами.</p>
+<h2 id="218">21.8. Тестирование безопасности</h2>
+<p><strong>[4.x]</strong> нужен <code>spring-boot-starter-security-test</code>; <strong>[3.5]</strong> — <code>org.springframework.security:spring-security-test</code>.</p>
+<pre><code class="language-java">@SpringBootTest @AutoConfigureMockMvc
+class TaskSecurityTest {
+    @Autowired MockMvc mvc;
+
+    @Test void anonymousGets401() throws Exception {
+        mvc.perform(get(&quot;/api/tasks/1&quot;)).andExpect(status().isUnauthorized());
+    }
+
+    @Test @WithMockUser(username = &quot;ann&quot;, roles = &quot;USER&quot;)
+    void userCanRead() throws Exception {
+        mvc.perform(get(&quot;/api/tasks/1&quot;)).andExpect(status().isOk());
+    }
+
+    @Test @WithMockUser(roles = &quot;USER&quot;)
+    void userCannotDelete() throws Exception {
+        mvc.perform(delete(&quot;/api/tasks/1&quot;).with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test @WithUserDetails(&quot;admin@corp.local&quot;)
+    void adminCanDelete() throws Exception { ... }
+}
+</code></pre>
+<p>🪤 <code>@WithMockUser</code> <strong>не</strong> проходит через вашу <code>UserDetailsService</code> — он создаёт синтетический <code>Authentication</code>. Если ваша логика зависит от кастомного principal (<code>CurrentUser</code>), используйте <code>@WithUserDetails</code> или <code>@WithSecurityContext(factory = ...)</code>.</p>
+<p>Обязательный набор тестов: аноним → 401, аутентифицирован без прав → 403, с правами → 200, чужой ресурс → 403/404, CSRF (если включён) → 403 без токена.</p>
+<h2 id="219-12-security">21.9. 🪤 Топ-12 граблей Security</h2>
+<ol>
+<li><code>hasAuthority("ADMIN")</code> вместо <code>hasRole("ADMIN")</code>.</li>
+<li>Порядок <code>requestMatchers</code>: общий раньше частного.</li>
+<li>Ожидание, что <code>@RestControllerAdvice</code> обработает 403 из фильтра.</li>
+<li>CSRF включён для stateless API → 403 на всех POST.</li>
+<li>CSRF выключен для cookie-сессии → уязвимость.</li>
+<li>CORS настроен только в MVC.</li>
+<li><code>permitAll()</code> на <code>/actuator/**</code> → утечка env/beans.</li>
+<li>SecurityContext «теряется» в <code>@Async</code>.</li>
+<li><code>@PreAuthorize</code> на <code>private</code>/self-invocation → не работает (это AOP!).</li>
+<li>Пароль без префикса <code>{bcrypt}</code> при delegating encoder → «There is no PasswordEncoder mapped for the id null».</li>
+<li>Нет проверки владения ресурсом (BOLA).</li>
+<li><code>@WithMockUser</code> при кастомном principal → NPE в бизнес-коде.</li>
+</ol>
+<h2 id="2110">21.10. 🧪 Практика</h2>
+<ol>
+<li>Настройте две цепочки (<code>/api/**</code> stateless и <code>/actuator/**</code> basic) и проверьте порядок.</li>
+<li>Реализуйте <code>UserDetailsService</code> + BCrypt, сделайте логин и проверьте сессию.</li>
+<li>Добавьте <code>@PreAuthorize</code> с проверкой владения и тесты на чужой ресурс.</li>
+<li>Воспроизведите 403 при включённом CSRF и почините двумя способами (stateless / SPA-handler).</li>
+<li>Сделайте кастомный <code>AuthorizationManager</code> для тенанта.</li>
+<li>Напишите полный набор security-тестов из §21.8.</li>
+</ol>
+<h2 id="2111-middle">21.11. Вопросы (middle+)</h2>
+<p>1) Нарисуйте цепочку фильтров и скажите, где проверяется доступ. 2) Почему 403 не попадает в <code>@ControllerAdvice</code>? 3) <code>AuthenticationManager</code> vs <code>AuthenticationProvider</code>? 4) Зачем <code>DelegatingPasswordEncoder</code>? 5) Когда CSRF нужен, а когда нет? 6) Чем <code>authorizeHttpRequests</code> отличается от старого <code>authorizeRequests</code>? 7) Как перенести SecurityContext в другой поток? 8) Что такое BOLA и как защититься? 9) Что изменилось в матчинге путей в Security 7?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="20-http-klienty.html">Глава 20</a> · <strong>Дальше:</strong> <a href="22-security-jwt-oauth2.html">Глава 22. JWT, OAuth2 и OIDC →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

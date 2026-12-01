@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Базы данных / SQL / PostgreSQL</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Базы данных / SQL / PostgreSQL</h1>
+</header>
+<main>
+<h1 id="sql-postgresql">Базы данных / SQL / PostgreSQL</h1>
+<h3 id="1">1. Для чего нужны индексы</h3>
+<p>Индексы в базах данных — это специальные структуры данных, которые ускоряют операции поиска, сортировки и соединения строк, позволяя СУБД находить нужные данные без полного сканирования таблицы. По сути, индекс работает как алфавитный указатель в книге: вместо того чтобы перелистывать все страницы в поисках нужного термина, вы сразу открываете нужную страницу.</p>
+<p>Основное назначение индексов — <strong>повышение производительности запросов</strong> (особенно <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code> с условиями <code>WHERE</code>, а также <code>JOIN</code> и <code>ORDER BY</code>). Без индекса СУБД вынуждена выполнять последовательное сканирование (<code>Seq Scan</code>), проверяя каждую строку таблицы, что при больших объёмах данных может быть крайне медленно. Индекс позволяет сократить количество читаемых страниц до O(log n), где n — число строк.</p>
+<p>Пример создания индекса и проверки его работы (таблица <code>orders</code> из <code>test.session.sql</code>):</p>
+<pre><code class="language-sql">-- Индекс по времени создания заказа (частый фильтр по диапазону)
+CREATE INDEX idx_orders_created_at ON orders (created_at);
+
+-- До индекса: Seq Scan по всей таблице (500 000 строк)
+-- После: Bitmap Index Scan / Index Scan по узкому диапазону
+EXPLAIN ANALYZE
+SELECT id, total_amount
+FROM orders
+WHERE created_at &gt; NOW() - INTERVAL '1 month';
+</code></pre>
+<h3 id="2-b-tree">2. Как работает B-tree индекс</h3>
+<p>B-tree (Balanced tree) — наиболее распространённый тип индекса в реляционных СУБД. Это сбалансированное дерево, в котором все листовые узлы находятся на одном уровне (одинаковой глубине от корня), что гарантирует примерно одинаковое время доступа к любому значению.</p>
+<p>Структура B-tree индекса:
+- <strong>Корневая страница (root page)</strong>: содержит граничные значения и указатели на дочерние внутренние страницы.
+- <strong>Внутренние страницы (internal pages)</strong>: промежуточные уровни, каждый узел содержит ключи и указатели, направляющие поиск к нужному листу.
+- <strong>Листовые страницы (leaf pages)</strong>: хранят фактические значения индексированного столбца и указатели на строки таблицы (row IDs). Листовые страницы связаны между собой, что делает эффективными диапазонные запросы (<code>BETWEEN</code>, <code>&gt;</code>, <code>&lt;</code>).</p>
+<p>Поиск по B-tree начинается с корня, на каждом уровне выбирается правильный указатель на основе сравниваемого значения, и так до листовой страницы. Сложность поиска — <strong>O(log n)</strong>. Например, для миллионов строк дерево обычно имеет глубину 3–4 уровня, то есть для поиска нужно прочитать всего 3–4 страницы. B-tree поддерживает как точечный поиск (<code>WHERE id = 42</code>), так и диапазонный (<code>WHERE age BETWEEN 25 AND 35</code>), а также сортировку (<code>ORDER BY</code>).</p>
+<h3 id="3">3. Что такое составной индекс</h3>
+<p>Составной (композитный, многоколоночный) индекс — это индекс, построенный по <strong>двум или более столбцам</strong> таблицы. В B-tree такого индекса ключи сортируются сначала по первому столбцу, затем внутри одинаковых значений первого столбца — по второму и т.д.. Например, для индекса <code>CREATE INDEX idx ON table (a, b, c)</code> записи упорядочены по <code>a</code>, затем по <code>b</code>, затем по <code>c</code>.</p>
+<p>Составной индекс может быть использован для запросов, которые фильтруют по <strong>префиксу</strong> ключа: по <code>a</code>, по <code>(a, b)</code>, по <code>(a, b, c)</code>. Запрос, который фильтрует только по <code>b</code> или только по <code>c</code>, обычно <strong>не может</strong> эффективно использовать этот индекс (без использования дополнительных механизмов, таких как index skip scan). Это правило называют <strong>«левым префиксом»</strong>.</p>
+<p>Составные индексы полезны, когда запросы часто фильтруют или сортируют по комбинации столбцов. Однако не рекомендуется создавать индексы по более чем 3–4 столбцам, так как они занимают много места и редко бывают полезны, если только рабочая нагрузка не очень специфична.</p>
+<p>Пример на таблице <code>order_items</code> (фильтр по <code>order_id</code> + сортировка по <code>quantity</code>):</p>
+<pre><code class="language-sql">-- Составной индекс: сначала по order_id, затем по quantity
+CREATE INDEX idx_oi_order_qty ON order_items (order_id, quantity);
+
+-- Использует индекс по префиксу (order_id) + сортировка без extra Sort
+SELECT product_id, quantity
+FROM order_items
+WHERE order_id = 1234
+ORDER BY quantity DESC;
+
+-- ❌ Этот запрос НЕ использует idx_oi_order_qty эффективно
+--    (фильтрует только по quantity — не левый префикс)
+SELECT order_id, quantity
+FROM order_items
+WHERE quantity &gt; 5;
+</code></pre>
+<h3 id="4">4. Когда стоит создавать индекс</h3>
+<p>Индекс стоит создавать, когда:
+- <strong>Столбец часто используется в условиях <code>WHERE</code></strong>, особенно с высокой селективностью (когда условие отбирает небольшую долю строк).
+- <strong>Столбец используется в <code>JOIN</code></strong> для соединения таблиц (внешние ключи).
+- <strong>Столбец используется в <code>ORDER BY</code></strong> или <code>GROUP BY</code>, чтобы избежать сортировки.
+- <strong>Запросы выполняются часто</strong> и их ускорение критично для приложения.
+- <strong>Таблица большая</strong>, и полное сканирование становится дорогим.</p>
+<p>Индекс особенно полезен, когда запрос возвращает лишь небольшую часть строк (<code>high selectivity</code>). Для маленьких таблиц (несколько тысяч строк) индекс может быть не нужен — последовательное сканирование и так быстрое.</p>
+<h3 id="5">5. Какие недостатки индексов</h3>
+<p>Индексы имеют ряд недостатков:
+- <strong>Занимают дисковое пространство</strong>: индекс — это отдельная структура, которая может занимать значительный объём.
+- <strong>Замедляют операции записи (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>)</strong>: при каждом изменении данных в индексированном столбце СУБД должна обновить и сам индекс, что создаёт дополнительную нагрузку.
+- <strong>Требуют обслуживания</strong>: индексы нужно периодически перестраивать (например, <code>REINDEX</code> или <code>VACUUM</code> в PostgreSQL), чтобы избежать их раздувания.
+- <strong>Могут не использоваться</strong>: планировщик может проигнорировать индекс, если посчитает, что полное сканирование дешевле (например, при низкой селективности).
+- <strong>Увеличивают сложность</strong>: слишком много индексов усложняет администрирование и может ухудшить общую производительность.</p>
+<h3 id="6">6. Что такое кардинальность индекса</h3>
+<p><strong>Кардинальность (cardinality)</strong> — это количество <strong>уникальных значений</strong> в индексированном столбце. Высокая кардинальность означает, что в столбце много разных значений (например, <code>email</code>, <code>id</code>), низкая — что значений мало и они часто повторяются (например, <code>пол</code>, <code>статус</code>).</p>
+<p>Кардинальность тесно связана с <strong>селективностью (selectivity)</strong> — долей строк, удовлетворяющих условию. Чем выше кардинальность, тем выше селективность и тем полезнее индекс для точечных запросов. Индекс по столбцу с низкой кардинальностью (например, <code>boolean</code>) часто бесполезен, так как даже при поиске по значению будет возвращена большая часть таблицы, и полное сканирование окажется быстрее. Планировщик запросов использует статистику кардинальности (собираемую через <code>ANALYZE</code>) для оценки стоимости различных планов.</p>
+<p>Проверить кардинальность и селективность на реальных данных:</p>
+<pre><code class="language-sql">-- Сколько уникальных значений в столбце (после ANALYZE)
+SELECT count(DISTINCT status) AS unique_statuses,
+       count(*)               AS total_rows,
+       count(DISTINCT status) * 1.0 / count(*) AS selectivity
+FROM orders;
+-- status: 4 уникальных значения из 500 000 строк → selectivity ≈ 0.000008
+-- → индекс по status практически бесполезен (возвращает ~25% таблицы)
+
+-- Сравните со столбцом высокой кардинальности:
+SELECT count(DISTINCT user_id) * 1.0 / count(*) AS user_id_selectivity
+FROM orders;
+-- user_id: почти 100 000 уникальных значений → высокий индекс полезен
+</code></pre>
+<p><strong><code>n_distinct</code> в <code>pg_stats</code>:</strong> планировщик хранит оценку количества уникальных значений в системном каталоге <code>pg_stats</code> (поле <code>n_distinct</code>). Если Postgres знает, что в столбце всего 2–3 уникальных значения (например, <code>is_deleted</code>, <code>status</code>), он <strong>никогда</strong> не будет использовать по нему индекс — даже если вы его создали — потому что последовательное сканирование окажется дешевле.</p>
+<pre><code class="language-sql">-- Посмотреть, что знает планировщик о столбце
+SELECT attname, n_distinct
+FROM pg_stats
+WHERE tablename = 'orders' AND attname = 'status';
+-- n_distinct = 4 → планировщик знает, что уникальных значений мало
+</code></pre>
+<h3 id="7-join">7. Какие типы JOIN существуют</h3>
+<p>Основные типы JOIN в SQL:
+- <strong><code>INNER JOIN</code></strong> (или просто <code>JOIN</code>): возвращает только те строки, для которых есть совпадение в <strong>обеих</strong> таблицах.
+- <strong><code>LEFT JOIN</code></strong> (<code>LEFT OUTER JOIN</code>): возвращает <strong>все строки из левой таблицы</strong> и совпадающие строки из правой; если совпадения нет, правая часть заполняется <code>NULL</code>.
+- <strong><code>RIGHT JOIN</code></strong> (<code>RIGHT OUTER JOIN</code>): возвращает все строки из <strong>правой таблицы</strong> и совпадающие из левой; несовпадающие левые строки заполняются <code>NULL</code>.
+- <strong><code>FULL JOIN</code></strong> (<code>FULL OUTER JOIN</code>): возвращает все строки из <strong>обеих таблиц</strong>, заполняя <code>NULL</code> там, где нет совпадения.
+- <strong><code>CROSS JOIN</code></strong>: возвращает <strong>декартово произведение</strong> двух таблиц (каждая строка одной соединяется с каждой строкой другой).
+- <strong><code>SELF JOIN</code></strong>: соединение таблицы с самой собой (частный случай, не отдельный синтаксис).</p>
+<p>Примеры на таблицах <code>users</code> и <code>orders</code>:</p>
+<pre><code class="language-sql">-- INNER JOIN: только пользователи, у которых есть заказы
+SELECT u.username, o.total_amount
+FROM users u
+JOIN orders o ON u.id = o.user_id;
+
+-- LEFT JOIN: все пользователи, включая тех, у кого нет заказов (NULL в orders)
+SELECT u.username, o.total_amount
+FROM users u
+LEFT JOIN orders o ON u.id = o.user_id;
+
+-- CROSS JOIN: декартово произведение (каждый пользователь × каждый заказ)
+-- Используется редко, например для генерации сетки данных
+SELECT u.username, o.id AS order_id
+FROM users u
+CROSS JOIN orders o;
+</code></pre>
+<h3 id="8-inner-join-left-join">8. В чём разница между INNER JOIN и LEFT JOIN</h3>
+<ul>
+<li><strong><code>INNER JOIN</code></strong> возвращает только те строки, которые имеют совпадение в <strong>обеих</strong> соединяемых таблицах. Строки без совпадения отбрасываются.</li>
+<li><strong><code>LEFT JOIN</code></strong> возвращает <strong>все строки из левой таблицы</strong>, даже если для них нет совпадения в правой. Для таких строк столбцы правой таблицы заполняются <code>NULL</code>.</li>
+</ul>
+<p>Ключевое практическое следствие: если в <code>LEFT JOIN</code> добавить условие на правую таблицу в <code>WHERE</code> (например, <code>WHERE right_table.column = 'value'</code>), это фактически превратит <code>LEFT JOIN</code> в <code>INNER JOIN</code>, так как строки с <code>NULL</code> в правой части не пройдут фильтр. Чтобы сохранить семантику <code>LEFT JOIN</code>, условия на правую таблицу нужно размещать в секции <code>ON</code>, а не <code>WHERE</code>.</p>
+<p>Демонстрация на <code>users</code> / <code>orders</code> (найти пользователей, у которых есть заказы со статусом <code>PAID</code>, <strong>включая</strong> пользователей без таких заказов):</p>
+<pre><code class="language-sql">-- ❌ Неправильно: условие в WHERE — превращает LEFT JOIN в INNER JOIN,
+--    пользователи без PAID-заказов пропадут из результата
+SELECT u.username, o.id
+FROM users u
+LEFT JOIN orders o ON u.id = o.user_id
+WHERE o.status = 'PAID';
+
+-- ✅ Правильно: условие на правую таблицу в ON —
+--    пользователи без PAID-заказов останутся (o.id = NULL)
+SELECT u.username, o.id
+FROM users u
+LEFT JOIN orders o ON u.id = o.user_id AND o.status = 'PAID';
+</code></pre>
+<h3 id="9-join">9. Что лучше: JOIN или подзапрос</h3>
+<p>Однозначного ответа нет — оба инструмента имеют свои области применения, и современные СУБД (включая PostgreSQL) часто оптимизируют их одинаково, преобразуя подзапросы в соединения (или наоборот).</p>
+<ul>
+<li><strong><code>JOIN</code></strong> обычно предпочтительнее, когда нужно <strong>объединить данные из нескольких таблиц</strong> и вернуть столбцы из обеих. Он часто более читаем и лучше оптимизируется.</li>
+<li><strong>Подзапрос</strong> (в <code>SELECT</code>, <code>WHERE</code> или <code>FROM</code>) удобен, когда:</li>
+<li>Нужно вычислить <strong>агрегатное значение</strong> для фильтрации (<code>WHERE salary &gt; (SELECT AVG(salary) FROM employees)</code>).</li>
+<li>Нужно проверить <strong>существование</strong> (<code>EXISTS</code> / <code>NOT EXISTS</code>) — часто эффективнее, чем <code>JOIN</code> с <code>DISTINCT</code>.</li>
+<li>Запрос логически проще выразить через подзапрос.</li>
+</ul>
+<p>С точки зрения производительности: <strong>коррелированные подзапросы</strong> (см. вопрос 10) могут выполняться медленно, так как выполняются для каждой строки внешнего запроса. Некоррелированные подзапросы обычно оптимизируются хорошо. В PostgreSQL планировщик часто переписывает подзапросы в соединения, поэтому разница может быть незначительной. Рекомендуется <strong>измерять</strong> производительность через <code>EXPLAIN ANALYZE</code>.</p>
+<h3 id="10">10. Что такое коррелированный подзапрос</h3>
+<p><strong>Коррелированный подзапрос (correlated subquery)</strong> — это подзапрос, который ссылается на столбцы из <strong>внешнего запроса</strong>. В отличие от обычного (некоррелированного) подзапроса, который вычисляется один раз, коррелированный подзапрос <strong>выполняется для каждой строки</strong> внешнего запроса (концептуально). Пример:</p>
+<pre><code class="language-sql">SELECT e.name
+FROM employees e
+WHERE e.salary &gt; (SELECT AVG(salary) FROM employees WHERE department_id = e.department_id);
+</code></pre>
+<p>Здесь подзапрос ссылается на <code>e.department_id</code> из внешнего запроса, поэтому средняя зарплата вычисляется для каждого отдела. Коррелированные подзапросы могут быть неэффективными на больших данных, но иногда их можно переписать через <code>JOIN</code> с агрегацией или оконные функции для повышения производительности.</p>
+<h3 id="11-where-having">11. В чём разница между WHERE и HAVING</h3>
+<ul>
+<li><strong><code>WHERE</code></strong> фильтрует <strong>отдельные строки</strong> <strong>до</strong> группировки (до <code>GROUP BY</code>). Он не может содержать агрегатные функции (<code>SUM</code>, <code>COUNT</code>, <code>AVG</code> и т.д.).</li>
+<li><strong><code>HAVING</code></strong> фильтрует <strong>сгруппированные результаты</strong> <strong>после</strong> <code>GROUP BY</code>. Он применяется к результатам агрегатных функций и может содержать их.</li>
+</ul>
+<p>Порядок выполнения: <code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code>. Таким образом, <code>WHERE</code> ограничивает набор строк, попадающих в группировку, а <code>HAVING</code> — какие группы останутся в результате.</p>
+<p>Пример на <code>orders</code>: суммарный оборот по категориям, только по оплаченным заказам и только категории с оборотом выше 10 000:</p>
+<pre><code class="language-sql">SELECT p.category,
+       SUM(oi.price_at_moment * oi.quantity) AS revenue
+FROM order_items oi
+JOIN orders   o ON oi.order_id = o.id
+JOIN products p ON oi.product_id = p.id
+WHERE o.status = 'PAID'                 -- WHERE: фильтрует строки ДО группировки
+GROUP BY p.category
+HAVING SUM(oi.price_at_moment * oi.quantity) &gt; 10000;  -- HAVING: фильтрует группы ПОСЛЕ
+</code></pre>
+<h3 id="12-group-by">12. Что делает GROUP BY</h3>
+<p><strong><code>GROUP BY</code></strong> группирует строки, имеющие одинаковые значения в указанных столбцах, в <strong>одну строку результата</strong>. Обычно используется вместе с агрегатными функциями (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>), которые вычисляются для каждой группы. Например:</p>
+<pre><code class="language-sql">SELECT department_id, COUNT(*) AS employee_count
+FROM employees
+GROUP BY department_id;
+</code></pre>
+<p>Этот запрос вернёт количество сотрудников в каждом отделе. Все неагрегированные столбцы в <code>SELECT</code> должны быть перечислены в <code>GROUP BY</code> (или быть функционально зависимыми от них).</p>
+<h3 id="13-having">13. Когда использовать HAVING</h3>
+<p><code>HAVING</code> используется, когда нужно <strong>отфильтровать результаты агрегации</strong> после <code>GROUP BY</code>. Например, найти отделы, где средняя зарплата превышает 50000:</p>
+<pre><code class="language-sql">SELECT department_id, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY department_id
+HAVING AVG(salary) &gt; 50000;
+</code></pre>
+<p><code>HAVING</code> также может использоваться без <code>GROUP BY</code> (тогда он фильтрует результат агрегации по всей таблице), но это менее распространено. Если условие не содержит агрегатных функций и применяется к отдельным строкам, следует использовать <code>WHERE</code> — это эффективнее, так как фильтрация происходит раньше.</p>
+<h3 id="14-window-functions">14. Что такое оконные функции (Window Functions)</h3>
+<p><strong>Оконные функции</strong> — это функции, которые выполняют вычисления над набором строк, связанных с текущей строкой, <strong>не сворачивая</strong> результат в одну строку (в отличие от <code>GROUP BY</code>). Каждая строка сохраняет свою индивидуальность, но при этом получает дополнительное вычисленное значение.</p>
+<p>Синтаксис: <code>function_name(...) OVER (PARTITION BY ... ORDER BY ...)</code>. <code>PARTITION BY</code> делит строки на группы (окна), а <code>ORDER BY</code> определяет порядок внутри окна. Оконные функции позволяют вычислять ранги, скользящие средние, нарастающие итоги, сравнивать значения с предыдущей/следующей строкой (<code>LAG</code>/<code>LEAD</code>) и многое другое. Они являются мощным инструментом аналитики, позволяющим избежать сложных самосоединений и подзапросов.</p>
+<p>Пример: нарастающий оборот (running total) по дням и средняя сумма заказа за последние 7 дней:</p>
+<pre><code class="language-sql">SELECT
+    date_trunc('day', created_at) AS day,
+    SUM(total_amount) AS daily_revenue,
+    SUM(SUM(total_amount)) OVER (ORDER BY date_trunc('day', created_at)) AS running_total,
+    AVG(SUM(total_amount)) OVER (
+        ORDER BY date_trunc('day', created_at)
+        ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+    ) AS avg_revenue_7d
+FROM orders
+WHERE status = 'PAID'
+GROUP BY date_trunc('day', created_at)
+ORDER BY day;
+</code></pre>
+<h3 id="15-row_number">15. Что делает ROW_NUMBER()</h3>
+<p><strong><code>ROW_NUMBER()</code></strong> — оконная функция, которая присваивает каждой строке <strong>уникальный последовательный номер</strong> в рамках окна, определяемого <code>OVER (ORDER BY ...)</code>. Нумерация начинается с 1 и продолжается без пропусков, даже если значения в <code>ORDER BY</code> совпадают (дубликаты получают разные номера).</p>
+<p>Пример:</p>
+<pre><code class="language-sql">SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_num
+FROM employees;
+</code></pre>
+<p>Этот запрос пронумерует сотрудников по убыванию зарплаты: самый высокооплачиваемый получит 1, следующий — 2 и т.д., даже если у двух сотрудников зарплата одинакова.</p>
+<h3 id="16-rank-dense_rank">16. Что делает RANK() и DENSE_RANK()</h3>
+<p>Обе функции присваивают ранги на основе <code>ORDER BY</code> в окне, но по-разному обрабатывают <strong>совпадающие значения (ties)</strong>:</p>
+<ul>
+<li><strong><code>RANK()</code></strong>: при совпадении значений присваивает <strong>одинаковый ранг</strong>, но следующий ранг <strong>пропускается</strong>. Например, если два сотрудника делят 1-е место, следующий получит 3-й ранг (1, 1, 3, ...).</li>
+<li><strong><code>DENSE_RANK()</code></strong>: при совпадении значений также присваивает одинаковый ранг, но <strong>не пропускает</strong> следующий номер. В примере выше следующий получит 2-й ранг (1, 1, 2, ...).</li>
+</ul>
+<p><code>ROW_NUMBER()</code> всегда даёт уникальные номера без повторов. Выбор функции зависит от бизнес-требований: нужен ли «плотный» рейтинг или с пропусками.</p>
+<p>Пример (топ пользователей по сумме заказов, наглядно видно различие рангов при равных значениях):</p>
+<pre><code class="language-sql">SELECT
+    u.username,
+    SUM(o.total_amount) AS total_spent,
+    ROW_NUMBER()   OVER (ORDER BY SUM(o.total_amount) DESC) AS row_num,
+    RANK()         OVER (ORDER BY SUM(o.total_amount) DESC) AS rank,
+    DENSE_RANK()   OVER (ORDER BY SUM(o.total_amount) DESC) AS dense_rank
+FROM users u
+JOIN orders o ON u.id = o.user_id
+WHERE o.status = 'PAID'
+GROUP BY u.username
+ORDER BY total_spent DESC
+LIMIT 10;
+</code></pre>
+<p>Если у двух пользователей сумма одинакова: <code>RANK</code> выдаст <code>1, 1, 3</code>, а <code>DENSE_RANK</code> — <code>1, 1, 2</code>.</p>
+<h3 id="17-mvcc-postgresql">17. Как работает MVCC в PostgreSQL</h3>
+<p><strong>MVCC (Multi-Version Concurrency Control)</strong> — это механизм управления параллелизмом, который позволяет нескольким транзакциям работать с данными одновременно, <strong>не блокируя</strong> друг друга. В отличие от традиционных СУБД, использующих блокировки, PostgreSQL создаёт <strong>множество версий</strong> каждой строки.</p>
+<p>Когда транзакция изменяет (<code>UPDATE</code>) или удаляет (<code>DELETE</code>) строку, PostgreSQL <strong>не перезаписывает</strong> существующую строку, а создаёт <strong>новую версию</strong> (для <code>UPDATE</code>) или помечает старую как удалённую (для <code>DELETE</code>). Старая версия остаётся физически в таблице, пока её не удалит <code>VACUUM</code>.</p>
+<p>Каждая транзакция видит <strong>снимок (snapshot)</strong> базы данных на определённый момент времени. Снимок определяется номерами транзакций (XID): транзакция видит только те версии строк, которые были закоммичены <strong>до</strong> её начала (в зависимости от уровня изоляции).</p>
+<p>Главное преимущество MVCC: <strong>чтение никогда не блокирует запись, а запись никогда не блокирует чтение</strong>. Это обеспечивает высокую степень параллелизма и предсказуемое время отклика. Плата за это — необходимость регулярного <code>VACUUM</code> для очистки «мёртвых» версий строк.</p>
+<p>Демонстрация (две сессии, таблица <code>orders</code>):</p>
+<pre><code class="language-sql">-- Сессия A
+BEGIN;
+SELECT total_amount FROM orders WHERE id = 1;   -- видит, например, 100.00
+-- (ждём, пока Сессия B сделает UPDATE, но тот ещё не закоммитил)
+
+-- Сессия B
+BEGIN;
+UPDATE orders SET total_amount = 999.99 WHERE id = 1;   -- создаёт новую версию, A этого не видит
+-- SELECT в Сессии A всё ещё вернёт 100.00 (snapshot не изменился)
+ROLLBACK;  -- откатываем, чтобы не испортить данные
+
+-- Сессия A
+COMMIT;
+-- После COMMIT в Сессии B и нового BEGIN в A — будет видно 100.00 (откат),
+-- а при COMMIT обновления — 999.99.
+</code></pre>
+<p>Проверить число версий строки до VACUUM:</p>
+<pre><code class="language-sql">SELECT id, xmin, xmax   -- xmin = xid создателя, xmax = xid удалителя (0, если активна)
+FROM orders
+WHERE id = 1;
+</code></pre>
+<h3 id="18-vacuum-postgresql">18. Что такое VACUUM в PostgreSQL</h3>
+<p><strong><code>VACUUM</code></strong> — это служебная команда PostgreSQL, которая выполняет «сборку мусора»: удаляет физически <strong>мёртвые версии строк</strong> (dead tuples), которые больше не видны ни одной активной транзакции, и освобождает занимаемое ими место для повторного использования.</p>
+<p>Зачем нужен <code>VACUUM</code>:
+- <strong>Восстановление дискового пространства</strong>: без него таблицы и индексы будут бесконечно расти, даже если строки удаляются или обновляются.
+- <strong>Обновление статистики</strong>: <code>VACUUM</code> (вместе с <code>ANALYZE</code>) обновляет статистику, используемую планировщиком запросов.
+- <strong>Обновление visibility map</strong>: ускоряет index-only scans.
+- <strong>Защита от wraparound XID</strong>: предотвращает исчерпание номеров транзакций, которое может привести к остановке базы.</p>
+<p><code>VACUUM</code> бывает <strong>стандартным</strong> (работает параллельно с другими операциями, но не возвращает место ОС, а только помечает его для повторного использования) и <strong><code>VACUUM FULL</code></strong> (полностью перестраивает таблицу, возвращает место ОС, но требует эксклюзивной блокировки и работает медленно). Обычно <code>VACUUM</code> запускается автоматически демоном <strong>autovacuum</strong>, но может выполняться и вручную.</p>
+<p>Замерить эффект на <code>orders</code> (таблица с большим числом UPDATE/DELETE):</p>
+<pre><code class="language-sql">-- До VACUUM: видим «раздутый» размер и количество мёртвых строк
+SELECT
+    relname,
+    pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
+    n_dead_tup,
+    n_live_tup
+FROM pg_stat_user_tables
+WHERE relname = 'orders';
+
+-- Ручной VACUUM (стандартный, без блокировки)
+VACUUM orders;
+
+-- После VACUUM: n_dead_tup → 0, размер может уменьшиться
+-- (но место возвращается в free space внутри файла, не в ОС — для этого нужен VACUUM FULL)
+</code></pre>
+<h3 id="19-analyze">19. Зачем нужен ANALYZE</h3>
+<p><strong><code>ANALYZE</code></strong> — это команда, которая собирает <strong>статистику о распределении данных</strong> в таблицах: количество строк, количество уникальных значений в столбцах, гистограммы распределения, корреляции между столбцами и т.д. Эта статистика сохраняется в системных каталогах (<code>pg_statistic</code>) и используется <strong>планировщиком запросов</strong> для оценки стоимости различных планов выполнения.</p>
+<p>Без актуальной статистики планировщик может выбрать <strong>неоптимальный план</strong> (например, использовать индекс там, где лучше было бы последовательное сканирование, или наоборот), что приведёт к медленному выполнению запросов. <code>ANALYZE</code> рекомендуется запускать после значительных изменений данных (массовая загрузка, удаление, обновление) или регулярно (autovacuum делает это автоматически). <code>VACUUM</code> и <code>ANALYZE</code> часто выполняются вместе (команда <code>VACUUM ANALYZE</code>).</p>
+<h3 id="20-explain-plan">20. Что такое explain plan</h3>
+<p><strong>Explain plan (план выполнения)</strong> — это описание того, <strong>как СУБД собирается выполнять запрос</strong>: какие таблицы и в каком порядке будут прочитаны, какие алгоритмы соединения (<code>Nested Loop</code>, <code>Hash Join</code>, <code>Merge Join</code>) будут использованы, какие индексы будут задействованы и сколько примерно строк будет обработано на каждом этапе.</p>
+<p>В PostgreSQL план выполнения получается командой <strong><code>EXPLAIN</code></strong>. Она показывает <strong>предполагаемый</strong> план и оценку стоимости, но <strong>не выполняет</strong> сам запрос. С добавлением <strong><code>EXPLAIN ANALYZE</code></strong> запрос <strong>фактически выполняется</strong>, и к плану добавляется <strong>реальная статистика</strong>: фактическое время выполнения каждого узла (в миллисекундах) и фактическое количество обработанных строк. Это позволяет сравнить оценки планировщика с реальностью и выявить проблемные места.</p>
+<p>Анализ плана — ключевой инструмент оптимизации. Основные показатели: <code>cost</code> (оценка стоимости), <code>rows</code> (оценка количества строк), <code>actual time</code> и <code>actual rows</code> (реальные значения). Большое расхождение между оценкой и реальностью часто указывает на устаревшую статистику или проблему с предикатом.</p>
+<p>Типичный план запроса «оборот по категориям за месяц» (как в <code>run.sql</code>):</p>
+<pre><code class="language-sql">EXPLAIN (ANALYZE, BUFFERS)
+SELECT p.category, SUM(oi.price_at_moment * oi.quantity) AS revenue
+FROM order_items oi
+JOIN products p ON oi.product_id = p.id
+JOIN orders   o ON oi.order_id = o.id AND o.created_at &gt; NOW() - INTERVAL '1 month'
+GROUP BY p.category;
+</code></pre>
+<pre><code class="language-text">Aggregate  (cost=...  rows=5)  (actual time=... rows=5)
+  Group Key: p.category
+  Buffers: shared hit=...
+  -&gt;  Hash Join  (cost=...  rows=...)   -- соединение oi с orders
+        Hash Cond: (oi.order_id = o.id)
+        -&gt;  Seq Scan on order_items oi   -- ⚠️ полное сканирование 1.5M строк
+        -&gt;  Hash
+              -&gt;  Bitmap Heap Scan on orders o   -- ✅ используется индекс idx_orders_created_at
+                    Recheck Cond: (created_at &gt; ...)
+                    -&gt;  Bitmap Index Scan on idx_orders_created_at
+  -&gt;  Hash  ...
+        -&gt;  Seq Scan on products p
+</code></pre>
+<p>На что смотреть: <code>Seq Scan</code> по большой таблице (кандидат на индекс), <code>Hash Cond</code> / <code>Merge Cond</code> (условия соединения), расхождение <code>rows</code> (оценка) и <code>actual rows</code> (реальность), <code>Buffers</code> (I/O нагрузка).</p>
+<p><strong>Ключевые узлы плана — углублённый разбор:</strong></p>
+<ul>
+<li><strong><code>Seq Scan</code></strong> — последовательное сканирование таблицы. По небольшой таблице — нормально, по большой — кандидат на индекс.</li>
+<li><strong><code>Index Scan</code></strong> — чтение по индексу (одна строка за раз). Эффективен для узкого диапазона.</li>
+<li><strong><code>Bitmap Index Scan</code> + <code>Bitmap Heap Scan</code></strong> — индекс возвращает набор страниц, затем таблица читается по этим страницам (в порядке расположения на диске). Эффективен для широкого диапазона (сборка множества строк).</li>
+<li><strong><code>Index Only Scan</code></strong> — <strong>самый быстрый</strong> тип скана: данные читаются <strong>только из индекса</strong>, без обращения к таблице. Работает, если все нужные столбцы есть в индексе. Требует актуальный visibility map (обновляется <code>VACUUM</code>).</li>
+<li><strong><code>Nested Loop Join</code></strong> — для каждой строки внешней таблицы выполняет внутреннюю. Эффективен для <strong>маленьких</strong> таблиц или когда внутренний запрос идёт по индексу. Плохо для больших × больших.</li>
+<li><strong><code>Hash Join</code></strong> — строит хеш-таблицу по одной стороне, затем сканирует другую и находит совпадения. Эффективен для <strong>больших несортированных</strong> таблиц.</li>
+<li><strong><code>Merge Join</code></strong> — обе стороны уже отсортированы (по индексу или после <code>Sort</code>), соединение идёт за один проход. Эффективен для <strong>больших отсортированных</strong> данных.</li>
+<li><strong><code>Sort</code></strong> — полная сортировка. Если <code>Sort Method: external merge</code> — данных больше, чем <code>work_mem</code>, сортировка идёт <strong>на диск</strong> (медленно). Решение: увеличить <code>work_mem</code>.</li>
+<li><strong><code>Top-N Heapsort</code></strong> — частичная сортировка для <code>ORDER BY ... LIMIT N</code>. Не сортирует все данные, держит только топ-N. Гораздо быстрее полного <code>Sort</code>.</li>
+</ul>
+<p><strong><code>Buffers: shared hit</code> vs <code>shared read</code> (самая важная метрика для сеньора):</strong></p>
+<pre><code class="language-text">Buffers: shared hit=1234 read=56
+</code></pre>
+<ul>
+<li><strong><code>shared hit</code></strong> — страница найдена в <code>shared_buffers</code> (оперативная память). <strong>Быстро.</strong></li>
+<li><strong><code>shared read</code></strong> — страницу пришлось <strong>читать с диска</strong> (I/O). <strong>Медленно</strong> (в 100–1000 раз медленнее, чем из RAM).</li>
+</ul>
+<p>Если в плане много <code>read</code> — проблема:
+- Не хватает <code>shared_buffers</code> (увеличить).
+- Индекс не используется (seq scan читает всё с диска).
+- Таблица/индекс «раздуты» (нужен <code>VACUUM</code>).</p>
+<p><strong>Расхождение <code>rows</code> (оценка) и <code>actual rows</code> (реальность) &gt; 10×</strong> → устаревшая статистика, нужен <code>ANALYZE</code>.</p>
+<h3 id="21">21. Как оптимизировать медленные запросы</h3>
+<p>Оптимизация медленных запросов — итеративный процесс. Основные шаги:</p>
+<ol>
+<li><strong>Идентифицировать медленные запросы</strong>: включить логирование медленных запросов (<code>log_min_duration_statement</code> в PostgreSQL) или использовать <code>pg_stat_statements</code> для поиска самых ресурсоёмких запросов.</li>
+<li><strong>Проанализировать план выполнения</strong> через <code>EXPLAIN ANALYZE</code>: найти узлы с наибольшим фактическим временем и наибольшим расхождением между оценкой и реальностью. Обратить внимание на <code>Seq Scan</code> по большим таблицам, неэффективные <code>Nested Loop</code> с большим числом итераций, сортировки на диске.</li>
+<li><strong>Добавить или скорректировать индексы</strong>: создать индексы по столбцам в <code>WHERE</code>, <code>JOIN</code>, <code>ORDER BY</code>. Рассмотреть составные индексы для часто используемых комбинаций. Проверить, что существующие индексы действительно используются.</li>
+<li><strong>Обновить статистику</strong>: выполнить <code>ANALYZE</code> для таблиц, участвующих в запросе, если статистика устарела.</li>
+<li><strong>Переписать запрос</strong>: заменить коррелированные подзапросы на <code>JOIN</code> или оконные функции; избегать <code>SELECT *</code> (выбирать только нужные столбцы); использовать <code>EXISTS</code> вместо <code>IN</code> с подзапросом, возвращающим много строк; разбить сложный запрос на CTE, если это улучшает план.</li>
+<li><strong>Рассмотреть денормализацию или материализованные представления</strong> для часто выполняемых тяжёлых агрегатов.</li>
+<li><strong>Настроить параметры СУБД</strong>: <code>work_mem</code> (для сортировок и хеш-соединений), <code>shared_buffers</code> (кэш) и другие, если проблема связана с нехваткой памяти.</li>
+<li><strong>Проверить блокировки</strong>: если запрос ждёт блокировку, а не выполняется, это может быть причиной «медленности».</li>
+</ol>
+<p>Важно: оптимизация должна быть <strong>измеримой</strong>. Всегда сравнивайте <code>EXPLAIN ANALYZE</code> до и после изменений.</p>
+<p>Практический пример (запрос из <code>run.sql</code>):</p>
+<pre><code class="language-sql">-- ❌ До: условие на orders в JOIN, индекс по created_at может не помочь
+--    (планировщик соединяет сначала oi × orders по order_id, фильтр по дате — позже)
+EXPLAIN ANALYZE
+SELECT p.category, SUM(oi.price_at_moment * oi.quantity) AS revenue
+FROM order_items oi
+JOIN products p ON oi.product_id = p.id
+JOIN orders   o ON oi.order_id = o.id AND o.created_at &gt; NOW() - INTERVAL '1 month'
+GROUP BY p.category;
+
+-- ✅ После: сначала отфильтровать нужные заказы (CTE), затем соединение —
+--    индекс idx_orders_created_at срабатывает на малом наборе строк
+EXPLAIN ANALYZE
+WITH recent_orders AS MATERIALIZED (
+    SELECT id FROM orders WHERE created_at &gt; NOW() - INTERVAL '1 month'
+)
+SELECT p.category, SUM(oi.price_at_moment * oi.quantity) AS revenue
+FROM order_items oi
+JOIN recent_orders ro ON oi.order_id = ro.id
+JOIN products       p ON oi.product_id = p.id
+GROUP BY p.category;
+</code></pre>
+<p>Плюс: убедиться, что по <code>order_items (order_id)</code> есть индекс (<code>idx4</code>), чтобы соединение с <code>recent_orders</code> шло через <code>Index/Hash</code> без полного скана 1.5M строк.</p>
+<h3 id="22-postgresql-b-tree">22. Какие ещё типы индексов есть в PostgreSQL (кроме B-tree)</h3>
+<p>B-tree — самый универсальный и часто используемый тип индекса (вопрос 2), но в PostgreSQL есть и специализированные структуры, которые выбирают под конкретную задачу. Выбор типа индекса — это trade-off между скоростью поиска, скоростью записи и занимаемым местом.</p>
+<p><strong>Типы индексов:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Тип</th>
+<th style="text-align: left;">Для чего</th>
+<th style="text-align: left;">Поддерживаемые операции</th>
+<th style="text-align: left;">Где применяется</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>B-tree</strong> (дефолт)</td>
+<td style="text-align: left;">Равенство, диапазоны, сортировка</td>
+<td style="text-align: left;"><code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, <code>BETWEEN</code>, <code>ORDER BY</code>, <code>IS NULL</code></td>
+<td style="text-align: left;">Универсальный — по умолчанию</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Hash</strong></td>
+<td style="text-align: left;">Только точное равенство</td>
+<td style="text-align: left;"><code>=</code></td>
+<td style="text-align: left;">Практически бесполезен (B-tree так же быстр на <code>=</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GIN</strong> (Generalized Inverted Index)</td>
+<td style="text-align: left;">Составные значения в одной ячейке</td>
+<td style="text-align: left;"><code>@&gt;</code> (содержит), <code>?</code> (есть ключ), <code>&amp;&amp;</code> (пересечение)</td>
+<td style="text-align: left;">JSONB, массивы (<code>int[]</code>, <code>text[]</code>), полнотекстовый поиск (<code>tsvector</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GiST</strong> (Generalized Search Tree)</td>
+<td style="text-align: left;">Не-строго упорядоченные данные</td>
+<td style="text-align: left;">диапазоны, геоданные</td>
+<td style="text-align: left;">PostGIS (гео), range-типы (<code>int4range</code>), полнотекстовый поиск с ранжированием</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BRIN</strong> (Block Range Index)</td>
+<td style="text-align: left;">Большие таблицы с коррелированными данными</td>
+<td style="text-align: left;"><code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code> (как B-tree)</td>
+<td style="text-align: left;">Временные ряды, логи, мониторинг — данные вставляются хронологически</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SP-GiST</strong></td>
+<td style="text-align: left;">Не-сбалансированные деревья</td>
+<td style="text-align: left;"><code>=</code>, <code>&lt;</code>, <code>&gt;</code></td>
+<td style="text-align: left;">IP-адреса, телефонные номера, trie-структуры</td>
+</tr>
+</tbody>
+</table>
+<p><strong>GIN</strong> — «инвертированный индекс» (как алфавитный указатель в книге, но в обратную сторону): хранит отображение «значение → список строк, где оно встречается». Идеален для поиска внутри составных значений (JSONB, массивы).</p>
+<pre><code class="language-sql">-- GIN для JSONB (поиск по полям JSON)
+CREATE INDEX idx_users_metadata ON users USING GIN (metadata);
+SELECT * FROM users WHERE metadata @&gt; '{&quot;role&quot;: &quot;admin&quot;}';
+
+-- GIN для массива тегов
+CREATE INDEX idx_users_tags ON users USING GIN (tags);
+SELECT * FROM users WHERE tags @&gt; ARRAY['java'];
+</code></pre>
+<p><strong>BRIN</strong> — «Block Range Index»: не хранит каждое значение, а только минимальные/максимальные значения для групп блоков (страниц) таблицы. Занимает в <strong>1000 раз меньше</strong> места, чем B-tree, но работает корректно <strong>только если данные физически упорядочены</strong> (например, вставляются по времени). Для перемешанных данных BRIN будет возвращать лишние блоки — эффективность падает.</p>
+<pre><code class="language-sql">-- BRIN для временного ряда (огромная таблица логов, вставка по времени)
+CREATE INDEX idx_logs_created_brin ON logs USING BRIN (created_at);
+SELECT * FROM logs WHERE created_at &gt; NOW() - INTERVAL '1 hour';
+</code></pre>
+<p><strong>GiST</strong> — «Generalized Search Tree»: как B-tree, но с настраиваемой логикой сравнения (не строгий линейный порядок). Используется для геоданных (PostGIS) и range-типов.</p>
+<pre><code class="language-sql">-- GiST для геоданных (PostGIS)
+CREATE INDEX idx_locations_geom ON locations USING GIST (geom);
+SELECT * FROM locations WHERE ST_DWithin(geom, POINT(10, 20), 5);
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>B-tree</strong>: универсальный, поддерживает <code>=</code> / диапазоны / <code>ORDER BY</code>, но занимает больше места для больших таблиц и не оптимален для составных значений.
+- <strong>Hash</strong>: только <code>=</code>, медленнее на восстановление после краша (до PG 10 не логировался в WAL), на практике почти никогда не лучше B-tree.
+- <strong>GIN</strong>: быстрый поиск по составным значениям, но медленный <code>INSERT</code>/<code>UPDATE</code> (индекс разрастается) и занимает много места.
+- <strong>BRIN</strong>: минимальный размер, быстрая вставка, но работает только при упорядоченных данных (иначе много лишних блоков).
+- <strong>GiST</strong>: гибкость (любая логика сравнения), но более сложная структура и не поддерживает <code>ORDER BY</code> в общем случае.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Когда GIN лучше B-tree?» → для JSONB, массивов, полнотекстового поиска — B-tree не умеет искать внутри составного значения.
+- «Почему BRIN для логов, а не B-tree?» → таблица в миллионах/миллиардах строк, данные вставляются по времени → BRIN в 1000 раз меньше, а селективность по времени высока.
+- «Какой индекс для <code>WHERE email LIKE 'john%'</code>?» → B-tree (префиксный поиск), но не <code>WHERE email LIKE '%john%'</code> (нужен GIN + <code>pg_trgm</code>).
+- «Какой индекс для <code>WHERE id BETWEEN 100 AND 200</code>?» → B-tree (диапазон) — BRIN тоже подошёл бы, если данные упорядочены по <code>id</code>.</p>
+<h3 id="23-locks-postgresql">23. Какие блокировки (Locks) есть в PostgreSQL и как они работают</h3>
+<p>MVCC (вопрос 17) решает конфликты «чтение–запись», но <strong>не</strong> решает «запись–запись». Когда две транзакции хотят изменить одну и ту же строку, PostgreSQL использует <strong>блокировки (locks)</strong>, чтобы обеспечить корректность. Понимание типов блокировок критично для диагностики дедлоков и производительности.</p>
+<p><strong>Row-level locks (на уровне строки):</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Ключевое слово</th>
+<th style="text-align: left;">Что блокирует</th>
+<th style="text-align: left;">Кто может читать</th>
+<th style="text-align: left;">Кто может блокировать для UPDATE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>FOR UPDATE</code></td>
+<td style="text-align: left;">Эксклюзивная блокировка строки</td>
+<td style="text-align: left;">Да</td>
+<td style="text-align: left;"><strong>Никто</strong> (блокирует до COMMIT)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FOR NO KEY UPDATE</code></td>
+<td style="text-align: left;">Как <code>FOR UPDATE</code>, но допускает <code>UPDATE</code> FK-значений</td>
+<td style="text-align: left;">Да</td>
+<td style="text-align: left;">Только <code>UPDATE</code> первичных ключей блокируется</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FOR SHARE</code></td>
+<td style="text-align: left;">Разделяемая блокировка (для чтения)</td>
+<td style="text-align: left;">Да</td>
+<td style="text-align: left;"><code>UPDATE</code> / <code>DELETE</code> блокируются, но несколько <code>FOR SHARE</code> могут существовать одновременно</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>FOR KEY SHARE</code></td>
+<td style="text-align: left;">Слабейшая блокировка (для FK-проверок)</td>
+<td style="text-align: left;">Да</td>
+<td style="text-align: left;"><code>UPDATE</code> PK блокируется, <code>UPDATE</code> остальных — нет</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Примеры:</strong></p>
+<pre><code class="language-sql">-- Пессимистичная блокировка строки (UPDATE заблокирован до COMMIT)
+SELECT * FROM accounts WHERE id = 1 FOR UPDATE;
+
+-- &quot;Слабая&quot; блокировка — другие могут читать, но не блокировать для UPDATE
+SELECT * FROM accounts WHERE id = 1 FOR SHARE;
+
+-- Блокировка только для проверки FK (самая слабая)
+SELECT * FROM accounts WHERE id = 1 FOR KEY SHARE;
+</code></pre>
+<p><strong>Table-level locks (на уровне таблицы):</strong>
+- <code>ACCESS SHARE</code> — устанавливается любым <code>SELECT</code>.
+- <code>ROW EXCLUSIVE</code> — устанавливается <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> (несколько могут быть одновременно).
+- <code>SHARE</code> — устанавливается <code>VACUUM</code>/<code>CLUSTER</code> (блокирует DML).
+- <code>EXCLUSIVE</code> — устанавливается <code>CREATE INDEX</code> (без CONCURRENTLY).
+- <code>ACCESS EXCLUSIVE</code> — устанавливается <code>DROP TABLE</code>, <code>ALTER TABLE</code> (блокирует всё).</p>
+<p>Совместимость: <code>ACCESS SHARE</code> совместима со всеми, <code>ACCESS EXCLUSIVE</code> несовместима со всеми (кроме себя).</p>
+<p><strong>Advisory locks (прикладные блокировки):</strong>
+Advisory locks — это блокировки <strong>на уровне приложения</strong>, которые PostgreSQL не проверяет на содержимое. Их используют для распределённой синхронизации <strong>без создания таблиц</strong>:</p>
+<pre><code class="language-sql">-- Установить advisory lock (если уже держится кем-то — блокируется до освобождения)
+SELECT pg_advisory_lock(12345);
+
+-- Критическая секция (например, обработка батча)
+-- ... бизнес-логика ...
+
+-- Освободить
+SELECT pg_advisory_unlock(12345);
+
+-- Non-blocking вариант (не ждёт, возвращает false, если занят)
+SELECT pg_try_advisory_lock(12345);
+</code></pre>
+<p>Advisory lock может быть <strong>session-level</strong> (удерживается до <code>COMMIT</code>/<code>ROLLBACK</code>/отключения сессии) или <strong>transaction-level</strong> (<code>pg_advisory_xact_lock</code> — освобождается автоматически при завершении транзакции).</p>
+<p><strong>Deadlocks (взаимная блокировка):</strong>
+Deadlock возникает, когда две транзакции ждут друг друга:
+- T1 держит блокировку на строке A и хочет заблокировать B.
+- T2 держит блокировку на строке B и хочет заблокировать A.
+Обе ждут бесконечно → deadlock.</p>
+<p>PostgreSQL <strong>детектирует</strong> deadlocks: параметр <code>deadlock_timeout</code> (по умолчанию 1 секунда) определяет, как часто проверяется граф блокировок. Если deadlock найден — одна из транзакций откатывается с ошибкой:</p>
+<pre><code>ERROR:  deadlock detected
+DETAIL:  Process 12345 waits for ShareLock on transaction 67890; blocked by process 12346.
+         Process 12346 waits for ShareLock on transaction 67890; blocked by process 12345.
+HINT:  See server log for query details.
+</code></pre>
+<p>Мониторинг активных блокировок:</p>
+<pre><code class="language-sql">-- Кто кого блокирует
+SELECT
+    blocked.pid AS blocked_pid,
+    blocking.pid AS blocking_pid,
+    blocked.query AS blocked_query
+FROM pg_stat_activity blocked
+JOIN pg_locks bl ON bl.pid = blocked.pid AND NOT bl.granted
+JOIN pg_locks kl ON kl.locktype = bl.locktype
+    AND kl.database IS NOT DISTINCT FROM bl.database
+    AND kl.relation IS NOT DISTINCT FROM bl.relation
+    AND kl.page IS NOT DISTINCT FROM bl.page
+    AND kl.tuple IS NOT DISTINCT FROM bl.tuple
+    AND kl.virtualxid IS NOT DISTINCT FROM bl.virtualxid
+    AND kl.transactionid IS NOT DISTINCT FROM bl.transactionid
+    AND kl.classid IS NOT DISTINCT FROM bl.classid
+    AND kl.objid IS NOT DISTINCT FROM bl.objid
+    AND kl.objsubid IS NOT DISTINCT FROM bl.objsubid
+    AND kl.granted
+JOIN pg_stat_activity blocking ON blocking.pid = kl.pid;
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong><code>FOR UPDATE</code></strong>: гарантируется эксклюзивность, но блокирует другие <code>UPDATE</code>/<code>DELETE</code> на той же строке → риск дедлоков при неправильном порядке операций.
+- <strong><code>FOR SHARE</code></strong>: позволяет параллельное чтение, но всё равно блокирует <code>UPDATE</code>/<code>DELETE</code> → подходит для «прочитать, проверить, записать с повторной проверкой».
+- <strong>Advisory locks</strong>: гибкость (любая логика), но PostgreSQL не знает, что именно блокируется — полная ответственность на приложении (риск забыть <code>unlock</code>).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как избежать дедлока при переводе денег между счетами?» → всегда блокировать строки в <strong>одном и том же порядке</strong> (например, по <code>id</code> ASC).
+- «Чем <code>FOR UPDATE</code> отличается от <code>FOR SHARE</code>?» → <code>FOR UPDATE</code> эксклюзивная (блокирует и чтение, и запись для других <code>FOR UPDATE</code>), <code>FOR SHARE</code> разделяемая (несколько <code>FOR SHARE</code> могут быть одновременно, но <code>FOR UPDATE</code> заблокирован).
+- «Зачем advisory lock, если есть <code>FOR UPDATE</code>?» → advisory lock блокирует <strong>не строку</strong>, а произвольный «ресурс» (например, «обработка батча N») — <code>FOR UPDATE</code> не умеет это.
+- «Что делать, если <code>pg_stat_activity</code> показывает много <code>waiting</code>?» → проверить <code>pg_locks</code>, убить блокирующую транзакцию (<code>pg_terminate_backend</code>) или уменьшить размер транзакций.</p>
+<h3 id="24-postgresql">24. Как работает партиционирование таблиц в PostgreSQL</h3>
+<p>Партиционирование — это разбиение большой таблицы на несколько физических частей (партиций), которые логируют как одна таблица. Это <strong>критичная</strong> тема для high-load систем с большими объёмами данных (логи, заказы, события).</p>
+<p><strong>Типы партиционирования:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Тип</th>
+<th style="text-align: left;">Как делит</th>
+<th style="text-align: left;">Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Range</strong></td>
+<td style="text-align: left;">Диапазоны значений</td>
+<td style="text-align: left;">По датам (месяцы, кварталы), по ID (1–1M, 1M–2M)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>List</strong></td>
+<td style="text-align: left;">Перечисление значений</td>
+<td style="text-align: left;">По статусам (<code>PAID</code>, <code>CANCELED</code>), по регионам</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Hash</strong></td>
+<td style="text-align: left;">Хеш-функция от значения</td>
+<td style="text-align: left;">Равномерное распределение (без явного правила)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Range партиционирование</strong> (классика для логов/заказов):</p>
+<pre><code class="language-sql">-- Основная таблица (не хранит данные — только метаданные)
+CREATE TABLE orders (
+    id BIGINT,
+    created_at TIMESTAMP NOT NULL,
+    total_amount NUMERIC
+) PARTITION BY RANGE (created_at);
+
+-- Партиции по кварталам
+CREATE TABLE orders_2026_q1 PARTITION OF orders
+    FOR VALUES FROM ('2026-01-01') TO ('2026-04-01');
+
+CREATE TABLE orders_2026_q2 PARTITION OF orders
+    FOR VALUES FROM ('2026-04-01') TO ('2026-07-01');
+
+CREATE TABLE orders_2026_q3 PARTITION OF orders
+    FOR VALUES FROM ('2026-07-01') TO ('2026-10-01');
+
+CREATE TABLE orders_2026_q4 PARTITION OF orders
+    FOR VALUES FROM ('2026-10-01') TO ('2027-01-01');
+
+-- &quot;Перехватчик&quot; для данных вне диапазона
+CREATE TABLE orders_default PARTITION OF orders DEFAULT;
+</code></pre>
+<p><strong>Partition pruning</strong> — ключевое преимущество: планировщик <strong>пропускает</strong> партиции, которые не могут содержать нужные данные. Запрос <code>WHERE created_at &gt; '2026-07-01'</code> не будет сканировать <code>orders_2026_q1</code> и <code>orders_2026_q2</code>.</p>
+<pre><code class="language-sql">-- EXPLAIN покажет, что используются только q3 и q4
+EXPLAIN
+SELECT COUNT(*) FROM orders WHERE created_at &gt; '2026-07-01';
+-- Seq Scan on orders_2026_q3
+-- Seq Scan on orders_2026_q4
+-- (q1 и q2 пропущены — partition pruning)
+</code></pre>
+<p><strong>Зачем партиционирование:</strong>
+- <strong>Partition pruning</strong> — запросы читают только нужные партиции.
+- <strong>Быстрое удаление старых данных</strong>: <code>DROP TABLE orders_2026_q1;</code> — мгновенно, без <code>DELETE</code> по миллионам строк.
+- <strong>Параллельный VACUUM</strong>: каждая партиция вакуумируется независимо (можно параллельно).
+- <strong>Локальные индексы</strong>: индексы создаются <strong>внутри</strong> партиции (меньше по размеру, быстрее).
+- <strong>Maintenance</strong>: <code>REINDEX</code>, <code>CLUSTER</code>, <code>VACUUM FULL</code> — по одной партиции (меньше блокировка).</p>
+<p><strong>Ограничения:</strong>
+- Первичный ключ <strong>должен включать</strong> столбец партиционирования (иначе нарушение уникальности между партициями).
+- Внешние ключи <strong>на</strong> партиционированную таблицу — поддерживаются с PG 12 (раньше — нет).
+- <code>ALTER TABLE</code> на основной таблице применяется ко <strong>всем</strong> партициям (может быть долго).</p>
+<p><strong>Trade-offs:</strong>
+- ✅ Ускоряет запросы с фильтрами по столбцу партиционирования (pruning).
+- ✅ Упрощает управление большими объёмами (удаление, вакуум).
+- ❌ Сложность схемы (больше объектов, миграции на каждую партицию).
+- ❌ Если запрос <strong>не</strong> фильтрует по столбцу партиционирования — партиционирование бесполезно (сканируются все партиции, как одна большая таблица).
+- ❌ PK должен включать столбец партиционирования → сложнее для применения.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как удалить данные старше 1 года?» → <code>DROP TABLE orders_2025_q1; DROP TABLE orders_2025_q2; ...</code> (или <code>DETACH PARTITION</code> + <code>DROP</code>).
+- «Почему не <code>DELETE WHERE created_at &lt; ...</code>?» → <code>DELETE</code> по миллионам строк создаёт мусор (MVCC), блокирует, долго. <code>DROP TABLE partition</code> — мгновенно.
+- «Какой столбец выбрать для партиционирования?» → тот, по которому чаще всего фильтруют запросы (обычно время/дата для логов, статус для заказов).
+- «Что если данные приходят не по порядку?» → Range партиционирование всё равно работает, но pruning менее эффективен (данные в партиции могут быть «перемешаны»).</p>
+<h3 id="25-jsonb-json-postgresql">25. Чем JSONB отличается от JSON в PostgreSQL и как его индексировать</h3>
+<p>Postgres поддерживает два типа для хранения JSON: <strong><code>JSON</code></strong> и <strong><code>JSONB</code></strong>. Они выглядят похоже, но устроены принципиально по-разному.</p>
+<p><strong>JSON</strong> (text-based):
+- Хранит JSON <strong>как есть</strong> (текстовая строка).
+- Сохраняет <strong>порядок ключей</strong> и <strong>дубликаты</strong> ключей.
+- <strong>Без индексов</strong> (нельзя индексировать).
+- Медленный на запросах (парсинг при каждом обращении).</p>
+<p><strong>JSONB</strong> (binary):
+- Хранит JSON в <strong>бинарном</strong> формате.
+- <strong>Не сохраняет</strong> порядок ключей и <strong>удаляет</strong> дубликаты.
+- <strong>Поддерживает индексы</strong> (GIN, GiST).
+- Быстрый на запросах (данные уже распарсены).</p>
+<p><strong>Почему JSONB почти всегда лучше</strong>: для большинства задач (поиск по полям, фильтрация) JSONB существенно быстрее. Порядок ключей в JSON для большинства приложений не важен.</p>
+<p><strong>Операторы JSONB:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Оператор</th>
+<th style="text-align: left;">Что делает</th>
+<th style="text-align: left;">Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>-&gt;</code></td>
+<td style="text-align: left;">Извлечь значение как JSON</td>
+<td style="text-align: left;"><code>profile -&gt; 'address'</code> → <code>{"city": "Moscow"}</code> (JSON)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>-&gt;&gt;</code></td>
+<td style="text-align: left;">Извлечь значение как текст</td>
+<td style="text-align: left;"><code>profile -&gt;&gt; 'city'</code> → <code>'Moscow'</code> (text)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>#&gt;</code></td>
+<td style="text-align: left;">Извлечь по массиву путей</td>
+<td style="text-align: left;"><code>profile #&gt; '{address,city}'</code> → <code>"Moscow"</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>#&gt;&gt;</code></td>
+<td style="text-align: left;">Как <code>#&gt;</code>, но как текст</td>
+<td style="text-align: left;"><code>profile #&gt;&gt; '{address,city}'</code> → <code>Moscow</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>@&gt;</code></td>
+<td style="text-align: left;">Содержит (суперобъект)</td>
+<td style="text-align: left;"><code>profile @&gt; '{"role": "admin"}'</code> → true, если <code>role = admin</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>&lt;@</code></td>
+<td style="text-align: left;">Содержится в (субобъект)</td>
+<td style="text-align: left;"><code>'{"a":1,"b":2}' &lt;@ profile</code> → true, если profile содержит a и b</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>?</code></td>
+<td style="text-align: left;">Есть ли ключ</td>
+<td style="text-align: left;"><code>profile ? 'email'</code> → true, если есть ключ <code>email</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>?&amp;</code></td>
+<td style="text-align: left;">Есть ли все ключи (из массива)</td>
+<td style="text-align: left;"><code>profile ?&amp; ARRAY['a','b']</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>?\|</code></td>
+<td style="text-align: left;">Есть ли хотя бы один ключ</td>
+<td style="text-align: left;"><code>profile ?\| ARRAY['a','b']</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Индексирование JSONB (GIN):</strong></p>
+<pre><code class="language-sql">CREATE TABLE users (
+    id BIGINT PRIMARY KEY,
+    profile JSONB
+);
+
+-- GIN-индекс по всему JSONB
+CREATE INDEX idx_users_profile ON users USING GIN (profile);
+
+-- Поиск пользователей с определённым интересом
+SELECT * FROM users WHERE profile @&gt; '{&quot;interests&quot;: [&quot;java&quot;]}';
+
+-- Извлечение поля (как текст)
+SELECT profile -&gt;&gt; 'email' AS email FROM users;
+
+-- Поиск по вложенному полю
+SELECT * FROM users WHERE profile #&gt; '{address,city}' = '&quot;Moscow&quot;';
+</code></pre>
+<p><strong>Expression index</strong> (индекс на выражение) — для конкретного поля JSONB:</p>
+<pre><code class="language-sql">-- Индекс только на поле email (быстрее, чем GIN на весь JSONB)
+CREATE INDEX idx_users_profile_email ON users ((profile -&gt;&gt; 'email'));
+
+SELECT * FROM users WHERE profile -&gt;&gt; 'email' = 'john@example.com';
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>JSON</strong>: сохраняет порядок/дубликаты, но <strong>нельзя индексировать</strong> → медленные запросы.
+- <strong>JSONB</strong>: быстрый, индексируемый, но <strong>не сохраняет порядок</strong> ключей и дубликаты (для большинства задач не важно).
+- <strong>GIN на весь JSONB</strong>: гибкий (любые запросы <code>@&gt;</code>, <code>?</code>), но медленный <code>INSERT</code>/<code>UPDATE</code> и занимает много места.
+- <strong>Expression index на конкретное поле</strong>: быстрый <code>INSERT</code>, но работает только для <strong>одного</strong> поля (нужен отдельный индекс на каждое поле).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Когда JSONB лучше, чем отдельная таблица?» → когда структура данных <strong>изменяется часто</strong> (добавляют поля) и не все записи имеют все поля. Если структура фиксированная и все записи имеют все поля — отдельная таблица с колонками будет быстрее.
+- «Как искать в массиве значений JSONB?» → <code>profile @&gt; '{"tags": ["java"]}'</code> (содержит) или <code>profile ? 'java'</code> (если массив на верхнем уровне).
+- «Какой индекс для JSONB: GIN или expression?» → GIN если нужны запросы по <strong>разным</strong> полям, expression если только по <strong>одному</strong> конкретному полю (быстрее INSERT).
+- «JSONB поддерживает <code>LIKE</code>?» → Нет, <code>LIKE</code> работает только на <code>text</code>. Нужно <code>profile -&gt;&gt; 'name' LIKE '%john%'</code> (но без индекса — seq scan) или GIN + <code>pg_trgm</code>.</p>
+<h3 id="26-1nf-2nf-3nf-bcnf">26. Что такое нормализация баз данных (1NF, 2NF, 3NF, BCNF)</h3>
+<p>Нормализация — это процесс <strong>упорядочивания</strong> структуры БД для минимизации избыточности данных и аномалий вставки/обновления/удаления. Нормальные формы — это последовательные условия, которые должна удовлетворять схема.</p>
+<p><strong>1NF (Первая нормальная форма):</strong>
+- Все значения <strong>атомарны</strong> (не составные, не массивы, не списки).
+- Нет повторяющихся групп (групп) столбцов.
+- Каждый столбец содержит <strong>одну</strong> единицу данных.</p>
+<pre><code class="language-sql">-- ❌ НЕ 1NF: &quot;phones&quot; — составное значение (массив)
+CREATE TABLE users (
+    id INT PRIMARY KEY,
+    name TEXT,
+    phones TEXT[]  -- массив = не атомарно
+);
+
+-- ✅ 1NF: отдельная таблица для телефонов
+CREATE TABLE users (
+    id INT PRIMARY KEY,
+    name TEXT
+);
+CREATE TABLE user_phones (
+    user_id INT REFERENCES users(id),
+    phone TEXT,
+    PRIMARY KEY (user_id, phone)
+);
+</code></pre>
+<p><strong>2NF (Вторая нормальная форма):</strong>
+- 1NF + <strong>все</strong> неключевые атрибуты зависят от <strong>всего</strong> первичного ключа (а не от его части).
+- Актуально только для <strong>составных</strong> первичных ключей.</p>
+<pre><code class="language-sql">-- ❌ НЕ 2NF: composite PK (order_id, product_id), но &quot;product_name&quot; зависит только от product_id
+CREATE TABLE order_items (
+    order_id INT,
+    product_id INT,
+    product_name TEXT,  -- зависит от product_id, а не от всего PK
+    quantity INT,
+    PRIMARY KEY (order_id, product_id)
+);
+
+-- ✅ 2NF: информация о продукте вынесена в отдельную таблицу
+CREATE TABLE order_items (
+    order_id INT,
+    product_id INT,
+    quantity INT,
+    PRIMARY KEY (order_id, product_id)
+);
+CREATE TABLE products (
+    id INT PRIMARY KEY,
+    name TEXT
+);
+</code></pre>
+<p><strong>3NF (Третья нормальная форма):</strong>
+- 2NF + <strong>нет транзитивных зависимостей</strong> (неключевой атрибут не зависит от другого неключевого атрибута).</p>
+<pre><code class="language-sql">-- ❌ НЕ 3NF: &quot;department_name&quot; зависит от &quot;department_id&quot; (неключевой атрибут зависит от неключевого)
+CREATE TABLE employees (
+    id INT PRIMARY KEY,
+    name TEXT,
+    department_id INT,
+    department_name TEXT  -- транзитивная зависимость: id → department_id → department_name
+);
+
+-- ✅ 3NF: department_name вынесена
+CREATE TABLE employees (
+    id INT PRIMARY KEY,
+    name TEXT,
+    department_id INT REFERENCES departments(id)
+);
+CREATE TABLE departments (
+    id INT PRIMARY KEY,
+    name TEXT
+);
+</code></pre>
+<p><strong>BCNF (Boyce-Codd Normal Form):</strong>
+- Усиление 3NF: <strong>каждый</strong> детерминант (то, что определяет другие атрибуты) должен быть <strong>кандидатным ключом</strong>.
+- В большинстве практических случаев 3NF и BCNF совпадают; BCNF требует строгой проверки всех детерминантов.</p>
+<p><strong>Денормализация</strong> — намеренное нарушение нормальных форм для <strong>улучшения производительности чтения</strong>:
+- Когда <strong>read-heavy</strong> (чтения значительно чаще записей).
+- Для <strong>отчётности</strong> (дашборды, аналитика).
+- Когда JOINs становятся узким местом.</p>
+<p>Пример: в таблице <code>orders</code> добавить <code>customer_name</code> (хотя это в <code>customers</code>) — чтобы не делать JOIN на каждом чтении.</p>
+<p><strong>Trade-offs:</strong>
+- <strong>Нормализация (3NF/BCNF)</strong>: минимум избыточности, простые обновления, но много JOINs → медленные чтения.
+- <strong>Денормализация</strong>: быстрые чтения (меньше JOINs), но избыточность → риск рассинхронизации при обновлениях.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Зачем нормализация?» → избежать аномалий (вставка/обновление/удаление), уменьшить избыточность, упростить обновления.
+- «Когда денормализация оправдана?» → read-heavy, отчётность, JOINs — узкое место. Пример: <code>orders.customer_name</code> для ускорения чтения.
+- «Чем 3NF отличается от 2NF?» → 3NF добавляет запрет транзитивных зависимостей (неключевой атрибут не зависит от другого неключевого).
+- «Что такое BCNF?» → усиление 3NF: каждый детерминант должен быть кандидатным ключом.</p>
+<h3 id="27-cte-common-table-expressions">27. Что такое CTE (Common Table Expressions) и рекурсивные запросы</h3>
+<p><strong>CTE (Common Table Expression)</strong> — это «виртуальная таблица», объявленная через <code>WITH</code> в начале запроса. CTE улучшает читаемость запросов, позволяет разбить сложный запрос на логические части и (в PostgreSQL 12+) оптимизируется планировщиком.</p>
+<p><strong>Обычный CTE:</strong></p>
+<pre><code class="language-sql">WITH recent_orders AS (
+    SELECT id, total_amount
+    FROM orders
+    WHERE created_at &gt; NOW() - INTERVAL '1 month'
+)
+SELECT p.category, SUM(roi.total_amount) AS revenue
+FROM order_items oi
+JOIN recent_orders roi ON oi.order_id = roi.id
+JOIN products p ON oi.product_id = p.id
+GROUP BY p.category;
+</code></pre>
+<p><strong>CTE vs подзапрос:</strong>
+- <strong>CTE</strong> — лучше для <strong>читаемости</strong> (именование промежуточного результата).
+- <strong>Подзапрос</strong> — в PostgreSQL 12+ часто <strong>оптимизируется</strong> (inline) в основной запрос, если это выгоднее.
+- До PostgreSQL 12 CTE <strong>всегда</strong> материализовались (были optimization fence), начиная с 12 — планировщик может inline'ить.</p>
+<p><strong>Управление материализацией CTE (PG 12+):</strong></p>
+<pre><code class="language-sql">-- Принудительная материализация (как до PG 12)
+WITH recent_orders AS MATERIALIZED (
+    SELECT id FROM orders WHERE created_at &gt; NOW() - INTERVAL '1 month'
+)
+SELECT ...;
+
+-- Принудительный inline (не материализовать)
+WITH recent_orders AS NOT MATERIALIZED (
+    SELECT id FROM orders WHERE created_at &gt; NOW() - INTERVAL '1 month'
+)
+SELECT ...;
+
+-- Без указания — планировщик решает сам
+WITH recent_orders AS (
+    SELECT id FROM orders WHERE created_at &gt; NOW() - INTERVAL '1 month'
+)
+SELECT ...;
+</code></pre>
+<p><strong>Рекурсивный CTE (<code>WITH RECURSIVE</code>):</strong>
+Рекурсивный CTE — мощнейший инструмент для работы с <strong>иерархическими</strong> данными (дерево категорий, оргструктура, граф). Он состоит из <strong>базового случая</strong> (anchor) и <strong>рекурсивного шага</strong> (рекурсия).</p>
+<pre><code class="language-sql">-- Иерархия категорий (дерево)
+WITH RECURSIVE category_tree AS (
+    -- Базовый случай: корневые категории (parent_id IS NULL)
+    SELECT id, name, parent_id, 0 AS depth, ARRAY[id] AS path
+    FROM categories
+    WHERE parent_id IS NULL
+
+    UNION ALL
+
+    -- Рекурсивный шаг: дети (присоединяем к уже найденным)
+    SELECT c.id, c.name, c.parent_id, ct.depth + 1, ct.path || c.id
+    FROM categories c
+    JOIN category_tree ct ON c.parent_id = ct.id
+)
+SELECT * FROM category_tree ORDER BY path;
+</code></pre>
+<p><strong>Как работает:</strong>
+1. <strong>Базовый случай</strong>: находит все корневые категории (depth=0, path=[id]).
+2. <strong>Рекурсивный шаг</strong>: для каждой уже найденной категории находит её детей (depth+1, path дополняется id ребёнка).
+3. Процесс продолжается, пока не будут найдены все уровни дерева.</p>
+<p><strong><code>path</code> как массив</strong> — позволяет:
+- Вычислять <strong>глубину</strong> вложенности (<code>depth</code>).
+- Строить <strong>путь</strong> от корня до узла (<code>path = [1, 5, 12]</code>).
+- Обнаружать <strong>циклы</strong> (если id уже в path — цикл).</p>
+<p><strong>Применения рекурсивных CTE:</strong>
+- Иерархии (категории товаров, оргструктура, дерево папок).
+- Графы (маршруты, зависимости).
+- Генерация последовательностей (например, все даты за месяц).</p>
+<pre><code class="language-sql">-- Генерация последовательности дат за 30 дней
+WITH RECURSIVE date_range AS (
+    SELECT NOW() - INTERVAL '1 day' AS date
+    UNION ALL
+    SELECT date + INTERVAL '1 day'
+    FROM date_range
+    WHERE date &lt; NOW()
+)
+SELECT date FROM date_range ORDER BY date;
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>CTE</strong>: читаемость, разбивка запроса на части. В PG 12+ оптимизируется (inline или материализация).
+- <strong>Рекурсивный CTE</strong>: мощный для иерархий, но <strong>может быть медленным</strong> на глубоких деревьях (без ограничений по глубине — риск бесконечной рекурсии при циклах).
+- <strong>Подзапрос</strong>: в PG 12+ часто оптимизируется лучше CTE (inline), но менее читаем для сложных запросов.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Чем CTE отличается от подзапроса?» → CTE — именованная временная таблица (читаемость), подзапрос — inline. В PG 12+ CTE может быть inline'д (оптимизирован).
+- «Как избежать бесконечной рекурсии в рекурсивном CTE?» → добавлять условие остановки (например, <code>WHERE depth &lt; 10</code>) или проверку на цикл (<code>WHERE id NOT IN path</code>).
+- «Когда рекурсивный CTE лучше, чем self-JOIN?» → при <strong>неизвестной глубине</strong> иерархии (self-JOIN требует фиксированного числа уровней).
+- «Что такое <code>MATERIALIZED</code> / <code>NOT MATERIALIZED</code> в CTE?» → принудительная материализация / inline (PG 12+). Без указания — планировщик решает сам.</p>
+<h3 id="28-materialized-views">28. Что такое материализованные представления (Materialized Views)</h3>
+<p><strong>Материализованное представление</strong> — это <strong>физически сохранённый</strong> результат запроса (в отличие от обычного <code>VIEW</code>, который вычисляется при каждом обращении). Оно позволяет кэшировать <strong>тяжёлые</strong> агрегаты и вычисления, которые не нужно пересчитывать каждый раз.</p>
+<p><strong>Создание:</strong></p>
+<pre><code class="language-sql">CREATE MATERIALIZED VIEW daily_revenue AS
+SELECT
+    date_trunc('day', created_at) AS day,
+    SUM(total_amount) AS revenue,
+    COUNT(*) AS order_count
+FROM orders
+WHERE status = 'PAID'
+GROUP BY date_trunc('day', created_at);
+
+-- Обычный запрос — мгновенно (данные уже посчитаны)
+SELECT * FROM daily_revenue WHERE day &gt; NOW() - INTERVAL '7 days';
+</code></pre>
+<p><strong>Обновление (REFRESH):</strong></p>
+<pre><code class="language-sql">-- Полное обновление (пересчёт всего)
+REFRESH MATERIALIZED VIEW daily_revenue;
+
+-- Конкурентное обновление (без блокировки чтения)
+-- Требует UNIQUE INDEX на материализованном представлении
+CREATE UNIQUE INDEX idx_daily_revenue_day ON daily_revenue (day);
+REFRESH MATERIALIZED VIEW CONCURRENTLY daily_revenue;
+</code></pre>
+<p><strong><code>CONCURRENTLY</code></strong> — обновляет только <strong>изменённые</strong> строки (дифф), не блокирует чтение. Без <code>CONCURRENTLY</code> — полное пересоздание (блокирует чтение на время обновления).</p>
+<p><strong>Автоматическое обновление:</strong>
+PostgreSQL <strong>не</strong> поддерживает триггеры на материализованные представления (как на обычные VIEW). Обновление нужно планировать <strong>вручную</strong>:
+- <strong>Cron</strong> (pg_cron или внешний cron): <code>REFRESH MATERIALIZED VIEW daily_revenue;</code> каждые N минут.
+- <strong>Приложение</strong> (Spring <code>@Scheduled</code>): вызвать <code>REFRESH</code> через JDBC.
+- <strong>Событие</strong> (после загрузки данных): обновить после <code>COPY</code> / массового <code>INSERT</code>.</p>
+<p><strong>Trade-offs:</strong>
+- ✅ <strong>Мгновенное чтение</strong> тяжёлых агрегатов (данные уже посчитаны).
+- ✅ <strong>Разгрузка</strong> основной таблицы (запросы идут в материализованное представление).
+- ❌ <strong>Данные устаревают</strong> между обновлениями (не real-time).
+- ❌ <strong>Дополнительное место</strong> на диске (дублирование данных).
+- ❌ <strong>Нужно планировать refresh</strong> (cron, события) — иначе данные устареют.</p>
+<p><strong>Обычный VIEW vs материализованное представление:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Критерий</th>
+<th style="text-align: left;">VIEW</th>
+<th style="text-align: left;">MATERIALIZED VIEW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Вычисление</td>
+<td style="text-align: left;">При каждом обращении</td>
+<td style="text-align: left;">Один раз (при создании/refresh)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Скорость чтения</td>
+<td style="text-align: left;">Зависит от запроса</td>
+<td style="text-align: left;">Мгновенно (кэш)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Актуальность</td>
+<td style="text-align: left;">Всегда актуально</td>
+<td style="text-align: left;">Устаревает между refresh</td>
+</tr>
+<tr>
+<td style="text-align: left;">Место на диске</td>
+<td style="text-align: left;">Не занимает</td>
+<td style="text-align: left;">Занимает (дублирование)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Обновление</td>
+<td style="text-align: left;">Автоматически</td>
+<td style="text-align: left;">Вручную (REFRESH)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Когда материализованное представление лучше, чем обычный VIEW?» → когда запрос <strong>тяжёлый</strong> (агрегаты, JOINs по большим таблицам) и <strong>не требует real-time</strong> (можно обновлять раз в 5–15 минут).
+- «Как обновлять материализованное представление без блокировки чтения?» → <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> + UNIQUE INDEX.
+- «Можно ли обновлять автоматически (триггер)?» → Нет, PostgreSQL не поддерживает триггеры на материализованные представления. Нужно cron / приложение / событие.
+- «Материализованное представление vs отдельная таблица?» → Мат. представление — <strong>производное</strong> (вычисляется из других таблиц), отдельная таблица — <strong>источник</strong> (данные загружаются). Мат. представление удобнее, если логика вычисления меняется (нужно пересоздать VIEW, а не менять загрузку).</p>
+<h3 id="29-postgresql-connection-pool-hikaricp-pgbouncer">29. Почему для PostgreSQL критически важен Connection Pool (HikariCP, PgBouncer)</h3>
+<p>В отличие от MySQL (архитектура <strong>thread-per-connection</strong>), PostgreSQL использует архитектуру <strong>process-per-connection</strong>. Каждое новое клиентское соединение создаёт <strong>отдельный процесс</strong> ОС, который:
+- Потребляет ~2–10 МБ <strong>оперативной памяти</strong>.
+- Тратит ресурсы CPU на <strong>инициализацию</strong> (fork, setup).
+- Удерживает файловые дескрипторы, буферы.</p>
+<p><strong>Последствия для high-load:</strong>
+- Прямое создание сотен/тысяч соединений на каждый HTTP-запрос быстро <strong>исчерпает память</strong> и лимит <code>max_connections</code> (по умолчанию 100), приводя к падению БД.
+- <strong>Создание соединения</strong> занимает ~20–50 мс (TCP handshake, authentication) — это <strong>узкое место</strong> при высокой нагрузке.</p>
+<p><strong>Решение на стороне приложения (HikariCP):</strong>
+<strong>HikariCP</strong> — пул соединений <strong>в приложении</strong> (JDBC-уровень). Держит <strong>горячую</strong> пул из 10–50 соединений и <strong>переиспользует</strong> их между запросами.</p>
+<pre><code class="language-yaml"># Spring Boot + HikariCP
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+</code></pre>
+<p><strong>Решение на стороне сервера (PgBouncer):</strong>
+<strong>PgBouncer</strong> — пул соединений <strong>на сетевом уровне</strong> (между приложением и PostgreSQL). Мультиплексирует <strong>тысячи</strong> клиентских соединений на <strong>малое число</strong> реальных соединений с Postgres.</p>
+<p><strong>Режимы PgBouncer:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Режим</th>
+<th style="text-align: left;">Как работает</th>
+<th style="text-align: left;">Когда использовать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Session</strong></td>
+<td style="text-align: left;">Клиентское соединение привязано к реальному на всё время сессии</td>
+<td style="text-align: left;">Когда нужны <code>SET</code>/prepared statements на уровне сессии</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Transaction</strong> (самый частый)</td>
+<td style="text-align: left;">Клиентское соединение привязано к реальному <strong>только на время транзакции</strong></td>
+<td style="text-align: left;">Высокая нагрузка, короткие транзакции</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Statement</strong></td>
+<td style="text-align: left;">Клиентское соединение привязано к реальному <strong>на время одного запроса</strong></td>
+<td style="text-align: left;">Максимальная плотность, но проблемы с prepared statements</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Проблема prepared statements в Transaction-режиме:</strong>
+В режиме <strong>Transaction</strong> prepared statements <strong>не работают</strong> (или работают с ограничениями), потому что prepared statement привязан к <strong>реальному</strong> соединению, а в Transaction-режиме клиентское соединение может быть привязано к <strong>разным</strong> реальным соединениям в разных транзакциях.</p>
+<p><strong>Решения:</strong>
+- Использовать <strong>unnamed statements</strong> (не prepared) — работают в любом режиме.
+- Настроить <code>pgbouncer_force_prepared_statements=0</code> (выключить prepared statements).
+- Использовать <strong>Session-режим</strong> (но это снижает плотность пула).</p>
+<p><strong>Архитектура с HikariCP + PgBouncer:</strong></p>
+<pre><code>Приложение (Spring Boot)
+    ↓ (HikariCP: 20 соединений)
+PgBouncer (мультиплексор)
+    ↓ (10 реальных соединений)
+PostgreSQL
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>HikariCP</strong> (в приложении): простой, быстрый (JDBC-уровень), но каждый инстанс приложения держит <strong>свой</strong> пул (N инстансов × 20 соединений = 20N соединений к Postgres).
+- <strong>PgBouncer</strong> (на сервере): централизованный, масштабируется (тысячи клиентов → 10 реальных), но добавляет <strong>сетевой хоп</strong> и сложность (настройка, мониторинг).
+- <strong>Совместное использование</strong> (HikariCP + PgBouncer): лучшее из обоих миров — HikariCP уменьшает число соединений от приложения, PgBouncer мультиплексирует их на Postgres.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему нельзя открывать соединение на каждый запрос?» → Создание соединения ~20–50 мс, процесс-per-connection в Postgres → исчерпание памяти/<code>max_connections</code>.
+- «HikariCP vs PgBouncer — когда что?» → HikariCP — всегда (в приложении), PgBouncer — при <strong>очень</strong> высокой нагрузке (сотни/тысячи клиентов).
+- «Что делать с prepared statements в PgBouncer Transaction-режиме?» → Использовать unnamed statements или выключить prepared statements (<code>pgbouncer_force_prepared_statements=0</code>).
+- «Какой размер пула выбрать?» → HikariCP: 10–50 (зависит от нагрузки и числа инстансов). PgBouncer: <code>max_client_conn</code> (тысячи), <code>pool_size</code> (10–50 реальных).</p>
+<h3 id="common-postgresql-pitfalls">Common PostgreSQL Pitfalls</h3>
+<p>Типичные ошибки, которые приводят к проблемам с производительностью или целостностью данных.</p>
+<p><strong>1. N+1 на уровне БД</strong>
+Выполнение запросов <strong>в цикле приложения</strong> вместо одного <code>JOIN</code>. Например, вместо одного запроса «заказы + товары» делать 1 запрос на заказы + N запросов на товары (по каждому заказу).
+- <strong>Решение</strong>: <code>JOIN</code> или <code>IN (...)</code> с батчем. В Hibernate/JPA — <code>fetch join</code> или <code>@BatchSize</code>.</p>
+<p><strong>2. Забытый <code>VACUUM</code></strong>
+Без регулярного <code>VACUUM</code> таблица <strong>раздувается</strong> мёртвыми версиями строк (MVCC). Производительность падает (больше I/O, индексы разрастаются). В крайнем случае — <strong>wraparound XID</strong> (база останавливается).
+- <strong>Решение</strong>: убедиться, что <code>autovacuum</code> включён и настроен (на больших таблицах может не успевать — уменьшить <code>autovacuum_vacuum_scale_factor</code>).</p>
+<p><strong>3. Медленный <code>COUNT(*)</code></strong>
+В PostgreSQL <code>COUNT(*)</code> <strong>медленный</strong>, потому что из-за MVCC нет метаданных о количестве строк (в отличие от InnoDB в MySQL, который хранит это в статистике). <code>COUNT(*)</code> делает <strong>полное сканирование</strong> таблицы.
+- <strong>Решение</strong>: для приблизительного подсчёта — <code>pg_stat_user_tables.n_live_tup</code> (быстро, но неточно). Для точного — <code>COUNT(*)</code> (медленно, но точно). Для инкрементального подсчёта — отдельная таблица-счётчик.</p>
+<p><strong>4. <code>SELECT *</code> в production</strong>
+<code>SELECT *</code> выбирает <strong>все</strong> столбцы, включая те, которые не нужны. Это:
+- Лишний I/O (чтение всех колонок).
+- Проблемы с <strong>TOAST</strong> (большие значения &gt;2 КБ хранятся отдельно, <code>SELECT *</code> может прочитать их).
+- Хрупкость кода (при добавлении столбца в таблицу — приложение может сломаться).
+- <strong>Решение</strong>: выбирать только нужные столбцы.</p>
+<p><strong>5. Prepared statements в PgBouncer Transaction-режиме</strong>
+В режиме <strong>Transaction</strong> prepared statements <strong>не работают</strong> (или работают с ограничениями), потому что prepared statement привязан к реальному соединению, а клиентское соединение может быть привязано к разным реальным в разных транзакциях.
+- <strong>Решение</strong>: использовать unnamed statements, выключить prepared statements (<code>pgbouncer_force_prepared_statements=0</code>) или перейти на Session-режим.</p>
+<p><strong>6. Неактуальная статистика (нет <code>ANALYZE</code>)</strong>
+Планировщик использует <strong>устаревшую</strong> статистику → выбирает неоптимальный план (например, <code>Seq Scan</code> вместо индекса).
+- <strong>Решение</strong>: <code>ANALYZE</code> после массовых изменений данных, убедиться что <code>autovacuum</code> + <code>analyze</code> работают.</p>
+<p><strong>7. <code>SELECT ... FOR UPDATE</code> без <code>ORDER BY</code></strong>
+Блокировка строк в <strong>неопределённом</strong> порядке → риск <strong>дедлоков</strong> (две транзакции блокируют строки в разном порядке).
+- <strong>Решение</strong>: всегда <code>ORDER BY</code> по первичному ключу (детерминированный порядок блокировки).</p>
+<p><strong>8. Неиндексируемые условия (functions on indexed column)</strong>
+<code>WHERE LOWER(email) = 'john@example.com'</code> — функция <code>LOWER()</code> <strong>обнуляет</strong> индекс по <code>email</code> (планировщик не может использовать индекс, если столбец обёрнут в функцию).
+- <strong>Решение</strong>: <strong>expression index</strong> — <code>CREATE INDEX ON users (LOWER(email))</code> — индекс на выражение.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

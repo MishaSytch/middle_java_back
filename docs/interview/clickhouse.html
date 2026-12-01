@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClickHouse</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>ClickHouse</h1>
+</header>
+<main>
+<h1 id="clickhouse">ClickHouse</h1>
+<p>Разбор ClickHouse на уровне middle+: позиционирование против RDBMS, колоночное хранение и компрессия, MergeTree-семейство, индексы (PRIMARY / SKIP / SET), агрегация и движки, репликация и шардирование, MV и mutation, выбор под сценарий.</p>
+<hr />
+<h3 id="1-clickhouse">1. Что такое ClickHouse и когда его применять</h3>
+<p><strong>ClickHouse</strong> — колоночная аналитическая СУБД (OLAP), оптимизированная для агрегации по огромным выборкам (миллиарды строк) в секунды. Не заменяет PostgreSQL/MySQL — решает другую задачу.</p>
+<p><strong>Ключевое отличие от RDBMS:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>RDBMS (PostgreSQL)</th>
+<th>ClickHouse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Тип нагрузки</td>
+<td>OLTP (много мелких UPDATE/SELECT)</td>
+<td>OLAP (много тяжёлых SELECT по агрегатам)</td>
+</tr>
+<tr>
+<td>Хранение</td>
+<td>Рядковое (row-oriented)</td>
+<td>Колоночное (column-oriented)</td>
+</tr>
+<tr>
+<td>Компрессия</td>
+<td>Низкая (строки гетерогенны)</td>
+<td>Высокая (колонка = однородные данные)</td>
+</tr>
+<tr>
+<td>UPDATE / DELETE</td>
+<td>Быстрые</td>
+<td>Медленные (mutation — фоновый rewrite)</td>
+</tr>
+<tr>
+<td>ACID транзакции</td>
+<td>Полные</td>
+<td>Ограниченные (insert-only)</td>
+</tr>
+<tr>
+<td>Масштабирование</td>
+<td>Вертикальное + шардирование</td>
+<td>Горизонтальное (шарды + реплики)</td>
+</tr>
+<tr>
+<td>Типичный запрос</td>
+<td><code>SELECT ... WHERE id = 42</code> (1 строка)</td>
+<td><code>SELECT ... GROUP BY ... OVER 10亿 строк</code></td>
+</tr>
+<tr>
+<td>Латентность</td>
+<td>Миллисекунды (точечный)</td>
+<td>Секунды (агрегатный)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда применять ClickHouse:</strong>
+- Логи и события: веб-аналитика, APM, аудит.
+- Метрики: Prometheus-like storage, телеметрия, IoT.
+- Отчёты: dашборды, BI-отчёты по фактам.
+- Рекомендательные системы: feature-хранилище.
+- Финтех: транзакционные аналитики (не операционные!).</p>
+<p><strong>Когда НЕ применять:</strong>
+- OLTP: заказы, CRUD, короткие транзакции → PostgreSQL.
+- Частые UPDATE/DELETE: ClickHouse — insert-only, mutation медленная.
+- Сложные JOIN: ClickHouse поддерживает JOIN, но оптимизация слабее RDBMS.
+- Малые объёмы (&lt; 10GB): Overhead инфраструктуры не оправдан.</p>
+<pre><code class="language-sql">-- Типичный OLAP-запрос: агрегация по миллионам строк
+SELECT
+    toDate(request_time) AS day,
+    count() AS requests,
+    quantile(0.95)(response_ms) AS p95_latency,
+    countIf(status &gt;= 500) AS errors
+FROM http_logs
+WHERE request_time &gt;= now() - INTERVAL 30 DAY
+GROUP BY day
+ORDER BY day;
+-- 10 млрд строк → 2-5 сек (RDBMS: часы)
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему ClickHouse не заменяет PostgreSQL?» → OLTP vs OLAP: RDBMS оптимизирован для точечных UPDATE, ClickHouse — для агрегации. В OLTP ClickHouse будет медленнее.
+- «Можно ли делать UPDATE в ClickHouse?» → Да, через mutation (<code>ALTER TABLE ... UPDATE</code>), но это фоновый rewrite — не для OLTP.
+- «Какой минимальный объём данных для ClickHouse?» → Практически &lt; 10GB — не оправдано. От 100GB+ — эффект компрессии и параллелизма начинает работать.</p>
+<hr />
+<h3 id="2">2. Колоночное хранение и компрессия</h3>
+<p><strong>Колоночное хранение</strong> — данные хранятся колонка за колонкой, а не строка за строкой. Это основа производительности OLAP.</p>
+<p><strong>Как устроено:</strong></p>
+<pre><code class="language-text">Рядковое (PostgreSQL):
+┌────┬──────┬──────┬──────┐
+│ id │ name │ age  │ city │
+├────┼──────┼──────┼──────┤
+│ 1  │ Ира  │ 25   │ SPb  │  ← строка 1
+│ 2  │ Пет  │ 30   │ MSK  │  ← строка 2
+│ 3  │ Аня  │ 22   │ SPb  │  ← строка 3
+└────┴──────┴──────┴──────┘
+
+Колоночное (ClickHouse):
+id:   [1, 2, 3]
+name: [Ира, Пет, Аня]
+age:  [25, 30, 22]
+city: [SPb, MSK, SPb]
+</code></pre>
+<p><strong>Почему колоночное быстрее для агрегации:</strong></p>
+<ol>
+<li><strong>Чтение только нужных колонок</strong>: <code>SELECT count() FROM t</code> — читает 0 колонок (count хранится в метаданных). <code>SELECT sum(age)</code> — читает 1 колонку, не name/city.</li>
+<li><strong>Компрессия</strong>: однородные данные (все <code>age</code> — числа, все <code>city</code> — строки из небольшого набора) сжимаются лучше.</li>
+<li><strong>Векторизация</strong>: SIMD-инструкции (AVX) работают на однородных массивах.</li>
+<li><strong>Параллелизм</strong>: колонка разбивается на блоки, блоки обрабатываются параллельно (много потоков).</li>
+</ol>
+<p><strong>Алгоритмы компрессии ClickHouse:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Алгоритм</th>
+<th>Когда</th>
+<th>Эффективность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LZ4</strong> (default)</td>
+<td>Универсальный, быстрый</td>
+<td>~3-5x, низкая CPU</td>
+</tr>
+<tr>
+<td><strong>ZSTD</strong></td>
+<td>Большая компрессия</td>
+<td>~5-10x, выше CPU</td>
+</tr>
+<tr>
+<td><strong>None</strong></td>
+<td>Уже сжатые данные (gzip-архив)</td>
+<td>1x</td>
+</tr>
+<tr>
+<td><strong>Gorilla</strong> (для floats)</td>
+<td>Время, температура, метрики</td>
+<td>~10-20x</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Уровни компрессии:</strong></p>
+<pre><code class="language-text">Данные → [Компрессия по умолчанию: LZ4]
+        → [Опционально: ZSTD для медленных дисков]
+        → [Каденция: каждый блок ~64KB компрессируется отдельно]
+</code></pre>
+<p><strong>Как компрессия влияет на производительность:</strong>
+- <strong>Чтение</strong>: меньше I/O с диска → быстрее (SSD: ~3x, HDD: ~10x).
+- <strong>Память</strong>: данные в uncompressed state в RAM для обработки → меньше RAM.
+- <strong>Сеть</strong>: репликация передаёт сжатые данные → меньше трафика.</p>
+<pre><code class="language-sql">-- Проверка компрессии:
+SELECT
+    table,
+    formatReadableSize(data_uncompressed_bytes) AS uncompressed,
+    formatReadableSize(data_compressed_bytes) AS compressed,
+    round(data_uncompressed_bytes / data_compressed_bytes, 2) AS ratio
+FROM system.tables
+WHERE database = 'analytics';
+-- Результат: ratio 3-5 (LZ4), 5-10 (ZSTD)
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему колоночное лучше для агрегации?» → Чтение только нужных колонок + компрессия + SIMD + параллелизм.
+- «Какой алгоритм компрессии по умолчанию?» → LZ4: баланс скорости и эффективности. ZSTD — для больших объёмов и медленных дисков.
+- «Как проверить, работает ли компрессия?» → <code>system.tables</code>: <code>data_compressed_bytes / data_uncompressed_bytes</code>. Если ratio &lt; 1.5 — данные не сжимаются (уже сжатые или случайные).</p>
+<hr />
+<h3 id="3-mergetree">3. MergeTree и её варианты</h3>
+<p><strong>MergeTree</strong> — базовое семейство движков хранения в ClickHouse. Все основные движки — варианты MergeTree с разными фичами.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    MT[&quot;MergeTree (базовый)&quot;] --&gt; ORD[&quot;OrdinaryMergeTree&lt;br/&gt;(legacy)&quot;]
+    MT --&gt; REP[&quot;ReplicatedMergeTree&lt;br/&gt;(репликация)&quot;]
+    MT --&gt; REB[&quot;ReplacingMergeTree&lt;br/&gt;(dedup по верциям)&quot;]
+    MT --&gt; SUM[&quot;SummingMergeTree&lt;br/&gt;(агрегация при merge)&quot;]
+    MT --&gt; AGG[&quot;AggregatingMergeTree&lt;br/&gt;(state-агрегаты)&quot;]
+    MT --&gt; COLL[&quot;CollapsingMergeTree&lt;br/&gt;(sign-коллэпс)&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class MT,ORD n0
+    class REP,REB,SUM,AGG,COLL n1
+</pre>
+<p><strong>Ключевые движки:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Движок</th>
+<th>Назначение</th>
+<th>Ключевая фича</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MergeTree</strong></td>
+<td>Базовый, insert-only</td>
+<td>ORDER BY + первичный индекс</td>
+</tr>
+<tr>
+<td><strong>ReplicatedMergeTree</strong></td>
+<td>Репликация между узлами</td>
+<td><code>replicated path</code>, zookeeper</td>
+</tr>
+<tr>
+<td><strong>ReplacingMergeTree</strong></td>
+<td>Версионирование строк</td>
+<td>Dedup по <code>version</code> (опционально)</td>
+</tr>
+<tr>
+<td><strong>SummingMergeTree</strong></td>
+<td>Агрегация сумм</td>
+<td>Суммирует числовые колонки при merge</td>
+</tr>
+<tr>
+<td><strong>AggregatingMergeTree</strong></td>
+<td>State-агрегаты</td>
+<td>Хранит <code>AggregatingFunction</code> state</td>
+</tr>
+<tr>
+<td><strong>CollapsingMergeTree</strong></td>
+<td>Удаление через sign</td>
+<td><code>sign</code> + <code>version</code>: +1 и -1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Пример: ReplacingMergeTree для версионирования:</strong></p>
+<pre><code class="language-sql">-- Таблица событий с версионированием: последние данные по key
+CREATE TABLE events_v2 (
+    event_id UInt64,
+    event_time DateTime,
+    value String,
+    version UInt32  -- версия: большие перезаписывают маленькие
+)
+ENGINE = ReplacingMergeTree(version)
+ORDER BY event_id;
+-- При merge: по event_id остаётся строка с максимальным version
+-- ВАЖНО: dedup происходит при merge, не при SELECT!
+-- Для гарантированного dedup: SELECT ... FINAL (медленнее)
+</code></pre>
+<p><strong>Пример: AggregatingMergeTree для пред-агрегации:</strong></p>
+<pre><code class="language-sql">-- Pre-aggregated table: хранит state-агрегаты
+CREATE TABLE metrics_agg (
+    metric_name String,
+    host String,
+    min_val SimpleAggregateFunction(min, Float64),
+    max_val SimpleAggregateFunction(max, Float64),
+    sum_val SimpleAggregateFunction(sum, Float64),
+    count_val SimpleAggregateFunction(sum, UInt64)
+)
+ENGINE = AggregatingMergeTree()
+ORDER BY (metric_name, host);
+
+-- Вставка: state-агрегаты
+INSERT INTO metrics_agg
+SELECT
+    metric_name,
+    host,
+    minState(value) AS min_val,
+    maxState(value) AS max_val,
+    sumState(value) AS sum_val,
+    count() AS count_val
+FROM metrics_raw
+GROUP BY metric_name, host;
+
+-- Чтение: merge state
+SELECT
+    metric_name,
+    host,
+    minMerge(min_val) AS min_val,
+    maxMerge(max_val) AS max_val,
+    sumMerge(sum_val) AS sum_val,
+    sumMerge(count_val) AS count
+FROM metrics_agg
+GROUP BY metric_name, host;
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Чем ReplacingMergeTree отличается от CollapsingMergeTree?» → Replacing: по key остаётся максимальный version. Collapsing: пары +1/-1 с version (soft delete).
+- «Что такое FINAL?» → <code>SELECT ... FINAL</code> — гарантированный dedup (медленнее). Без FINAL: dedup при merge (может быть не сразу).
+- «Когда использовать AggregatingMergeTree?» → Для тяжёлых агрегатов (quantile, uniq, topK) — state-хранилище ускоряет повторные запросы.</p>
+<hr />
+<h3 id="4-">4. Первичный индекс и индексы-ускорители</h3>
+<p><strong>ClickHouse — колоночная СУБД: индексы работают иначе, чем в RDBMS.</strong></p>
+<p><strong>PRIMARY KEY — не индекс в классическом смысле:</strong></p>
+<pre><code class="language-sql">CREATE TABLE logs (
+    request_id UInt64,
+    request_time DateTime,
+    status UInt16,
+    path String
+)
+ENGINE = MergeTree()
+ORDER BY (toDate(request_time), path);
+-- ORDER BY = sort key = primary key
+-- Данные физически сортированы по (date, path)
+</code></pre>
+<p><strong>Как работает PRIMARY KEY:</strong>
+1. <strong>Сортировка</strong>: данные физически сортированы по ORDER BY.
+2. <strong>Блоки</strong>: каждые ~8192 строки — блок с метаданными (min/max значений).
+3. <strong>Поиск</strong>: при <code>WHERE date = '2024-01-01' AND path = '/api'</code> — ClickHouse читает только релевантные блоки (по min/max метаданным).
+4. <strong>Не точечный</strong>: PRIMARY KEY ускоряет агрегацию, но не точечный поиск (для точечного — SKIP index).</p>
+<p><strong>Индексы-ускорители (secondary indexes):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Тип</th>
+<th>Когда</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SET</strong></td>
+<td>Enum, небольшой набор значений</td>
+<td><code>INDEX idx_status SET (status) TYPE set GRANULARITY 4</code></td>
+</tr>
+<tr>
+<td><strong>minmax</strong></td>
+<td>Диапазоны (числа, даты)</td>
+<td><code>INDEX idx_time (request_time) TYPE minmax GRANULARITY 4</code></td>
+</tr>
+<tr>
+<td><strong>bloom_filter</strong></td>
+<td>Выборочный поиск по строкам</td>
+<td><code>INDEX idx_user (user_id) TYPE bloom_filter GRANULARITY 4</code></td>
+</tr>
+<tr>
+<td><strong>tokenbf_v1</strong></td>
+<td>Полнотекстовый поиск</td>
+<td><code>INDEX idx_text (body) TYPE tokenbf_v1 GRANULARITY 4</code></td>
+</tr>
+<tr>
+<td><strong>ngrambf_v1</strong></td>
+<td>Подстроки</td>
+<td><code>INDEX idx_search (query) TYPE ngrambf_v1(4) GRANULARITY 4</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>GRANULARITY</strong> — размер блока для индекса (по умолчанию 4 строки). Чем меньше — точнее, но больше overhead.</p>
+<p><strong>Пример: комбинация индексов:</strong></p>
+<pre><code class="language-sql">CREATE TABLE events (
+    event_id UInt64,
+    event_time DateTime,
+    user_id String,
+    event_type String,
+    payload String
+)
+ENGINE = MergeTree()
+ORDER BY (toDate(event_time), user_id)  -- primary: агрегация по date + user
+-- Индексы-ускорители:
+INDEX idx_type (event_type) TYPE set GRANULARITY 4
+INDEX idx_user (user_id) TYPE bloom_filter GRANULARITY 4
+INDEX idx_payload (payload) TYPE tokenbf_v1 GRANULARITY 4;
+-- Запрос: WHERE type = 'click' AND user = '123' → bloom_filter + set
+-- Запрос: WHERE payload LIKE '%error%' → tokenbf_v1
+</code></pre>
+<p><strong>Важно:</strong>
+- PRIMARY KEY — <strong>обязателен</strong> (без него — слабая производительность).
+- Индексы-ускорители — <strong>опциональны</strong>, для специфических фильтров.
+- <strong>JOIN-индексы</strong> (GrainyIndex) — для полнотекстового поиска по JOIN.</p>
+<pre><code class="language-sql">-- Проверка, какой индекс используется:
+EXPLAIN indexes = 1
+SELECT * FROM events
+WHERE event_type = 'click' AND user_id = '123';
+-- Результат: какие индексы применены, сколько блоков прочитано
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему PRIMARY KEY в ClickHouse не точечный?» → Данные сортированы, поиск по блокам (min/max). Для точечного — bloom_filter или SET.
+- «Что такое GRANULARITY?» → Размер блока для индекса. Меньше = точнее, но больше overhead. Default: 4.
+- «Когда использовать tokenbf_v1?» → Полнотекстовый поиск по строкам (лог, тексты). Для LIKE '%substring%' — ngrambf_v1.</p>
+<hr />
+<h3 id="5">5. Агрегация и функции</h3>
+<p><strong>ClickHouse оптимизирован для агрегации: <code>GROUP BY</code>, <code>quantile</code>, <code>uniq</code>, <code>topK</code>.</strong></p>
+<p><strong>Ключевые агрегаты:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Назначение</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count()</code></td>
+<td>Количество строк</td>
+<td><code>count()</code></td>
+</tr>
+<tr>
+<td><code>sum()</code> / <code>avg()</code></td>
+<td>Сумма / среднее</td>
+<td><code>sum(amount)</code></td>
+</tr>
+<tr>
+<td><code>min()</code> / <code>max()</code></td>
+<td>Минимум / максимум</td>
+<td><code>max(response_ms)</code></td>
+</tr>
+<tr>
+<td><code>quantile(p)(x)</code></td>
+<td>Перцентиль</td>
+<td><code>quantile(0.95)(latency)</code> → P95</td>
+</tr>
+<tr>
+<td><code>uniq(col)</code></td>
+<td>Уникальные значения</td>
+<td><code>uniq(user_id)</code></td>
+</tr>
+<tr>
+<td><code>topK(n)(col)</code></td>
+<td>Top-N частых</td>
+<td><code>topK(10)(path)</code></td>
+</tr>
+<tr>
+<td><code>groupArray()</code></td>
+<td>Массив значений</td>
+<td><code>groupArray(name)</code></td>
+</tr>
+<tr>
+<td><code>any(col)</code></td>
+<td>Любое значение</td>
+<td><code>any(city)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Quantile — ключевая фича для дашбордов:</strong></p>
+<pre><code class="language-sql">-- P50, P95, P99 латентности за сутки
+SELECT
+    toDate(request_time) AS day,
+    quantile(0.50)(response_ms) AS p50,
+    quantile(0.95)(response_ms) AS p95,
+    quantile(0.99)(response_ms) AS p99
+FROM http_logs
+WHERE request_time &gt;= now() - INTERVAL 30 DAY
+GROUP BY day;
+-- 10 млрд строк → 3 сек (RDBMS: часы)
+</code></pre>
+<p><strong>Uniq — приближённый unique count (HyperLogLog):</strong></p>
+<pre><code class="language-sql">-- Уникальных пользователей (приближённо, ±2%)
+SELECT uniq(user_id) AS unique_users
+FROM events
+WHERE event_time &gt;= now() - INTERVAL 1 DAY;
+-- 1 млрд строк → 1 сек (точный count DISTINCT: 10+ мин)
+</code></pre>
+<p><strong>TopK — частые значения:</strong></p>
+<pre><code class="language-sql">-- Top-10 URL по访问量
+SELECT
+    path,
+    count() AS visits
+FROM http_logs
+WHERE request_time &gt;= now() - INTERVAL 1 DAY
+GROUP BY path
+ORDER BY visits DESC
+LIMIT 10;
+-- Или: topK(10)(path) — быстрее для большого набора
+</code></pre>
+<p><strong>State-агрегаты (для AggregatingMergeTree):</strong></p>
+<pre><code class="language-sql">-- Вставка: state
+INSERT INTO metrics_agg
+SELECT metric_name, minState(value), maxState(value), sumState(value), count()
+FROM metrics_raw
+GROUP BY metric_name;
+
+-- Чтение: merge
+SELECT metric_name, minMerge(min_val), maxMerge(max_val), sumMerge(sum_val)
+FROM metrics_agg
+GROUP BY metric_name;
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Чем quantile отличается от avg?» → Quantile — перцентиль (P95: 95% значений ≤ X). Avg — среднее. Для дашбордов: P95/P99 важнее avg.
+- «Что такое uniq?» → Приближённый unique count (HyperLogLog). Быстрее точного count DISTINCT, но ±2-5%.
+- «Когда использовать state-агрегаты?» → Для тяжёлых агрегатов (quantile, uniq, topK) — pre-aggregation ускоряет повторные запросы.</p>
+<hr />
+<h3 id="6-join-clickhouse">6. JOIN в ClickHouse</h3>
+<p><strong>ClickHouse поддерживает JOIN, но оптимизация слабее RDBMS.</strong></p>
+<p><strong>Типы JOIN:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Тип</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>INNER JOIN</strong></td>
+<td>Стандартный</td>
+</tr>
+<tr>
+<td><strong>LEFT JOIN</strong></td>
+<td>Правая таблица опциональна</td>
+</tr>
+<tr>
+<td><strong>ANY JOIN</strong></td>
+<td>Любая строка из правой (быстрее)</td>
+</tr>
+<tr>
+<td><strong>ASOF JOIN</strong></td>
+<td>Ближайшее время (time-series)</td>
+</tr>
+<tr>
+<td><strong>ARRAY JOIN</strong></td>
+<td>Разворачивание массивов</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-sql">-- JOIN: пользователи + их события
+SELECT
+    u.name,
+    count() AS events_count,
+    min(e.event_time) AS first_event,
+    max(e.event_time) AS last_event
+FROM users u
+INNER JOIN events e ON u.user_id = e.user_id
+WHERE e.event_time &gt;= now() - INTERVAL 30 DAY
+GROUP BY u.name;
+</code></pre>
+<p><strong>Ограничения:</strong>
+- JOIN — <strong>не основной сценарий</strong> (ClickHouse — агрегация, не реляционная модель).
+- Для больших JOIN — лучше <strong>пред-агрегация</strong> (материализованные представления).
+- <code>ANY JOIN</code> быстрее <code>INNER JOIN</code> (не проверяет дубликаты).
+- <code>ASOF JOIN</code> — для time-series (ближайшее время).</p>
+<p><strong>Когда избегать JOIN:</strong>
+- Оба операнда большие (&gt; 100M строк) → медленный.
+- Частые JOIN → пересмотреть схему (пред-агрегация, денормализация).</p>
+<pre><code class="language-sql">-- ASOF JOIN: time-series (ближайшее событие до query_time)
+SELECT
+    q.query_id,
+    e.event_type,
+    e.event_time
+FROM queries q
+ASOF JOIN events e
+    ON e.user_id = q.user_id
+    AND e.event_time &lt;= q.query_time
+WHERE q.query_time &gt;= now() - INTERVAL 1 DAY;
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему JOIN в ClickHouse медленный?» → Колоночная модель: JOIN требует row-by-row обработки. Оптимизация слабее RDBMS.
+- «Что такое ANY JOIN?» → Возвращает любую строку из правой таблицы (не проверяет дубликаты). Быстрее INNER JOIN.
+- «Когда использовать ASOF JOIN?» → Time-series: ближайшее событие до query_time. Для мониторинга, аналитики.</p>
+<hr />
+<h3 id="7">7. Репликация и шардирование</h3>
+<p><strong>ClickHouse — распределённая СУБД: горизонтальное масштабирование через реплики и шарды.</strong></p>
+<p><strong>Архитектура:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    ZK[&quot;ZooKeeper / ClickHouse Keeper&quot;]
+    subgraph Shard1 [&quot;Шард 1&quot;]
+        R1[&quot;Реплика 1 (ReplicatedMergeTree)&quot;]
+        R2[&quot;Реплика 2 (ReplicatedMergeTree)&quot;]
+    end
+    subgraph Shard2 [&quot;Шард 2&quot;]
+        R3[&quot;Реплика 1 (ReplicatedMergeTree)&quot;]
+        R4[&quot;Реплика 2 (ReplicatedMergeTree)&quot;]
+    end
+    ZK --&gt; Shard1
+    ZK --&gt; Shard2
+    R1 -.-&gt;|репликация| R2
+    R3 -.-&gt;|репликация| R4
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class ZK n0
+    class R1,R2,R3,R4 n1
+</pre>
+<p><strong>Ключевые концепции:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Термин</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Шард</strong></td>
+<td>Горизонтальное разбиение данных (hash by key)</td>
+</tr>
+<tr>
+<td><strong>Реплика</strong></td>
+<td>Вертикальная копия шарда (fault tolerance)</td>
+</tr>
+<tr>
+<td><strong>ReplicatedMergeTree</strong></td>
+<td>Движок с репликацией (через ZooKeeper)</td>
+</tr>
+<tr>
+<td><strong>Distributed</strong></td>
+<td>Виртуальная таблица: шардирование запросов</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Создание реплицированной таблицы:</strong></p>
+<pre><code class="language-sql">-- На каждом узле (шард + реплика):
+CREATE TABLE events_local (
+    event_id UInt64,
+    event_time DateTime,
+    user_id String,
+    value Float64
+)
+ENGINE = ReplicatedMergeTree(
+    '/clickhouse/tables/{shard}/events',  -- путь в ZooKeeper
+    '{replica}'                            -- имя реплики
+)
+ORDER BY (toDate(event_time), user_id);
+
+-- Distributed-таблица (на каждом узле):
+CREATE TABLE events AS events_local
+ENGINE = Distributed(
+    'cluster_name',       -- имя кластера
+    'database',           -- БД
+    'events_local',       -- локальная таблица
+    rand()                -- функция шардирования
+);
+</code></pre>
+<p><strong>Шардирование:</strong>
+- <strong>По key</strong>: <code>rand()</code>, <code>cityHash64(user_id)</code>, <code>event_id % N</code>.
+- <strong>Равномерность</strong>: hash-функция распределяет данные по шардам.
+- <strong>Запросы</strong>: Distributed-таблица рассылает запросы на все шарды, агрегирует результаты.</p>
+<p><strong>Репликация:</strong>
+- <strong>Синхронная</strong>: данные пишутся на все реплики (ZooKeeper координирует).
+- <strong>Асинхронная</strong>: реплики могут отставать (lag).
+- <strong>Failover</strong>: если реплика упала — данные читаются с другой.</p>
+<pre><code class="language-sql">-- Проверка состояния репликации:
+SELECT
+    replica_name,
+    is_readonly,
+    queue_size,        -- очередь репликации (lag)
+    inserts_in_queue,
+    merges_in_queue
+FROM system.replicas
+WHERE database = 'analytics';
+-- queue_size &gt; 0 → реплика отстаёт
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Чем шард отличается от реплики?» → Шард: горизонтальное разбиение (меньше данных на узел). Реплика: копия шарда (fault tolerance).
+- «Зачем Distributed-таблица?» → Виртуальная таблица: рассылает запросы на все шарды, агрегирует результаты. Прозрачное шардирование.
+- «Что такое queue_size в репликации?» → Очередь репликации: если &gt; 0 — реплика отстаёт. Высокий queue_size → lag → потеря данных при failover.</p>
+<hr />
+<h3 id="8-materialized-view-mutation">8. Materialized View и mutation</h3>
+<p><strong>Materialized View (MV)</strong> — автоматическая пред-агрегация при вставке данных.</p>
+<p><strong>Как работает:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    RAW[&quot;Таблица raw (MergeTree)&quot;]
+    MV[&quot;Materialized View&lt;br/&gt;(TO table_agg)&quot;]
+    AGG[&quot;Таблица agg (AggregatingMergeTree)&quot;]
+    Q[&quot;Запрос: SELECT FROM agg&quot;]
+    RAW --&gt; MV
+    MV --&gt; AGG
+    AGG --&gt; Q
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class RAW n0
+    class MV,AGG n1
+    class Q n0
+</pre>
+<p><strong>Создание MV:</strong></p>
+<pre><code class="language-sql">-- MV: пред-агрегация при INSERT
+CREATE MATERIALIZED VIEW events_agg_mv
+TO events_agg  -- целевая таблица (AggregatingMergeTree)
+AS
+SELECT
+    toDate(event_time) AS day,
+    event_type,
+    count() AS events_count,
+    uniq(user_id) AS unique_users
+FROM events_raw  -- исходная таблица
+GROUP BY day, event_type;
+
+-- Теперь:
+-- INSERT INTO events_raw → автоматически обновляет events_agg
+-- SELECT FROM events_agg → быстрая агрегация (не по raw)
+</code></pre>
+<p><strong>Ограничения MV:</strong>
+- Только <strong>при INSERT</strong> (не UPDATE/DELETE).
+- Не поддерживает подзапросы в <code>SELECT</code> (только простые агрегаты).
+- Не работает с <code>FINAL</code>.</p>
+<p><strong>Mutation (ALTER TABLE ... UPDATE/DELETE):</strong></p>
+<pre><code class="language-sql">-- UPDATE: медленный (фоновый rewrite)
+ALTER TABLE events
+UPDATE value = 0
+WHERE event_id = 123;
+-- Создание mutation → фоновый rewrite части таблицы
+-- Проверка:
+SELECT * FROM system.mutations
+WHERE table = 'events';
+-- is_done = 0 → mutation в процессе
+
+-- DELETE: то же самое (rewrite без строк)
+ALTER TABLE events
+DELETE WHERE event_time &lt; now() - INTERVAL 90 DAY;
+</code></pre>
+<p><strong>Важно:</strong>
+- Mutation — <strong>не для OLTP</strong>: медленная (rewrite).
+- Для «удаления» — использовать <code>TTL</code> (см. ниже) или CollapsingMergeTree.
+- Mutation не атомарная: может быть прервана.</p>
+<p><strong>TTL (Time-To-Live) — автоматическое удаление:</strong></p>
+<pre><code class="language-sql">CREATE TABLE logs (
+    request_time DateTime,
+    status UInt16,
+    path String
+)
+ENGINE = MergeTree()
+ORDER BY toDate(request_time)
+TTL request_time + INTERVAL 90 DAY;
+-- Стрки старше 90 дней автоматически удаляются (при merge)
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Когда использовать MV?» → Для тяжёлых агрегатов, которые запрашиваются часто. MV ускоряет SELECT (не по raw).
+- «Чем mutation отличается от TTL?» → Mutation: явный UPDATE/DELETE (медленный). TTL: автоматическое удаление по времени (при merge).
+- «Можно ли отменить mutation?» → Нет, только ждать завершения или DROP TABLE.</p>
+<hr />
+<h3 id="9">9. Настройка производительности</h3>
+<p><strong>Ключевые параметры для производительности ClickHouse.</strong></p>
+<p><strong>Конфигурация (config.xml / users.xml):</strong></p>
+<pre><code class="language-xml">&lt;!-- max_threads: потоки на запрос --&gt;
+&lt;max_threads&gt;16&lt;/max_threads&gt;
+&lt;!-- По умолчанию: количество CPU cores. Для OLAP: больше = быстрее --&gt;
+
+&lt;!-- max_memory_usage: память на запрос --&gt;
+&lt;max_memory_usage&gt;10000000000&lt;/max_memory_usage&gt;  &lt;!-- 10GB --&gt;
+&lt;!-- Если запрос превышает → OOM error --&gt;
+
+&lt;!-- max_memory_usage_for_all_queries: общая память --&gt;
+&lt;max_memory_usage_for_all_queries&gt;50000000000&lt;/max_memory_usage_for_all_queries&gt;  &lt;!-- 50GB --&gt;
+
+&lt;!-- max_concurrent_queries: параллельные запросы --&gt;
+&lt;max_concurrent_queries&gt;100&lt;/max_concurrent_queries&gt;
+</code></pre>
+<p><strong>Параметры таблицы:</strong></p>
+<pre><code class="language-sql">CREATE TABLE logs (
+    request_time DateTime,
+    status UInt16,
+    path String,
+    body String
+)
+ENGINE = MergeTree()
+ORDER BY (toDate(request_time), path)
+-- Параметры:
+SETTINGS
+    index_granularity = 8192,        -- размер гранулы (по умолчанию 8192)
+    min_bytes_for_wide_part = 1048576, -- min размер для wide-формата
+    merge_tree_compress_block_size = 65536; -- размер блока для компрессии
+</code></pre>
+<p><strong>Оптимизация запросов:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Проблема</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Медленный <code>SELECT *</code></td>
+<td>Только нужные колонки (колоночная модель)</td>
+</tr>
+<tr>
+<td>Медленный <code>GROUP BY</code></td>
+<td>Пред-агрегация (MV, AggregatingMergeTree)</td>
+</tr>
+<tr>
+<td>Медленный <code>WHERE</code></td>
+<td>PRIMARY KEY + индексы-ускорители</td>
+</tr>
+<tr>
+<td>OOM</td>
+<td>Увеличить <code>max_memory_usage</code>, оптимизировать запрос</td>
+</tr>
+<tr>
+<td>Медленный JOIN</td>
+<td>Избегать JOIN (пред-агрегация, денормализация)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Профилирование:</strong></p>
+<pre><code class="language-sql">-- Профилирование запроса:
+SET send_logs_level = 'debug';
+SELECT count() FROM logs WHERE request_time &gt;= now() - INTERVAL 1 DAY;
+-- system.query_log: время, память, диски, CPU
+
+-- system.metrics: текущие метрики
+SELECT * FROM system.metrics
+WHERE metric IN ('Query', 'QueryTimeMicroseconds', 'MemoryTracking');
+
+-- system.processes: активные запросы
+SELECT
+    query_id,
+    query,
+    elapsed,
+    read_rows,
+    read_bytes,
+    memory_usage
+FROM system.processes;
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как оптимизировать медленный запрос?» → 1. Только нужные колонки. 2. MV / AggregatingMergeTree. 3. PRIMARY KEY + индексы. 4. Увеличить max_threads / max_memory_usage.
+- «Что такое index_granularity?» → Размер гранулы (по умолчанию 8192 строки). Меньше = точнее, но больше overhead.
+- «Как диагностировать OOM?» → <code>system.query_log</code>: <code>memory_usage &gt; max_memory_usage</code>. Решение: увеличить max_memory_usage или оптимизировать запрос.</p>
+<hr />
+<h3 id="10-java-spring-boot">10. Интеграция с Java / Spring Boot</h3>
+<p><strong>ClickHouse — не заменяет RDBMS: интеграция через JDBC / HTTP / Kafka.</strong></p>
+<p><strong>Варианты интеграции:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Вариант</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>JDBC</strong> (clickhouse-jdbc)</td>
+<td>Простые SELECT/INSERT из Spring</td>
+</tr>
+<tr>
+<td><strong>HTTP</strong> (ClickHouse HTTP interface)</td>
+<td>Batch-вставки, streaming</td>
+</tr>
+<tr>
+<td><strong>Kafka → ClickHouse</strong></td>
+<td>Real-time ingestion (Kafka Connect / ClickHouse Kafka engine)</td>
+</tr>
+<tr>
+<td><strong>ClickHouse + PostgreSQL</strong></td>
+<td>RDBMS для OLTP, ClickHouse для OLAP (ETL)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>JDBC в Spring Boot:</strong></p>
+<pre><code class="language-java">// application.yml:
+// spring:
+//   clickhouse:
+//     url: jdbc:clickhouse://clickhouse:8123/analytics
+//     user: default
+//     password: secret
+//
+// @Configuration
+// public class ClickHouseConfig {
+//     @Bean
+//     public DataSource clickhouseDataSource() {
+//         return new ClickHouseDataSource(
+//             new ClickHouseUrlBuilder()
+//                 .withHost(&quot;clickhouse&quot;)
+//                 .withPort(8123)
+//                 .withDatabase(&quot;analytics&quot;)
+//                 .build()
+//         );
+//     }
+// }
+//
+// @Repository
+// public class MetricsRepository {
+//     private final JdbcTemplate clickhouseJdbc;
+//
+//     public List&lt;MetricsRow&gt; getMetrics(LocalDate from, LocalDate to) {
+//         String sql = &quot;&quot;&quot;
+//             SELECT
+//                 toDate(request_time) AS day,
+//                 count() AS requests,
+//                 quantile(0.95)(response_ms) AS p95
+//             FROM http_logs
+//             WHERE request_time &gt;= :from AND request_time &lt; :to
+//             GROUP BY day
+//             ORDER BY day
+//             &quot;&quot;&quot;;
+//         return clickhouseJdbc.query(sql,
+//             new MapSqlParameterSource()
+//                 .addValue(&quot;from&quot;, from)
+//                 .addValue(&quot;to&quot;, to),
+//             (rs, i) -&gt; new MetricsRow(
+//                 rs.getDate(&quot;day&quot;).toLocalDate(),
+//                 rs.getLong(&quot;requests&quot;),
+//                 rs.getDouble(&quot;p95&quot;)
+//             ));
+//     }
+// }
+</code></pre>
+<p><strong>HTTP-интерфейс (batch-вставки):</strong></p>
+<pre><code class="language-java">// ClickHouse HTTP: POST /?database=analytics&amp;query=INSERT INTO events
+// Формат: Tab-Separated Values (TSV)
+// Пример:
+// curl -X POST &quot;http://clickhouse:8123/?database=analytics&quot; \
+//      -d &quot;INSERT INTO events FORMAT TSV&quot; \
+//      --data-binary $'1\t2024-01-01 10:00:00\tuser1\t1.5'
+</code></pre>
+<p><strong>Kafka → ClickHouse (real-time ingestion):</strong></p>
+<pre><code class="language-sql">-- ClickHouse Kafka engine: потребление из Kafka
+CREATE TABLE events_kafka (
+    event_id String,
+    event_time DateTime,
+    user_id String,
+    value Float64
+)
+ENGINE = Kafka()
+SETTINGS
+    kafka_broker_list = 'kafka:9092',
+    kafka_topic_list = 'events',
+    kafka_group_name = 'clickhouse',
+    kafka_format = 'JSONEachRow';
+
+-- MV: Kafka → MergeTree
+CREATE MATERIALIZED VIEW events_mv
+TO events  -- целевая таблица (MergeTree)
+AS SELECT * FROM events_kafka;
+</code></pre>
+<p><strong>ETL: PostgreSQL → ClickHouse:</strong></p>
+<pre><code class="language-text">PostgreSQL (OLTP: заказы, CRUD)
+    → ETL (Airflow / DataX / Custom)
+    → ClickHouse (OLAP: аналитика, отчёты)
+    → BI-дашборды (Grafana / Metabase / Superset)
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как интегрировать ClickHouse с Spring Boot?» → JDBC (clickhouse-jdbc) для SELECT/INSERT. HTTP для batch. Kafka для real-time.
+- «Зачем Kafka → ClickHouse?» → Real-time ingestion: Kafka — буфер, ClickHouse — аналитика. MV автоматически агрегирует.
+- «Можно ли использовать ClickHouse вместо PostgreSQL?» → Нет: OLTP vs OLAP. ClickHouse — insert-only, медленные UPDATE. Для OLTP — PostgreSQL.</p>
+<hr />
+<h3 id="11-olap">11. Сравнение с другими OLAP</h3>
+<p><strong>ClickHouse vs другие аналитические СУБД.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>ClickHouse</th>
+<th>Apache Druid</th>
+<th>Apache Pinot</th>
+<th>TimescaleDB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Тип</strong></td>
+<td>OLAP СУБД</td>
+<td>OLAP сервер</td>
+<td>OLAP сервер</td>
+<td>RDBMS + time-series</td>
+</tr>
+<tr>
+<td><strong>Хранение</strong></td>
+<td>Колоночное</td>
+<td>Колоночное</td>
+<td>Колоночное</td>
+<td>Рядковое (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>Запросы</strong></td>
+<td>SQL</td>
+<td>SQL / Druid API</td>
+<td>SQL / Pinot API</td>
+<td>SQL (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>Масштабирование</strong></td>
+<td>Горизонтальное</td>
+<td>Горизонтальное</td>
+<td>Горизонтальное</td>
+<td>Вертикальное + шардирование</td>
+</tr>
+<tr>
+<td><strong>JOIN</strong></td>
+<td>Поддерживает (слабый)</td>
+<td>Нет</td>
+<td>Нет</td>
+<td>Полные (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>UPDATE</strong></td>
+<td>Медленный (mutation)</td>
+<td>Нет</td>
+<td>Нет</td>
+<td>Полный (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>Time-series</strong></td>
+<td>Хороший</td>
+<td>Хороший</td>
+<td>Хороший</td>
+<td>Отличный (native)</td>
+</tr>
+<tr>
+<td><strong>Сложность</strong></td>
+<td>Средняя</td>
+<td>Высокая</td>
+<td>Высокая</td>
+<td>Низкая (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>Экосистема</strong></td>
+<td>Широкая</td>
+<td>Узкая</td>
+<td>Узкая</td>
+<td>Широкая (PostgreSQL)</td>
+</tr>
+<tr>
+<td><strong>Типичный сценарий</strong></td>
+<td>Логи, метрики, BI</td>
+<td>Real-time дашборды</td>
+<td>Real-time дашборды</td>
+<td>IoT, мониторинг</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда выбрать:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Сценарий</th>
+<th>Рекомендация</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Логи + метрики + BI</td>
+<td><strong>ClickHouse</strong></td>
+<td>SQL, масштабирование, экосистема</td>
+</tr>
+<tr>
+<td>Real-time дашборды (10+ сек)</td>
+<td><strong>Druid / Pinot</strong></td>
+<td>Оптимизированы для real-time</td>
+</tr>
+<tr>
+<td>Time-series (IoT, мониторинг)</td>
+<td><strong>TimescaleDB</strong></td>
+<td>Native time-series, PostgreSQL</td>
+</tr>
+<tr>
+<td>Small-scale analytics (&lt; 100GB)</td>
+<td><strong>PostgreSQL</strong></td>
+<td>Простота, не нужно ClickHouse</td>
+</tr>
+<tr>
+<td>Hybrid (OLTP + OLAP)</td>
+<td><strong>PostgreSQL + ClickHouse</strong></td>
+<td>RDBMS для OLTP, ClickHouse для OLAP</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ClickHouse vs PostgreSQL для аналитики:</strong></p>
+<pre><code class="language-sql">-- PostgreSQL: GROUP BY по 1 млрд строк → 10-30 мин
+-- ClickHouse: GROUP BY по 1 млрд строк → 2-5 сек
+-- Разница: колоночное хранение + SIMD + параллелизм + компрессия
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Чем ClickHouse отличается от Druid?» → ClickHouse: SQL, JOIN, mutation. Druid: real-time дашборды, нет JOIN.
+- «Когда выбрать TimescaleDB?» → Time-series (IoT, мониторинг) + need PostgreSQL (JOIN, UPDATE). ClickHouse — для чистой OLAP.
+- «Можно ли использовать PostgreSQL для аналитики?» → Да, но медленнее (1 млрд строк: 10-30 мин vs 2-5 сек). Для &lt; 100GB — достаточно.</p>
+<hr />
+<h3 id="12-troubleshooting">12. Практические сценарии и troubleshooting</h3>
+<p><strong>Сценарий 1: Медленный запрос на агрегацию</strong></p>
+<pre><code class="language-text">Симптом: SELECT ... GROUP BY по 10 млрд строк → 30 сек
+Причина: Нет MV / AggregatingMergeTree, нет PRIMARY KEY
+Диагностика:
+  - EXPLAIN: сколько блоков прочитано
+  - system.query_log: время, память, диски
+Решение:
+  1. ORDER BY по частым фильтрам (date, user)
+  2. MV / AggregatingMergeTree для тяжёлых агрегатов
+  3. Индексы-ускорители для специфических фильтров
+  4. Увеличить max_threads (CPU-bound)
+</code></pre>
+<p><strong>Сценарий 2: OOM при большом запросе</strong></p>
+<pre><code class="language-text">Симптом: Code: 241. Memory exceeds limit
+Причина: max_memory_usage &lt; требуется запросом
+Диагностика:
+  - system.query_log: memory_usage
+  - system.metrics: MemoryTracking
+Решение:
+  1. Увеличить max_memory_usage (config.xml)
+  2. Оптимизировать запрос (только нужные колонки, LIMIT)
+  3. Уменьшить max_memory_usage_for_all_queries (ограничить общий)
+  4. Разбить запрос на части (по date)
+</code></pre>
+<p><strong>Сценарий 3: Lag репликации</strong></p>
+<pre><code class="language-text">Симптом: system.replicas: queue_size &gt; 100
+Причина: Реплика не успевает (сеть, disk, CPU)
+Диагностика:
+  - system.replicas: queue_size, inserts_in_queue
+  - system.metrics: ReplicatedFetches, ReplicatedMerges
+Решение:
+  1. Проверить сеть между репликами (latency, bandwidth)
+  2. Проверить disk I/O (iostat)
+  3. Увеличить max_replicated_merges
+  4. Если lag критичный → добавить реплику (shard)
+</code></pre>
+<p><strong>Сценарий 4: Mutation не завершается</strong></p>
+<pre><code class="language-text">Симптом: system.mutations: is_done = 0, elapsed &gt; 1 hour
+Причина: Большой rewrite (UPDATE/DELETE по всей таблице)
+Диагностика:
+  - system.mutations: elapsed, is_done
+  - system.processes: активные mutation
+Решение:
+  1. Ждать (mutation — фоновая)
+  2. Если критично → DROP TABLE + CREATE + INSERT (быстрее)
+  3. Избегать mutation для OLTP (использовать TTL / CollapsingMergeTree)
+</code></pre>
+<p><strong>Сценарий 5: Медленная вставка</strong></p>
+<pre><code class="language-text">Симптом: INSERT 1M строк → 30 сек (ожидалось 5 сек)
+Причина: Частые мелкие INSERT (ClickHouse оптимизирован для batch)
+Диагностика:
+  - system.insertions: rows_inserted, bytes_inserted
+  - system.metrics: InsertedRows, InsertedBytes
+Решение:
+  1. Batch-вставка (10K-1M строк за раз)
+  2. Kafka → ClickHouse (буферизация)
+  3. Увеличить merge_tree_compress_block_size
+  4. Проверить disk I/O (SSD vs HDD)
+</code></pre>
+<pre><code class="language-sql">-- Monitoring: ключевые метрики для ClickHouse
+-- system.metrics:
+--   - Query, QueryTimeMicroseconds (запросы)
+--   - MemoryTracking, CpuCoreUtilization (ресурсы)
+--   - ReplicatedFetches, ReplicatedMerges (репликация)
+--   - InsertedRows, InsertedBytes (вставки)
+--
+-- system.query_log:
+--   - query_duration_ms, memory_usage, read_rows
+--   - type (QueryStart, QueryFinish, ExceptionWhileProcessing)
+--
+-- Grafana dashboard:
+--   - Query latency P50/P95/P99
+--   - Memory usage
+--   - Replication lag
+--   - Insert rate
+--   - Disk I/O
+--
+-- Alerting:
+--   - Query P95 &gt; 5s → WARNING
+--   - Memory usage &gt; 80% → CRITICAL
+--   - Replication lag &gt; 100 → WARNING
+--   - OOM errors → CRITICAL
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как диагностировать медленный запрос?» → <code>EXPLAIN</code> + <code>system.query_log</code>: время, память, диски. Оптимизация: MV, PRIMARY KEY, индексы.
+- «Почему частые мелкие INSERT медленные?» → ClickHouse оптимизирован для batch. Мелкие INSERT → много мелких parts → merge overhead. Решение: batch / Kafka.
+- «Как настроить monitoring для ClickHouse?» → <code>system.metrics</code> + <code>system.query_log</code>. Grafana: latency, memory, replication lag. Alerting: P95 &gt; 5s, OOM, lag &gt; 100.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

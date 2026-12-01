@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 17. Кэширование: абстракция Spring, Caffeine, Redis и грабли консистентности</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 17. Кэширование: абстракция Spring, Caffeine, Redis и грабли консистентности</h1>
+</header>
+<main>
+<h1 id="17-spring-caffeine-redis">Глава 17. Кэширование: абстракция Spring, Caffeine, Redis и грабли консистентности</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3 часа
+<strong>Цель:</strong> уметь включать кэш там, где он даёт выигрыш, и не создавать «загадочные баги с устаревшими данными».</p>
+</blockquote>
+<h2 id="171">17.1. Когда кэш нужен, а когда вреден</h2>
+<p>Кэш помогает, если: (а) чтение дороже записи, (б) данные терпят устаревание, (в) есть повторяемость запросов (высокий hit ratio).</p>
+<p>Кэш <strong>вреден</strong>, если: данные персональные и ключ не учитывает пользователя; нужна строгая консистентность (баланс, остатки); hit ratio &lt; 20 % (вы платите памятью и сложностью за ничего); вы кэшируете JPA-сущности (detached-объекты, ленивые связи, «протечки» изменений).</p>
+<p>Уровни кэша в реальном приложении:</p>
+<pre><code class="language-text">Браузер (Cache-Control, ETag) → CDN → API-gateway → локальный (Caffeine) → распределённый (Redis) → БД (shared buffers)
+</code></pre>
+<p>Правило: <strong>начинайте с самого дешёвого уровня</strong>. Часто <code>Cache-Control: max-age=60</code> на справочнике даёт больше, чем Redis-кластер.</p>
+<h2 id="172-spring-cache">17.2. Абстракция Spring Cache</h2>
+<pre><code class="language-java">@Configuration @EnableCaching class CacheConfig {}
+
+@Service
+public class TaskQueryService {
+
+    @Cacheable(cacheNames = &quot;tasks&quot;, key = &quot;#id&quot;, unless = &quot;#result == null&quot;)
+    public TaskView findById(Long id) { return repo.findView(id); }
+
+    @CachePut(cacheNames = &quot;tasks&quot;, key = &quot;#result.id()&quot;)
+    public TaskView update(Long id, UpdateTaskRequest req) { ... }
+
+    @CacheEvict(cacheNames = &quot;tasks&quot;, key = &quot;#id&quot;)
+    public void delete(Long id) { ... }
+
+    @Caching(evict = {
+        @CacheEvict(cacheNames = &quot;tasks&quot;, key = &quot;#id&quot;),
+        @CacheEvict(cacheNames = &quot;taskLists&quot;, allEntries = true)
+    })
+    public void archive(Long id) { ... }
+
+    @Cacheable(cacheNames = &quot;stats&quot;, key = &quot;#root.methodName + ':' + #owner&quot;, sync = true)
+    public Stats stats(String owner) { /* дорогой расчёт */ }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Атрибут</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key</code></td>
+<td>SpEL-ключ (<code>#id</code>, <code>#req.slug()</code>, <code>#root.methodName</code>, <code>#p0</code>)</td>
+</tr>
+<tr>
+<td><code>keyGenerator</code></td>
+<td>свой генератор ключей</td>
+</tr>
+<tr>
+<td><code>condition</code></td>
+<td>кэшировать только если условие истинно (до вызова)</td>
+</tr>
+<tr>
+<td><code>unless</code></td>
+<td>не класть результат, если условие истинно (после вызова)</td>
+</tr>
+<tr>
+<td><code>sync = true</code></td>
+<td>только один поток считает значение (защита от stampede)</td>
+</tr>
+<tr>
+<td><code>beforeInvocation</code> (у <code>@CacheEvict</code>)</td>
+<td>удалить до вызова (даже если метод упадёт)</td>
+</tr>
+<tr>
+<td><code>allEntries</code></td>
+<td>очистить весь кэш</td>
+</tr>
+</tbody>
+</table>
+<p>⚙️ <strong>Под капотом:</strong> <code>CacheInterceptor</code> (AOP!) → <code>CacheResolver</code> → <code>Cache</code> → <code>CacheManager</code>. Отсюда все ограничения прокси: self-invocation не кэширует, <code>private</code> не кэширует, <code>@PostConstruct</code> не кэширует.</p>
+<p>🪤 <strong><code>@Cacheable</code> + <code>@Transactional</code>:</strong> порядок интерсепторов определяет, попадёт ли в кэш результат «до коммита». По умолчанию кэш-интерсептор имеет <code>LOWEST_PRECEDENCE</code>, как и транзакционный — порядок неочевиден. Хотите гарантию «кэшируем только закоммиченное» — кэшируйте <strong>отдельный бин</strong>, вызываемый после транзакции, или задайте <code>@EnableCaching(order = ...)</code>.</p>
+<h2 id="173">17.3. Провайдеры</h2>
+<h3 id="caffeine">Caffeine — локальный кэш (лучший выбор по умолчанию)</h3>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-cache&lt;/artifactId&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;com.github.ben-manes.caffeine&lt;/groupId&gt;&lt;artifactId&gt;caffeine&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-yaml">spring:
+  cache:
+    type: caffeine
+    cache-names: tasks, users, dicts
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=10m,recordStats
+</code></pre>
+<p>Разные политики для разных кэшей:</p>
+<pre><code class="language-java">@Bean
+CaffeineCacheManager cacheManager() {
+    var manager = new CaffeineCacheManager();
+    manager.setCaffeine(Caffeine.newBuilder().maximumSize(10_000).expireAfterWrite(Duration.ofMinutes(10)).recordStats());
+    manager.registerCustomCache(&quot;dicts&quot;,
+        Caffeine.newBuilder().maximumSize(500).expireAfterWrite(Duration.ofHours(6)).recordStats().build());
+    manager.registerCustomCache(&quot;shortLived&quot;,
+        Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(Duration.ofSeconds(15)).recordStats().build());
+    return manager;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Политика</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>expireAfterWrite</code></td>
+<td>данные устаревают по времени (справочники)</td>
+</tr>
+<tr>
+<td><code>expireAfterAccess</code></td>
+<td>«горячие» данные держать, холодные вытеснять</td>
+</tr>
+<tr>
+<td><code>refreshAfterWrite</code></td>
+<td>асинхронное обновление «на фоне» (нужен <code>CacheLoader</code>)</td>
+</tr>
+<tr>
+<td><code>maximumSize</code> / <code>maximumWeight</code></td>
+<td>ограничение памяти (обязательно!)</td>
+</tr>
+<tr>
+<td><code>weakKeys</code>/<code>softValues</code></td>
+<td>почти никогда: непредсказуемое поведение под GC</td>
+</tr>
+</tbody>
+</table>
+<h3 id="redis">Redis — распределённый кэш</h3>
+<pre><code class="language-xml">&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-data-redis&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-yaml">spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+      cache-null-values: false        # кэшировать «отсутствие» — отдельное решение
+      key-prefix: &quot;taskflow:&quot;
+      use-key-prefix: true
+  data:
+    redis:
+      host: redis
+      port: 6379
+      timeout: 2s
+      lettuce.pool: { max-active: 16, max-idle: 8, min-idle: 2 }
+</code></pre>
+<p>Тонкая настройка (сериализация, TTL per cache):</p>
+<pre><code class="language-java">@Bean
+RedisCacheConfiguration cacheConfiguration(JsonMapper mapper) {          // [4.x] JsonMapper; [3.5] ObjectMapper
+    return RedisCacheConfiguration.defaultCacheConfig()
+        .entryTtl(Duration.ofMinutes(10))
+        .disableCachingNullValues()
+        .prefixCacheNameWith(&quot;taskflow:&quot;)
+        .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
+        .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(
+                new GenericJacksonJsonRedisSerializer(mapper)));         // [4.x]; в 3.5 GenericJackson2JsonRedisSerializer
+}
+
+@Bean
+RedisCacheManagerBuilderCustomizer ttlPerCache() {
+    return builder -&gt; builder
+        .withCacheConfiguration(&quot;dicts&quot;, RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofHours(6)))
+        .withCacheConfiguration(&quot;sessions&quot;, RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofMinutes(30)));
+}
+</code></pre>
+<p>🪤 <strong>Сериализация — главный источник боли в Redis-кэше:</strong>
+* JDK-сериализация (дефолт) — компактно, но нечитаемо, ломается при изменении класса, требует <code>Serializable</code>. Не используйте.
+* JSON — читаемо, но нужен полиморфный тип (<code>@class</code>), иначе <code>LinkedHashMap</code> вместо вашего объекта.
+* <strong>[4.x]</strong> Jackson 3: используйте Jackson-3-совместимый сериализатор; старый <code>GenericJackson2JsonRedisSerializer</code> относится к Jackson 2.
+* Держите кэшируемые DTO <strong>простыми record-ами</strong> — это решает 90 % проблем.</p>
+<h2 id="174">17.4. Паттерны и грабли консистентности</h2>
+<table>
+<thead>
+<tr>
+<th>Паттерн</th>
+<th>Как</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cache-aside</td>
+<td>приложение читает кэш, при промахе — БД и кладёт</td>
+<td>просто; возможен race</td>
+</tr>
+<tr>
+<td>Read-through</td>
+<td>кэш сам грузит из БД (<code>CacheLoader</code>)</td>
+<td>чище код; нужен провайдер</td>
+</tr>
+<tr>
+<td>Write-through</td>
+<td>пишем в кэш и БД синхронно</td>
+<td>консистентно; медленнее запись</td>
+</tr>
+<tr>
+<td>Write-behind</td>
+<td>пишем в кэш, БД асинхронно</td>
+<td>быстро; риск потери</td>
+</tr>
+<tr>
+<td>Refresh-ahead</td>
+<td>обновляем до истечения TTL</td>
+<td>нет пиков latency; сложнее</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cache-stampede-thundering-herd">Cache stampede (thundering herd)</h3>
+<p>TTL истёк → 500 параллельных запросов идут в БД за одним значением. Решения:
+1. <code>@Cacheable(sync = true)</code> — локально только один поток считает (в Caffeine работает; в Redis — <strong>не</strong> распределённая блокировка!).
+2. Распределённая блокировка (Redis SETNX) на пересчёт.
+3. Probabilistic early expiration / <code>refreshAfterWrite</code>.
+4. Никогда не ставьте одинаковый TTL всем ключам — добавляйте jitter.</p>
+<h3 id="_1">Инвалидация</h3>
+<ul>
+<li><strong>TTL</strong> — самый надёжный «самоочистка»-механизм. Начинайте с него.</li>
+<li><strong>Явная инвалидация</strong> (<code>@CacheEvict</code>) — точечно, но легко забыть одно место.</li>
+<li><strong>Версионирование ключей</strong>: <code>tasks:v2:{id}</code> — «инвалидировать всё» сменой версии (deploy-safe).</li>
+<li><strong>Событийная инвалидация</strong>: доменное событие → сброс кэша во всех инстансах (Redis pub/sub, Kafka).</li>
+</ul>
+<p>🎯 Классический вопрос: «как инвалидировать локальный кэш на 10 подах?» — либо короткий TTL, либо broadcast-инвалидация, либо распределённый кэш вместо локального. Ответ «никак, у нас Caffeine» означает, что вы приняли eventual consistency — это надо сказать явно.</p>
+<h3 id="_2">Что нельзя кэшировать</h3>
+<ul>
+<li>JPA-сущности (detached, ленивые прокси, риск случайно изменить и записать).</li>
+<li>Данные без учёта пользователя/тенанта в ключе (<code>key = "#id"</code> для персональных данных = утечка чужих данных!).</li>
+<li>Результат внутри незакоммиченной транзакции.</li>
+<li><code>null</code> без осознанного решения (кэш «отсутствия» защищает от penetration-атак, но ломает «создали → сразу читаем»).</li>
+</ul>
+<pre><code class="language-java">// ✅ ключ учитывает тенанта и пользователя
+@Cacheable(cacheNames = &quot;tasks&quot;, key = &quot;T(dev.book.TenantContext).tenant() + ':' + #id&quot;)
+</code></pre>
+<h2 id="175-http-">17.5. HTTP-кэш: дешевле и эффективнее</h2>
+<pre><code class="language-java">@GetMapping(&quot;/api/dicts/{name}&quot;)
+ResponseEntity&lt;Dict&gt; dict(@PathVariable String name) {
+    Dict d = service.dict(name);
+    return ResponseEntity.ok()
+            .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
+            .eTag(&quot;\&quot;&quot; + d.version() + &quot;\&quot;&quot;)
+            .body(d);
+}
+
+@GetMapping(&quot;/api/tasks/{id}&quot;)
+ResponseEntity&lt;TaskView&gt; task(@PathVariable Long id, WebRequest request) {
+    var view = service.find(id);
+    if (request.checkNotModified(&quot;\&quot;&quot; + view.version() + &quot;\&quot;&quot;)) return null;   // 304 без тела
+    return ResponseEntity.ok().eTag(&quot;\&quot;&quot; + view.version() + &quot;\&quot;&quot;).body(view);
+}
+</code></pre>
+<p><code>ETag</code> + <code>If-None-Match</code> → 304 Not Modified, экономия трафика и сериализации. Для списков — <code>Last-Modified</code>. Это часто даёт больший эффект, чем серверный кэш.</p>
+<h2 id="176">17.6. Наблюдаемость и тестирование</h2>
+<pre><code class="language-yaml">management.endpoints.web.exposure.include: health,metrics,caches
+</code></pre>
+<pre><code class="language-bash">curl localhost:8080/actuator/caches
+curl -X DELETE localhost:8080/actuator/caches/dicts     # сбросить кэш в рантайме
+curl localhost:8080/actuator/metrics/cache.gets?tag=result:hit
+</code></pre>
+<p>Метрики Caffeine/Redis: <code>cache.gets{result=hit|miss}</code>, <code>cache.puts</code>, <code>cache.evictions</code>, <code>cache.size</code>. <strong>Алерт: hit ratio &lt; 50 %</strong> на «горячем» кэше — кэш не работает.</p>
+<p>Тест:</p>
+<pre><code class="language-java">@SpringBootTest
+class CachingTest {
+    @Autowired TaskQueryService service;
+    @MockitoBean TaskRepository repo;              // [4.x]; [3.5] @MockBean
+
+    @Test void secondCallHitsCache() {
+        service.findById(1L); service.findById(1L);
+        verify(repo, times(1)).findView(1L);
+    }
+}
+</code></pre>
+<p>🎯 Обязательно проверяйте <strong>и</strong> инвалидацию: после <code>update</code> повторное чтение должно вернуть новое значение. Это самый частый пропущенный тест.</p>
+<h2 id="177-10">17.7. 🪤 Топ-10 граблей кэша</h2>
+<ol>
+<li>Ключ без пользователя/тенанта → утечка данных.</li>
+<li>Кэш JPA-сущностей.</li>
+<li>Self-invocation → кэш не работает.</li>
+<li>Одинаковый TTL у всех ключей → синхронный stampede.</li>
+<li><code>sync=true</code> как «распределённая блокировка» в Redis — это не она.</li>
+<li>JDK-сериализация в Redis.</li>
+<li>Забыли <code>@CacheEvict</code> в одном из методов записи.</li>
+<li>Нет <code>maximumSize</code> → OOM.</li>
+<li>Кэш внутри незакоммиченной транзакции.</li>
+<li>Нет метрик hit ratio → никто не знает, что кэш бесполезен.</li>
+</ol>
+<h2 id="178">17.8. 🧪 Практика</h2>
+<ol>
+<li>Включите Caffeine с <code>recordStats</code>, сделайте <code>@Cacheable</code>-метод, посмотрите hit ratio в actuator.</li>
+<li>Добавьте <code>@CachePut</code>/<code>@CacheEvict</code> и напишите тест на инвалидацию.</li>
+<li>Воспроизведите stampede: TTL 1s, 100 параллельных запросов, <code>sync=false</code> vs <code>true</code>.</li>
+<li>Переведите кэш на Redis (Testcontainers), сравните latency и объясните разницу.</li>
+<li>Сделайте ETag для списочного эндпоинта и проверьте 304 через curl.</li>
+</ol>
+<h2 id="179">17.9. Вопросы</h2>
+<p>1) Почему <code>@Cacheable</code> не работает при внутреннем вызове? 2) Что делает <code>unless</code>? 3) Чем <code>expireAfterWrite</code> отличается от <code>expireAfterAccess</code>? 4) Как инвалидировать локальный кэш на N инстансах? 5) Почему нельзя кэшировать сущности? 6) Что такое cache stampede и три способа защиты? 7) Чем <code>ETag</code> лучше серверного кэша?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="16-migracii-flyway-liquibase.html">Глава 16</a> · <strong>Дальше:</strong> <a href="../04-web/18-web-mvc-vnutri.html">Глава 18. Spring MVC изнутри →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

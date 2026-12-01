@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux: базовые вопросы</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Linux: базовые вопросы</h1>
+</header>
+<main>
+<h1 id="linux">Linux: базовые вопросы</h1>
+<h3 id="1-linux">1. Как посмотреть процессы в Linux</h3>
+<ul>
+<li><strong><code>ps aux</code></strong> — все процессы всех пользователей с информацией о CPU, памяти, PID.</li>
+<li><strong><code>top</code> / <code>htop</code></strong> — интерактивный мониторинг процессов в реальном времени.</li>
+<li><strong><code>ps -ef | grep &lt;имя&gt;</code></strong> — поиск конкретного процесса.</li>
+<li><strong><code>pidof &lt;имя&gt;</code></strong> — получить PID процесса по имени.</li>
+</ul>
+<pre><code class="language-bash"># все процессы, отсортированные по использованию памяти
+ps aux --sort=-%mem | head -20
+
+# интерактивный мониторинг (top)
+top -p &lt;PID&gt;        # следить за конкретным процессом
+htop                # более наглядный интерфейс
+</code></pre>
+<h3 id="2">2. Как узнать, какие порты слушаются</h3>
+<ul>
+<li><strong><code>ss -tlnp</code></strong> — TCP-порты в статусе LISTEN с PID процесса (рекомендуется, замена устаревшего <code>netstat</code>).</li>
+<li><strong><code>netstat -tlnp</code></strong> — то же самое (устаревший, но часто встречается).</li>
+<li><strong><code>lsof -i :&lt;порт&gt;</code></strong> — какой процесс слушает конкретный порт.</li>
+</ul>
+<pre><code class="language-bash"># все слушающие TCP-порты
+ss -tlnp
+
+# конкретный порт (например, 8080)
+ss -tlnp | grep 8080
+lsof -i :8080
+
+# UDP-порты
+ss -ulnp
+</code></pre>
+<h3 id="3">3. Как проверить использование диска</h3>
+<ul>
+<li><strong><code>df -h</code></strong> — свободное место на всех смонтированных файловых системах (human-readable).</li>
+<li><strong><code>du -sh &lt;путь&gt;</code></strong> — размер каталога/файла (summarize, human-readable).</li>
+<li><strong><code>du -sh *</code></strong> — размеры всех содержимых текущей директории.</li>
+</ul>
+<pre><code class="language-bash"># свободное место
+df -h
+
+# размер конкретного каталога
+du -sh /var/log
+du -sh /home/user
+
+# найти большие файлы (&gt;100M)
+find / -type f -size +100M 2&gt;/dev/null
+</code></pre>
+<h3 id="4">4. Как найти файл по имени или содержимому</h3>
+<ul>
+<li><strong><code>find &lt;путь&gt; -name "&lt;имя&gt;"</code></strong> — поиск по имени (поддерживает <code>*</code> и <code>?</code>).</li>
+<li><strong><code>grep -rn "&lt;текст&gt;" &lt;путь&gt;</code></strong> — поиск по содержимому файлов (рекурсивно, с номерами строк).</li>
+<li><strong><code>locate &lt;имя&gt;</code></strong> — быстрый поиск по базе <code>updatedb</code> (может быть устаревшей).</li>
+</ul>
+<pre><code class="language-bash"># найти файл по имени
+find / -name &quot;application.yaml&quot; 2&gt;/dev/null
+find . -name &quot;*.log&quot; -mtime +7   # логи старше 7 дней
+
+# найти по содержимому
+grep -rn &quot;ERROR&quot; /var/log/
+grep -r &quot;password&quot; /etc/
+</code></pre>
+<h3 id="5">5. Как управлять правами доступа</h3>
+<ul>
+<li><strong><code>chmod &lt;права&gt; &lt;файл&gt;</code></strong> — изменить права (r=4, w=2, x=1).</li>
+<li><strong><code>chown &lt;пользователь&gt;:&lt;группа&gt; &lt;файл&gt;</code></strong> — изменить владельца и группу.</li>
+<li><strong><code>ls -la</code></strong> — посмотреть текущие права.</li>
+</ul>
+<pre><code class="language-bash"># чтение + запись для владельца, чтение для остальных
+chmod 644 config.yaml
+
+# исполняемый скрипт
+chmod +x script.sh
+chmod 755 deploy.sh
+
+# сменить владельца
+chown app:app /app/data
+</code></pre>
+<h3 id="6">6. Как настроить сетевое подключение</h3>
+<ul>
+<li><strong><code>ip addr</code></strong> — IP-адреса интерфейсов (замена <code>ifconfig</code>).</li>
+<li><strong><code>ip route</code></strong> — таблица маршрутов.</li>
+<li><strong><code>ping &lt;хост&gt;</code></strong> — проверка доступности.</li>
+<li><strong><code>curl &lt;url&gt;</code></strong> — проверка HTTP(S)-запроса.</li>
+<li><strong><code>nc &lt;хост&gt; &lt;порт&gt;</code></strong> (netcat) — проверка TCP-подключения.</li>
+</ul>
+<pre><code class="language-bash"># IP-адреса
+ip addr
+ip a
+
+# маршруты
+ip route
+
+# проверка подключения
+ping -c 4 google.com
+curl -v https://example.com
+nc -zv db.example.com 5432   # порт открыт?
+</code></pre>
+<h3 id="7-cron-job">7. Как настроить Cron Job</h3>
+<p><strong>Cron</strong> — планировщик задач. Формат записи в <code>/etc/crontab</code> или <code>crontab -e</code>:</p>
+<pre><code>┌──────── минута (0-59)
+│ ┌────── час (0-23)
+│ │ ┌──── день месяца (1-31)
+│ │ │ ┌── месяц (1-12)
+│ │ │ │ ┌── день недели (0-6, 0=Вс)
+│ │ │ │ │
+* * * * * команда
+</code></pre>
+<pre><code class="language-bash"># открыть cron текущего пользователя
+crontab -e
+
+# посмотреть существующие cron
+crontab -l
+
+# примеры:
+0 2 * * *   /usr/bin/backup.sh          # каждый день в 02:00
+*/15 * * * * /usr/bin/cleanup.sh        # каждые 15 минут
+0 0 * * 0   /usr/bin/weekly_report.sh   # каждую субботу в 00:00
+</code></pre>
+<h3 id="8">8. Как посмотреть логи системных сервисов</h3>
+<ul>
+<li><strong><code>journalctl</code></strong> — логи systemd (syslog-заменитель).</li>
+<li><strong><code>journalctl -u &lt;сервис&gt;</code></strong> — логи конкретного сервиса.</li>
+<li><strong><code>journalctl -f</code></strong> — tail в реальном времени.</li>
+<li><strong><code>/var/log/syslog</code></strong> или <strong><code>/var/log/messages</code></strong> — файлы логов (зависит от дистрибутива).</li>
+</ul>
+<pre><code class="language-bash"># логи systemd
+journalctl -u nginx
+journalctl -u postgresql
+
+# последние 50 строк
+journalctl -u app --no-pager -n 50
+
+# за последний час
+journalctl --since &quot;1 hour ago&quot;
+
+# tail в реальном времени
+journalctl -f -u app
+
+# поиск ошибок
+journalctl -p err -u app
+</code></pre>
+<h3 id="9-systemd">9. Как создать и настроить сервис в systemd</h3>
+<p><strong>systemd</strong> — init-система, управляющая процессами. Файл юнита лежит в <code>/etc/systemd/system/</code>.</p>
+<pre><code class="language-ini"># /etc/systemd/system/myapp.service
+[Unit]
+Description=My Application
+After=network.target
+
+[Service]
+Type=simple
+User=app
+Group=app
+WorkingDirectory=/opt/myapp
+ExecStart=/opt/myapp/bin/myapp
+Restart=on-failure
+Environment=&quot;JAVA_OPTS=-Xmx512m&quot;
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-bash"># применить изменения
+systemctl daemon-reload
+
+# управление сервисом
+systemctl start myapp
+systemctl stop myapp
+systemctl restart myapp
+systemctl status myapp
+
+# автозапуск при старте
+systemctl enable myapp
+systemctl disable myapp
+</code></pre>
+<h3 id="10-firewall">10. Как настроить firewall</h3>
+<p><strong>Firewalld</strong> (RHEL/CentOS) или <strong>UFW</strong> (Ubuntu).</p>
+<pre><code class="language-bash"># === UFW (Ubuntu) ===
+ufw status
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw allow from 10.0.0.0/8 to any port 3306
+ufw enable
+
+# === Firewalld (RHEL) ===
+firewall-cmd --list-all
+firewall-cmd --add-port=8080/tcp --permanent
+firewall-cmd --reload
+
+# посмотреть правила
+firewall-cmd --list-ports
+</code></pre>
+<h3 id="11-ssh-">11. Как настроить SSH-ключи</h3>
+<pre><code class="language-bash"># сгенерировать пару ключей
+ssh-keygen -t ed25519 -C &quot;user@host&quot;
+# (или rsa -t 4096 для старых серверов)
+
+# скопировать публичный ключ на сервер
+ssh-copy-id user@server
+
+# или вручную:
+cat ~/.ssh/id_ed25519.pub | ssh user@server &quot;cat &gt;&gt; ~/.ssh/authorized_keys&quot;
+
+# настроить ~/.ssh/config
+Host myserver
+    HostName 192.168.1.100
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+    Port 22
+</code></pre>
+<h3 id="12">12. Как отладить сетевые проблемы</h3>
+<pre><code class="language-bash"># DNS
+nslookup example.com
+dig example.com
+dig @8.8.8.8 example.com
+
+# маршрутизация
+traceroute example.com
+mtr example.com          # мониторинг в реальном времени
+
+# TCP handshake
+ss -tlnp | grep &lt;порт&gt;
+netstat -an | grep ESTABLISHED
+
+# пропускная способность
+iperf3 -s               # сервер
+iperf3 -c &lt;хост&gt;        # клиент
+
+# проверка HTTP-заголовков
+curl -I https://example.com
+curl -v https://example.com
+</code></pre>
+<h3 id="13-oom-out-of-memory">13. Как диагностировать проблему с OOM (Out of Memory)</h3>
+<p><strong>OOM</strong> — процесс убит, потому что исчерпал выделенную память. Ядро Linux пишет в dmesg и journal.</p>
+<pre><code class="language-bash"># 1. Проверить, был ли OOM-kill (dmesg)
+dmesg | grep -i &quot;oom\|killed&quot;
+
+# 2. Посмотреть в journal
+journalctl --since &quot;1 hour ago&quot; | grep -i &quot;oom&quot;
+
+# 3. Найти PID убитого процесса
+journalctl -k | grep &quot;Killed process&quot;
+
+# 4. Посмотреть текущее использование памяти
+free -h
+cat /proc/meminfo
+
+# 5. Найти процессы с максимальным потреблением
+ps aux --sort=-%mem | head -10
+
+# 6. Посмотреть лимиты cgroups (Docker/к8s)
+cat /sys/fs/cgroup/memory.max          # cgroup v2
+cat /sys/fs/cgroup/memory/memory.limit_in_bytes  # cgroup v1
+
+# 7. Мониторинг в реальном времени
+watch -n 1 &quot;free -h&quot;
+</code></pre>
+<p><strong>Типичные причины:</strong>
+- Недостаточный <code>-Xmx</code> (Java) — процесс растёт до лимита cgroup
+- Утечка памяти (memory leak)
+- Слишком много процессов одновременно
+- Swap исчерпан, ядро выбирает жертву по <code>oom_score</code></p>
+<h3 id="14-cpu">14. Как найти процесс, потребляющий много CPU</h3>
+<pre><code class="language-bash"># 1. Посмотреть топ по CPU
+top -o %CPU | head -15
+ps aux --sort=-%cpu | head -10
+
+# 2. Следить за конкретным процессом
+top -p &lt;PID&gt;
+htop -p &lt;PID&gt;
+
+# 3. Посмотреть, что делает процесс (стек вызовов)
+eu-stack -p &lt;PID&gt;          # eu-stack из elfutils
+pstack &lt;PID&gt;               # если установлен
+
+# 4. Для Java: thread dump
+jstack &lt;PID&gt; &gt; /tmp/thread_dump.txt
+jstack &lt;PID&gt; | grep -A 20 &quot;main&quot;
+
+# 5. Посмотреть, в каком состоянии процесс (R, S, D, Z)
+ps -o pid,state,comm -p &lt;PID&gt;
+# R = running, S = sleeping, D = disk wait, Z = zombie
+
+# 6. Проверить, не в ли deadlock (для Java)
+jstack &lt;PID&gt; | grep -i &quot;deadlock&quot;
+</code></pre>
+<h3 id="15-d-state-deadlock">15. Как диагностировать зависший процесс (D-state, deadlock)</h3>
+<p><strong>D-state</strong> (uninterruptible sleep) — процесс ждёт I/O и не реагирует на сигналы.</p>
+<pre><code class="language-bash"># 1. Найти процессы в D-state
+ps aux | awk '$8 ~ /D/'
+
+# 2. Посмотреть, на что ждёт процесс
+cat /proc/&lt;PID&gt;/wchan
+cat /proc/&lt;PID&gt;/stack
+
+# 3. Посмотреть открытые файловые дескрипторы
+ls -la /proc/&lt;PID&gt;/fd/
+lsof -p &lt;PID&gt;
+
+# 4. Для Java: thread dump
+jstack &lt;PID&gt;
+
+# 5. Проверить, не заблокирован ли на диске
+iostat -x 1 3
+iotop -p &lt;PID&gt;
+
+# 6. Если процесс в deadlock — нужно перезапустить (SIGKILL не поможет при D-state)
+</code></pre>
+<h3 id="16">16. Как проверить, нет ли утечки файловых дескрипторов</h3>
+<p><strong>File descriptor (fd) leak</strong> — процесс открывает файлы/сокеты и не закрывает их.</p>
+<pre><code class="language-bash"># 1. Посмотреть лимит fd для процесса
+cat /proc/&lt;PID&gt;/limits | grep &quot;open files&quot;
+
+# 2. Посчитать открытые fd
+ls /proc/&lt;PID&gt;/fd/ | wc -l
+
+# 3. Посмотреть, что открыто (файлы, сокеты)
+ls -la /proc/&lt;PID&gt;/fd/
+
+# 4. Найти конкретные сокеты
+lsof -p &lt;PID&gt; | grep -i socket
+
+# 5. Посмотреть, сколько сокетов в TIME_WAIT
+ss -tnp | grep TIME_WAIT | wc -l
+
+# 6. Проверить лимиты системы
+cat /proc/sys/fs/file-max
+sysctl fs.file-max
+</code></pre>
+<p><strong>Типичные причины утечки fd:</strong>
+- Не закрытые файлы/сокеты
+- Connection pool без лимита
+- Забытый <code>close()</code> в исключении</p>
+<h3 id="17-io-bottleneck">17. Как диагностировать проблему с диском (I/O bottleneck)</h3>
+<pre><code class="language-bash"># 1. Посмотреть загрузку дисков
+iostat -x 1 5
+# %util &gt; 80% — диск загружен
+# await &gt; 10ms — высокие задержки
+
+# 2. Найти процессы, читающие/пишущие на диск
+iotop
+iotop -o -p &lt;PID&gt;
+
+# 3. Посмотреть, какие файлы активно используются
+lsof +D /var/log/ 2&gt;/dev/null
+
+# 4. Проверить свободное место
+df -h
+df -i  # inode
+
+# 5. Найти крупные файлы, которые могут быть причинами
+du -sh /var/log/*
+find / -type f -size +1G 2&gt;/dev/null
+
+# 6. Проверить здоровье диска (smart)
+smartctl -a /dev/sda
+</code></pre>
+<h3 id="18-log-levels-buffering">18. Как настроить логи для отладки (log levels, buffering)</h3>
+<pre><code class="language-bash"># 1. Увеличить уровень логирования (для Java Spring Boot)
+# В application.yaml:
+logging.level.com.myapp=DEBUG
+
+# Через переменные окружения:
+export LOGGING_LEVEL_COM_MYAPP=DEBUG
+
+# 2. Посмотреть логи в реальном времени
+tail -f /var/log/myapp/app.log
+journalctl -f -u myapp
+
+# 3. Найти ошибки за определённый период
+grep &quot;ERROR&quot; /var/log/myapp/app.log | grep &quot;2024-01-15&quot;
+
+# 4. Структурированные логи (JSON)
+jq '.level == &quot;ERROR&quot;' /var/log/myapp/app.json
+
+# 5. Отладка без перезапуска (Java)
+# JMX console или arthas:
+logset -d com.myapp -l DEBUG
+</code></pre>
+<h3 id="19-health-check">19. Как проверить, работает ли процесс (health check)</h3>
+<pre><code class="language-bash"># 1. Проверить, что процесс жив
+ps -p &lt;PID&gt;
+
+# 2. HTTP health check
+curl -f http://localhost:8080/actuator/health
+curl -f http://localhost:8080/health
+
+# 3. Проверить, что порт слушается
+nc -zv localhost 8080
+
+# 4. Для Docker:
+docker ps | grep &lt;имя&gt;
+docker inspect &lt;контейнер&gt; | grep -i health
+
+# 5. Для Kubernetes:
+kubectl get pods -n &lt;namespace&gt;
+kubectl describe pod &lt;pod&gt; | grep -A 5 &quot;Liveness&quot;
+kubectl exec &lt;pod&gt; -- curl -f http://localhost:8080/health
+
+# 6. Проверить, что процесс не zombie
+ps aux | awk '$8 == &quot;Z&quot; {print $2, $11}'
+</code></pre>
+<h3 id="20-systemd-prometheus">20. Как настроить мониторинг процессов (systemd, Prometheus)</h3>
+<pre><code class="language-ini"># /etc/systemd/system/monitor.service
+[Unit]
+Description=Process Monitor
+After=network.target
+
+[Service]
+Type=simple
+User=monitor
+ExecStart=/opt/monitor/bin/check_processes.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-bash">#!/bin/bash
+# check_processes.sh
+# Проверка, что ключевые процессы работают
+for proc in nginx postgresql redis; do
+  if ! pgrep -x &quot;$proc&quot; &gt; /dev/null; then
+    echo &quot;[$(date)] ALERT: $proc is down&quot; | logger
+    # Отправить уведомление (email, slack)
+    curl -X POST -d &quot;{\&quot;text\&quot;:\&quot;$proc down\&quot;}&quot; https://hooks.slack.com/services/XXX
+  fi
+done
+</code></pre>
+<p><strong>Прометей + node_exporter:</strong></p>
+<pre><code class="language-yaml"># prometheus.yml
+scrape_configs:
+  - job_name: 'node'
+    static_configs:
+      - targets: ['localhost:9100']
+
+# Метрики:
+# node_cpu_seconds_total
+# node_memory_MemAvailable_bytes
+# node_filesystem_avail_bytes
+</code></pre>
+<h3 id="21-permission-denied">21. Как найти и исправить permission denied</h3>
+<pre><code class="language-bash"># 1. Посмотреть права на файл
+ls -la /path/to/file
+
+# 2. Посмотреть, кто владелец
+stat /path/to/file
+
+# 3. Исправить права (только если нужно!)
+chmod +x /path/to/script.sh
+chown app:app /path/to/file
+
+# 4. Проверить, нет ли ACL
+getfacl /path/to/file
+
+# 5. Для SELinux (RHEL/CentOS):
+ls -Z /path/to/file
+chcon -R -u system_u -r object_r -t httpd_sys_content_t /var/www/html
+restorecon -Rv /var/www/html
+
+# 6. Проверить, не заблокирован ли файрволом
+iptables -L -n | grep &lt;порт&gt;
+</code></pre>
+<h3 id="22-timeout">22. Как отладить проблему с таймаутами (timeout)</h3>
+<pre><code class="language-bash"># 1. Посмотреть, где происходит timeout
+curl -v --max-time 30 http://localhost:8080/api
+
+# 2. Проверить, что порт открыт и отвечает быстро
+time nc -zv localhost 8080
+time curl http://localhost:8080/health
+
+# 3. Посмотреть, нет ли сетевых проблем
+ping -c 4 localhost
+mtr localhost
+
+# 4. Проверить, не исчерпаны ли connection pool
+ss -tnp | grep ESTABLISHED | wc -l
+ss -tnp | grep &lt;порт&gt; | wc -l
+
+# 5. Для Java: посмотреть thread dump (блокировки)
+jstack &lt;PID&gt; | grep -A 5 &quot;BLOCKED&quot;
+
+# 6. Проверить, нет ли медленных запросов в БД
+# PostgreSQL:
+SELECT pid, state, query_start, query FROM pg_stat_activity WHERE state = 'active' ORDER BY query_start LIMIT 10;
+</code></pre>
+<h3 id="23">23. Как настроить алерты на проблемы</h3>
+<pre><code class="language-yaml"># Prometheus Alertmanager
+alert_rules:
+  - alert: HighCPU
+    expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m]) * 100)) &gt; 90
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: &quot;High CPU usage on {{ $labels.instance }}&quot;
+
+  - alert: MemoryLow
+    expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 &lt; 10
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: &quot;Low memory on {{ $labels.instance }}&quot;
+
+  - alert: ServiceDown
+    expr: up == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: &quot;{{ $labels.job }} is down&quot;
+</code></pre>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

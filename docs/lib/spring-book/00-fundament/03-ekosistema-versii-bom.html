@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 3. Экосистема Spring, версии, BOM и как не утонуть в новостях</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 3. Экосистема Spring, версии, BOM и как не утонуть в новостях</h1>
+</header>
+<main>
+<h1 id="3-spring-bom">Глава 3. Экосистема Spring, версии, BOM и как не утонуть в новостях</h1>
+<blockquote>
+<p><strong>Уровень:</strong> zero → middle
+<strong>Время:</strong> 1.5–2 часа
+<strong>Цель:</strong> вы умеете сами определять, какие версии совместимы, что нового в актуальной линейке и где искать первоисточник. Это навык, который отличает middle от junior.</p>
+</blockquote>
+<h2 id="31">3.1. Карта экосистемы</h2>
+<pre><code class="language-text">                        ┌──────────────────────────────┐
+                        │   Spring Framework 7.x       │  ядро: IoC, AOP, TX, JDBC, Web, Test
+                        └──────────────┬───────────────┘
+                                       │
+                        ┌──────────────▼───────────────┐
+                        │   Spring Boot 4.x            │  автоконфигурация, стартеры, actuator,
+                        │  (auto-config + opinionated) │  упаковка, метрики, dev-experience
+                        └──────────────┬───────────────┘
+       ┌───────────────┬───────────────┼────────────────┬───────────────┬──────────────┐
+       ▼               ▼               ▼                ▼               ▼              ▼
+  Spring Data     Spring Security   Spring Cloud    Spring Batch   Spring AI     Spring Modulith
+  (JPA/JDBC/      (authn/authz,     (config,        (jobs, chunks) (LLM, RAG,    (модульный
+   Redis/Mongo/    OAuth2, JWT)      discovery,                      tools)        монолит)
+   Kafka...)                         gateway)
+       │
+   Spring for Apache Kafka, AMQP, Pulsar, Integration, GraphQL, Session, REST Docs, gRPC, Shell, Retry → core
+</code></pre>
+<p>Ключевая мысль: <strong>Boot не заменяет Framework</strong>. Boot — это слой <em>мнений</em> (opinions) и автоконфигурации над Framework и сторонними библиотеками. Всё, что вы делаете в Boot, — это ordinary Spring beans.</p>
+<table>
+<thead>
+<tr>
+<th>Проект</th>
+<th>Зачем нужен</th>
+<th>Когда встречается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spring Framework</td>
+<td>IoC, AOP, транзакции, JDBC, MVC/WebFlux, TestContext</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td>Spring Boot</td>
+<td>автоконфиг, стартеры, actuator, jar/образы</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td>Spring Data</td>
+<td>репозитории, единая модель доступа к данным</td>
+<td>почти всегда</td>
+</tr>
+<tr>
+<td>Spring Security</td>
+<td>аутентификация/авторизация, OAuth2/OIDC</td>
+<td>почти всегда</td>
+</tr>
+<tr>
+<td>Spring Cloud</td>
+<td>распределённые системы: config server, gateway, circuit breakers</td>
+<td>микросервисы</td>
+</tr>
+<tr>
+<td>Spring Batch</td>
+<td>пакетные задания, chunk-processing</td>
+<td>отчётность, ETL</td>
+</tr>
+<tr>
+<td>Spring for Apache Kafka</td>
+<td>продюсеры/консьюмеры, retry topics, streams</td>
+<td>событийная архитектура</td>
+</tr>
+<tr>
+<td>Spring AI</td>
+<td>LLM-клиенты, embeddings, vector stores, tool calling</td>
+<td>AI-фичи</td>
+</tr>
+<tr>
+<td>Spring Modulith</td>
+<td>модульный монолит, проверка границ, event publication registry</td>
+<td>«монолит, который не превращается в кашу»</td>
+</tr>
+<tr>
+<td>Spring gRPC</td>
+<td>gRPC-серверы/клиенты (в Boot <strong>с 4.1</strong>)</td>
+<td>внутренний RPC</td>
+</tr>
+<tr>
+<td>Micrometer</td>
+<td>метрики/трейсинг-фасад (не Spring-проект, но «родной»)</td>
+<td>observability</td>
+</tr>
+</tbody>
+</table>
+<h2 id="32-2026">3.2. Матрица совместимости (состояние на ноябрь 2026)</h2>
+<table>
+<thead>
+<tr>
+<th>Spring Boot</th>
+<th>Spring Framework</th>
+<th>Spring Security</th>
+<th>Spring Data</th>
+<th>Java baseline</th>
+<th>Статус</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>4.1.x</strong> (4.1.2)</td>
+<td>7.0.x</td>
+<td>7.0.x</td>
+<td>2025.1.x</td>
+<td>17 (реком. 25)</td>
+<td><strong>актуальная рекомендуемая</strong></td>
+</tr>
+<tr>
+<td>4.0.x (4.0.9)</td>
+<td>7.0.x</td>
+<td>7.0.x</td>
+<td>2025.1.x</td>
+<td>17</td>
+<td>maintenance</td>
+</tr>
+<tr>
+<td>4.2.0 (RC2 на момент написания)</td>
+<td><strong>7.1.x</strong></td>
+<td>7.1.x</td>
+<td>2026.0.x</td>
+<td>17+</td>
+<td>ожидается GA в ноябре 2026</td>
+</tr>
+<tr>
+<td><strong>3.5.x</strong></td>
+<td>6.2.x</td>
+<td>6.5.x</td>
+<td>2025.0.x</td>
+<td>17 (реком. 21)</td>
+<td>последняя линейка 3.x; OSS-поддержка завершилась в 2026, далее коммерческая</td>
+</tr>
+<tr>
+<td>3.4.x и ниже</td>
+<td>6.1.x и ниже</td>
+<td>6.3/6.4</td>
+<td>2024.x</td>
+<td>17</td>
+<td>вне OSS-поддержки</td>
+</tr>
+</tbody>
+</table>
+<p>Точные даты всегда сверяйте на <a href="https://spring.io/projects/spring-boot#support">https://spring.io/projects/spring-boot#support</a>.</p>
+<p><strong>Правило каденса:</strong> новая minor/major версия Boot выходит <strong>каждые 6 месяцев — в мае и ноябре</strong> (четверг после третьего понедельника). Патчи — по мере необходимости. Minor поддерживается минимум 12 месяцев, major — минимум 3 года при условии использования поддерживаемой minor.</p>
+<p><strong>Как это использовать practically:</strong>
+* Прод-сервис: держите <strong>последнюю minor минус ноль или одна</strong> (то есть 4.1.x, когда вышла 4.2 — можно ещё месяц-два на 4.1).
+* Патчи — обновляйте <strong>всегда и быстро</strong> (это багфиксы и CVE, обратная совместимость сохраняется).
+* Major — планируйте как проект на 1–3 спринта (глава 29 — полный чек-лист миграции 3.5 → 4.x).</p>
+<h2 id="33-spring-framework-7-boot-4">3.3. Что принципиально нового в Spring Framework 7 / Boot 4</h2>
+<p>Это «карта изменений», по которой мы будем расставлять пометки <strong>[4.x]</strong> в книге. Всё перечисленное разобрано в соответствующих главах.</p>
+<p><strong>Spring Framework 7.0:</strong>
+* <strong>Jakarta EE 11 baseline</strong>: Servlet 6.1 (Tomcat 11, Jetty 12.1), JPA 3.2 (Hibernate ORM 7.1/7.2), Bean Validation 3.1 (Hibernate Validator 9), WebSocket 2.2, Kotlin 2.2, JUnit 6, GraalVM 25.
+* <strong>JSpecify null-safety</strong> вместо <code>org.springframework.lang.*</code>: аннотации <code>org.jspecify.annotations.Nullable/NonNull</code>, включая дженерики и массивы. Kotlin-проекты почувствуют это сильнее всего.
+* <strong>Resilience в ядре</strong>: <code>org.springframework.core.retry.RetryTemplate</code>, <code>@Retryable</code>, <code>@ConcurrencyLimit</code>, включается <code>@EnableResilientMethods</code>. Spring Retry как отдельный проект больше не управляется Boot.
+* <strong>API versioning</strong> в MVC и WebFlux — первоклассная поддержка (<code>spring.mvc.apiversion.*</code>).
+* <strong>HTTP-интерфейсы</strong>: <code>@ImportHttpServices</code> + групповая конфигурация клиентов; <code>RestTemplate</code> объявлен deprecated в документации (в 7.1 — <code>@Deprecated</code>).
+* <strong><code>BeanRegistrar</code></strong> — программная регистрация бинов (глава 6).
+* <strong><code>@Proxyable</code></strong> — управление типом прокси per-bean; единый дефолт CGLIB для всех proxy-процессоров.
+* <strong><code>RestTestClient</code></strong> — новый тестовый клиент (заменяет <code>TestRestTemplate</code> в новых проектах).
+* <strong>Jackson 3</strong> (<code>tools.jackson</code>) по умолчанию, Jackson 2 — deprecated-путь.
+* <strong><code>JmsClient</code></strong>, улучшенный <code>JdbcClient</code> (fetch size, max rows, query timeout).
+* Удалено: <code>spring-jcl</code> (заменён Apache Commons Logging), <code>javax.annotation</code>/<code>javax.inject</code>, Undertow-специфика, <code>ListenableFuture</code>, OkHttp3, суффиксный паттерн-матчинг и trailing-slash matching.
+* <code>HttpHeaders</code> больше <strong>не</strong> <code>MultiValueMap</code> — ломающее изменение API.
+* Class-File API (JEP 484) вместо ASM на Java 24+; <code>PathPattern</code> умеет <code>/**/pages/index.html</code>.
+* Безопасность SpEL: лимит операций (10 000 по умолчанию, с 7.0.8), <code>SimpleEvaluationContext</code> без компиляции по умолчанию (с 7.0.9).</p>
+<p><strong>Spring Boot 4.0:</strong>
+* <strong>Модуляризация</strong>: вместо «толстых» jar-ов — <code>spring-boot-&lt;technology&gt;</code>, пакеты <code>org.springframework.boot.&lt;technology&gt;</code>, стартеры <code>spring-boot-starter-&lt;technology&gt;</code> и <strong>тестовые стартеры</strong> <code>spring-boot-starter-&lt;technology&gt;-test</code>.
+* <code>spring-boot-starter-web</code> → <strong><code>spring-boot-starter-webmvc</code></strong>; <code>starter-aop</code> → <strong><code>starter-aspectj</code></strong>; oauth2-стартеры → <code>starter-security-oauth2-*</code>.
+* Flyway/Liquibase и др. теперь требуют <strong>свой стартер</strong>.
+* <strong>Jackson 3</strong> + <code>JsonMapper</code>/<code>XmlMapper</code> бины; <code>Jackson2ObjectMapperBuilderCustomizer</code> → <code>JsonMapperBuilderCustomizer</code>; <code>@JsonComponent</code> → <code>@JacksonComponent</code>; <code>@JsonMixin</code> → <code>@JacksonMixin</code>.
+* <strong>Тесты</strong>: <code>@SpringBootTest</code> больше не даёт MockMvc/<code>TestRestTemplate</code>/<code>WebClient</code> «сам» — нужны <code>@AutoConfigureMockMvc</code> и др.; <code>@MockBean</code>/<code>@SpyBean</code> удалены (используйте <code>@MockitoBean</code>/<code>@MockitoSpyBean</code>); <code>MockitoTestExecutionListener</code> удалён.
+* <strong>Actuator</strong>: liveness/readiness-группы включены по умолчанию; новый <code>spring-boot-starter-opentelemetry</code>; <code>management.tracing.enabled</code> → <code>management.tracing.export.enabled</code>.
+* Hibernate 7.2, HikariCP 7, Flyway 11.11, Liquibase 5, Testcontainers 2.0, Micrometer 1.16, Reactor 2025.0, Kafka 4.1, Tomcat 11.
+* <code>spring.dao.exceptiontranslation.enabled</code> → <code>spring.persistence.exceptiontranslation.enabled</code>; <code>@EntityScan</code> переехал в <code>org.springframework.boot.persistence.autoconfigure</code>.
+* DevTools LiveReload выключен по умолчанию; uber-jar больше не включает <code>optional</code>-зависимости; classic loader и «fully executable» jar-скрипты удалены.
+* Spring Authorization Server — <strong>часть Spring Security 7</strong>.</p>
+<p><strong>Spring Boot 4.1 (июнь 2026):</strong>
+* <strong>Spring gRPC</strong> внутри Boot (серверы/клиенты, тестирование, Netty или Servlet/HTTP2).
+* Jackson: общие <code>spring.jackson.read.*</code>/<code>write.*</code>, <code>spring.jackson.factory.*</code> (лимиты чтения/записи), <code>HandlerInstantiator</code> из бинов контекста, <code>JsonFactoryBuilderCustomizer</code> и др.
+* <code>spring.config.import</code> с указанием кодировки; уточнены режимы <code>spring.data.jpa.repositories.bootstrap-mode</code>; jOOQ 3.20 (Java 21+); временный каталог Tomcat чистится при закрытии контекста.
+* Всё, что было deprecated в 4.0, <strong>удалено</strong>.</p>
+<blockquote>
+<p><strong>Как читать этот список на практике:</strong> если вы пришли из 3.x, вам нужны три вещи — таблица стартеров (глава 9), таблица свойств и тестовых аннотаций (глава 29) и Jackson-миграция (глава 18). Остальное — эволюция без боли.</p>
+</blockquote>
+<h2 id="34-bom-dependency-management">3.4. BOM и dependency management: как это работает</h2>
+<p><strong>BOM (Bill of Materials)</strong> — pom с <code>&lt;dependencyManagement&gt;</code>, который фиксирует версии сотен артефактов, протестированных вместе.</p>
+<p>Maven, вариант «parent»:</p>
+<pre><code class="language-xml">&lt;parent&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+  &lt;version&gt;4.1.2&lt;/version&gt;
+&lt;/parent&gt;
+</code></pre>
+<p>Maven, вариант «import» (когда есть корпоративный parent):</p>
+<pre><code class="language-xml">&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-dependencies&lt;/artifactId&gt;
+      &lt;version&gt;4.1.2&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;
+      &lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+</code></pre>
+<p>Gradle:</p>
+<pre><code class="language-kotlin">dependencies { implementation(platform(&quot;org.springframework.boot:spring-boot-dependencies:4.1.2&quot;)) }
+</code></pre>
+<p><strong>Переопределение версии</strong> — только осознанно:</p>
+<pre><code class="language-xml">&lt;properties&gt;
+  &lt;postgresql.version&gt;42.7.8&lt;/postgresql.version&gt;   &lt;!-- работает с parent-ом Boot --&gt;
+&lt;/properties&gt;
+</code></pre>
+<pre><code class="language-kotlin">extra[&quot;postgresql.version&quot;] = &quot;42.7.8&quot;              // при io.spring.dependency-management
+// или нативно:
+dependencies { implementation(&quot;org.postgresql:postgresql:42.7.8&quot;) }
+</code></pre>
+<p>Диагностика:</p>
+<pre><code class="language-bash">./mvnw dependency:tree -Dincludes=org.springframework
+./mvnw help:effective-pom
+./gradlew dependencies --configuration runtimeClasspath
+./gradlew dependencyInsight --dependency jackson-databind
+</code></pre>
+<p><strong>Три правила, которые спасают недели отладки:</strong>
+1. Никогда не смешивайте major-версии Spring-проектов между линейками (Framework 6.2 + Boot 4 = гарантированный <code>NoSuchMethodError</code>).
+2. Не задавайте версии Spring-артефактов руками. Вообще. Только через BOM.
+3. Сторонние библиотеки, которых нет в BOM (Spring Cloud, Testcontainers-экзотика, MapStruct), версионируйте сами и проверяйте совместимость по их матрицам.</p>
+<h2 id="35-spring-cloud">3.5. Spring Cloud: отдельный поезд</h2>
+<p>Spring Cloud живёт в собственной нумерации release train и <strong>привязан к minor Boot</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Spring Cloud</th>
+<th>Совместим с Boot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2025.0.x (Northfields)</td>
+<td>3.5.x</td>
+</tr>
+<tr>
+<td>2025.1.x (Northfields, продолжение)</td>
+<td>4.0.x</td>
+</tr>
+<tr>
+<td>2026.0.x (Paddington)</td>
+<td>4.1.x / 4.2.x</td>
+</tr>
+</tbody>
+</table>
+<p>Подключается как BOM:</p>
+<pre><code class="language-xml">&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-cloud-dependencies&lt;/artifactId&gt;
+      &lt;version&gt;2026.0.0&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;&lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+</code></pre>
+<p>Актуальную таблицу смотрите в Spring Cloud «Supported Versions». В этой книге Cloud — за рамками (мы строим глубокий монолит), но правило совместимости знать обязательно.</p>
+<h2 id="36">3.6. Где искать правду (и в каком порядке)</h2>
+<ol>
+<li><strong>Reference documentation</strong> конкретной версии: <code>docs.spring.io/spring-boot/4.1/</code>, <code>docs.spring.io/spring-framework/reference/7.0/</code>. Всегда проверяйте версию в URL — «current» может указывать на snapshot.</li>
+<li><strong>Release Notes</strong> на wiki: <code>Spring-Boot-4.1-Release-Notes</code>, <code>Spring-Framework-7.0-Release-Notes</code>. Это первоисточник «что изменилось».</li>
+<li><strong>Migration Guide</strong> + <strong>Configuration Changelog</strong> — для переименованных свойств.</li>
+<li><strong>Appendix: application properties</strong> — полный список свойств с типами и дефолтами.</li>
+<li><strong>Javadoc</strong> — когда нужно понять контракт метода.</li>
+<li><strong>Исходники на GitHub</strong> — финальная инстанция. <code>Ctrl+Shift+F</code> по <code>spring-projects/spring-boot</code> отвечает на 90 % вопросов «а как оно на самом деле».</li>
+<li>Блог spring.io — анонсы с объяснением мотивации (например, «Modularizing Spring Boot», «The state of HTTP clients in Spring», «Null-safe applications with Spring Boot 4»).</li>
+</ol>
+<p>Инструменты, которые стоит поставить:</p>
+<pre><code class="language-bash"># Spring CLI: быстрый скелет и «что добавить для фичи»
+spring init --dependencies=webmvc,data-jpa my-app
+spring boot new my-app
+
+# Проверка обновлений
+./mvnw versions:display-property-updates
+./gradlew dependencyUpdates           # плагин ben-manes
+
+# Автоматические миграции кода
+./mvnw org.openrewrite.maven:rewrite-maven-plugin:run \
+  -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:LATEST \
+  -Drewrite.activeRecipes=org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0
+</code></pre>
+<p>Плюс Renovate/Dependabot в репозитории — чтобы патчи приходили сами.</p>
+<h2 id="37">3.7. Как читать эту книгу: система пометок</h2>
+<table>
+<thead>
+<tr>
+<th>Пометка</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[4.x]</strong></td>
+<td>только/иначе в Spring Boot 4.x + Framework 7</td>
+</tr>
+<tr>
+<td><strong>[3.5]</strong></td>
+<td>только/иначе в Spring Boot 3.5.x + Framework 6.2</td>
+</tr>
+<tr>
+<td><strong>⚙️ Под капотом</strong></td>
+<td>разбор внутренностей: классы, порядок вызовов, исходники</td>
+</tr>
+<tr>
+<td><strong>🪤 Грабли</strong></td>
+<td>типичная ошибка и её симптом</td>
+</tr>
+<tr>
+<td><strong>🎯 Middle+</strong></td>
+<td>то, что спрашивают на собеседовании уровня middle и выше</td>
+</tr>
+<tr>
+<td><strong>🧪 Практика</strong></td>
+<td>задание, которое надо сделать руками</td>
+</tr>
+</tbody>
+</table>
+<p>Основной трек изложения — <strong>4.x</strong>. Всё, что отличается в 3.5, идёт врезкой. Если вы работаете на 3.5 — читайте врезки как «ваш вариант по умолчанию», а пометки [4.x] — как «куда вы придёте после апгрейда».</p>
+<h2 id="38">3.8. Практика</h2>
+<ol>
+<li>Откройте <code>dependency:tree</code> своего проекта и найдите: версию Spring Framework, Hibernate, Jackson, HikariCP. Запишите их — это ваш реальный стек, а не то, что вы «думали, что поставили».</li>
+<li>Найдите в Appendix документации свойство <code>spring.jpa.open-in-view</code>. Запомните его дефолт (<code>true</code>) — в главе 14 мы объясним, почему его выключают.</li>
+<li>Откройте Release Notes 4.0 и найдите три изменения, которые затрагивают ваш текущий рабочий проект.</li>
+<li>Настройте Renovate/Dependabot на учебный репозиторий.</li>
+</ol>
+<h2 id="39-">3.9. Чек-лист</h2>
+<ul>
+<li>[ ] Могу по памяти назвать соответствие Boot 4.1 ↔ Framework 7.0 ↔ Security 7.0 ↔ Data 2025.1.</li>
+<li>[ ] Знаю каденс релизов (май/ноябрь) и политику поддержки.</li>
+<li>[ ] Умею посмотреть effective-pom/dependency tree и переопределить версию через свойство.</li>
+<li>[ ] Понимаю, почему Spring Cloud версионируется отдельно.</li>
+<li>[ ] Знаю порядок источников: reference → release notes → migration guide → changelog → исходники.</li>
+</ul>
+<hr />
+<p><strong>Назад:</strong> <a href="02-okruzhenie-i-pervyj-proekt.html">Глава 2</a> · <strong>Дальше:</strong> <a href="../01-core/04-ioc-di.html">Глава 4. IoC и DI →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

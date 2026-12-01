@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date/Time API и файловый ввод-вывод</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Date/Time API и файловый ввод-вывод</h1>
+</header>
+<main>
+<h1 id="datetime-api-">Date/Time API и файловый ввод-вывод</h1>
+<blockquote>
+<p>Что проверяют: java.time вместо Date/Calendar, Period против Duration, try-with-resources, потоковую обработку файлов.</p>
+</blockquote>
+<p><a id="r25-t1"></a>
+<strong>1. [Классика] Возраст в полных годах</strong></p>
+<pre><code class="language-java">static int age(LocalDate birth, LocalDate today) {
+    return Period.between(birth, today).getYears();
+}
+// нюанс 29 февраля: Period.between корректно вернёт год и в невисокосном году (28.02+1 день = 01.03)
+</code></pre>
+<p>Фоллоу-ап: «сколько дней до следующего дня рождения» — <code>ChronoUnit.DAYS.between(today, nextBirthday)</code>; почему НЕ <code>(today.toEpochDay() - birth.toEpochDay()) / 365</code> (високосные).</p>
+<p><a id="r25-t2"></a>
+<strong>2. [Классика] Прибавить N рабочих дней</strong></p>
+<pre><code class="language-java">static LocalDate plusBusinessDays(LocalDate date, int days) {
+    LocalDate res = date;
+    int added = 0;
+    while (added &lt; days) {
+        res = res.plusDays(1);
+        DayOfWeek dow = res.getDayOfWeek();
+        if (dow != DayOfWeek.SATURDAY &amp;&amp; dow != DayOfWeek.SUNDAY) added++;
+    }
+    return res;
+}
+</code></pre>
+<p>Ограничение озвучить: праздники не учтены — нужен календарь праздников (список дат или ProductionCalendar-зависимость). Period — календарные единицы, Duration — точные секунды: это различие спрашивают почти всегда.</p>
+<p><a id="r25-t3"></a>
+<strong>3. [Классика] Частота слов в файле</strong></p>
+<pre><code class="language-java">try (Stream&lt;String&gt; lines = Files.lines(Path.of(&quot;book.txt&quot;))) {   // Stream нужно ЗАКРЫВАТЬ — дескриптор файла!
+    Map&lt;String, Long&gt; freq = lines
+        .flatMap(l -&gt; Arrays.stream(l.split(&quot;\\W+&quot;)))
+        .filter(w -&gt; !w.isEmpty())
+        .collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting()));
+    System.out.println(freq.getOrDefault(&quot;the&quot;, 0L));
+}
+</code></pre>
+<p>Три обязательных пункта: try-with-resources над stream от Files (иначе утечка дескриптора), Files.lines — лениво и не грузит файл в память, большие файлы — ок; кодировка: <code>Files.lines(path, StandardCharsets.UTF_8)</code>.</p>
+<p><a id="r25-t4"></a>
+<strong>4. [Классика|hard] Парсер CSV-строки с кавычками</strong>
+<code>book, second,author,"quoted, comma"</code> → поля не рвать по запятой внутри кавычек.</p>
+<pre><code class="language-java">static List&lt;String&gt; parseCsvLine(String line) {
+    List&lt;String&gt; fields = new ArrayList&lt;&gt;();
+    StringBuilder cur = new StringBuilder();
+    boolean inQuotes = false;
+    for (int i = 0; i &lt; line.length(); i++) {
+        char c = line.charAt(i);
+        if (c == '&quot;') {
+            inQuotes = !inQuotes;             // кавычки в поле не сохраняем (упрощение)
+        } else if (c == ',' &amp;&amp; !inQuotes) {
+            fields.add(cur.toString());
+            cur.setLength(0);
+        } else {
+            cur.append(c);
+        }
+    }
+    fields.add(cur.toString());               // последнее поле
+    return fields;
+}
+</code></pre>
+<p>Состояние <code>inQuotes</code> меняет смысл запятой — классический конечный автомат. Обсудить ограничения: удвоенные кавычки <code>""</code> внутри поля, переводы строк внутри кавычек — для полного CSV есть библиотека (opencsv, Jackson CSV); на интервью важен сам автомат.</p>
+<p><a id="r25-t5"></a>
+<strong>5. [Классика] Форматирование даты: локаль и паттерн</strong>
+<code>2026-11-13T14:30:00Z</code> → «13 ноября 2026, 16:30» (Europe/Moscow).</p>
+<pre><code class="language-java">static String format(Instant instant) {
+    ZonedDateTime dt = instant.atZone(ZoneId.of(&quot;Europe/Moscow&quot;));
+    return dt.format(DateTimeFormatter.ofPattern(&quot;d MMMM yyyy, HH:mm&quot;, Locale.RUSSIAN));
+}
+</code></pre>
+<p>Обсудить: <code>DateTimeFormatter</code> неизменяем и thread-safe → static final; <code>LocalDate</code>/<code>LocalTime</code> vs <code>Instant</code>/<code>ZonedDateTime</code> — почему Instant для хранения, ZonedDateTime для отображения; <code>DateTimeFormatterBuilder</code> для сложных форматов.</p>
+<p><a id="r25-t6"></a>
+<strong>6. [Классика] Сравнение дат: Duration vs Period</strong>
+Сколько секунд между <code>2026-01-01T00:00</code> и <code>2026-12-31T23:59:59</code>? Сколько лет между <code>1990-06-15</code> и <code>2026-11-13</code>?</p>
+<pre><code class="language-java">// Точное время — Duration (секунды/нано):
+Duration d = Duration.between(
+    LocalDateTime.of(2026, 1, 1, 0, 0),
+    LocalDateTime.of(2026, 12, 31, 23, 59, 59));
+d.getSeconds(); // 31 622 399
+
+// Календарные единицы — Period (годы/месяцы/дни):
+Period p = Period.between(LocalDate.of(1990, 6, 15), LocalDate.of(2026, 11, 13));
+p.getYears(); // 36
+p.getMonths(); // 5
+p.getDays(); // 29
+</code></pre>
+<p>Ключевое различие: <code>Duration</code> — фиксированное количество секунд, <code>Period</code> — календарные единицы (месяцы разной длины). Складывать Period с LocalDate: <code>date.plus(period)</code>. Складывать Duration с LocalDateTime: <code>dt.plus(duration)</code>.</p>
+<p><a id="r25-t7"></a>
+<strong>7. [hard] Чтение большого файла чанками (без OOM)</strong>
+Файл 2 ГБ, память 512 МБ. Прочитать и посчитать сумму чисел (по одному на строку).</p>
+<pre><code class="language-java">static long sum(Path path) throws IOException {
+    long total = 0;
+    try (BufferedReader br = Files.newBufferedReader(path)) {
+        String line;
+        while ((line = br.readLine()) != null) {
+            total += Long.parseLong(line.trim());
+        }
+    }
+    return total;
+}
+// Альтернатива — Files.newByteChannel + ByteBuffer (chunk 8KB):
+try (FileChannel ch = FileChannel.open(path, StandardOpenOption.READ)) {
+    ByteBuffer buf = ByteBuffer.allocateDirect(8192);
+    long total = 0;
+    while (ch.read(buf) != -1) {
+        buf.flip();
+        // парсинг чисел из буфера (учитывать, что число может обрезаться по границе чанка)
+        buf.clear();
+    }
+}
+</code></pre>
+<p>Обсудить: <code>BufferedReader</code> — строки, <code>FileChannel</code> — байты (быстрее, без String аллокаций); <code>allocateDirect</code> — off-heap, не давит на GC; <code>MMap</code> для очень больших файлов (но OOM при недостатке виртуальной памяти).</p>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,3239 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring / Spring Boot</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Spring / Spring Boot</h1>
+</header>
+<main>
+<h1 id="spring-spring-boot">Spring / Spring Boot</h1>
+<h3 id="1-dependency-injection-ioc">1. Что такое Dependency Injection и IoC</h3>
+<p><strong>IoC (Inversion of Control — инверсия контроля)</strong> — принцип, при котором управление жизненным циклом объектов (создание, связывание, уничтожение) переносится из кода приложения во внешний контейнер. Контейнер решает, когда и как создать объект, и передаёт ему готовые зависимости.</p>
+<p><strong>Dependency Injection (DI)</strong> — конкретная реализация IoC, при которой объект получает зависимости извне (от контейнера Spring). Контейнер управляет созданием бинов и их связыванием, внедряя зависимости в поля, конструктор или сеттеры. Это обеспечивает слабую связанность, упрощает тестирование (зависимости можно подменить моками) и делает код гибким.</p>
+<p><strong>IoC vs DI:</strong> IoC — широкий принцип, DI — один из способов реализации. Другой способ — Service Locator (объект сам запрашивает зависимости через <code>context.getBean()</code>), который нарушает слабую связанность.</p>
+<p><strong>Trade-offs:</strong>
+- DI через Spring: мощно, декларативно, но магическое поведение (AOP-прокси) затрудняет отладку.
+- Без DI (Service Locator): проще, но скрытые зависимости, сложнее тестировать.
+- Constructor vs field injection: constructor = final fields + explicit, field = проще, но null-состояние.</p>
+<pre><code class="language-java">// ❌ Без DI: объект создаёт свои зависимости сам
+public class OrderService {
+    private final UserRepository userRepo = new UserRepositoryImpl();
+    private final PaymentService paymentService = new PaymentServiceImpl();
+}
+
+// ✅ С DI: зависимости внедряются извне
+@Service
+public class OrderService {
+    private final UserRepository userRepo;
+    private final PaymentService paymentService;
+
+    public OrderService(UserRepository userRepo, PaymentService paymentService) {
+        this.userRepo = userRepo;
+        this.paymentService = paymentService;
+    }
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph container [Spring IoC Container]
+        direction TB
+        A[OrderService] --&gt; B[UserRepository]
+        A --&gt; C[PaymentService]
+        C --&gt; D[PaymentGateway]
+    end
+    E[Client] --&gt;|&quot;calls&quot;| A
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n1
+    class D n2
+    class E n0
+</pre>
+<h3 id="2-constructor-setter-field-injection">2. В чём разница между constructor, setter и field injection</h3>
+<ul>
+<li><strong>Constructor injection</strong>: зависимости передаются через параметры конструктора. Поля могут быть <code>final</code>, объект не может быть создан в неполном состоянии.</li>
+<li><strong>Setter injection</strong>: зависимости передаются через вызовы setter-методов после создания объекта. Подходит для опциональных или переконфигурируемых зависимостей.</li>
+<li><strong>Field injection</strong>: зависимости внедряются напрямую в поля с помощью <code>@Autowired</code>. Поля не могут быть <code>final</code>, объект можно создать без зависимостей (они будут <code>null</code>).</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    subgraph lifecycle [Bean Lifecycle]
+        direction TB
+        A[1. Instantiation] --&gt; B[Constructor Injection]
+        B --&gt; C[2. Property Population]
+        C --&gt; D[3. Aware interfaces]
+        D --&gt; E[4. BPP before init]
+        E --&gt; F[&quot;5. @PostConstruct&quot;]
+        F --&gt; G[6. BPP after init]
+        G --&gt; H[7. Ready for use]
+        H --&gt; I[8. Destruction]
+    end
+    J[Constructor injection — поля final, объект полный сразу]
+    K[Setter injection — вызов setter'ов, опциональные зависимости]
+    L[&quot;Field injection — @Autowired на полях, через рефлексию&quot;]
+    J -.-&gt; B
+    K -.-&gt; C
+    L -.-&gt; C
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n2
+    class D n3
+    class E n4
+    class F n4
+    class G n4
+    class H n4
+    class I n4
+    class J n1
+    class K n2
+    class L n3
+</pre>
+<pre><code class="language-java">// ✅ Constructor injection — поля final
+@Service
+public class OrderService {
+    private final OrderRepository repo;
+    public OrderService(OrderRepository repo) {
+        this.repo = repo;
+    }
+}
+
+// Setter injection — опциональные зависимости
+@Service
+public class ReportService {
+    private MailSender mailSender;
+    @Autowired(required = false)
+    public void setMailSender(MailSender mailSender) {
+        this.mailSender = mailSender;
+    }
+}
+
+// ❌ Field injection — скрывает null-состояние
+@Service
+public class BadService {
+    @Autowired
+    private OrderRepository repo; // null до инициализации
+}
+</code></pre>
+<h3 id="3-injection">3. Какой тип injection рекомендуется использовать и почему</h3>
+<p>Рекомендуется <strong>constructor injection</strong>. Причины:
+- Позволяет объявить поля <code>final</code>, гарантируя неизменяемость и невозможность создания объекта в неполном состоянии.
+- Явно показывает обязательные зависимости в сигнатуре конструктора.
+- Упрощает модульное тестирование: зависимости можно передать напрямую в конструкторе без рефлексии и Spring-контекста.
+- Компилятор гарантирует, что все обязательные зависимости переданы.</p>
+<p>Spring официально признаёт только конструкторную и setter-инъекцию как правильные варианты; field injection считается устаревшей практикой.</p>
+<pre><code class="language-java">// ✅ Constructor injection — recommended
+@Service
+public class OrderService {
+    private final OrderRepository repo;
+    private final PaymentService payment;
+
+    public OrderService(OrderRepository repo, PaymentService payment) {
+        this.repo = repo;
+        this.payment = payment;
+    }
+}
+
+// ❌ Field injection — avoids final, null state
+@Service
+public class BadOrderService {
+    @Autowired
+    private OrderRepository repo;
+}
+</code></pre>
+<h3 id="4-bean-spring">4. Что такое Bean в Spring</h3>
+<p><strong>Bean (бин)</strong> — это объект, который создаётся, настраивается и управляется Spring IoC-контейнером. Важно различать два понятия:
+- <strong>BeanDefinition</strong> — <strong>определение</strong> бина (метаданные: класс, scope, dependencies, init/destroy methods). BeanDefinition регистрируется в <code>BeanDefinitionRegistry</code> при парсинге конфигурации.
+- <strong>Bean instance</strong> — <strong>экземпляр</strong>, созданный по определению. Для singleton — один на весь контекст; для prototype — новый при каждом <code>getBean()</code>.</p>
+<p>В отличие от обычного Java-объекта, созданного через <code>new</code>, жизненным циклом бина управляет Spring: он создаёт экземпляр, внедряет зависимости, вызывает методы инициализации и уничтожения. Бины определяются через аннотации (<code>@Component</code>, <code>@Service</code> и т.д.) или в конфигурационных классах (<code>@Bean</code>).</p>
+<pre><code class="language-java">// BeanDefinition vs Bean instance
+@Configuration
+public class AppConfig {
+    // BeanDefinition: метаданные (класс, scope, dependencies)
+    @Bean
+    public OrderService orderService() {
+        // Bean instance: экземпляр, созданный по определению
+        return new OrderService();
+    }
+}
+</code></pre>
+<h3 id="5-bean-spring">5. Как создать Bean в Spring</h3>
+<p>Основные способы:
+- <strong>Аннотации стереотипов</strong>: <code>@Component</code>, <code>@Service</code>, <code>@Repository</code>, <code>@Controller</code> на классе — Spring найдёт их при сканировании компонентов.
+- <strong><code>@Bean</code> в <code>@Configuration</code>-классе</strong>: метод, помеченный <code>@Bean</code>, возвращает объект, который регистрируется как бин. Позволяет создавать бины для сторонних классов, которые нельзя аннотировать.
+- <strong>XML-конфигурация</strong> (устаревший подход): <code>&lt;bean id="..." class="..."/&gt;</code>.</p>
+<pre><code class="language-java">// Способ 1: Аннотация стереотипа
+@Service
+public class OrderService { ... }
+
+// Способ 2: @Bean в @Configuration
+@Configuration
+public class AppConfig {
+    @Bean
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
+
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+    }
+}
+</code></pre>
+<h3 id="6-bean-lifecycle">6. Что такое Bean Lifecycle</h3>
+<p>Bean Lifecycle (жизненный цикл бина) — последовательность этапов от создания до уничтожения под управлением Spring-контейнера. Spring предоставляет хуки (callback-методы), позволяющие вмешаться в процесс на определённых стадиях: <code>@PostConstruct</code>, <code>@PreDestroy</code>, <code>InitializingBean.afterPropertiesSet()</code>, <code>DisposableBean.destroy()</code>, custom init/destroy-method.</p>
+<p>Жизненный цикл включает 8 этапов: Instantiation, Property Population, Aware interfaces, BeanPostProcessor.beforeInit, Initialization, BeanPostProcessor.afterInit, Ready for use, Destruction.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    A[1. Instantiation] --&gt; B[Constructor Injection]
+    B --&gt; C[&quot;2. Property Population — setter / field injection&quot;]
+    C --&gt; D[3. Aware interfaces — BeanNameAware, ApplicationContextAware]
+    D --&gt; E[4. BeanPostProcessor.postProcessBeforeInitialization]
+    E --&gt; F[&quot;5. Initialization — @PostConstruct / afterPropertiesSet / init-method&quot;]
+    F --&gt; G[6. BeanPostProcessor.postProcessAfterInitialization]
+    G --&gt; H[7. Ready for use]
+    H --&gt; I[&quot;8. Destruction — @PreDestroy / destroy / destroy-method&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+
+    class A n0
+    class B n1
+    class C n2
+    class D n3
+    class E n3
+    class F n3
+    class G n3
+    class H n4
+</pre>
+<h3 id="7-bean">7. Какие этапы жизненного цикла Bean (полное описание)</h3>
+<p><strong>1. Instantiation</strong> — контейнер создаёт экземпляр бина. Вызывается конструктор: безаргументный (setter/field injection) или с аргументами (constructor injection).</p>
+<p><strong>2. Property Population</strong> — Spring внедряет зависимости через setter-методы (<code>@Autowired</code> на setter) или напрямую в поля (<code>@Autowired</code> на поле, через рефлексию), а также разрешает <code>@Value</code> (подстановка значений из конфигурации, системных свойств, переменных окружения). </p>
+<p>Поля не могут быть <code>final</code>. Здесь внедряются <strong>все</strong> зависимости, помеченные <code>@Autowired</code> на полях/сеттерах, а не только «опциональные»: если вы смешали конструкторную и полевую инъекцию, то то, что указано в конструкторе, внедряется на шаге 1 (Instantiation), а то, что в поле — на этом шаге. Обязательность/опциональность регулируется не местом инъекции, а флагом <code>required = false</code> или использованием <code>Optional&lt;T&gt;</code>. Технически эта инъекция выполняется <code>AutowiredAnnotationBeanPostProcessor</code> внутри <code>populateBean()</code> (метод <code>postProcessProperties()</code>, в старых версиях — <code>postProcessPropertyValues()</code>), то есть <strong>до</strong> вызова <code>BeanPostProcessor.postProcessBeforeInitialization()</code>.</p>
+<p><strong>3. Aware interfaces</strong> — Spring проверяет, реализует ли бин интерфейсы-«осведомлённые»:
+- <code>BeanNameAware.setBeanName(String)</code> — бин узнаёт своё имя в контейнере.
+- <code>BeanFactoryAware.setBeanFactory(BeanFactory)</code> — бин получает ссылку на BeanFactory.
+- <code>ApplicationContextAware.setApplicationContext(ApplicationContext)</code> — бин получает ссылку на ApplicationContext.</p>
+<p>Вызовы выполняются в порядке: BeanNameAware → BeanFactoryAware → ApplicationContextAware.</p>
+<p><strong>4. BeanPostProcessor.postProcessBeforeInitialization()</strong> — вызывается для <strong>каждого</strong> зарегистрированного BeanPostProcessor. Обратите внимание: обработка <code>@Autowired</code> и <code>@Value</code> <strong>НЕ</strong> происходит здесь — она выполняется раньше, на этапе 2 (Property Population), через <code>postProcessProperties()</code> (см. выше). На этапе 4 работает <code>CommonAnnotationBeanPostProcessor</code>, который перехватывает и вызывает <strong><code>@PostConstruct</code></strong> (JSR-250) — именно поэтому <code>@PostConstruct</code> фактически запускается внутри этого шага, а не как отдельный пункт инициализации.</p>
+<p><strong>5. Initialization</strong> — собственно инициализация бина. Вызывается <strong>по порядку</strong>:
+1. <code>@PostConstruct</code>-аннотированный метод (JSR-250). Технически он запускается на <strong>предыдущем</strong> шаге (4) — внутри <code>CommonAnnotationBeanPostProcessor.postProcessBeforeInitialization()</code>, но по смыслу относится к началу инициализации.
+2. <code>afterPropertiesSet()</code> — если бин реализует <code>InitializingBean</code>.
+3. Custom init-method — метод, указанный в <code>@Bean(initMethod = "...")</code> или XML <code>&lt;bean init-method="..."&gt;</code>.</p>
+<p>Используются для загрузки кэша, открытия соединений, проверки конфигурации.</p>
+<p><strong>6. BeanPostProcessor.postProcessAfterInitialization()</strong> — вызывается для <strong>каждого</strong> BeanPostProcessor, после инициализации. Ключевой момент: именно здесь <strong>Spring AOP</strong> оборачивает бин в прокси (если есть <code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code> и т.д.). Возвращаемый объект может отличаться от исходного (прокси вместо оригинала).</p>
+<p><strong>7. Ready for use</strong> — бин полностью инициализирован и доступен для использования. Контейнер возвращает этот экземпляр при <code>getBean()</code>. Для singleton — один экземпляр на весь контекст.</p>
+<p><strong>8. Destruction</strong> — при закрытии контекста (<code>context.close()</code> / shutdown hook):
+1. <code>@PreDestroy</code>-аннотированный метод (JSR-250).
+2. <code>destroy()</code> — если бин реализует <code>DisposableBean</code>.
+3. Custom destroy-method — <code>@Bean(destroyMethod = "...")</code> или XML <code>&lt;bean destroy-method="..."&gt;</code>.</p>
+<p>Используются для освобождения ресурсов: закрытие соединений, остановка потоков, очистка кэша. Для <strong>prototype</strong> scope контейнер <strong>не</strong> вызывает destruction (бин не отслеживается после создания).</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+    @PostConstruct
+    public void init() {
+        // Вызывается на этапе 5
+    }
+
+    @PreDestroy
+    public void destroy() {
+        // Вызывается на этапе 8
+    }
+}
+</code></pre>
+<h3 id="8-beanpostprocessor">8. Что такое BeanPostProcessor</h3>
+<p><code>BeanPostProcessor</code> — это интерфейс Spring, позволяющий вмешаться в процесс инициализации бина до и после вызова методов инициализации. Он предоставляет два метода:
+- <code>postProcessBeforeInitialization()</code>: вызывается до <code>@PostConstruct</code> и <code>afterPropertiesSet()</code>.
+- <code>postProcessAfterInitialization()</code>: вызывается после инициализации; именно здесь Spring AOP оборачивает бины в прокси.</p>
+<p><code>BeanPostProcessor</code> — ключевой механизм, на котором построены многие функции Spring (аннотации, AOP, <code>@Transactional</code> и т.д.).</p>
+<pre><code class="language-java">@Component
+public class MyBeanPostProcessor implements BeanPostProcessor {
+    @Override
+    public Object postProcessBeforeInitialization(Object bean, String beanName) {
+        // Вызывается до @PostConstruct
+        return bean;
+    }
+
+    @Override
+    public Object postProcessAfterInitialization(Object bean, String beanName) {
+        // Вызывается после инициализации
+        return bean;
+    }
+}
+</code></pre>
+<h3 id="9-postconstruct-predestroy">9. Что делают методы с аннотацией @PostConstruct и @PreDestroy</h3>
+<ul>
+<li><strong><code>@PostConstruct</code></strong>: метод вызывается <strong>после</strong> создания экземпляра бина и внедрения всех зависимостей, но <strong>до</strong> того, как бин станет доступен для использования. Используется для инициализации (например, загрузки кэша, открытия ресурсов).</li>
+<li><strong><code>@PreDestroy</code></strong>: метод вызывается <strong>перед уничтожением</strong> бина при закрытии контекста. Используется для освобождения ресурсов (закрытия соединений, остановки потоков).</li>
+</ul>
+<p>Обе аннотации — стандарт JSR-250, считаются best practice для lifecycle-колбэков в современном Spring.</p>
+<pre><code class="language-java">@Service
+public class ConnectionPoolService {
+    private Pool pool;
+
+    @PostConstruct
+    public void init() {
+        // Вызывается после внедрения зависимостей
+        pool = new Pool();
+        pool.connect();
+    }
+
+    @PreDestroy
+    public void destroy() {
+        // Вызывается при закрытии контекста
+        pool.close();
+    }
+}
+</code></pre>
+<h3 id="10-scope-bean">10. Что такое scope Bean</h3>
+<p>Scope (область видимости) бина определяет, как долго живёт бин и сколько экземпляров создаётся для одного определения бина в контейнере. Разные scope позволяют управлять жизненным циклом бина в зависимости от потребностей приложения.</p>
+<p>Например, <code>singleton</code> — один экземпляр на весь контейнер (по умолчанию), <code>prototype</code> — новый экземпляр при каждом <code>getBean()</code>, <code>request</code> — один экземпляр на HTTP-запрос.</p>
+<pre><code class="language-java">// Singleton scope (по умолчанию)
+@Service
+@Scope(&quot;singleton&quot;)
+public class ConfigService {
+    // Один экземпляр на весь контейнер
+}
+
+// Prototype scope
+@Component
+@Scope(&quot;prototype&quot;)
+public class TempService {
+    // Новый экземпляр при каждом getBean()
+}
+</code></pre>
+<h3 id="11-scope-spring">11. Какие scope существуют в Spring</h3>
+<p>Spring поддерживает шесть scope:
+- <strong><code>singleton</code></strong> (по умолчанию): один экземпляр на контейнер.
+- <strong><code>prototype</code></strong>: новый экземпляр при каждом запросе бина.
+- <strong><code>request</code></strong>: один экземпляр на HTTP-запрос (только web-aware контекст).
+- <strong><code>session</code></strong>: один экземпляр на HTTP-сессию (web-aware).
+- <strong><code>application</code></strong>: один экземпляр на <code>ServletContext</code> (web-aware).
+- <strong><code>websocket</code></strong>: один экземпляр на WebSocket-сессию (web-aware).</p>
+<p>Последние четыре доступны только в веб-приложениях.</p>
+<pre><code class="language-java">// Request scope
+@Component
+@Scope(&quot;request&quot;)
+public class UserRequestContext {
+    // Один экземпляр на HTTP-запрос
+}
+
+// Session scope
+@Component
+@Scope(&quot;session&quot;)
+public class UserSession {
+    // Один экземпляр на HTTP-сессию
+}
+</code></pre>
+<h3 id="12-singleton-prototype-scope">12. В чём разница между singleton и prototype scope</h3>
+<ul>
+<li><strong><code>singleton</code></strong>: Spring создаёт <strong>ровно один</strong> экземпляр бина на весь контейнер и возвращает его при каждом запросе. Подходит для stateless-сервисов, репозиториев. Spring управляет полным жизненным циклом (включая <code>@PreDestroy</code>).</li>
+<li><strong><code>prototype</code></strong>: Spring создаёт <strong>новый экземпляр</strong> при каждом запросе бина. Контейнер не управляет полным жизненным циклом: после создания и внедрения зависимостей он не вызывает <code>@PreDestroy</code> и не отслеживает экземпляр. Подходит для stateful, короткоживущих объектов.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph singleton [singleton — one instance for container lifetime]
+        direction TB
+        S1[Container creates instance] --&gt; S2[Ready]
+        S2 --&gt; S3[&quot;getBean() #1 → same ref&quot;]
+        S2 --&gt; S4[&quot;getBean() #2 → same ref&quot;]
+        S2 --&gt; S5[&quot;@PreDestroy on shutdown&quot;]
+    end
+    subgraph prototype [&quot;prototype — new instance per get()&quot;]
+        direction TB
+        P1[&quot;getBean() #1&quot;] --&gt; P2[new instance A]
+        P3[&quot;getBean() #2&quot;] --&gt; P4[new instance B]
+        P2 -.-&gt;|no @PreDestroy| P5[GC]
+        P4 -.-&gt;|no @PreDestroy| P5
+    end
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class S1,S2 n0
+    class S3,S4 n1
+    class S5 n3
+    class P1,P3 n0
+    class P2,P4 n2
+    class P5 n1
+</pre>
+<h3 id="13-spring">13. Что такое прокси в Spring</h3>
+<p>Прокси (proxy, объект-заместитель) — объект, который оборачивает целевой бин и перехватывает вызовы его методов. Spring использует прокси для реализации сквозной функциональности (транзакции, безопасность, кэширование, логирование). Клиентский код вызывает методы прокси, который выполняет дополнительную логику до или после делегирования вызова реальному объекту.</p>
+<p>Прокси создаётся на этапе <code>BeanPostProcessor.postProcessAfterInitialization()</code>. Spring использует два механизма: JDK dynamic proxy (если бин реализует интерфейс) и CGLIB proxy (создаёт подкласс, если интерфейсов нет). Можно принудительно указать CGLIB через <code>proxyTargetClass = true</code>.</p>
+<pre><code class="language-java">// Spring создаёт прокси для @Transactional-бинов
+@Service
+public class OrderService {
+    @Transactional
+    public void createOrder(Order order) {
+        // Прокси: открытие TX → вызов метода → commit
+        orderRepository.save(order);
+    }
+}
+
+// Клиент видит прокси, а не оригинальный объект
+OrderService service = context.getBean(OrderService.class);
+// service instanceof OrderService → true
+// service.getClass() → $Proxy (JDK) или OrderServiceImpl$$EnhancerBySpringCGLIB (CGLIB)
+</code></pre>
+<h3 id="14-spring">14. Когда Spring создаёт прокси</h3>
+<p>Spring создаёт прокси для бина, когда обнаруживает, что к нему нужно применить AOP-advice (например, <code>@Transactional</code>, <code>@Cacheable</code>, <code>@Async</code>, методы с <code>@Around</code> и т.д.). Прокси создаётся на этапе <code>BeanPostProcessor.postProcessAfterInitialization()</code>. Spring AOP использует два механизма:
+- JDK dynamic proxy: если целевой объект реализует хотя бы один интерфейс.
+- CGLIB proxy: если целевой объект не реализует интерфейсов, создаётся подкласс целевого класса во время выполнения.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Bean with AOP annotation] --&gt; B{Implements interface?}
+    B --&gt;|&quot;Yes&quot;| C[&quot;JDK Dynamic Proxy&lt;br/&gt;(implements same interface)&quot;]
+    B --&gt;|&quot;No&quot;| D[&quot;CGLIB Proxy&lt;br/&gt;(subclass of target class)&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n3
+    class C n1
+    class D n2
+</pre>
+<p>Можно принудительно указать CGLIB через <code>proxyTargetClass = true</code>.</p>
+<pre><code class="language-java">// JDK Dynamic Proxy — если бин реализует интерфейс
+public interface OrderService {
+    void createOrder(Order order);
+}
+
+@Service
+public class OrderServiceImpl implements OrderService {
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepository.save(order);
+    }
+}
+
+// CGLIB Proxy — если бин НЕ реализует интерфейс
+@Service
+public class UserService {
+    @Cacheable(&quot;users&quot;)
+    public User findById(Long id) {
+        return userRepository.findById(id);
+    }
+}
+</code></pre>
+<h3 id="15-aop-aspect-oriented-programming">15. Что такое AOP (Aspect-Oriented Programming)</h3>
+<p>AOP (Aspect-Oriented Programming, аспектно-ориентированное программирование) — парадигма, позволяющая вынести сквозную функциональность (логирование, транзакции, безопасность, кэширование) в отдельные модули — аспекты. Spring AOP реализует AOP через прокси: аспект определяет, где (pointcut) и что (advice) должно быть выполнено.</p>
+<p>Spring AOP поддерживает пять видов advice: <code>@Before</code> (до выполнения), <code>@After</code> (после выполнения), <code>@Around</code> (вокруг выполнения), <code>@AfterReturning</code> (после успешного возврата), <code>@AfterThrowing</code> (после выброса исключения).</p>
+<pre><code class="language-java">@Aspect
+@Component
+public class LoggingAspect {
+    @Before(&quot;execution(* com.example.service.*.*(..))&quot;)
+    public void logBefore(JoinPoint jp) {
+        log.info(&quot;Before: {}&quot;, jp.getSignature());
+    }
+
+    @After(&quot;execution(* com.example.service.*.*(..))&quot;)
+    public void logAfter(JoinPoint jp) {
+        log.info(&quot;After: {}&quot;, jp.getSignature());
+    }
+
+    @Around(&quot;execution(* com.example.service.*.*(..))&quot;)
+    public Object logAround(ProceedingJoinPoint pjp) throws Throwable {
+        long start = System.currentTimeMillis();
+        Object result = pjp.proceed();
+        log.info(&quot;Elapsed: {} ms&quot;, System.currentTimeMillis() - start);
+        return result;
+    }
+}
+</code></pre>
+<h3 id="16-advice-pointcut-join-point">16. Что такое аспект, advice, pointcut, join point</h3>
+<ul>
+<li><strong>Aspect</strong> (аспект): модуль, инкапсулирующий сквозную функциональность (класс с <code>@Aspect</code>).</li>
+<li><strong>Advice</strong> (совет): действие, выполняемое аспектом (<code>@Before</code>, <code>@After</code>, <code>@Around</code>, <code>@AfterReturning</code>, <code>@AfterThrowing</code>).</li>
+<li><strong>Pointcut</strong> (срез): выражение, определяющее, какие методы перехватываются (например, <code>execution(* com.example.service.*.*(..))</code>).</li>
+<li><strong>Join point</strong> (точка соединения): конкретный момент выполнения программы (вызов метода), к которому может быть применён advice.</li>
+</ul>
+<pre><code class="language-java">@Aspect
+@Component
+public class TransactionAspect {
+    @Around(&quot;execution(* com.example.service.*.*(..))&quot;)
+    public Object around(ProceedingJoinPoint pjp) throws Throwable {
+        log.info(&quot;TX start: {}&quot;, pjp.getSignature());
+        try {
+            Object result = pjp.proceed();
+            log.info(&quot;TX commit&quot;);
+            return result;
+        } catch (Exception e) {
+            log.info(&quot;TX rollback&quot;);
+            throw e;
+        }
+    }
+}
+</code></pre>
+<h3 id="17-transactional">17. Что делает аннотация @Transactional</h3>
+<p><code>@Transactional</code> — декларативная аннотация Spring, которая оборачивает выполнение метода в <strong>транзакцию</strong>. Spring через AOP-прокси автоматически:
+1.  Открывает транзакцию перед вызовом метода.
+2.  Выполняет метод.
+3.  Выполняет <code>commit</code>, если метод завершился успешно, или <code>rollback</code>, если возникло unchecked-исключение (по умолчанию).</p>
+<p>Разработчик избавляется от ручного управления транзакциями (<code>begin</code>, <code>commit</code>, <code>rollback</code>).</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+
+    @Transactional
+    public void createOrder(Order order) {
+        // Если метод завершится успешно — commit
+        // Если будет unchecked-исключение — rollback
+        orderRepo.save(order);
+        paymentService.charge(order.getTotal());
+    }
+
+    @Transactional(readOnly = true)
+    public Order findOrder(Long id) {
+        return orderRepo.findById(id).orElseThrow();
+    }
+
+    @Transactional(rollbackFor = CustomException.class)
+    public void updateOrder(Order order) {
+        // Rollback не только при unchecked, но и при CustomException
+        orderRepo.save(order);
+    }
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method call] --&gt; B[Open TX]
+    B --&gt; C[Execute method]
+    C --&gt; D{Exception?}
+    D --&gt;|No| E[COMMIT]
+    D --&gt;|Unchecked| F[ROLLBACK]
+    D --&gt;|Checked| E
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n0
+    class C n1
+    class D n2
+    class E n1
+    class F n3
+</pre>
+<h3 id="18-transactional-self-invocation">18. Почему @Transactional не работает при self-invocation</h3>
+<p>Spring AOP реализован через <strong>прокси</strong>. Когда метод <code>A</code> вызывает метод <code>B</code> <strong>того же класса</strong> через <code>this.B()</code>, вызов происходит <strong>напрямую у целевого объекта</strong>, минуя прокси. Прокси не участвует, поэтому транзакционная логика (открытие/закрытие транзакции) не применяется — <code>@Transactional</code> на методе <code>B</code> <strong>игнорируется</strong>. Это одна из самых распространённых причин «неработы» <code>@Transactional</code>.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Client] --&gt;|&quot;through proxy&quot;| B[&quot;Proxy: TX opens&quot;]
+    B --&gt; C[&quot;Target.createOrder()&quot;]
+    C --&gt;|&quot;this.saveOrder()&quot;| D[&quot;Target.saveOrder() — NO TX&quot;]
+    E[Client] --&gt;|&quot;through proxy&quot;| F[&quot;Proxy: TX opens&quot;]
+    F --&gt; G[&quot;Target.saveOrder() — TX works&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A,E n0
+    class B,F n1
+    class C,G n0
+    class D n2
+</pre>
+<pre><code class="language-java">@Service
+public class OrderService {
+
+    // ❌ Self-invocation: @Transactional не сработает
+    public void createOrder(Order order) {
+        this.saveOrder(order); // Вызов напрямую, минуя прокси
+    }
+
+    @Transactional
+    private void saveOrder(Order order) {
+        // Транзакция НЕ будет открыта!
+        orderRepo.save(order);
+    }
+}
+</code></pre>
+<h3 id="19-self-invocation">19. Как решить проблему с self-invocation</h3>
+<p>Основные решения:
+1.  <strong>Разделить на разные бины</strong> (рекомендуемый): вынести метод с <code>@Transactional</code> в отдельный сервис и внедрить его в вызывающий класс.
+2.  <strong>Внедрить самого себя (self-injection)</strong>: внедрить прокси своего бина через <code>@Autowired</code> (или <code>@Lazy</code>) и вызывать метод через прокси-ссылку.
+3.  <strong>Использовать <code>AopContext.currentProxy()</code></strong>: получить текущий прокси и вызвать метод через него (требует <code>@EnableAspectJAutoProxy(exposeProxy = true)</code>).
+4.  <strong>Перейти на AspectJ</strong> (без прокси): режим <code>@EnableTransactionManagement(mode = AdviceMode.ASPECTJ)</code> компилирует/загружает аспекты в байт-код, и self-invocation работает.</p>
+<p>На практике чаще всего выбирают <strong>разделение на разные бины</strong> как наиболее чистый архитектурный подход.</p>
+<pre><code class="language-java">// ✅ Решение 1: Разделить на разные бины
+@Service
+public class OrderService {
+
+    private final OrderTransactionService transactionService;
+
+    public OrderService(OrderTransactionService transactionService) {
+        this.transactionService = transactionService;
+    }
+
+    public void createOrder(Order order) {
+        // Вызов через прокси другого бина — @Transactional сработает
+        transactionService.saveOrder(order);
+    }
+}
+
+@Service
+public class OrderTransactionService {
+
+    @Transactional
+    public void saveOrder(Order order) {
+        // Транзакция будет открыта
+        orderRepo.save(order);
+    }
+}
+
+// ✅ Решение 2: Self-injection через @Lazy
+@Service
+public class OrderService {
+
+    @Autowired
+    @Lazy
+    private OrderService self; // Внедряем прокси самого себя
+
+    public void createOrder(Order order) {
+        self.saveOrder(order); // Вызов через прокси
+    }
+
+    @Transactional
+    public void saveOrder(Order order) {
+        orderRepo.save(order);
+    }
+}
+</code></pre>
+<h3 id="20-spring-boot">20. Что такое автоконфигурация в Spring Boot</h3>
+<p><strong>Автоконфигурация</strong> — это механизм Spring Boot, который автоматически настраивает приложение на основе <strong>наличия классов в classpath</strong>, <strong>существующих бинов</strong> и <strong>свойств конфигурации</strong>. Вместо ручного объявления каждого бина (DataSource, TransactionManager, ViewResolver и т.д.) Spring Boot анализирует зависимости и применяет разумные настройки по умолчанию, следуя принципу «<strong>convention over configuration</strong>». Условия применения автоконфигураций задаются через <code>@ConditionalOnClass</code>, <code>@ConditionalOnMissingBean</code>, <code>@ConditionalOnProperty</code> и другие.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart 
+    A[&quot;@SpringBootApplication&quot;] --&gt; B[&quot;@EnableAutoConfiguration&quot;]
+    B --&gt; C[&quot;AutoConfigurationImportSelector&quot;]
+    C --&gt; D[&quot;Read AutoConfiguration.imports&lt;br/&gt;(all JARs in classpath)&quot;]
+    D --&gt; E[&quot;~150 candidates collected&quot;]
+    E --&gt; F[&quot;@Conditional filters&lt;br/&gt;(OnClass, OnProperty, OnWebApplication...)&quot;]
+    F --&gt; G[&quot;Ordering: @AutoConfigureBefore/After&quot;]
+    G --&gt; H[&quot;ConfigurationClassParser&lt;br/&gt;registers surviving beans&quot;]
+    H --&gt; I[BeanDefinitionRegistry]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C,D n2
+    class E n1
+    class F n3
+    class G n1
+    class H,I n2
+</pre>
+<p><strong>Как работает «под капотом»</strong>:</p>
+<ol>
+<li><strong><code>@EnableAutoConfiguration</code></strong> на <code>@SpringBootApplication</code> триггерит <code>@Import(AutoConfigurationImportSelector.class)</code>.</li>
+<li><strong><code>AutoConfigurationImportSelector</code></strong> вызывает <code>getAutoConfigurationEntry()</code>, который:</li>
+<li>Читает файл <strong><code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code></strong> (Spring Boot 3.x) или <strong><code>META-INF/spring.factories</code></strong> (Spring Boot 2.x) из <strong>каждого</strong> JAR в classpath. Формат: <code>org.springframework.boot.autoconfigure.EnableAutoConfiguration=class1,class2,...</code>.</li>
+<li>Собирает <strong>все</strong> кандидаты на автоконфигурацию (в Spring Boot 3.x — ~150 классов: <code>WebMvcAutoConfiguration</code>, <code>DataSourceAutoConfiguration</code>, <code>JpaAutoConfiguration</code>, <code>SecurityAutoConfiguration</code> и т.д.).</li>
+<li>Применяет <strong>фильтры</strong> (<code>@ConditionalOnClass</code>, <code>@ConditionalOnWebApplication</code> и т.д.) — большинство кандидатов отбрасывается сразу (нет класса в classpath → не применяется).</li>
+<li>Упорядочивает оставшиеся по <code>@AutoConfiguration(before=..., after=...)</code> / <code>@AutoConfigureBefore</code> / <code>@AutoConfigureAfter</code>.</li>
+<li><strong><code>ConfigurationClassParser</code></strong> обрабатывает оставшиеся <code>@Configuration</code>-классы (уже с <code>@Conditional</code>):</li>
+<li>Для каждого <code>@Bean</code>-метода проверяет <code>@Conditional</code>-аннотации.</li>
+<li><strong><code>@ConditionalOnMissingBean</code></strong> — проверяет, уже ли пользователь определил бин этого типа. Если да — <strong>не</strong> регистрирует автоконфигурацию (пользователь имеет приоритет).</li>
+<li><strong><code>@ConditionalOnProperty</code></strong> — проверяет значение в <code>Environment</code> (application.properties, env vars, args).</li>
+<li><strong>BeanDefinitionRegistry</strong> регистрирует прошедшие фильтрацию бины в контекст.</li>
+</ol>
+<p><strong>Ключевой принцип</strong>: автоконфигурация <strong>никогда</strong> не перетирает пользовательские бины. <code>@ConditionalOnMissingBean</code> гарантирует, что если пользователь определил свой <code>DataSource</code> — автоконфигурация Spring Boot <strong>не создаст</strong> свой.</p>
+<pre><code class="language-java">// Пример: что происходит при добавлении spring-boot-starter-web
+// 1. В classpath появляются: spring-web, spring-webmvc, tomcat-embed-core, jackson
+// 2. AutoConfigurationImportSelector находит: WebMvcAutoConfiguration, HttpMessageConvertersAutoConfiguration, ...
+// 3. @ConditionalOnClass(DispatcherServlet.class) → true (spring-webmvc в classpath)
+// 4. @ConditionalOnWebApplication(type = SERVLET) → true
+// 5. @ConditionalOnMissingBean(DispatcherServlet.class) → true (пользователь не определил)
+// 6. Result: Spring Boot автоматически создаёт DispatcherServlet, ViewResolver, MessageConverters
+</code></pre>
+<h3 id="21-springbootapplication">21. Как работает @SpringBootApplication</h3>
+<p><code>@SpringBootApplication</code> — это <strong>составная аннотация</strong>, объединяющая три ключевые аннотации:
+- <strong><code>@Configuration</code></strong>: помечает класс как источник определений бинов.
+- <strong><code>@EnableAutoConfiguration</code></strong>: включает механизм автоконфигурации Spring Boot.
+- <strong><code>@ComponentScan</code></strong>: запускает сканирование компонентов в пакете, где находится главный класс, и во всех подпакетах.</p>
+<p>Размещение главного класса в <strong>корневом пакете</strong> проекта гарантирует, что <code>@ComponentScan</code> найдёт все компоненты приложения.</p>
+<pre><code class="language-java">@SpringBootApplication
+public class MyApp {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApp.class, args);
+    }
+}
+</code></pre>
+<p>Можно разложить составную аннотацию на её части:</p>
+<pre><code class="language-java">@Configuration
+@EnableAutoConfiguration
+@ComponentScan
+public class MyApp {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApp.class, args);
+    }
+}
+</code></pre>
+<h3 id="22-starter-spring-boot">22. Что такое starter в Spring Boot</h3>
+<p><strong>Starter</strong> — это набор удобных зависимостей, который можно добавить в проект (через Maven/Gradle) и получить <strong>готовый набор библиотек</strong> для определённой функциональности (web, JPA, security, test и т.д.). Starter избавляет от необходимости вручную подбирать совместимые версии библиотек.</p>
+<p>Например, <code>spring-boot-starter-web</code> подтягивает Spring MVC, встроенный Tomcat, Jackson и всё необходимое для создания REST-приложения. Автоконфигурация затем автоматически настраивает компоненты на основе присутствующих starter'ов.</p>
+<pre><code class="language-xml">&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-groovy">// build.gradle
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+}
+</code></pre>
+<h3 id="23-componentscan">23. Что делает аннотация @ComponentScan</h3>
+<p><code>@ComponentScan</code> указывает Spring, в каких <strong>пакетах</strong> искать компоненты (классы с <code>@Component</code> и его специализациями: <code>@Service</code>, <code>@Repository</code>, <code>@Controller</code>), чтобы зарегистрировать их как бины. Без указания пакетов сканируется пакет класса, на котором стоит аннотация, и все его подпакеты. <code>@SpringBootApplication</code> уже включает <code>@ComponentScan</code>, поэтому в типичном Spring Boot-приложении отдельно её указывать не нужно.</p>
+<pre><code class="language-java">@Configuration
+@ComponentScan(&quot;com.example.app&quot;) // ❌ явное указание — обычно не нужно
+public class AppConfig {
+    // Spring сканирует com.example.app и все подпакеты
+}
+
+@SpringBootApplication // ✅ уже включает @ComponentScan — корневой пакет сканируется автоматически
+public class MyApp {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApp.class, args);
+    }
+}
+</code></pre>
+<h3 id="24-configuration">24. Что такое @Configuration класс</h3>
+<p><code>@Configuration</code> — это аннотация, помечающая класс как <strong>источник определений бинов</strong> для Spring-контекста. Внутри такого класса методы, помеченные <code>@Bean</code>, возвращают объекты, которые регистрируются как бины. <code>@Configuration</code>-классы сами являются бинами и обрабатываются контейнером особым образом: вызовы <code>@Bean</code>-методов внутри класса перехватываются (через CGLIB-прокси), чтобы гарантировать, что возвращается <strong>один и тот же экземпляр</strong> бина (singleton), даже если метод вызывается несколько раз.</p>
+<pre><code class="language-java">@Configuration
+public class AppConfig {
+
+    @Bean
+    public DataSource dataSource() {
+        return DataSourceBuilder.create().url(&quot;jdbc:postgresql://localhost/db&quot;).build();
+    }
+
+    @Bean
+    public JdbcTemplate jdbcTemplate(DataSource ds) { // ✅ получает бин dataSource()
+        return new JdbcTemplate(ds);
+    }
+
+    // ✅ CGLIB-прокси: вызов dataSource() внутри класса возвращает один и тот же экземпляр
+}
+</code></pre>
+<h3 id="25-component-service-repository-controller">25. В чём разница между @Component, @Service, @Repository, @Controller</h3>
+<p>Все четыре аннотации — это <strong>специализации <code>@Component</code></strong>, и все они регистрируют класс как Spring-бин. Разница — в <strong>семантике</strong> и <strong>дополнительном поведении</strong>:
+- <strong><code>@Component</code></strong>: общая аннотация для любого Spring-управляемого компонента.
+- <strong><code>@Service</code></strong>: помечает компонент <strong>бизнес-слоя</strong> (service layer). Дополнительного поведения не добавляет, но улучшает читаемость и семантику.
+- <strong><code>@Repository</code></strong>: помечает компонент <strong>слоя доступа к данным</strong> (DAO). Добавляет <strong>автоматическую трансляцию</strong> исключений persistence-слоя в <code>DataAccessException</code> Spring.
+- <strong><code>@Controller</code></strong>: помечает компонент <strong>веб-слоя</strong> (контроллер Spring MVC). Дополнительно связывает класс с механизмом обработки HTTP-запросов.</p>
+<p>Рекомендуется использовать специализированные аннотации вместо <code>@Component</code>, чтобы явно обозначить роль класса.</p>
+<pre><code class="language-java">@Repository
+public class UserRepository {
+    // ✅ трансляция JPA-исключений в DataAccessException
+}
+
+@Service
+public class UserService {
+    // ✅ бизнес-слой — нет дополнительного поведения, только семантика
+}
+
+@Controller
+public class UserController {
+    // ✅ веб-слой — обработка HTTP-запросов
+}
+</code></pre>
+<h3 id="26-autowired">26. Что делает аннотация @Autowired</h3>
+<p><code>@Autowired</code> — аннотация Spring, указывающая контейнеру <strong>внедрить зависимость</strong> в поле, конструктор или setter. По умолчанию внедрение происходит <strong>по типу</strong> (<code>byType</code>): Spring ищет бин, тип которого соответствует требуемому. Если подходящий бин не найден, по умолчанию выбрасывается <code>NoSuchBeanDefinitionException</code> (можно изменить через <code>required = false</code>). Может применяться к конструкторам, полям, setter-методам и методам конфигурации.</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+
+    private final PaymentService paymentService;
+
+    // ✅ внедрение через конструктор — предпочтительный способ
+    @Autowired
+    public OrderService(PaymentService paymentService) {
+        this.paymentService = paymentService;
+    }
+
+    // ❌ внедрение в поле — хуже для тестирования
+    // @Autowired
+    // private PaymentService paymentService;
+}
+</code></pre>
+<h3 id="27">27. Что делать, если есть несколько бинов одного типа</h3>
+<p>Если в контейнере есть <strong>несколько бинов</strong> одного типа, <code>@Autowired</code> по типу не может выбрать один и выбрасывает <code>NoUniqueBeanDefinitionException</code>. Решения:
+- Использовать <strong><code>@Qualifier("beanName")</code></strong> вместе с <code>@Autowired</code>, чтобы указать <strong>имя</strong> нужного бина.
+- Использовать <strong><code>@Primary</code></strong> на одном из бинов, чтобы сделать его кандидатом по умолчанию.
+- Внедрять <strong>коллекцию</strong> (<code>List&lt;MyService&gt;</code>, <code>Map&lt;String, MyService&gt;</code>), чтобы получить все бины этого типа и выбрать нужный вручную.</p>
+<pre><code class="language-java">@Service
+public class ReportService {
+
+    // ✅ @Qualifier — выбор по имени
+    @Autowired
+    @Qualifier(&quot;pdfReportGenerator&quot;)
+    private ReportGenerator reportGenerator;
+
+    // ✅ @Primary — кандидат по умолчанию
+    // (на одном из бинов ReportGenerator стоит @Primary)
+
+    // ✅ Внедрение всех бинов — Map имя → бин
+    @Autowired
+    private Map&lt;String, ReportGenerator&gt; allGenerators;
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;@Autowired DataSource&quot;] --&gt; B{Multiple beans?}
+    B --&gt;|&quot;No — single&quot;| C[Inject by type]
+    B --&gt;|&quot;Yes&quot;| D{Resolution strategy}
+    D --&gt;|&quot;@Qualifier(name)&quot;| E[Inject named bean]
+    D --&gt;|&quot;@Primary&quot;| F[Inject @Primary bean]
+    D --&gt;|&quot;List / Map&quot;| G[Inject all beans]
+    D --&gt;|&quot;None&quot;| H[NoUniqueBeanDefinitionException]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B,D n2
+    class C,E,F,G n1
+    class H n3
+</pre>
+<h3 id="28-qualifier">28. Что такое @Qualifier</h3>
+<p><code>@Qualifier</code> — аннотация, которая используется <strong>совместно с <code>@Autowired</code></strong> (или <code>@Inject</code>) для уточнения, <strong>какой именно бин</strong> должен быть внедрён, когда кандидатов несколько. Значением аннотации является <strong>имя бина</strong> (или его qualifier). Это позволяет разрешить неоднозначность, возникающую при наличии нескольких бинов одного типа. Qualifier может быть как строкой, так и кастомным аннотированным типом.</p>
+<pre><code class="language-java">@Service
+public class NotificationService {
+
+    // ✅ @Qualifier по имени бина
+    @Autowired
+    @Qualifier(&quot;emailNotifier&quot;)
+    private Notifier notifier;
+
+    // ✅ @Qualifier по кастомному qualificator
+    @Autowired
+    @Qualifier(&quot;sms&quot;)
+    private Notifier smsNotifier;
+}
+
+@Component
+@Qualifier(&quot;email&quot;) // ✅ кастомный qualifier
+public class EmailNotifier implements Notifier {
+    // ...
+}
+</code></pre>
+<h3 id="29-profiles-spring">29. Что такое profiles в Spring</h3>
+<p><strong>Profiles</strong> — это механизм Spring, позволяющий <strong>логически группировать</strong> определения бинов и конфигурации и <strong>активировать их только в определённых средах</strong> (например, <code>dev</code>, <code>test</code>, <code>prod</code>). Компоненты или конфигурационные классы, помеченные <code>@Profile("prod")</code>, регистрируются только тогда, когда профиль <code>prod</code> активен. Активные профили задаются через <code>spring.profiles.active</code> (в <code>application.properties</code>, переменной окружения или аргументе командной строки). Это позволяет иметь разные настройки (URL базы данных, уровни логирования, заглушки внешних сервисов) для разных сред без изменения кода. Поддерживаются выражения: <code>@Profile({"dev","test"})</code> (активен любой из), <code>@Profile("!prod")</code> (активен, если <code>prod</code> не активен).</p>
+<pre><code class="language-java">// Разные DataSource для разных сред — @Profile на @Bean-методах
+@Configuration
+public class DataSourceConfig {
+
+    @Bean
+    @Profile(&quot;dev&quot;)
+    public DataSource devDataSource() {
+        return DataSourceBuilder.create()
+            .url(&quot;jdbc:postgresql://localhost:5432/app_dev&quot;)
+            .username(&quot;dev&quot;)
+            .password(&quot;dev&quot;)
+            .build();
+    }
+
+    @Bean
+    @Profile(&quot;prod&quot;)
+    public DataSource prodDataSource() {
+        return DataSourceBuilder.create()
+            .url(System.getenv(&quot;DB_URL&quot;))
+            .username(System.getenv(&quot;DB_USER&quot;))
+            .password(System.getenv(&quot;DB_PASS&quot;))
+            .build();
+    }
+}
+
+// Запуск с активным профилем:
+// java -jar app.jar --spring.profiles.active=dev
+// → зарегистрируется только devDataSource()
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;--spring.profiles.active=dev&quot;] --&gt; B{Profile active?}
+    B --&gt;|&quot;dev&quot;| C[DevDataSourceConfig registered]
+    B --&gt;|&quot;prod&quot;| D[ProdDataSourceConfig registered]
+    B --&gt;|&quot;other&quot;| E[No DataSource config from profiles]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n3
+    class C n1
+    class D n2
+    class E n1
+</pre>
+<h3 id="30-propagation-transactional">30. Какие propagation-режимы транзакций есть в @Transactional</h3>
+<p><code>@Transactional</code> управляет не только тем, будет ли транзакция, но и тем, как она соотносится с уже активной транзакцией. Параметр <code>propagation</code> определяет это поведение:</p>
+<ul>
+<li><strong><code>REQUIRED</code></strong> (по умолчанию): если транзакция активна — присоединиться к ней; если нет — создать новую. Самый частый случай.</li>
+<li><strong><code>REQUIRES_NEW</code></strong>: всегда создать новую транзакцию, даже если уже есть активная. Предыдущая — приостанавливается. Используется, когда нужно записать данные независимо от внешнего отката (например, аудиторский лог — должен сохраниться, даже если бизнес-операция откачется).</li>
+<li><strong><code>NESTED</code></strong>: создать вложенную транзакцию через SAVEPOINT. Откат вложенной — откатить до SAVEPOINT, внешний продолжается.</li>
+<li><strong><code>SUPPORTS</code></strong>: если есть транзакция — работать в ней; если нет — работать без.</li>
+<li><strong><code>NOT_SUPPORTED</code></strong>: приостановить текущую и работать без транзакции.</li>
+<li><strong><code>MANDATORY</code></strong>: обязательно работать в транзакции, если её нет — выбросить <code>TransactionRequiredException</code>.</li>
+<li><strong><code>NEVER</code></strong>: обязательно работать без транзакции, если она есть — выбросить.</li>
+</ul>
+<pre><code class="language-java">@Transactional
+public void createOrder(Order order) {
+    // REQUIRED — работаем в этой транзакции
+    orderRepo.save(order);
+    // REQUIRES_NEW — новая транзакция: audit сохранится даже если createOrder откатится
+    auditService.recordOrderCreated(order.getId());
+    // Если здесь произойдёт unchecked exception — order не сохранится,
+    // НО audit уже закоммичен (REQUIRES_NEW)
+    paymentService.charge(order.getTotal());
+}
+
+@Service
+public class AuditService {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordOrderCreated(Long orderId) {
+        auditRepo.save(new AuditEvent(&quot;ORDER_CREATED&quot;, orderId));
+    }
+}
+</code></pre>
+<p><strong>REQUIRED</strong> (по умолчанию):</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method call] --&gt; B{TX active?}
+    B --&gt;|Yes| C[Join existing TX]
+    B --&gt;|No| D[Create new TX]
+    C --&gt; E[Work]
+    D --&gt; E
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n1
+    class E n0
+</pre>
+<p><strong>REQUIRES_NEW</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Outer TX active] --&gt; B[Suspend outer TX]
+    B --&gt; C[Create new TX]
+    C --&gt; D[&quot;Work + commit independently&quot;]
+    D --&gt; E[Resume outer TX]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n1
+    class D n2
+    class E n0
+</pre>
+<p><strong>NESTED</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Outer TX] --&gt; B[SAVEPOINT sp1]
+    B --&gt; C[Nested work]
+    C --&gt; D{Error?}
+    D --&gt;|No| E[RELEASE sp1]
+    D --&gt;|Yes| F[ROLLBACK TO sp1]
+    F --&gt; G[Outer TX continues]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n1
+    class D n3
+    class E n2
+    class F n2
+    class G n0
+</pre>
+<p><strong>SUPPORTS</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method call] --&gt; B{TX active?}
+    B --&gt;|Yes| C[Join existing TX]
+    B --&gt;|No| D[Work without TX]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n0
+</pre>
+<p><strong>NOT_SUPPORTED</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Outer TX active] --&gt; B[Suspend outer TX]
+    B --&gt; C[Work without TX]
+    C --&gt; D[Resume outer TX]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n2
+    class D n0
+</pre>
+<p><strong>MANDATORY</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method call] --&gt; B{TX active?}
+    B --&gt;|Yes| C[Join existing TX]
+    B --&gt;|No| D[Throw TransactionRequiredException]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n3
+</pre>
+<p><strong>NEVER</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method call] --&gt; B{TX active?}
+    B --&gt;|No| C[Work without TX]
+    B --&gt;|Yes| D[Throw IllegalTransactionStateException]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n3
+</pre>
+<h3 id="31-isolation-level-transactional">31. Что такое isolation level и как его задать через @Transactional</h3>
+<p>Isolation level (уровень изоляции) определяет, как параллельно выполняющиеся транзакции видят изменения друг друга. В <code>@Transactional</code> задаётся параметром <code>isolation</code>:</p>
+<ul>
+<li><strong><code>ISOLATION_DEFAULT</code></strong> (по умолчанию) — уровень, установленный в БД.</li>
+<li><strong><code>ISOLATION_READ_UNCOMMITTED</code></strong> — читает недозволенные данные (dirty read). Почти не используется.</li>
+<li><strong><code>ISOLATION_READ_COMMITTED</code></strong> — читает только закоммиченные данные. <strong>По умолчанию в PostgreSQL</strong>.</li>
+<li><strong><code>ISOLATION_REPEATABLE_READ</code></strong> — все SELECT в одной транзакции видят один снимок. <strong>По умолчанию в MySQL (InnoDB)</strong>.</li>
+<li><strong><code>ISOLATION_SERIALIZABLE</code></strong> — полная изоляция, максимум корректности, минимум параллелизма.</li>
+</ul>
+<p><strong>Для собеса:</strong> PostgreSQL по умолчанию <code>READ_COMMITTED</code> (каждый SELECT видит данные на момент начала SELECT), MySQL (InnoDB) по умолчанию <code>REPEATABLE_READ</code> (все SELECT в TX видят снимок на момент первого SELECT). Разница важна при мигрировании между БД.</p>
+<pre><code class="language-java">@Transactional(isolation = Isolation.REPEATABLE_READ)
+public BigDecimal calculateInventory(String warehouseId) {
+    // Все SELECT внутри этой транзакции увидят одинаковое состояние inventory
+    return inventoryRepo.sumByWarehouse(warehouseId);
+}
+
+@Transactional(isolation = Isolation.SERIALIZABLE)
+public void transferInventory(String from, String to, int qty) {
+    // Максимальная корректность — но возможны serialization_failure при конфликте
+    inventoryRepo.decrement(from, qty);
+    inventoryRepo.increment(to, qty);
+}
+</code></pre>
+<h3 id="32-readonly-true-transactional">32. Что делает readOnly = true в @Transactional</h3>
+<p><code>readOnly = true</code> — оптимизация для методов, которые только читают данные. Влияет на <strong>три уровня</strong> одновременно:</p>
+<p><strong>1. Уровень JDBC (Connection/Statement)</strong>:
+- <code>Connection.setReadOnly(true)</code> — сообщает БД, что транзакция только на чтение.
+- <strong>PostgreSQL</strong>: не пишет в WAL (Write-Ahead Log) — меньше I/O, быстрее commit. Не берёт <code>ROW EXCLUSIVE</code> lock (берёт только <code>ACCESS SHARE</code> — не блокирует другие читальщики).
+- <strong>MySQL (InnoDB)</strong>: не записывает в redo log, не берёт write-блокировки. Оптимизирует query plan (может использовать read-only index scan вместо index + heap).
+- <strong>H2 / HSQLDB</strong> (in-memory): минимальный эффект (данные в памяти), но семантика сохраняется.</p>
+<p><strong>2. Уровень JPA/Hibernate (Persistence Context)</strong>:
+- <strong>Dirty checking выключен</strong>: Hibernate <strong>не</strong> сканирует сущности в Persistence Context при flush. В нормальном режиме Hibernate при каждом <code>flush()</code> сравнивает текущее состояние сущности с snapshot (initial state) — это O(N) сравнений. При <code>readOnly = true</code> эта проверка <strong>пропускается</strong> — экономия CPU и памяти.
+- <strong>Оптимизация загрузки</strong>: Hibernate может использовать <code>SELECT ... FOR NONE</code> вместо <code>SELECT ... FOR UPDATE</code> (не берёт pessimistic lock).
+- <strong>L2 Cache (Second Level Cache)</strong>: при <code>readOnly = true</code> Hibernate может кэшировать сущности в L2-кэше (EHCache, Infinispan), потому что гарантировано, что они не изменятся в рамках этой транзакции. В write-режиме кэширование рискованно (могут измениться).
+- <strong>Fetch optimization</strong>: Hibernate может агрессивнее использовать batch fetching и join fetching, потому что не нужно отслеживать изменения.</p>
+<p><strong>3. Уровень семантики (для разработчика и ревью)</strong>:
+- Явно показывает, что метод <strong>не должен</strong> изменять состояние.
+- Если внутри <code>readOnly = true</code> метода кто-то вызовет <code>save()</code> / <code>remove()</code> — Hibernate <strong>не</strong> выполнит запись (в PostgreSQL — ошибка <code>read-only transaction</code>, в Hibernate — silently ignored или exception при flush).
+- Упрощает code review: видно, что это read-only операция.</p>
+<p><strong>Когда НЕ использовать <code>readOnly = true</code></strong>:
+- Если метод <strong>может</strong> модифицировать данные (даже редко) — не ставь <code>readOnly</code>.
+- Если метод вызывает другие сервисы, которые пишут в БД — не ставь <code>readOnly</code> (или убедись, что они используют <code>REQUIRES_NEW</code>).
+- Если используется <strong>pessimistic locking</strong> (<code>@Lock(PESSIMISTIC_WRITE)</code>) — конфликтует с <code>readOnly</code>.</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+    // ❌ Неправильно: метод только читает, но транзакция «на запись»
+    @Transactional
+    public List&lt;Order&gt; findRecentOrders() {
+        return orderRepo.findRecent();
+    }
+
+    // ✅ Правильно: readOnly — оптимизация + семантика
+    @Transactional(readOnly = true)
+    public List&lt;Order&gt; findRecentOrders() {
+        return orderRepo.findRecent();
+    }
+
+    // ✅ Правильно: readOnly для сложного read-only запроса с join'ами
+    @Transactional(readOnly = true)
+    public Map&lt;Long, List&lt;OrderItem&gt;&gt; getOrderItemsWithDetails(List&lt;Long&gt; orderIds) {
+        // Hibernate не делает dirty checking для 1000+ сущностей
+        // PostgreSQL не пишет WAL, не берёт write-locks
+        return orderItemRepo.findByOrderIdIn(orderIds).stream()
+            .collect(Collectors.groupingBy(OrderItem::getOrderId));
+    }
+}
+</code></pre>
+<h3 id="33-timeout-transactional">33. Как задать timeout для @Transactional</h3>
+<p>Параметр <code>timeout</code> (в секундах) ограничивает время жизни транзакции. Если транзакция не завершилась за отведённое время — Spring откатывает её и выбрасывает <code>TransactionTimedOutException</code>. Полезно для защиты от «висящих» транзакций (зависшие внешние сервисы, медленные SQL-запросы).</p>
+<p>Timeout начинает отсчёт с момента создания транзакции (или присоединения к ней). Если метод вызывается из другой транзакции с более коротким timeout — используется <strong>меньший</strong> из двух.</p>
+<pre><code class="language-java">@Transactional(timeout = 5) // 5 секунд
+public void callExternalPayment(String orderId) {
+    // Если внешний платёжный сервис завис на 10 сек — транзакция откатится
+    // через 5 сек, освобождая блокировки БД
+    externalPaymentClient.charge(orderId);
+    orderRepo.markPaid(orderId);
+}
+
+// Таймаут на уровне класса
+@Transactional(timeout = 30)
+public class OrderService {
+    // Все @Transactional-методы будут ограничены 30 сек
+    public void processOrder(Order order) {
+        // ...
+    }
+}
+</code></pre>
+<h3 id="34-transactional-async">34. Как @Transactional ведёт себя с @Async</h3>
+<p><code>@Async</code> и <code>@Transactional</code> работают вместе, но важно понимать, <strong>в каком потоке</strong> создаётся транзакция:
+- <strong><code>@Async</code> + <code>@Transactional</code> на одном методе</strong>: метод выполняется в <strong>async-потоке</strong> (из пула), транзакция создаётся <strong>в этом же async-потоке</strong>. Вызывающий поток не участвует в TX.
+- <strong><code>@Transactional</code> на вызывающем методе + <code>@Async</code> на вызываемом</strong>: TX создаётся в <strong>вызывающем (основном) потоке</strong>. Async-метод выполняется в другом потоке — <strong>без</strong> транзакции (если <code>@Transactional</code> не стоит на нём).
+- <strong>Само-вызов @Async не работает</strong> — как и @Transactional (прокси не участвует).
+- <strong>Типичный паттерн</strong>: <code>@Async</code> на оркестраторе, <code>@Transactional</code> на каждом шаге отдельно — чтобы одна ошибка не откатывала весь async-поток.</p>
+<pre><code class="language-java">@Service
+public class OrderEventService {
+    @Async
+    public void processOrderCreated(OrderCreatedEvent event) {
+        // Каждый шаг — своя транзакция, каждая независима
+        notifyService.notify(event.getOrderId());        // своя транзакция
+        inventoryService.reserve(event.getOrderId());   // своя транзакция
+        analyticsService.track(event.getOrderId());     // своя транзакция
+    }
+}
+
+@Service
+public class NotifyService {
+    @Transactional
+    public void notify(Long orderId) {
+        // Если этот шаг упадёт — только он откатится, остальные выполнятся
+        notificationRepo.save(new Notification(orderId, &quot;ORDER_CREATED&quot;));
+    }
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Main thread] --&gt;|&quot;@Async&quot;| B[Thread-1 from pool]
+    B --&gt; C[&quot;notify() — own TX&quot;]
+    B --&gt; D[&quot;reserve() — own TX&quot;]
+    B --&gt; E[&quot;track() — own TX&quot;]
+    C --&gt;|fail| F[Only notify rolls back]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n1
+    class E n1
+    class F n3
+</pre>
+<h3 id="35-transactional-checked-exception">35. Что происходит, если в @Transactional-метод пробросить checked exception</h3>
+<p>По умолчанию <code>@Transactional</code> откатывает транзакцию <strong>только при unchecked исключениях</strong> (<code>RuntimeException</code>, <code>Error</code>). Checked exceptions (<code>Exception</code> и его наследники) <strong>не вызывают откат</strong> — транзакция успешно завершается (<code>commit</code>), что часто является багом.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Method throws] --&gt; B{Exception type}
+    B --&gt;|&quot;RuntimeException&quot;| C[&quot;ROLLBACK (default)&quot;]
+    B --&gt;|&quot;Checked (no rollbackFor)&quot;| D[COMMIT — bug!]
+    B --&gt;|&quot;Checked (rollbackFor set)&quot;| E[ROLLBACK]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n3
+    class E n1
+</pre>
+<p>Решение: явно указать, какие исключения должны вызывать откат:
+- <strong><code>rollbackFor = MyException.class</code></strong> — откат при этом исключении.
+- <strong><code>noRollbackFor = MyException.class</code></strong> — НЕ откатывать при этом исключении (редко используется).</p>
+<pre><code class="language-java">@Transactional(rollbackFor = PaymentException.class)
+public void pay(Order order) throws PaymentException {
+    // PaymentException — checked exception
+    // Без rollbackFor транзакция бы закоммитилась, а order был бы частично сохранён
+    orderRepo.save(order);
+    if (paymentClient.charge(order.getTotal()) == 0) {
+        throw new PaymentException(&quot;Недостаточно средств&quot;);
+    }
+    orderRepo.markPaid(order.getId());
+}
+</code></pre>
+<h3 id="36-advice-aop">36. Как работает порядок advice в AOP и как его контролировать</h3>
+<p>Когда к методу применяется несколько advice (например, <code>@Around</code> для логирования + <code>@Around</code> для метрик + <code>@After</code> для аудита), они выполняются в определённом порядке. Spring управляет этим через:
+- <strong><code>@Order</code></strong> на аспекте: меньший номер — более высокий приоритет (выполняется первым при входе, последним при выходе).
+- <strong><code>Ordered</code></strong> интерфейс: аналог <code>@Order</code>, но через реализацию.
+- <strong>Без явного порядка</strong>: Spring определяет порядок по алфавиту имени класса (нестабильно — лучше всегда явный).</p>
+<p>Порядок для <code>@Around</code> (самый частый advice):
+1. <strong>Вход</strong>: advice с меньшим <code>@Order</code> выполняется первым (оборачивает снаружи).
+2. <strong>Выход</strong>: advice с меньшим <code>@Order</code> выполняется последним (самый внешний).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;@Order(1) Logging — in&quot;] --&gt; B[&quot;@Order(2) Metrics — in&quot;]
+    B --&gt; C[Target method]
+    C --&gt; D[&quot;@Order(2) Metrics — out&quot;]
+    D --&gt; E[&quot;@Order(1) Logging — out&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n2
+    class D n1
+    class E n0
+</pre>
+<pre><code class="language-java">@Aspect
+@Order(1) // Выполняется первым при входе, последним при выходе
+public class LoggingAspect {
+    @Around(&quot;execution(* com.example.service..*(..))&quot;)
+    public Object log(ProceedingJoinPoint pjp) throws Throwable {
+        long start = System.nanoTime();
+        Object result = pjp.proceed();
+        log.info(&quot;{} took {} ms&quot;, pjp.getSignature(), (System.nanoTime() - start) / 1_000_000);
+        return result;
+    }
+}
+
+@Aspect
+@Order(2) // Внутренний — выполняется вторым при входе, первым при выходе
+public class MetricsAspect {
+    @Around(&quot;execution(* com.example.service..*(..))&quot;)
+    public Object metric(ProceedingJoinPoint pjp) throws Throwable {
+        try {
+            return pjp.proceed();
+        } finally {
+            metricsRegistry.increment(pjp.getSignature().toShortString());
+        }
+    }
+}
+</code></pre>
+<h3 id="37-pointcut-spring-aop">37. Какие pointcut-выражения поддерживает Spring AOP</h3>
+<p>Pointcut (срез) — выражение, определяющее, какие методы перехватываются. Основные виды:</p>
+<ul>
+<li><strong><code>execution(...)</code></strong> — по сигнатуре метода:
+  <code>execution(* com.example.service..*(..))    — все методы в package service и подпакетах
+  execution(public int com.example.*.get*(..)) — public int get*() в классах уровня example
+  execution(* save*(..))                    — все методы, начинающиеся с save</code></li>
+<li><strong><code>within(...)</code></strong> — все методы внутри класса:
+  <code>within(com.example.service..*)             — все методы всех классов в package service</code></li>
+<li><strong><code>@annotation(...)</code></strong> — методы с конкретной аннотацией:
+  <code>@annotation(com.example.Auditable)         — все методы с @Auditable</code></li>
+<li><strong><code>args(...)</code></strong> — по типам параметров:
+  <code>args(java.lang.String, ..)                 — методы, первый параметр — String</code></li>
+<li><strong><code>this(...)</code> / <code>target(...)</code></strong> — по типу прокси / целевого объекта.</li>
+<li><strong>Комбинирование</strong>: <code>&amp;&amp;</code> (AND), <code>||</code> (OR), <code>!</code> (NOT).</li>
+</ul>
+<pre><code class="language-java">@Aspect
+public class AuditAspect {
+    // Методы с @Audit в package com.example + методы save*() в repo
+    @Pointcut(&quot;@annotation(com.example.Audit) || execution(* com.example.repo..save*(..))&quot;)
+    public void auditPointcut() {}
+
+    @AfterReturning(pointcut = &quot;auditPointcut()&quot;, returning = &quot;result&quot;)
+    public void audit(JoinPoint jp, Object result) {
+        log.info(&quot;AUDIT: {} returned {}&quot;, jp.getSignature(), result);
+    }
+}
+</code></pre>
+<h3 id="38-spring-aop-aspectj">38. Чем Spring AOP отличается от AspectJ</h3>
+<p>Spring AOP и AspectJ реализуют одну идею (aspect-oriented programming), но технически разные:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Spring AOP</th>
+<th>AspectJ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Механизм</strong></td>
+<td>Proxy (JDK dynamic proxy или CGLIB)</td>
+<td>Compile-time / load-time weaving</td>
+</tr>
+<tr>
+<td><strong>Pointcut</strong></td>
+<td>Только <strong>вызовы методов</strong></td>
+<td>Любые <strong>join points</strong>: вызовы, поля, конструкторы</td>
+</tr>
+<tr>
+<td><strong>Self-invocation</strong></td>
+<td>Не работает (прокси обходятся)</td>
+<td>Работает (вшит в байт-код)</td>
+</tr>
+<tr>
+<td><strong>Настройка</strong></td>
+<td><code>@EnableAspectJAutoProxy</code></td>
+<td>AspectJ compiler (<code>ajc</code>) или load-time weaving</td>
+</tr>
+<tr>
+<td><strong>Зависимость</strong></td>
+<td>Spring AOP (легкий)</td>
+<td>aspectjrt + aspectjweaver</td>
+</tr>
+<tr>
+<td><strong>Производительность</strong></td>
+<td>Небольшой overhead (прокси)</td>
+<td>Нулевой overhead (вшит в байт-код)</td>
+</tr>
+<tr>
+<td><strong>Сложность</strong></td>
+<td>Проще</td>
+<td>Сложнее (нужен aspectj-компилер)</td>
+</tr>
+</tbody>
+</table>
+<p>Для 95% задач Spring AOP достаточно. AspectJ нужен, когда:
+- Нужны pointcut на поля/конструкторы.
+- Self-invocation должна работать.
+- Нужен нулевой overhead на горячих путях.</p>
+<pre><code class="language-java">// Spring AOP — прокси, self-invocation не работает
+@Service
+public class OrderService {
+    @Transactional
+    public void createOrder(Order order) {
+        // ❌ self-invocation: @Transactional не сработает
+        validateAndSave(order);
+    }
+
+    @Transactional
+    private void validateAndSave(Order order) {
+        // Проги не участвует — транзакция не создаётся
+        orderRepo.save(order);
+    }
+}
+
+// AspectJ — weaving в байт-код, self-invocation работает
+// Требуется aspectj-компилер (ajc) или load-time weaving
+@Aspect
+public class TransactionAspect {
+    @Around(&quot;execution(* com.example.service..*(..))&quot;)
+    public Object around(ProceedingJoinPoint pjp) throws Throwable {
+        // ✅ self-invocation работает — advice вшит в байт-код
+        return pjp.proceed();
+    }
+}
+</code></pre>
+<h3 id="39-aspect-order">39. Как использовать @Aspect и @Order в одном классе</h3>
+<p>Можно объединить несколько advice в одном аспекте и управлять порядком внутри:</p>
+<pre><code class="language-java">@Aspect
+@Order(1)
+public class OrderProcessingAspect {
+
+    @Pointcut(&quot;execution(* com.example.service..create*(..))&quot;)
+    public void createOrderPointcut() {}
+
+    // Логирование — самый внешний слой
+    @Around(&quot;createOrderPointcut()&quot;)
+    public Object log(ProceedingJoinPoint pjp) throws Throwable {
+        log.info(&quot;Creating order: {}&quot;, pjp.getArgs()[0]);
+        return pjp.proceed();
+    }
+
+    // Метрики — после логирования
+    @AfterReturning(pointcut = &quot;createOrderPointcut()&quot;, returning = &quot;result&quot;)
+    public void metric(JoinPoint jp, Object result) {
+        metricsRegistry.increment(&quot;order.created&quot;);
+    }
+
+    // Обработка ошибок — самый внутренний
+    @AfterThrowing(pointcut = &quot;createOrderPointcut()&quot;, throwing = &quot;ex&quot;)
+    public void onException(JoinPoint jp, Throwable ex) {
+        log.error(&quot;Order creation failed&quot;, ex);
+        metricsRegistry.increment(&quot;order.created.error&quot;);
+    }
+}
+</code></pre>
+<h3 id="40-value-configurationproperties">40. В чём разница между @Value и @ConfigurationProperties</h3>
+<ul>
+<li><strong><code>@Value("${key}")</code></strong>: внедряет <strong>одну конкретную</strong> настройку в поле или параметр конструктора. Подходит для простых случаев (одна строка, один число). Поддерживает выражения с дефолтами: <code>@Value("${app.timeout:30}")</code>.</li>
+<li><strong><code>@ConfigurationProperties</code></strong>: <strong>привязывает</strong> целое дерево настроек из <code>application.properties</code>/<code>yml</code> к типу (POJO или record). Поддерживает <strong>binding</strong> (связывание) иерархических свойств, валидацию (<code>@Validated</code> + JSR-303), prefix.</li>
+</ul>
+<pre><code class="language-java">// @Value — одна настройка
+@Component
+public class App {
+    @Value(&quot;${app.timeout:30}&quot;)
+    private int timeout;
+}
+
+// @ConfigurationProperties — дерево настроек
+@ConfigurationProperties(prefix = &quot;app&quot;)
+@Validated
+public record AppConfig(
+    @NotNull String name,
+    @Min(1) @Max(300) int timeout,
+    @Valid Pool pool
+) {}
+
+@Configuration
+@EnableConfigurationProperties(AppConfig.class)
+public class AppConfigRegistrar {}
+
+// application.properties:
+// app.name=my-app
+// app.timeout=60
+// app.pool.max-size=20
+// app.pool.timeout=30
+</code></pre>
+<h3 id="41-binding-relaxed-binding-configurationproperties">41. Как работает binding и relaxed binding в @ConfigurationProperties</h3>
+<p><strong>Relaxed binding</strong> — механизм Spring Boot, позволяющий указывать одно и то же свойство разными способами записи. Все следующие формы эквивалентны для <code>app.maxConnections</code>:</p>
+<pre><code>app.maxConnections=100
+app.max-connections=100
+app.max_connections=100
+app.MAXCONNECTIONS=100
+</code></pre>
+<p>Правила:
+- <strong><code>application.properties</code></strong>: <code>app.max-connections=100</code> или <code>app.maxConnections=100</code> — оба работают.
+- <strong><code>application.yml</code></strong>: <code>app.maxConnections: 100</code> или <code>app.max-connections: 100</code> — оба работают.
+- <strong>Переменные окружения</strong>: <code>APP_MAX_CONNECTIONS=100</code> (капс + подчёркивание).
+- <strong>Аргументы командной строки</strong>: <code>--app.max-connections=100</code>.</p>
+<p>Binding (связывание) происходит через <code>Binder</code> API: Spring преобразует плоскую иерархию свойств (<code>app.pool.max-size</code>) в вложенную структуру (<code>AppConfig.Pool.maxSize</code>).</p>
+<pre><code class="language-java">@ConfigurationProperties(prefix = &quot;app&quot;)
+public record AppConfig(String name, Pool pool) {
+    public record Pool(int maxSize, int timeout) {}
+}
+
+// application.yml:
+// app:
+//   name: my-app
+//   pool:
+//     max-size: 20      # → AppConfig.Pool.maxSize = 20
+//     timeout: 30       # → AppConfig.Pool.timeout = 30
+</code></pre>
+<h3 id="42-conditional">42. Какие @Conditional аннотации есть и когда их использовать</h3>
+<p><code>@Conditional</code> — механизм Spring Boot, позволяющий регистрировать бин только при выполнении определённого условия. Условия проверяются <strong>в момент парсинга</strong> <code>@Configuration</code>-классов (до создания бинов), через <code>ConfigurationCondition</code> → <code>ConditionEvaluator</code>.</p>
+<p><strong>Основные аннотации</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Аннотация</th>
+<th>Проверяет</th>
+<th>Типичное использование</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ConditionalOnClass</code></td>
+<td>Класс в classpath (<code>ClassLoader.loadClass()</code>)</td>
+<td>Автоконфигурация: «применяется только если библиотека добавлена»</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnMissingClass</code></td>
+<td>Класс <strong>нет</strong> в classpath</td>
+<td>Исключение: «не применять если библиотека есть»</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnBean</code></td>
+<td>Бин уже зарегистрирован в <code>BeanFactory</code></td>
+<td>Зависимые конфигурации</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnMissingBean</code></td>
+<td>Бин <strong>не</strong> зарегистрирован</td>
+<td><strong>Самый частый</strong>: «не перетирать пользовательский бин»</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnProperty</code></td>
+<td>Значение в <code>Environment</code> (properties/env/args)</td>
+<td>Feature flags: <code>app.feature.enabled=true</code></td>
+</tr>
+<tr>
+<td><code>@ConditionalOnExpression</code></td>
+<td>SpEL-выражение → <code>true</code></td>
+<td>Сложные условия: <code>#{!env.getProperty('x').isEmpty()}</code></td>
+</tr>
+<tr>
+<td><code>@ConditionalOnWebApplication</code></td>
+<td>Тип приложения: SERVLET / REACTIVE / ANY</td>
+<td>Web-специфичные конфигурации</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnNotWebApplication</code></td>
+<td>Приложение <strong>не</strong> web</td>
+<td>CLI-специфичные конфигурации</td>
+</tr>
+<tr>
+<td><code>@ConditionalOnSingleCandidate</code></td>
+<td>Ровно один бин (или один <code>@Primary</code>)</td>
+<td>Внедрение по типу без <code>@Qualifier</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Как проверяются «под капотом»</strong>:</p>
+<ul>
+<li><strong><code>@ConditionalOnClass</code></strong>: вызывает <code>ClassUtils.isPresent(className, classLoader)</code>. <strong>Важно</strong>: проверяет <strong>наличие класса</strong>, а не <strong>бина</strong>. Если JAR нет в classpath — условие <code>false</code>. Может быть <code>value</code> (positive) или <code>name</code> (string, для опциональных зависимостей, чтобы не ClassNotFoundException).</li>
+<li><strong><code>@ConditionalOnMissingBean</code></strong>: вызывает <code>beanFactory.getBeanNamesForType(type)</code>. Если массив непустой — условие <code>false</code>. Проверяет <strong>типы</strong>, <strong>имена</strong> и <strong>qualifiers</strong> (можно указать <code>@ConditionalOnMissingBean(name = "myBean")</code> или <code>@ConditionalOnMissingBean(type = "com.example.MyService")</code>).</li>
+<li><strong><code>@ConditionalOnProperty</code></strong>: вызывает <code>environment.getProperty(name)</code> и сравнивает с <code>havingValue</code> (или просто проверяет наличие, если <code>havingValue</code> не задан). Поддерживает <code>matchIfMissing = true</code> (условие <code>true</code> если свойство отсутствует).</li>
+<li><strong><code>@ConditionalOnWebApplication</code></strong>: проверяет <code>WebApplicationType</code> (determined during <code>SpringApplication</code> startup: SERVLET если есть <code>DispatcherServlet</code> + <code>ServletContext</code>, REACTIVE если есть <code>RouterFunction</code> + <code>ReactiveWebServerApplicationContext</code>).</li>
+</ul>
+<p><strong>Порядок проверки и ограничения</strong>:
+- <code>@Conditional</code> проверяется <strong>однократно</strong> при парсинге <code>@Configuration</code>. Если условие изменилось после — бин <strong>не</strong> пересоздаётся.
+- <code>@ConditionalOnMissingBean</code> <strong>чувствителен к порядку</strong>: если два <code>@Configuration</code>-класса оба используют <code>@ConditionalOnMissingBean(DataSource.class)</code>, то кто <strong>первый</strong> в порядке парсинга — тот и победит. Для управления порядком используйте <code>@AutoConfigureBefore</code> / <code>@AutoConfigureAfter</code>.
+- <strong>Нельзя</strong> использовать <code>@Conditional</code> на <code>@ComponentScan</code>-компонентах (только на <code>@Configuration</code> / <code>@Bean</code>).</p>
+<pre><code class="language-java">@Configuration
+@ConditionalOnClass(RedisTemplate.class)
+@ConditionalOnProperty(name = &quot;app.redis.enabled&quot;, havingValue = &quot;true&quot;, matchIfMissing = true)
+public class RedisConfig {
+    @Bean
+    @ConditionalOnMissingBean(name = &quot;redisTemplate&quot;)
+    public RedisTemplate&lt;String, Object&gt; redisTemplate(RedisConnectionFactory factory) {
+        RedisTemplate&lt;String, Object&gt; template = new RedisTemplate&lt;&gt;();
+        template.setConnectionFactory(factory);
+        return template;
+    }
+
+    @Bean
+    @ConditionalOnSingleCandidate(StringRedisTemplate.class)
+    public RedisCacheManager cacheManager(StringRedisTemplate template) {
+        // Применяется только если есть ровно один StringRedisTemplate (или один @Primary)
+        return RedisCacheManager.builder(template.getConnectionFactory()).build();
+    }
+}
+</code></pre>
+<h3 id="43-propertysource">43. Как работают PropertySource и их порядок</h3>
+<p>Spring Boot загружает свойства из нескольких источников в определённом порядке. Источник с <strong>более высоким приоритетом</strong> перетирает значения из источника с более низким:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    A[&quot;1. Command-line args (--key=value)&quot;] --&gt;|&quot;overrides&quot;| B[&quot;2. OS Environment Variables&quot;]
+    B --&gt;|&quot;overrides&quot;| C[&quot;3. application-{profile}.properties&quot;]
+    C --&gt;|&quot;overrides&quot;| D[&quot;4. application.properties&quot;]
+    D --&gt;|&quot;overrides&quot;| E[&quot;5. @PropertySource&quot;]
+    E --&gt;|&quot;overrides&quot;| F[&quot;6. Default properties&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n2
+    class D n3
+    class E n4
+    class F n5
+</pre>
+<ol>
+<li><strong>Аргументы командной строки</strong> (<code>--key=value</code>) — самый высокий приоритет.</li>
+<li><strong>Переменные окружения</strong> (<code>KEY=value</code>).</li>
+<li><strong><code>application-{profile}.properties</code>/<code>yml</code></strong> (для активного профиля).</li>
+<li><strong><code>application.properties</code>/<code>yml</code></strong>.</li>
+<li><strong><code>@PropertySource</code></strong> (в конфигурационных классах).</li>
+<li><strong>Default properties</strong> (в <code>spring-boot</code> — самые низкие).</li>
+</ol>
+<pre><code class="language-java">// src/main/resources/application.properties
+app.name=dev-app
+app.timeout=30
+
+// src/main/resources/application-prod.properties
+app.name=prod-app
+app.timeout=60
+
+// Запуск: java -jar app.jar --spring.profiles.active=prod --app.timeout=120
+// Результат:
+// app.name = prod-app        (из application-prod.properties)
+// app.timeout = 120          (из аргументов командной строки — перетирает prod)
+</code></pre>
+<h3 id="44-propertysource">44. Как добавить свой PropertySource</h3>
+<p>Можно добавить собственный источник свойств через <code>@PropertySource</code>:</p>
+<pre><code class="language-java">@Configuration
+@PropertySource(&quot;classpath:custom.properties&quot;)     // Файл в classpath
+@PropertySource(&quot;file:/etc/app/external.properties&quot;) // Внешний файл
+public class CustomConfig {
+    // Spring добавит этот источник в PropertySources
+}
+</code></pre>
+<p>Или программно через <code>Environment</code>:</p>
+<pre><code class="language-java">@Configuration
+public class DynamicConfig {
+    @Bean
+    public PropertySource&lt;?&gt; dynamicProperties() {
+        return new MapPropertySource(&quot;dynamic&quot;, Map.of(
+            &quot;app.feature.enabled&quot;, &quot;true&quot;,
+            &quot;app.debug&quot;, &quot;false&quot;
+        ));
+    }
+}
+</code></pre>
+<h3 id="45-controlleradvice-exceptionhandler">45. Что такое @ControllerAdvice и @ExceptionHandler</h3>
+<p><code>@ControllerAdvice</code> — аннотация для <strong>глобальной обработки исключений</strong> во всех контроллерах. Вместо того чтобы оборачивать каждый endpoint в try-catch, вы объявляете один класс с <code>@ControllerAdvice</code> и методы <code>@ExceptionHandler</code> — Spring автоматически перехватывает выбрасываемые исключения и применяет соответствующий обработчик.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    A[HTTP Request] --&gt; B[Controller method]
+    B --&gt; C{Exception?}
+    C --&gt;|No| D[Normal response 200]
+    C --&gt;|Yes| E[&quot;@ControllerAdvice&quot;]
+    E --&gt; F{&quot;Match @ExceptionHandler&lt;br/&gt;(by exception type)&quot;}
+    F --&gt; G[&quot;handleValidation → 400&quot;]
+    F --&gt; H[&quot;handleNotFound → 404&quot;]
+    F --&gt; I[&quot;handleGeneric → 500&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C,F n2
+    class D n1
+    class E n3
+    class G,H,I n3
+</pre>
+<pre><code class="language-java">@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // Обработка валидационных ошибок (Bad Request)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ProblemDetail&gt; handleValidation(MethodArgumentNotValidException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        pd.setTitle(&quot;Invalid input&quot;);
+        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();
+        ex.getBindingResult().getFieldErrors()
+           .forEach(fe -&gt; errors.put(fe.getField(), fe.getDefaultMessage()));
+        pd.setProperty(&quot;errors&quot;, errors);
+        return ResponseEntity.badRequest().body(pd);
+    }
+
+    // Обработка «не найдено»
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;ProblemDetail&gt; handleNotFound(ResourceNotFoundException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        pd.setTitle(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(pd);
+    }
+
+    // Обработка всех остальных исключений
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ProblemDetail&gt; handleGeneric(Exception ex) {
+        log.error(&quot;Unexpected error&quot;, ex);
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        pd.setTitle(&quot;Internal server error&quot;);
+        pd.setProperty(&quot;traceId&quot;, MDC.get(&quot;traceId&quot;));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(pd);
+    }
+}
+</code></pre>
+<h3 id="46-problemdetail-rfc-7807">46. Что такое ProblemDetail (RFC 7807)</h3>
+<p><strong>ProblemDetail</strong> — стандартная структура ошибок в HTTP (RFC 7807, «Application Error Problem Details»). В Spring Boot 3 это класс <code>org.springframework.http.ProblemDetail</code>, который сериализуется в JSON по стандарту:</p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;https://example.com/errors/not-found&quot;,
+  &quot;title&quot;: &quot;Resource not found&quot;,
+  &quot;status&quot;: 404,
+  &quot;detail&quot;: &quot;Order with id 123 not found&quot;,
+  &quot;instance&quot;: &quot;/api/orders/123&quot;,
+  &quot;traceId&quot;: &quot;abc123&quot;
+}
+</code></pre>
+<p>Поля:
+- <strong><code>type</code></strong> — URI, идентифицирующий тип проблемы.
+- <strong><code>title</code></strong> — краткое описание.
+- <strong><code>status</code></strong> — HTTP статус.
+- <strong><code>detail</code></strong> — детали (опционально).
+- <strong><code>instance</code></strong> — URI конкретного ресурса.
+- <strong>Дополнительные поля</strong> — через <code>setProperty()</code>.</p>
+<pre><code class="language-java">@ExceptionHandler(OrderNotFoundException.class)
+public ProblemDetail handleNotFound(OrderNotFoundException ex) {
+    ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    pd.setType(URI.create(&quot;https://example.com/errors/order-not-found&quot;));
+    pd.setTitle(&quot;Order not found&quot;);
+    pd.setProperty(&quot;orderId&quot;, ex.getOrderId());
+    return pd;
+}
+</code></pre>
+<h3 id="47-bean-validation-jsr-380-spring-boot">47. Как работает Bean Validation (JSR 380) в Spring Boot</h3>
+<p>Bean Validation — стандарт JSR 380 (Hibernate Validator — референс-реализация) для декларативной валидации объектов. В Spring Boot используется через:
+- <strong><code>@Valid</code> / <code>@Validated</code></strong> на параметрах контроллера — валидация при десериализации DTO.
+- <strong><code>@Validated</code></strong> на уровне класса (в сочетании с <code>@ControllerAdvice</code>) — групповая валидация.
+- <strong>Группы валидации</strong> (<code>@Validated(CreateGroup.class)</code>) — разные правила для разных операций.</p>
+<pre><code class="language-java">public record CreateOrderRequest(
+    @NotNull @Positive Long productId,
+    @Min(1) @Max(100) int quantity,
+    @Email @Size(max = 255) String customerEmail,
+    @Future LocalDateTime deliveryDate
+) {}
+
+@RestController
+@RequestMapping(&quot;/api/orders&quot;)
+public class OrderController {
+
+    @PostMapping
+    public ResponseEntity&lt;OrderDto&gt; create(@Valid @RequestBody CreateOrderRequest req) {
+        // Если валидация не прошла — MethodArgumentNotValidException → @ExceptionHandler
+        OrderDto result = orderService.create(req);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+}
+</code></pre>
+<h3 id="48-actuator-endpoints">48. Что такое Actuator и как настроить endpoints</h3>
+<p><strong>Actuator</strong> — модуль Spring Boot, который предоставляет <strong>готовые эндпоинты для мониторинга и управления</strong> приложением в production:
+- <strong><code>/actuator/health</code></strong> — состояние приложения (UP/DOWN) + детализация по компонентам.
+- <strong><code>/actuator/metrics</code></strong> — метрики (JVM, HTTP, DB, Kafka и т.д.).
+- <strong><code>/actuator/info</code></strong> — информация (версия, git commit).
+- <strong><code>/actuator/env</code></strong> — активные свойства (чувствительный — лучше закрыть).
+- <strong><code>/actuator/beans</code></strong> — список всех бинов.
+- <strong><code>/actuator/mappings</code></strong> — все URL-маппинги.
+- <strong><code>/actuator/loggers</code></strong> — управление уровнями логирования в рантайме.</p>
+<p>Настройка в <code>application.properties</code>:</p>
+<pre><code class="language-properties"># Включить нужные эндпоинты
+management.endpoints.web.exposure.include=health,info,metrics
+# Закрыть чувствительные
+management.endpoints.web.exposure.exclude=env,beans
+# Безопасность: авторизация для чувствительных
+management.endpoint.health.show-details=when-authorized
+management.endpoints.web.base-path=/internal/actuator
+</code></pre>
+<pre><code class="language-java">// Кастомный health check
+@Component
+public class PaymentGatewayHealthIndicator implements HealthIndicator {
+    @Override
+    public Health health() {
+        boolean up = paymentClient.ping();
+        return up ? Health.up().withDetail(&quot;latencyMs&quot;, 42).build()
+                  : Health.down().withDetail(&quot;reason&quot;, &quot;timeout&quot;).build();
+    }
+}
+</code></pre>
+<h3 id="49-spring-boot">49. Как настроить логирование в Spring Boot</h3>
+<p>Spring Boot использует <strong>SLF4J</strong> (API) + <strong>Logback</strong> (реализация) по умолчанию. Конфигурация через <code>logback-spring.xml</code> (специфично для Spring) или <code>application.properties</code>:</p>
+<pre><code class="language-properties"># application.properties
+logging.level.root=INFO
+logging.level.com.example.service=DEBUG
+logging.level.org.hibernate.SQL=DEBUG
+logging.file.name=logs/app.log
+logging.pattern.file=%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n
+</code></pre>
+<pre><code class="language-xml">&lt;!-- logback-spring.xml (в src/main/resources) --&gt;
+&lt;configuration&gt;
+    &lt;appender name=&quot;CONSOLE&quot; class=&quot;ch.qos.logback.core.ConsoleAppender&quot;&gt;
+        &lt;encoder&gt;
+            &lt;pattern&gt;%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n&lt;/pattern&gt;
+        &lt;/encoder&gt;
+    &lt;/appender&gt;
+
+    &lt;appender name=&quot;FILE&quot; class=&quot;ch.qos.logback.core.rolling.RollingFileAppender&quot;&gt;
+        &lt;file&gt;logs/app.log&lt;/file&gt;
+        &lt;rollingPolicy class=&quot;ch.qos.logback.core.rolling.TimeBasedRollingPolicy&quot;&gt;
+            &lt;fileNamePattern&gt;logs/app-%d{yyyy-MM-dd}.log&lt;/fileNamePattern&gt;
+            &lt;maxHistory&gt;30&lt;/maxHistory&gt;
+        &lt;/rollingPolicy&gt;
+        &lt;encoder&gt;
+            &lt;pattern&gt;%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [%X{traceId}] - %msg%n&lt;/pattern&gt;
+        &lt;/encoder&gt;
+    &lt;/appender&gt;
+
+    &lt;logger name=&quot;com.example.service&quot; level=&quot;DEBUG&quot;/&gt;
+    &lt;root level=&quot;INFO&quot;&gt;
+        &lt;appender-ref ref=&quot;CONSOLE&quot;/&gt;
+        &lt;appender-ref ref=&quot;FILE&quot;/&gt;
+    &lt;/root&gt;
+&lt;/configuration&gt;
+</code></pre>
+<p><strong>MDC (Mapped Diagnostic Context)</strong> — механизм SLF4J для хранения контекста (traceId, userId, requestId) в каждом лог-записи. Заполняется через <code>MDC.put("traceId", ...)</code> и подставляется в pattern через <code>[%X{traceId}]</code>.</p>
+<h3 id="50-async-executorservice">50. Как работает @Async и как настроить ExecutorService</h3>
+<p><code>@Async</code> — аннотация для асинхронного выполнения методов. По умолчанию Spring использует <code>SimpleAsyncTaskExecutor</code> (создаёт новый поток для каждой задачи — <strong>не рекомендуется</strong> для production). Лучше настроить пул потоков:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[Caller thread] --&gt;|&quot;@Async&quot;| B[Thread pool&lt;br/&gt;core=10, max=20, queue=100]
+    B --&gt; C[&quot;Thread async-1: task A&quot;]
+    B --&gt; D[&quot;Thread async-2: task B&quot;]
+    B --&gt; E[&quot;Thread async-3: task C&quot;]
+    B --&gt;|queue full| F[&quot;CallerRunsPolicy:&lt;br/&gt;run in caller thread&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C,D,E n1
+    class F n3
+</pre>
+<pre><code class="language-java">@Configuration
+@EnableAsync
+public class AsyncConfig {
+
+    @Bean(name = &quot;taskExecutor&quot;)
+    public Executor taskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(10);
+        executor.setMaxPoolSize(20);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix(&quot;async-&quot;);
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.initialize();
+        return executor;
+    }
+}
+
+@Service
+public class NotificationService {
+    @Async(&quot;taskExecutor&quot;) // Явно указать имя пула
+    public void sendEmail(String to, String subject) {
+        // Выполняется в отдельном потоке из пула
+        log.info(&quot;Sending email to {} (thread: {})&quot;, to, Thread.currentThread().getName());
+        emailClient.send(to, subject);
+    }
+}
+</code></pre>
+<p><strong>Важные нюансы:</strong>
+- <code>@Async</code> работает только на <strong>публичных</strong> методах.
+- Self-invocation не работает (прокси обходятся).
+- Возвращает <code>CompletableFuture&lt;T&gt;</code> (или <code>Future&lt;T&gt;</code>), а не <code>T</code> — для получения результата.
+- <strong>Исключения</strong> в @Async-методах теряются (никто не слушает <code>CompletableFuture</code>), если не перехвачены через <code>AsyncUncaughtExceptionHandler</code>.</p>
+<pre><code class="language-java">// Обработка исключений в @Async
+@Bean
+public AsyncUncaughtExceptionHandler asyncExceptionHandler() {
+    return (throwable, method, params) -&gt;
+        log.error(&quot;Async method {} failed&quot;, method.getName(), throwable);
+}
+</code></pre>
+<h3 id="51-spring-context">51. Что такое Spring Context и как работает его инициализация</h3>
+<p><strong>Spring ApplicationContext</strong> — контейнер, который управляет жизненным циклом всех бинов приложения. При запуске Spring Boot происходит:</p>
+<ol>
+<li><strong>Загрузка конфигурации</strong>: <code>SpringApplication.run()</code> → создание <code>AnnotationConfigApplicationContext</code>.</li>
+<li><strong>Component scanning</strong>: поиск бинов по пакетам (<code>@ComponentScan</code>).</li>
+<li><strong>Обработка <code>@Configuration</code></strong>: <code>ConfigurationClassParser</code> парсит классы, <code>PropertySourcesPlaceholderConfigurer</code> (BFP) обрабатывает <code>@PropertySource</code>/<code>@Value</code>-заглушки. CGLIB-прокси для <code>@Configuration</code>-классов (гарантия singleton для <code>@Bean</code>-методов).</li>
+<li><strong>Регистрация бинов</strong>: создание экземпляров, внедрение зависимостей (constructor injection на этапе instantiation, setter/field injection + <code>@Value</code> на этапе property population через <code>AutowiredAnnotationBeanPostProcessor</code>).</li>
+<li><strong>Вызов хуков инициализации</strong>: <code>@PostConstruct</code> (через <code>CommonAnnotationBeanPostProcessor</code>), <code>InitializingBean.afterPropertiesSet()</code>, custom init-method.</li>
+<li><strong>BeanPostProcessor.postProcessAfterInitialization()</strong>: применение AOP-прокси (<code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>).</li>
+<li><strong>Приложение готово</strong>: контроллеры слушают HTTP, сервисы готовы к работе.</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    A[SpringApplication.run] --&gt; B[Load Configuration]
+    B --&gt; C[Component Scan]
+    C --&gt; D[&quot;Register @Configuration Classes&quot;]
+    D --&gt; E[Instantiate Beans]
+    E --&gt; F[Inject Dependencies]
+    F --&gt; G[BeanPostProcessor Before Init]
+    G --&gt; H[&quot;@PostConstruct / afterPropertiesSet&quot;]
+    H --&gt; I[&quot;BeanPostProcessor After Init&lt;br/&gt;AOP Proxies&quot;]
+    I --&gt; J[Application Ready]
+    J --&gt; K[Web Server Starts]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n6 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n7 fill:#e5f7ed,stroke:#92c4ad,stroke-width:2px,color:#1f2937
+    classDef n8 fill:#e5f7ed,stroke:#92c4ad,stroke-width:2px,color:#1f2937
+    classDef n9 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n1
+    class C n2
+    class D n3
+    class E n4
+    class F n5
+    class G n6
+    class H n7
+    class I n8
+    class J n9
+    class K n9
+</pre>
+<p><strong>Graceful shutdown</strong>: при остановке (SIGTERM, <code>application.stop()</code>) Spring:
+1. Останавливает принимать новые HTTP-запросы.
+2. Даёт время активным запросам завершиться (<code>server.shutdown=graceful</code>).
+3. Вызывает <code>@PreDestroy</code> для всех бинов.
+4. Закрывает пулы потоков, соединения с БД, Kafka-консьюмеры.</p>
+<pre><code class="language-properties">server.shutdown=graceful
+spring.lifecycle.timeout-per-shutdown-phase=30s
+</code></pre>
+<h3 id="52-spring-events-applicationevent-eventlistener">52. Как работают Spring Events (ApplicationEvent, @EventListener)</h3>
+<p>Spring Events — механизм внутрипроцессной коммуникации между бинами через события. Позволяет развязать компоненты: отправитель (publisher, публикующий) не знает о получателях (listeners, слушатели), а получатели не знают друг о друге.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[OrderService] --&gt;|&quot;publishEvent(OrderCreatedEvent)&quot;| B[ApplicationContext]
+    B --&gt;|&quot;@Order(1)&quot;| C[FirstListener — sync, same thread]
+    B --&gt;|&quot;@Order(2)&quot;| D[SecondListener — sync, same thread]
+    B --&gt;|&quot;@Order(3) + @Async&quot;| E[AsyncListener — separate thread]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C,D n1
+    class E n1
+</pre>
+<p>Компоненты:
+- <code>ApplicationEvent</code> — базовый класс для событий. Начиная с <strong>Spring Framework 4.2</strong> можно публиковать <strong>любой</strong> <code>Object</code> через <code>publishEvent(Object)</code> (не только наследники <code>ApplicationEvent</code>).
+- <code>ApplicationEventPublisher</code> — интерфейс для публикации событий (внедряется через <code>@Autowired</code>).
+- <code>@EventListener</code> — аннотация для слушателей (метод, который вызывается при публикации события).
+- <code>SmartApplicationListener</code> — интерфейс для продвинутых слушателей (контроль порядка, асинхронность).</p>
+<p>Базовый пример:</p>
+<pre><code class="language-java">// 1. Определить событие (в Spring Boot 3+ можно использовать любой класс)
+public record OrderCreatedEvent(Long orderId, BigDecimal total) {}
+
+// 2. Публиковать событие
+@Service
+public class OrderService {
+    private final ApplicationEventPublisher eventPublisher;
+
+    public OrderService(ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional
+    public void createOrder(Order order) {
+        orderRepo.save(order);
+        // Публикация события — не знает о слушателях
+        eventPublisher.publishEvent(new OrderCreatedEvent(order.getId(), order.getTotal()));
+    }
+}
+
+// 3. Слушать событие
+@Component
+public class OrderCreatedListener {
+
+    @EventListener
+    public void onOrderCreated(OrderCreatedEvent event) {
+        // Синхронный вызов в том же потоке, что и publishEvent()
+        log.info(&quot;Order created: {}&quot;, event.orderId());
+        sendNotification(event.orderId());
+    }
+}
+</code></pre>
+<p>Асинхронные события (с <code>@Async</code>):</p>
+<pre><code class="language-java">@Component
+public class AsyncOrderListener {
+
+    @Async(&quot;taskExecutor&quot;)  // Выполняется в отдельном потоке
+    @EventListener
+    public void onOrderCreatedAsync(OrderCreatedEvent event) {
+        // Не блокирует основной поток
+        log.info(&quot;Async: processing order {}&quot;, event.orderId());
+        sendEmail(event.orderId());
+    }
+}
+</code></pre>
+<p>Порядок слушателей (<code>@Order</code>):</p>
+<pre><code class="language-java">@Component
+@Order(1)  // Выполняется первым
+public class FirstListener {
+    @EventListener
+    public void onEvent(OrderCreatedEvent event) {
+        log.info(&quot;First listener&quot;);
+    }
+}
+
+@Component
+@Order(2)  // Выполняется вторым
+public class SecondListener {
+    @EventListener
+    public void onEvent(OrderCreatedEvent event) {
+        log.info(&quot;Second listener&quot;);
+    }
+}
+</code></pre>
+<p>Когда Spring Events, когда Kafka/Outbox:
+- Spring Events: коммуникация внутри одного процесса (один Spring Context). Быстро, просто, нет сети.
+- Kafka/Outbox: коммуникация между процессами (распределённые микросервисы). Надёжно, масштабируемо, но сложнее.</p>
+<h3 id="53-transactionaleventlistener">53. Что такое @TransactionalEventListener и когда его использовать</h3>
+<p><code>@TransactionalEventListener</code> — слушатель, который вызывается только после успешного commit транзакции (или после rollback, если указано). Решает классическую проблему: если слушатель с <code>@EventListener</code> выполнился, а транзакция откатилась — данные несогласованны.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;@Transactional method&quot;] --&gt; B[save order + publishEvent]
+    B --&gt; C{TX result}
+    C --&gt;|&quot;commit&quot;| D[&quot;@TransactionalEventListener fires&lt;br/&gt;(AFTER_COMMIT)&quot;]
+    C --&gt;|&quot;rollback&quot;| E[&quot;Listener NOT fired&lt;br/&gt;(event discarded)&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C n2
+    class D n1
+    class E n3
+</pre>
+<p>Сценарий:
+1. Метод <code>createOrder()</code> в транзакции: сохраняет заказ + публикует событие.
+2. Если транзакция закоммитится — слушатель <code>@TransactionalEventListener</code> выполнится.
+3. Если транзакция откатится — слушатель не выполнится (событие «потеряется»).</p>
+<pre><code class="language-java">@Component
+public class OrderTransactionalListener {
+
+    // Вызывается только после успешного commit
+    @TransactionalEventListener
+    public void onOrderCreated(OrderCreatedEvent event) {
+        // Транзакция уже закоммичена — данные в БД
+        // Можно безопасно отправлять уведомления, вызывать внешние сервисы
+        log.info(&quot;Order committed: {}&quot;, event.orderId());
+        paymentService.charge(event.total());
+    }
+
+    // Вызывается после rollback (редко используется)
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onOrderCreatedFallback(OrderCreatedEvent event) {
+        // Если транзакция откатилась — можно выполнить «откатные» действия
+        log.warn(&quot;Order rolled back: {}&quot;, event.orderId());
+    }
+}
+</code></pre>
+<p>Параметры <code>@TransactionalEventListener</code>:
+- <code>fallbackExecution = false</code> (по умолчанию): слушатель вызывается только в рамках активной транзакции. Если события опубликованы вне транзакции — слушатель не вызывается.
+- <code>fallbackExecution = true</code>: если нет активной транзакции — слушатель вызывается немедленно (как обычный <code>@EventListener</code>).
+- <code>phase = TransactionPhase.BEFORE_COMMIT</code>: вызывается перед commit (по умолчанию <code>AFTER_COMMIT</code>).</p>
+<p>Типовая ошибка:</p>
+<pre><code class="language-java">// ❌ Неправильно: @EventListener без транзакционной синхронизации
+@EventListener
+public void onOrderCreated(OrderCreatedEvent event) {
+    // Выполняется немедленно при publishEvent()
+    // Если транзакция откатится — данные несогласованны!
+    paymentService.charge(event.total());
+}
+
+// ✅ Правильно: @TransactionalEventListener
+@TransactionalEventListener
+public void onOrderCreated(OrderCreatedEvent event) {
+    // Выполняется только после commit
+    // Если транзакция откатится — не вызовется
+    paymentService.charge(event.total());
+}
+</code></pre>
+<h3 id="54-dispatcherservlet-http-spring-mvc">54. DispatcherServlet и жизненный цикл HTTP-запроса в Spring MVC</h3>
+<p><strong>DispatcherServlet</strong> — реализация паттерна Front Controller в Spring MVC. Все HTTP-запросы проходят через него, и он оркестрирует цепочку компонентов:</p>
+<ol>
+<li><strong><code>HandlerMapping</code></strong> — находит подходящий обработчик (controller method) по URL, HTTP-методу и аннотациям (<code>@RequestMapping</code>, <code>@GetMapping</code> и т.д.).</li>
+<li><strong><code>HandlerAdapter</code></strong> — определяет, как вызвать найденный обработчик (разбирает параметры, вызывает метод через рефлексию).</li>
+<li><strong><code>HandlerMethodArgumentResolver</code></strong> — конвертирует входящие параметры HTTP-запроса в аргументы метода: <code>@RequestParam</code> → query string, <code>@PathVariable</code> → URL segment, <code>@RequestBody</code> → десериализация через <code>HttpMessageConverter</code>.</li>
+<li><strong><code>HttpMessageConverter</code></strong> — сериализует/десериализует тело запроса/ответа (Jackson для JSON, String для text/plain и т.д.).</li>
+<li><strong><code>HandlerExceptionResolver</code></strong> — обрабатывает исключения, выброшенные из контроллера (находит <code>@ExceptionHandler</code>).</li>
+<li><strong>View resolution</strong> (для <code>@Controller</code> без <code>@ResponseBody</code>) — рендерит представление (Thymeleaf и т.д.).</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    A[HTTP Request] --&gt; B[DispatcherServlet]
+    B --&gt; C[HandlerMapping — find handler]
+    C --&gt; D[HandlerAdapter — invoke method]
+    D --&gt; E[ArgumentResolvers — bind params]
+    E --&gt; F[Controller method executes]
+    F --&gt; G{Result?}
+    G --&gt;|&quot;@ResponseBody&quot;| H[HttpMessageConverter → JSON/XML]
+    G --&gt;|&quot;View name&quot;| I[ViewResolver → Template]
+    G --&gt;|&quot;Exception&quot;| J[ExceptionResolver → @ExceptionHandler]
+    H --&gt; K[HTTP Response]
+    I --&gt; K
+    J --&gt; K
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C,D,E n1
+    class F n2
+    class G n3
+    class H,I n1
+    class J n3
+    class K n0
+</pre>
+<p><strong>Trade-offs:</strong>
+- Единая точка входа (DispatcherServlet) — централизованная логика, но длинная цепочка компонентов затрудняет отладку.
+- Гибкость через SPI (<code>HandlerMapping</code>, <code>HandlerAdapter</code> можно заменить) — но нужно понимать внутренности.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Где в цепочке фильтры и интерсепторы?» → Servlet Filter до DispatcherServlet, Interceptor между HandlerMapping и вызовом метода.
+- «Как работает content negotiation?» → <code>Accept</code> header + <code>produces</code> в <code>@RequestMapping</code> → выбор <code>HttpMessageConverter</code>.
+- «Что такое <code>HandlerMethod</code>?» → обёртка над <code>java.lang.reflect.Method</code> + бин контроллера + аргументные резолверы.</p>
+<h3 id="55-filter-vs-handlerinterceptor-vs-aspect">55. Filter vs HandlerInterceptor vs Aspect</h3>
+<p>Три уровня перехвата запросов в Spring, каждый на своём уровне стека:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Servlet Filter</th>
+<th>HandlerInterceptor</th>
+<th>AOP @Around</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Уровень</strong></td>
+<td>Servlet API (ниже Spring)</td>
+<td>Spring MVC</td>
+<td>Spring AOP (выше Spring MVC)</td>
+</tr>
+<tr>
+<td><strong>Контекст</strong></td>
+<td><code>ServletRequest/Response</code></td>
+<td><code>HttpServletRequest</code>, <code>HttpServletResponse</code>, handler</td>
+<td><code>ProceedingJoinPoint</code> (метод + аргументы)</td>
+</tr>
+<tr>
+<td><strong>Доступ к Spring-бинам</strong></td>
+<td>Через <code>RequestContextHolder</code></td>
+<td>Да, <code>SpringHandlerInterceptor</code></td>
+<td>Да, инъекция</td>
+</tr>
+<tr>
+<td><strong>Применяется к</strong></td>
+<td>ВСЕМ запросам (включая static)</td>
+<td>Только MVC-запросам</td>
+<td>Только к методам бинов</td>
+</tr>
+<tr>
+<td><strong>Порядок</strong></td>
+<td>Первый (самый ранний)</td>
+<td>После DispatcherServlet</td>
+<td>Внутри вызова метода</td>
+</tr>
+<tr>
+<td><strong>Можно ли прервать</strong></td>
+<td><code>response.sendError()</code> / <code>forward()</code></td>
+<td><code>preHandle()</code> → <code>false</code></td>
+<td><code>throw</code> из advice</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    A[Request] --&gt; B[Filter 1 — auth]
+    B --&gt; C[Filter 2 — CORS]
+    C --&gt; D[DispatcherServlet]
+    D --&gt; E[Interceptor.preHandle]
+    E --&gt; F[&quot;AOP @Around — logging&quot;]
+    F --&gt; G[Controller method]
+    G --&gt; F2[&quot;AOP @Around — return&quot;]
+    F2 --&gt; E2[Interceptor.postHandle]
+    E2 --&gt; C2[Filter — response]
+    C2 --&gt; A2[Response]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A,A2 n0
+    class B,C,C2 n1
+    class D n2
+    class E,E2 n3
+    class F,F2 n3
+    class G n1
+</pre>
+<p><strong>Trade-offs:</strong>
+- <strong>Filter</strong> — самый ранний, видит все запросы (включая static resources), но не знает о Spring-бинах напрямую. Идеален для аутентификации, CORS, gzip.
+- <strong>Interceptor</strong> — знает о handler'е (какой метод будет вызван), но только для MVC-запросов. Подходит для логирования, авторизации на уровне метода.
+- <strong>Aspect</strong> — самый гибкий (работает на любом бине, не только контроллеры), но не работает при self-invocation.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Можно ли из Filter'а получить Spring-бин?» → Да, через <code>RequestContextHolder</code> → <code>RequestMappingHandlerMapping</code> → handler.
+- «В чём разница <code>preHandle</code> / <code>postHandle</code> / <code>afterCompletion</code>?» → <code>preHandle</code> до вызова, <code>postHandle</code> после возврата (до view), <code>afterCompletion</code> всегда (даже при исключении).
+- «Почему для логирования запросов чаще Filter?» → Filter видит запрос до Spring (включает raw headers, body), работает для всех запросов.</p>
+<h3 id="56-restcontroller-httpmessageconverters">56. @RestController и HttpMessageConverters</h3>
+<p><strong><code>@RestController</code></strong> = <code>@Controller</code> + <code>@ResponseBody</code>. Каждый метод контроллера автоматически сериализует результат через <code>HttpMessageConverter</code> в тело HTTP-ответа (без view resolution).</p>
+<p><strong>Механизм выбора конвертера:</strong>
+1. Spring смотрит <code>Content-Type</code> (для запроса) или <code>Accept</code> (для ответа).
+2. Смотрит тип объекта (для <code>@RequestBody</code> — целевой класс, для ответа — тип возвращаемого значения).
+3. Идёт по списку зарегистрированных <code>HttpMessageConverter</code> и ищет первый, который поддерживает и тип, и media type.
+4. Если не найден → <code>HttpMediaTypeNotSupportedException</code> (415 для запроса, 406 для ответа).</p>
+<p><strong>Стандартные конвертеры (в порядке приоритета):</strong>
+- <code>MappingJackson2HttpMessageConverter</code> — JSON (Jackson). Поддерживает <code>application/json</code>, <code>application/*+json</code>.
+- <code>StringHttpMessageConverter</code> — <code>text/plain</code>, <code>text/html</code>.
+- <code>ByteArrayHttpMessageConverter</code> — <code>application/octet-stream</code>.
+- <code>Jaxb2RootElementHttpMessageConverter</code> (если JAXB в classpath) — XML.
+- <code>ResourceHttpMessageConverter</code> — <code>application/octet-stream</code> (файлы).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;@RequestBody / return value&quot;] --&gt; B{Content-Type / Accept}
+    B --&gt;|&quot;application/json&quot;| C[Jackson → JSON]
+    B --&gt;|&quot;text/plain&quot;| D[StringConverter → String]
+    B --&gt;|&quot;application/octet-stream&quot;| E[ByteArrayConverter]
+    B --&gt;|&quot;application/xml&quot;| F[JAXB → XML]
+    B --&gt;|&quot;no match&quot;| G[415 / 406]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C,D,E,F n1
+    class G n3
+</pre>
+<p><strong>Кастомный конвертер:</strong></p>
+<pre><code class="language-java">@Configuration
+public class WebConfig implements WebMvcConfigurer {
+    @Override
+    public void configureMessageConverters(List&lt;HttpMessageConverter&lt;?&gt;&gt; converters) {
+        converters.add(new CustomXmlConverter());
+    }
+}
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- Jackson по умолчанию — быстрый, гибкий, но большой JAR. Gson/Moshi — легче, но меньше фич (polymorphism, custom serializers).
+- Настройка через <code>ObjectMapper</code>-бин (глобально) vs <code>@JsonComponent</code> (на уровне класса).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как настроить Jackson для <code>LocalDateTime</code>?» → <code>spring.jackson.serialization.write-dates-as-timestamps=false</code> + <code>jackson-datatype-jsr310</code> (auto in Boot).
+- «Что если клиент пришлёт <code>Accept: application/xml</code>, а JAXB нет?» → 406 Not Acceptable.
+- «Как сериализовать <code>Stream&lt;T&gt;</code> без загрузки в память?» → <code>StreamingJackson2HttpMessageConverter</code> + <code>SSE</code> (Server-Sent Events).</p>
+<h3 id="57-aot-spring-boot-3-graalvm-native-image">57. AOT-компиляция в Spring Boot 3+ и GraalVM Native Image</h3>
+<p><strong>AOT (Ahead-Of-Time) compilation</strong> — процесс генерации статического кода в момент сборки (build time), который исполняется без рефлексии в рантайме. <strong>GraalVM Native Image</strong> — компиляция Java-приложения в самодостаточный нативный бинарный файл (без JVM).</p>
+<p><strong>Процесс сборки native image:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;mvn package&lt;br/&gt;(Maven build)&quot;] --&gt; B[&quot;AOT processing&lt;br/&gt;(Spring generates static code)&quot;]
+    B --&gt; C[&quot;GraalVM native-image&lt;br/&gt;(compile to binary)&quot;]
+    C --&gt; D[&quot;Executable file&lt;br/&gt;(no JVM needed)&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class C n1
+    class D n3
+</pre>
+<p><strong>Ключевые концепции:</strong>
+- <strong><code>RuntimeHints</code></strong> — аннотация/программный API для декларирования рефлексии, ресурсов и native access, которые GraalVM не может вычислить статически.
+- <strong>Reachability Metadata</strong> — JSON-файлы в JAR'ах библиотек, описывающие, какие классы/методы нужно включать в image.
+- <strong><code>spring-native</code></strong> — Maven/Gradle плагин Spring, который автоматизирует AOT processing + native-image.</p>
+<p><strong>Отличия запуска:</strong>
+- JAR: старт ~2-5 сек, RAM ~100-500 MB, нужен JVM.
+- Native image: старт ~50-200 мс, RAM ~20-50 MB, самодостаточный ELF/Mach-O.</p>
+<p><strong>Trade-offs:</strong>
+- Native: мгновенный старт + малая память — идеален для serverless (Lambda, Cloud Run). Но: долгая сборка (10-30 мин), ограниченная совместимость библиотек (рефлексия, dynamic proxy).
+- JAR: проще, полная совместимость, быстрая сборка. Но: долгий старт, больше памяти.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Что делать, если библиотека несовместима с Native Image?» → <code>RuntimeHints</code> + Reachability Metadata, или fallback на JVM (mixed deployment).
+- «Как профилировать native image?» → <code>--verbose</code>, GraalVM diagnostics (<code>-H:+PrintCompilation</code>), external profilers (AsyncProfiler).
+- «Что такое <code>spring-native</code>?» → Maven/Gradle плагин, который запускает AOT processing и <code>native-image</code> при <code>mvn native:build</code>.</p>
+<h3 id="58-virtual-threads-spring-boot-32">58. Virtual Threads в Spring Boot 3.2+</h3>
+<p><strong>Virtual Threads (JEP 444, Java 21)</strong> — лёгкие потоки, управляемые JVM (не OS). Отличаются от platform threads:
+- Создание/уничтожение: ~100x дешевле (нет OS thread per virtual thread).
+- Блокировка I/O: virtual thread <strong>unmounts</strong> с carrier thread и освобождает его для других задач (no pinning).
+- Масштабирование: миллионы виртуальных потоков одновременно.</p>
+<p><strong>Интеграция в Spring Boot 3.2+:</strong>
+- Флаг: <code>spring.threads.virtual.enabled=true</code>
+- Эффект: Tomcat создаёт <strong>virtual thread per request</strong> (вместо fixed thread pool).
+- <code>@Async</code> с <code>TaskExecutor</code> → virtual threads.
+- <code>JdbcTemplate</code> / <code>JPA</code> — connection pool не меняется (DB connections — bottleneck, не threads).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph platform [&quot;Platform threads (traditional)&quot;]
+        direction TB
+        P1[&quot;Thread pool: 200 threads&quot;] --&gt; P2[&quot;Each thread = OS thread&quot;]
+        P2 --&gt; P3[&quot;Blocked on I/O → thread wasted&quot;]
+    end
+    subgraph virtual [&quot;Virtual threads (Spring Boot 3.2+)&quot;]
+        direction TB
+        V1[&quot;1 carrier thread per CPU core&quot;] --&gt; V2[&quot;Millions virtual threads&quot;]
+        V2 --&gt; V3[&quot;Blocked on I/O → unmount, carrier freed&quot;]
+    end
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class P1,V1 n0
+    class P2,V2 n1
+    class P3 n2
+    class V3 n1
+</pre>
+<p><strong>Ограничения:</strong>
+- <strong><code>synchronized</code></strong>: пока virtual thread блокирован в <code>synchronized</code>-блоке — carrier thread <strong>pinned</strong> (не может переключиться). Решение: <code>ReentrantLock</code> вместо <code>synchronized</code>.
+- <strong><code>ThreadLocal</code></strong>: работает, но в пулах виртуальных потоков <code>ThreadLocal</code> создаётся на каждый поток (миллионы). Решение: <code>ScopedValue</code> (Java 25) или явная передача контекста.
+- <strong>JNI</strong>: вызывает pinning (carrier не освобождается).</p>
+<p><strong>Trade-offs:</strong>
+- Virtual threads: синхронный код с масштабом WebFlux — проще ментальная модель, нет reactor.
+- WebFlux: асинхронный код, но сложнее (callback hell / project reactor), лучше для truly non-blocking (WebSocket, SSE).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему <code>synchronized</code> плохо работает?» → Pinning: carrier thread не может выполнить другую virtual thread пока первая в <code>synchronized</code>.
+- «Что такое carrier thread pinning?» → Virtual thread «прилипает» к carrier, блокируя его. Избегать через <code>ReentrantLock</code>.
+- «Как virtual threads работают с <code>ThreadLocal</code>?» → Работают, но каждый virtual thread — новый ThreadLocal (миллионы). <code>ScopedValue</code> — замена.</p>
+<h3 id="59-observability-micrometer-opentelemetry">59. Observability: Micrometer + OpenTelemetry</h3>
+<p><strong>Observability</strong> — способность системы диагностировать её внутреннее состояние по внешним метрикам. Три столпа:</p>
+<table>
+<thead>
+<tr>
+<th>Столп</th>
+<th>Что</th>
+<th>Инструмент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Metrics</strong></td>
+<td>Числовые замеры (latency, throughput, errors)</td>
+<td>Micrometer → Prometheus / Grafana</td>
+</tr>
+<tr>
+<td><strong>Tracing</strong></td>
+<td>distributed trace (запрос через 5 сервисов)</td>
+<td>OpenTelemetry → Jaeger / Zipkin / Tempo</td>
+</tr>
+<tr>
+<td><strong>Logging</strong></td>
+<td>Текстовые записи с контекстом</td>
+<td>SLF4J/Logback + MDC (traceId)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Spring Boot 3: Sleuth → Micrometer Tracing + OpenTelemetry</strong></p>
+<p>Spring Cloud Sleuth (устаревший) заменён на:
+- <strong>Micrometer Tracing</strong> — abstractions (span, propagation) — <code>Tracer</code> API.
+- <strong>OpenTelemetry SDK</strong> — реализация (collection, export).
+- Bridge: <code>micrometer-tracing-bridge-otel</code> — Micrometer API → OTel SDK.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[App: Micrometer API] --&gt; B[&quot;ObservationRegistry&quot;]
+    B --&gt; C[&quot;Metrics: MeterRegistry&quot;]
+    B --&gt; D[&quot;Tracing: Tracer (OTel)&quot;]
+    C --&gt; E[&quot;Prometheus / Grafana&quot;]
+    D --&gt; F[&quot;OTLP exporter → Jaeger / Tempo&quot;]
+    G[&quot;SLF4J + MDC traceId&quot;] --&gt; H[&quot;Logs → Loki / ELK&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C,D n2
+    class E,F n1
+    class G n0
+    class H n1
+</pre>
+<p><strong><code>Observation</code> API (Spring Boot 3):</strong></p>
+<pre><code class="language-java">// Обёртка операции в observation (metrics + tracing + logging)
+Observation obs = Observation.createNotStarted(&quot;order.create&quot;, observationRegistry);
+try (Observation.Scope scope = obs.openScope()) {
+    // ... бизнес-логика
+    obs.success();
+} catch (Exception e) {
+    obs.error(e);
+    throw e;
+}
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- Встроенные (Micrometer + OTel): гибко, open-source, но нужно настроить экспорт.
+- Коммерческие APM (Datadog, New Relic): zero-config, но vendor lock-in + стоимость.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как передать <code>traceId</code> между сервисами?» → HTTP header <code>traceparent</code> (W3C Trace Context), OTel auto-propagation.
+- «Что такое custom <code>MeterBinder</code>?» → Реализация <code>MeterBinder</code> — регистрирует метрики при init (например, Kafka consumer lag).
+- «Как связать логи, метрики и трейсы?» → MDC: <code>traceId</code> + <code>spanId</code> в каждом log line → корреляция в Grafana/Loki.</p>
+<h3 id="60-graceful-shutdown">60. Graceful Shutdown (расширение)</h3>
+<p><strong><code>server.shutdown=graceful</code></strong> — Spring Boot при получении SIGTERM (K8s) не убивает процесс мгновенно, а:</p>
+<ol>
+<li><strong>Останавливает принимать новые запросы</strong> (Tomcat перестаёт accept new connections).</li>
+<li><strong>Ждёт завершения активных запросов</strong> (до <code>spring.lifecycle.timeout-per-shutdown-phase</code>, default 30 сек).</li>
+<li><strong>Запускает shutdown hooks</strong>: <code>@PreDestroy</code> → закрытие пулов, соединений, Kafka-консьюмеров.</li>
+<li><strong>Выходит</strong> (exit 0).</li>
+</ol>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[SIGTERM from K8s] --&gt; B[Stop accepting new requests]
+    B --&gt; C[&quot;Wait for active requests&lt;br/&gt;(timeout: 30s)&quot;]
+    C --&gt; D[&quot;@PreDestroy — close pools, connections&quot;]
+    D --&gt; E[Exit 0]
+    C --&gt;|timeout exceeded| F[Force kill]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    class A n0
+    class B,C,D n1
+    class E n1
+    class F n2
+</pre>
+<p><strong>Kubernetes interaction:</strong>
+- <code>terminationGracePeriodSeconds</code> (K8s) должен быть <strong>&gt;</strong> <code>spring.lifecycle.timeout-per-shutdown-phase</code> (Spring), иначе K8s убьёт процесс до завершения graceful shutdown.
+- <strong>Readiness probe</strong> (K8s): при <code>READINESS_STATE = DOWN</code> — K8s убирает pod из Service (новые запросы не приходят).
+- <strong>Liveness probe</strong>: при сбое — K8s рестартует контейнер.</p>
+<p><strong>Настройка:</strong></p>
+<pre><code class="language-properties">server.shutdown=graceful
+spring.lifecycle.timeout-per-shutdown-phase=30s
+# K8s: terminationGracePeriodSeconds: 45 (должно быть &gt; 30)
+</code></pre>
+<p><strong>Kafka-консьюмеры:</strong>
+- <code>@KafkaListener</code> при shutdown: commit offset → остановка polling → закрытие соединения.
+- Если не закрыть корректно — дубликаты сообщений (at-least-once).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Что произойдёт, если запрос не уложится в timeout?» → Force kill, запрос прерван, клиент получит 502/connection reset.
+- «Как отключить pod из Service Discovery до shutdown?» → <code>ReadinessState</code> → DOWN → K8s update Endpoints.
+- «Как обработать shutdown в Kafka-консьюмерах?» → <code>@PreDestroy</code> → <code>consumer.wakeup()</code> → <code>consumer.close()</code>.</p>
+<h3 id="61-spring-events-advanced-smartapplicationlistener-async">61. Spring Events advanced: фазы, SmartApplicationListener, async</h3>
+<p>Spring Events — механизм внутрипроцессной коммуникации между бинами (см. вопрос 52). Здесь — продвинутые аспекты: фазы транзакционных слушателей, <code>SmartApplicationListener</code>, асинхронная доставка и ограничения.</p>
+<p><strong>Фазы <code>@TransactionalEventListener</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Когда вызывается</th>
+<th>Типичное использование</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BEFORE_COMMIT</code></td>
+<td>Перед commit, <strong>в рамках</strong> TX</td>
+<td>Подтверждение, что данные готовы (например, запись в audit-таблицу до commit)</td>
+</tr>
+<tr>
+<td><code>AFTER_COMMIT</code> (default)</td>
+<td>После успешного commit</td>
+<td>Отправка уведомлений, вызов внешних сервисов (данные гарантированно в БД)</td>
+</tr>
+<tr>
+<td><code>AFTER_ROLLBACK</code></td>
+<td>После rollback</td>
+<td>Откатные действия (например, освобождение резерва)</td>
+</tr>
+<tr>
+<td><code>AFTER_COMPLETION</code></td>
+<td>Всегда (commit <strong>или</strong> rollback)</td>
+<td>Очистка ресурсов, которые нужны и при успехе, и при неудаче</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;@Transactional createOrder()&quot;] --&gt; B[&quot;save order + publishEvent(OrderCreatedEvent)&quot;]
+    B --&gt; C{TX outcome}
+    C --&gt;|&quot;commit&quot;| D[&quot;BEFORE_COMMIT fires (in TX)&quot;]
+    D --&gt; D2[&quot;AFTER_COMMIT fires&quot;]
+    D2 --&gt; D3[&quot;AFTER_COMPLETION fires&quot;]
+    C --&gt;|&quot;rollback&quot;| E[&quot;AFTER_ROLLBACK fires&quot;]
+    E --&gt; E2[&quot;AFTER_COMPLETION fires&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A,B n0
+    class C n3
+    class D,D2,D3 n1
+    class E,E2 n2
+</pre>
+<p><strong>Ключевая инвариантность:</strong> <code>BEFORE_COMMIT</code> выполняется <strong>в рамках</strong> транзакции — если слушатель выбросит исключение, вся TX откатится. <code>AFTER_COMMIT</code>/<code>AFTER_ROLLBACK</code>/<code>AFTER_COMPLETION</code> выполняются <strong>после</strong> завершения TX — исключение из них <strong>не</strong> влияет на TX (она уже завершена).</p>
+<p><strong><code>fallbackExecution</code>:</strong>
+- <code>false</code> (default): слушатель регистрируется только если событие опубликовано <strong>в рамках</strong> активной TX. Событие вне TX → listener <strong>не вызывается</strong> (событие просто отбрасывается).
+- <code>true</code>: если нет активной TX → listener вызывается <strong>немедленно</strong> (поведение как у обычного <code>@EventListener</code>). Полезно, когда событие может быть опубликовано и с TX, и без TX.</p>
+<pre><code class="language-java">@Component
+public class OrderListener {
+
+    // Только если событие в TX; после commit
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onOrderCreated(OrderCreatedEvent event) {
+        paymentService.charge(event.total());
+    }
+
+    // Работает и с TX (после commit), и без TX (немедленно)
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onOrderCreatedFallback(OrderCreatedEvent event) {
+        analyticsService.track(event.orderId());
+    }
+}
+</code></pre>
+<p><strong>Асинхронная доставка:</strong></p>
+<pre><code class="language-java">@Component
+public class AsyncOrderListener {
+
+    // @Async + @TransactionalEventListener: listener запускается в отдельном потоке
+    // после commit. Не блокирует основной поток.
+    @Async(&quot;taskExecutor&quot;)
+    @TransactionalEventListener
+    public void onOrderCreatedAsync(OrderCreatedEvent event) {
+        emailService.sendConfirmation(event.orderId());
+    }
+}
+</code></pre>
+<p><strong><code>SmartApplicationListener</code></strong> — интерфейс для программной реализации слушателя (без аннотаций):
+- <code>supportsEventType(Class&lt;?&gt;)</code> — фильтр по типу события (возвращает <code>false</code> → listener пропускается).
+- <code>supportsSourceType(Object)</code> — фильтр по объекту-источнику.
+- <code>getOrder()</code> — порядок выполнения (меньше = раньше, аналог <code>@Order</code>).
+- <code>onApplicationEvent(ApplicationEvent)</code> — сам вызов.
+- <code>onApplicationEvent(ResolvableType, ApplicationEvent)</code> — обёртка с типом.</p>
+<p>Используется, когда аннотационный подход недостаточен: динамическая фильтрация событий, условная активация listener'а.</p>
+<p><strong>Когда Spring Events, когда Kafka/Outbox:</strong>
+- <strong>Spring Events</strong>: коммуникация <strong>внутри одного процесса</strong> (один Spring Context). Быстро (нет сети), просто, нет delivery guarantees (при рестарте — события потеряны). Подходит для: уведомления внутри приложения, каскадных действий.
+- <strong>Kafka/Outbox</strong>: коммуникация <strong>между процессами</strong> (микросервисы). Надёжно (at-least-once), масштабируемо, но сложнее (идемпотентность, ordering, consumer group management).</p>
+<p><strong>Trade-offs:</strong>
+- Spring Events: простота + скорость, но только один JVM, нет durability.
+- Kafka/Outbox: надёжность + scale, но сложность + overhead.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Что если <code>@TransactionalEventListener(AFTER_COMMIT)</code> выбросит исключение?» → TX уже закоммичена, исключение логируется, но <strong>не</strong> откатывает ничего. Для надёжности — catch + ретрай через Kafka.
+- «Как упорядочить listeners на одно событие?» → <code>@Order</code> на методе listener'а или реализация <code>Ordered</code>. Меньший номер — раньше.
+- «Можно ли доставлять Spring Events между процессами?» → Нет. Только внутри одного JVM. Для межузловой доставки — Kafka/RabbitMQ.
+- «В чём разница <code>@EventListener</code> и <code>@TransactionalEventListener</code>?» → <code>@EventListener</code> — немедленный вызов при <code>publishEvent()</code>. <code>@TransactionalEventListener</code> — отложенный, привязанный к фазе TX (commit/rollback).</p>
+<h3 id="62-async-advanced">62. @Async advanced: передача контекста между потоками</h3>
+<p><strong>Проблема:</strong> <code>@Async</code>-метод выполняется в <strong>другом</strong> потоке (из пула <code>ThreadPoolTaskExecutor</code>). <code>ThreadLocal</code>-значения — <code>SecurityContext</code> (Spring Security), <code>MDC</code> (traceId, userId для логирования), <code>RequestAttributes</code> (данные HTTP-запроса) — <strong>не переносятся</strong> автоматически. В новом потоке они <code>null</code>.</p>
+<p><strong>Последствия без передачи контекста:</strong>
+- <strong>Логирование</strong>: в логах async-метода нет <code>traceId</code> → невозможно correlровать с запросом.
+- <strong>Security</strong>: <code>SecurityContextHolder.getContext()</code> → <code>null</code> → security-проверки падают или пропускаются.
+- <strong>Request context</strong>: <code>RequestContextHolder.getRequestAttributes()</code> → <code>null</code> → невозможно получить headers/params из async-кода.</p>
+<p><strong>Решение: <code>TaskDecorator</code></strong> — интерфейс, который «оборачивает» <code>Runnable</code> перед отправкой в executor. На вызывающем потоке перехватывает <code>ThreadLocal</code>-значения, на рабочем потоке — восстанавливает их перед выполнением задачи и очищает после.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph caller [&quot;Caller thread (HTTP request)&quot;]
+        A[&quot;SecurityContext set&lt;br/&gt;MDC: traceId=abc123&quot;] --&gt; B[&quot;TaskDecorator.decorate()&quot;]
+    end
+    subgraph worker [&quot;Worker thread (from pool)&quot;]
+        D[&quot;Restore: setContext(sc), setContextMap(mdc)&quot;] --&gt; E[&quot;Run task&quot;]
+        E --&gt; F[&quot;Clear: clearContext(), MDC.clear()&quot;]
+    end
+    B --&gt;|&quot;captured sc + mdc&quot;| D
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n2
+    class D,E n1
+    class F n2
+</pre>
+<p><strong>Реализация:</strong></p>
+<pre><code class="language-java">@Component
+public class ContextCopyingDecorator implements TaskDecorator {
+
+    @Override
+    public Runnable decorate(Runnable runnable) {
+        // Захват на ВЫЗЫВАЮЩЕМ потоке (ещё не переключились)
+        SecurityContext sc = SecurityContextHolder.getContext();
+        Map&lt;String, String&gt; mdc = MDC.getCopyOfContextMap();
+        ServletRequestAttributes attrs = 
+            (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+
+        return () -&gt; {
+            try {
+                // Восстановление на РАБОЧЕМ потоке
+                SecurityContextHolder.setContext(sc);
+                if (mdc != null) MDC.setContextMap(mdc);
+                if (attrs != null) RequestContextHolder.setRequestAttributes(attrs);
+
+                runnable.run();
+            } finally {
+                // Обязательная очистка — иначе значения «утекут» в следующую задачу
+                SecurityContextHolder.clearContext();
+                MDC.clear();
+                RequestContextHolder.resetRequestAttributes();
+            }
+        };
+    }
+}
+
+@Configuration
+@EnableAsync
+public class AsyncConfig {
+
+    @Bean
+    public Executor taskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(10);
+        executor.setMaxPoolSize(20);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix(&quot;async-&quot;);
+        executor.setTaskDecorator(new ContextCopyingDecorator()); // ← применение
+        executor.initialize();
+        return executor;
+    }
+}
+</code></pre>
+<p><strong><code>CompletableFuture</code> + <code>@Async</code>:</strong></p>
+<pre><code class="language-java">@Async(&quot;taskExecutor&quot;)
+public CompletableFuture&lt;OrderDto&gt; createOrderAsync(OrderRequest req) {
+    // Контекст уже скопирован TaskDecorator'ом — можно использовать MDC, Security
+    return CompletableFuture.supplyAsync(() -&gt; orderService.create(req), taskExecutor);
+}
+
+// Вызов из контроллера:
+@PostMapping(&quot;/orders&quot;)
+public CompletableFuture&lt;ResponseEntity&lt;OrderDto&gt;&gt; create(@Valid @RequestBody OrderRequest req) {
+    return orderService.createOrderAsync(req)
+        .thenApply(dto -&gt; ResponseEntity.status(201).body(dto));
+}
+</code></pre>
+<p><strong><code>AsyncUncaughtExceptionHandler</code></strong> — обработка исключений в <code>void @Async</code>-методах:</p>
+<pre><code class="language-java">@Bean
+public AsyncUncaughtExceptionHandler asyncExceptionHandler() {
+    return (ex, method, args) -&gt;
+        log.error(&quot;Async method {} failed: {}&quot;, method.getName(), ex.getMessage(), ex);
+}
+</code></pre>
+<p><strong>Важно:</strong> для <code>CompletableFuture&lt;T&gt;</code> исключение <strong>не</strong> проходит через <code>AsyncUncaughtExceptionHandler</code> — оно попадает в future. Если future не обработан (никто не вызывает <code>get()</code> / <code>exceptionally()</code>) — исключение <strong>теряется</strong>.</p>
+<p><strong>Почему <code>ThreadLocal</code> опасен в пулах потоков:</strong>
+- Поток из пула <strong>переиспользуется</strong> для разных задач.
+- Если значение <code>ThreadLocal</code> не очищено (<code>finally { clear() }</code>) — оно «утекает» в следующую задачу на том же потоке.
+- Результат: задача B видит <code>SecurityContext</code>/<code>MDC</code> от задачи A → баги, утечка данных.</p>
+<p><strong>Trade-offs:</strong>
+- <code>TaskDecorator</code>: удобно, логгер/security работают прозрачно. Но: скрытая зависимость от контекста, сложно тестировать.
+- Явная передача (context-free): чище (нет скрытых зависимостей), но нужно менять сигнатуры методов (передавать <code>userId</code>, <code>traceId</code> как параметры).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как убедиться, что контекст не утекает?» → <code>finally { clear() }</code> в декораторе. Unit test: запустить 2 задачи подряд на одном потоке, проверить, что <code>MDC.get()</code> → <code>null</code> после первой.
+- «Как тестировать <code>@Async</code>?» → <code>@SpringBootTest</code> + <code>CountDownLatch</code> (ждать завершения), или mock executor (synchronous execution в тесте).
+- «В чём разница <code>@Async</code> и <code>CompletableFuture</code>?» → <code>@Async</code> — прокси Spring (обёртка над executor). <code>CompletableFuture</code> — стандарт Java. При <code>@Async</code> с возвращением <code>CompletableFuture&lt;T&gt;</code> Spring сам создаёт future и возвращает его вызывающему.
+- «Что будет, если очередь executor заполнена?» → <code>RejectedExecutionHandler</code> (по умолчанию <code>AbortPolicy</code> → <code>RejectedExecutionException</code>). Можно настроить <code>CallerRunsPolicy</code> (выполнить в вызывающем потоке) или <code>DiscardPolicy</code> (отбросить).</p>
+<h3 id="63-actuator-advanced-health-checks-info">63. Actuator advanced: кастомные health checks, info и метрики</h3>
+<p>Actuator (см. вопрос 48) предоставляет готовые эндпоинты для мониторинга. Здесь — как расширять его кастомными компонентами.</p>
+<p><strong>Кастомный <code>HealthIndicator</code>:</strong>
+Каждый <code>HealthIndicator</code> добавляет свой компонент в <code>/actuator/health</code> (секция <code>components</code>). Если <strong>любой</strong> компонент <code>DOWN</code> — общий статус <code>DOWN</code> → K8s readiness probe падает → pod выключается из Service.</p>
+<pre><code class="language-java">@Component
+public class PaymentGatewayHealthIndicator extends AbstractHealthIndicator {
+
+    private final PaymentClient paymentClient;
+
+    public PaymentGatewayHealthIndicator(PaymentClient paymentClient) {
+        this.paymentClient = paymentClient;
+    }
+
+    @Override
+    protected void doHealthCheck(Health.Builder builder) {
+        try {
+            long latencyMs = paymentClient.ping(); // HTTP GET /health с таймаутом 2с
+            builder.up()
+                .withDetail(&quot;latencyMs&quot;, latencyMs)
+                .withDetail(&quot;gateway&quot;, &quot;stripe&quot;);
+        } catch (Exception e) {
+            builder.down(e)
+                .withDetail(&quot;reason&quot;, e.getMessage())
+                .withDetail(&quot;retryable&quot;, true);
+        }
+    }
+}
+</code></pre>
+<p><strong><code>LivenessState</code> / <code>ReadinessState</code> (K8s probes):</strong>
+Spring Boot 2.3+ разделяет health на <strong>liveness</strong> (жив ли процесс) и <strong>readiness</strong> (готов ли принимать трафик). Это позволяет K8s:
+- <strong>Liveness probe</strong>: если <code>DOWN</code> → рестарт контейнера (процесс «завис»).
+- <strong>Readiness probe</strong>: если <code>DOWN</code> → выключить pod из Service (трафик не идёт, но процесс жив).</p>
+<pre><code class="language-java">@Component
+public class StartupReadinessIndicator {
+
+    private final AtomicBoolean ready = new AtomicBoolean(false);
+    private final ReadinessStateService readinessStateService;
+
+    public StartupReadinessIndicator(ReadinessStateService service) {
+        this.readinessStateService = service;
+    }
+
+    // Вызывается после @PostConstruct: приложение готово принимать трафик
+    @PostConstruct
+    public void markReady() {
+        readinessStateService.setOnline(ReadinessState.up());
+    }
+
+    // При graceful shutdown: выключиться из Service до остановки
+    @PreDestroy
+    public void markNotReady() {
+        readinessStateService.setOnline(ReadinessState.down(&quot;shutting down&quot;));
+    }
+}
+</code></pre>
+<p><strong>Кастомные метрики через <code>MeterBinder</code>:</strong>
+<code>MeterBinder</code> — интерфейс для программной регистрации метрик в <code>MeterRegistry</code> (Micrometer). Вызывается автоматически при инициализации бина.</p>
+<pre><code class="language-java">@Component
+public class KafkaConsumerLagBinder implements MeterBinder {
+
+    private final KafkaConsumer&lt;?, ?&gt; consumer;
+    private final String topic;
+
+    public KafkaConsumerLagBinder(KafkaConsumer&lt;?, ?&gt; consumer, String topic) {
+        this.consumer = consumer;
+        this.topic = topic;
+    }
+
+    @Override
+    public void bindTo(Registry registry) {
+        // Gauge: значение считается на каждый scrape (не кэшируется)
+        Gauge.builder(&quot;kafka.consumer.lag&quot;, () -&gt; {
+            Map&lt;TopicPartition, Long&gt; endOffsets = consumer.endOffsets(
+                consumer.assignment());
+            Map&lt;TopicPartition, OffsetAndMetadata&gt; positions = consumer.position(
+                new ArrayList&lt;&gt;(consumer.assignment()));
+            return endOffsets.values().stream()
+                .mapToLong(v -&gt; v)
+                .sum() - positions.values().stream()
+                    .mapToLong(OffsetAndMetadata::offset)
+                    .sum();
+        })
+        .tag(&quot;topic&quot;, topic)
+        .description(&quot;Consumer group lag for topic&quot;)
+        .register(registry);
+    }
+}
+</code></pre>
+<p><strong><code>InfoContributor</code></strong> — расширение <code>/actuator/info</code>:</p>
+<pre><code class="language-java">@Component
+public class GitInfoContributor implements InfoContributor {
+    @Override
+    public void contribute(Map&lt;String, Object&gt; infos) {
+        infos.put(&quot;git&quot;, Map.of(
+            &quot;branch&quot;, System.getenv(&quot;GIT_BRANCH&quot;, &quot;unknown&quot;),
+            &quot;commit&quot;, System.getenv(&quot;GIT_COMMIT&quot;, &quot;unknown&quot;),
+            &quot;buildTime&quot;, System.getenv(&quot;BUILD_TIME&quot;, &quot;unknown&quot;)
+        ));
+    }
+}
+</code></pre>
+<p><strong>Защита endpoints:</strong></p>
+<pre><code class="language-properties"># 1. Отдельный порт (actuator не виден на основном порту приложения)
+management.server.port=8081
+
+# 2. Base-path (actuator на другом URL)
+management.endpoints.web.base-path=/internal/actuator
+
+# 3. Показывать детали только авторизованным
+management.endpoint.health.show-details=when-authorized
+
+# 4. Отдельные endpoints для K8s probes
+management.endpoint.health.probes.enabled=true
+management.endpoint.health.group.liveness.include=livenessState
+management.endpoint.health.group.readiness.include=readinessState,db,paymentGateway
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <code>show-details=always</code>: удобно для debugging, но раскрывает внутренности (DB URLs, library versions, bean names).
+- <code>show-details=when-authorized</code>: безопасно, но нужно настроить Spring Security.
+- Отдельный порт: полная изоляция, но больше портов в K8s, сложнее firewall rules.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Как интегрировать с Prometheus?» → <code>micrometer-registry-prometheus</code> (auto в Boot), endpoint <code>/actuator/prometheus</code> (scrape target).
+- «Как настроить K8s probes через actuator?» → <code>management.endpoint.health.probes.enabled=true</code> → K8s: liveness <code>/actuator/health/liveness</code>, readiness <code>/actuator/health/readiness</code>.
+- «Что произойдёт, если health check упадёт?» → <code>ReadinessState</code> → DOWN → K8s убирает pod из Endpoints → новый трафик не идёт. Liveness → DOWN → K8s рестартует контейнер.
+- «Как отключить actuator в production?» → <code>management.endpoints.web.exposure.include=health</code> (только health) или <code>management.endpoint.&lt;name&gt;.enabled=false</code>.</p>
+<h3 id="64-spring-boot-internals-springapplicationrun">64. Spring Boot internals: как работает SpringApplication.run()</h3>
+<p><strong><code>SpringApplication.run(args)</code></strong> — точка входа Spring Boot. Понимание последовательности помогает диагностировать ошибки при старте (на каком именно шаге падает приложение).</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    A[&quot;SpringApplication.run(args)&quot;] --&gt; B[&quot;1. Determine WebApplicationType&lt;br/&gt;(SERVLET / REACTIVE / NONE)&quot;]
+    B --&gt; C[&quot;2. Load SpringApplicationRunListeners&lt;br/&gt;(from spring.factories)&quot;]
+    C --&gt; D[&quot;3. Prepare Environment&lt;br/&gt;(load properties, set profiles)&quot;]
+    D --&gt; E[&quot;4. Create ApplicationContext&lt;br/&gt;(AnnotationConfigServletWebServerApplicationContext)&quot;]
+    E --&gt; F[&quot;5. Post-process context:&lt;br/&gt;BeanFactoryPostProcessors&lt;br/&gt;(parse @Configuration, @ComponentScan)&quot;]
+    F --&gt; G[&quot;6. Invoke BeanFactoryPostProcessors&lt;br/&gt;(@Autowired, @Value, @PropertySource)&quot;]
+    G --&gt; H[&quot;7. Register singleton beans&lt;br/&gt;(auto-configuration, @Import)&quot;]
+    H --&gt; I[&quot;8. Refresh context:&lt;br/&gt;instantiate beans, DI, lifecycle,&lt;br/&gt;BeanPostProcessors (AOP proxies)&quot;]
+    I --&gt; J[&quot;9. Start web server&lt;br/&gt;(Tomcat on port 8080)&quot;]
+    J --&gt; K[&quot;10. Call ApplicationRunner /&lt;br/&gt;CommandLineRunner&quot;]
+    K --&gt; L[&quot;11. Fire ApplicationReadyEvent&quot;]
+    L --&gt; M[Application ready]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#d9f99d,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B,C,D n1
+    class E,F,G n2
+    class H n4
+    class I,J,K,L n1
+    class M n3
+</pre>
+<p><strong>Подробности по шагам:</strong></p>
+<p><strong>Шаг 1 — Определение типа приложения:</strong>
+Spring Boot смотрит classpath: есть <code>DispatcherServlet</code> + <code>ServletContext</code> → <strong>SERVLET</strong> (Spring MVC, Tomcat). Есть <code>RouterFunction</code> + <code>ReactiveWebServerApplicationContext</code> → <strong>REACTIVE</strong> (WebFlux, Reactor Netty). Иначе → <strong>NONE</strong> (CLI, batch).</p>
+<p><strong>Шаг 3 — Preparation Environment:</strong>
+- Загрузка <code>application.properties</code>/<code>yml</code> (все источники, см. вопрос 43).
+- Установка активных профилей (<code>spring.profiles.active</code>).
+- Регистрация <code>PropertySource</code>'ов (env vars, command-line args).</p>
+<p><strong>Шаг 5 — Post-process context:</strong>
+- <code>ConfigurationClassParser</code> парсит <code>@Configuration</code>-классы.
+- <code>@ComponentScan</code> — поиск бинов по пакетам.
+- <code>@Import</code> — импорт дополнительных конфигураций.
+- Автоконфигурация (см. вопрос 20): <code>AutoConfigurationImportSelector</code> читает <code>AutoConfiguration.imports</code>, применяет <code>@Conditional</code> фильтры.
+- <code>PropertySourcesPlaceholderConfigurer</code> (BFP) обрабатывает <code>@PropertySource</code> и <code>@Value</code>-заглушки (<code>${...}</code>).</p>
+<p><strong>Шаг 8 — Refresh context (самый долгий):</strong>
+- Создание всех singleton-бинов: instantiation → property population → aware → BPP before init → <code>@PostConstruct</code> → BPP after init (AOP proxies).
+- <strong>Property population</strong>: <code>AutowiredAnnotationBeanPostProcessor</code> внедряет <code>@Autowired</code>/<code>@Value</code> (это BeanPostProcessor, а <strong>не</strong> BeanFactoryPostProcessor).
+- Для каждого бина: full lifecycle (см. вопросы 6–7).</p>
+<p><strong>Шаг 9 — Start web server:</strong>
+- Tomcat/Reactor Netty создаёт <code>WebServer</code> на заданном порту (<code>server.port</code>, default 8080).
+- <code>DispatcherServlet</code> (SERVLET) или <code>RouterFunction</code> (REACTIVE) регистрируется.</p>
+<p><strong>Шаг 10 — Runners:</strong>
+- <code>ApplicationRunner</code> — получает <code>ApplicationContext</code>, вызывается с <code>args</code>.
+- <code>CommandLineRunner</code> — вызывается с <code>args</code> (String).
+- Оба: <code>@Order</code> для управления последовательностью.</p>
+<p><strong>Ключевые компоненты:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Роль</th>
+<th>Когда вызывается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SpringApplicationRunListeners</code></td>
+<td>Слушатели на этапах старта</td>
+<td>Каждый шаг (starting, environmentPrepared, contextLoaded, started, ready)</td>
+</tr>
+<tr>
+<td><code>ApplicationRunner</code></td>
+<td>Post-startup задача</td>
+<td>После готовности контекста, до возврата из <code>run()</code></td>
+</tr>
+<tr>
+<td><code>CommandLineRunner</code></td>
+<td>Post-startup задача (CLI-style)</td>
+<td>Аналогично</td>
+</tr>
+<tr>
+<td><code>SmartLifecycle</code></td>
+<td>Контроль start/stop</td>
+<td>После <code>ApplicationReadyEvent</code> (start), при shutdown (stop)</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>BeanFactory</code> vs <code>ApplicationContext</code>:</strong>
+- <strong><code>BeanFactory</code></strong>: базовый DI-контейнер. <code>getBean()</code>, <code>isSingleton()</code>, <code>registerSingleton()</code>. Минимальный API.
+- <strong><code>ApplicationContext</code></strong>: расширяет <code>BeanFactory</code>. Добавляет: events (<code>publishEvent</code>), i18n (<code>MessageSource</code>), resource loading (<code>ResourceLoader</code>), web context (<code>ServletContext</code>), environment (<code>Environment</code>).
+- В Spring Boot: <strong>один</strong> <code>ApplicationContext</code> (root) для большинства приложений.</p>
+<p><strong>Parent/child контексты:</strong>
+- <strong>Spring Security</strong>: отдельный <code>ApplicationContext</code> для security beans (изолированы от main app).
+- <strong>Web (traditional)</strong>: root context (application-level beans) + servlet context (DispatcherServlet, MVC beans). Child видит beans parent, parent <strong>не</strong> видит beans child.
+- <strong>Spring Boot</strong>: обычно <strong>один</strong> контекст (root). Разделение на parent/child — редкость.</p>
+<p><strong>Как отловить событие старта:</strong></p>
+<pre><code class="language-java">@Component
+public class StartupListener {
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady(ApplicationReadyEvent event) {
+        long uptime = event.getApplicationContext()
+            .getStartupDate(); // timestamp старта
+        log.info(&quot;Application ready, startup took {} ms&quot;, 
+            System.currentTimeMillis() - uptime);
+    }
+}
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- Parent-child контексты: изоляция (security beans не видны из main app), но сложнее (дублирование бинов, scope management).
+- Единый контекст: проще, всё в одном namespace. Для большинства приложений достаточно.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «На каком шаге падает приложение, если <code>@Value("${missing.property}")</code> без дефолта?» → Шаг 8 (refresh context, property population). <code>IllegalArgumentException</code>.
+- «Как ускорить старт Spring Boot?» → DevTools (cache compiled classes), AOT compilation (native image), lazy init (<code>spring.main.lazy-initialization=true</code>), уменьшить число бинов.
+- «Что такое <code>SmartLifecycle</code>?» → Интерфейс для управления start/stop после готовности контекста. <code>start()</code> вызывается после <code>ApplicationReadyEvent</code>, <code>stop()</code> — при shutdown. <code>getPhase()</code> управляет порядком.
+- «Можно ли остановить приложение программно?» → <code>ApplicationContext.close()</code> или <code>SpringApplication.exit()</code>. Вызывает <code>@PreDestroy</code> для всех бинов, закрывает web server.</p>
+<h3 id="65-spring-aop-advanced-enableaspectjautoproxy-introduction">65. Spring AOP advanced: @EnableAspectJAutoProxy, Introduction, ограничения</h3>
+<p>Spring AOP (см. вопросы 15–19) реализован через <strong>прокси</strong>. Здесь — продвинутая конфигурация, Introduction (inter-type declaration) и ограничения механизма.</p>
+<p><strong><code>@EnableAspectJAutoProxy</code>:</strong>
+- <strong><code>proxyTargetClass = true</code></strong> (default в Spring Boot 3): всегда CGLIB proxy (даже если целевой класс реализует интерфейс). Преимущество: можно внедрять по конкретному классу.
+- <strong><code>proxyTargetClass = false</code></strong> (default в Spring Boot 2): JDK dynamic proxy, если есть интерфейс; CGLIB — если нет.
+- <strong><code>exposeProxy = true</code></strong>: позволяет <code>AopContext.currentProxy()</code> — доступ к текущему прокси изнутри метода. Решение self-invocation (см. вопрос 19).</p>
+<pre><code class="language-java">// Spring Boot 3: CGLIB by default
+@EnableAspectJAutoProxy
+public class AopConfig {}
+
+// Если нужно JDK proxy (например, для совместимости):
+@EnableAspectJAutoProxy(proxyTargetClass = false)
+public class AopConfig {}
+
+// Если нужно AopContext.currentProxy():
+@EnableAspectJAutoProxy(exposeProxy = true)
+public class AopConfig {}
+</code></pre>
+<p><strong>Introduction (inter-type declaration):</strong>
+«Добавление» интерфейса в класс <strong>без изменения кода</strong> — через AOP. Целевой класс начинает реализовывать интерфейс, Spring AOP генерирует прокси, который реализует этот интерфейс.</p>
+<pre><code class="language-java">// Интерфейс, который будет «добавлен»
+public interface Logged {
+    String getLogEntry();
+}
+
+@Aspect
+public class LoggingIntroduction {
+
+    @DeclareParents(
+        joinPoint = &quot;execution(* com.example.service..*(..))&quot;,
+        defaultImpl = LoggedImpl.class
+    )
+    public static void addLogged() {}
+}
+
+// Реализация добавляемого интерфейса
+public class LoggedImpl implements Logged {
+    @Override
+    public String getLogEntry() {
+        return &quot;Logged at &quot; + LocalDateTime.now();
+    }
+}
+
+// Теперь все service-классы реализуют Logged:
+// OrderService implements Logged (добавлено AOP'ом, без изменения кода)
+// PaymentService implements Logged (аналогично)
+</code></pre>
+<p><strong>Ограничение:</strong> Introduction работает только для <strong>методов</strong> (не для полей/конструкторов). Для полей — только AspectJ.</p>
+<p><strong><code>Advice</code> vs <code>Advisor</code> vs <code>Pointcut</code> vs <code>Aspect</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Термин</th>
+<th>Что это</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>Pointcut</code></strong></td>
+<td>Выражение «где применять» (какие методы перехватываются)</td>
+<td><code>execution(* com.example.service..*(..))</code></td>
+</tr>
+<tr>
+<td><strong><code>Advice</code></strong></td>
+<td>Действие «что делать» в точке пересечения</td>
+<td><code>@Before</code>, <code>@After</code>, <code>@Around</code></td>
+</tr>
+<tr>
+<td><strong><code>Advisor</code></strong></td>
+<td>Связка <code>Pointcut</code> + <code>Advice</code></td>
+<td><code>AspectJAroundAdvisor</code> (pointcut + around advice)</td>
+</tr>
+<tr>
+<td><strong><code>Aspect</code></strong></td>
+<td>Класс с одним или несколькими <code>Advisor</code></td>
+<td><code>@Aspect public class LoggingAspect { ... }</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Почему <code>@Transactional</code> не работает на <code>private</code> / <code>final</code>:</strong></p>
+<p>Spring AOP = <strong>прокси</strong>. Прокси перехватывает вызовы методов <strong>через</strong> интерфейс (JDK) или <strong>через подкласс</strong> (CGLIB).</p>
+<ul>
+<li><strong><code>private</code> метод</strong>: не виден из подкласса/интерфейса → прокси <strong>не может</strong> его перехватить → <code>@Transactional</code> игнорируется.</li>
+<li><strong><code>final</code> метод</strong>: CGLIB создаёт подкласс, который <strong>override</strong> методы. <code>final</code> — не может быть переопределён → прокси <strong>не может</strong> перехватить → <code>@Transactional</code> игнорируется.</li>
+<li><strong><code>final</code> класс</strong>: CGLIB не может создать подкласс → прокси <strong>не создаётся</strong> → <code>@Transactional</code> не работает.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    A[&quot;Bean with @Transactional&quot;] --&gt; B{Method visibility}
+    B --&gt;|&quot;public + non-final&quot;| C[&quot;Proxy intercepts → TX works&quot;]
+    B --&gt;|&quot;protected + non-final&quot;| D[&quot;Proxy intercepts (CGLIB) → TX works&quot;]
+    B --&gt;|&quot;private&quot;| E[&quot;Proxy CANNOT intercept → TX ignored&quot;]
+    B --&gt;|&quot;final (non-private)&quot;| F[&quot;CGLIB cannot override → TX ignored&quot;]
+    B --&gt;|&quot;final class&quot;| G[&quot;CGLIB cannot subclass → no proxy → TX ignored&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n3
+    class C,D n1
+    class E,F,G n2
+</pre>
+<p><strong>Trade-offs:</strong>
+- Spring AOP (proxy): проще, легче, но self-invocation не работает, только методы, <code>private</code>/<code>final</code> не перехватываются.
+- AspectJ (compile-time/load-time weaving): self-invocation работает, pointcut на поля/конструкторы, <code>private</code>/<code>final</code> перехватываются. Но: нужен AspectJ compiler (<code>ajc</code>) или load-time weaving agent, сложнее настройка.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Что такое <code>Advised</code> interface?» → Интерфейс, реализованный AOP-прокси: <code>getAdvisors()</code>, <code>setAdvisorOrderSource()</code>, <code>removeAdvisor()</code>. Позволяет инспектировать/модифицировать прокси в рантайме (редко используется).
+- «Как отключить проксирование для конкретного бина?» → Убрать AOP-аннотации (<code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>) с методов бина. Или <code>@EnableAspectJAutoProxy</code> не покрывает этот бин (но это глобальное отключение).
+- «Почему <code>@Transactional</code> на <code>private</code> не работает?» → Proxy перехватывает только <strong>публичные</strong> (JDK) / <strong>не-final</strong> (CGLIB) методы. <code>private</code> не виден из прокси.
+- «Можно ли проксировать <code>final</code> класс?» → Нет (CGLIB). Решение: убрать <code>final</code>, или использовать AspectJ.</p>
+<h3 id="66-proxy-mechanisms-deep-dive-jdk-dynamic-proxy-vs-cglib">66. Proxy mechanisms deep dive: JDK Dynamic Proxy vs CGLIB</h3>
+<p>Spring AOP (см. вопросы 13–14, 65) реализован через <strong>прокси</strong>. Два механизма: <strong>JDK Dynamic Proxy</strong> и <strong>CGLIB</strong>. Понимание различий помогает диагностировать проблемы (почему <code>@Transactional</code> не работает, как отладить, что бин — прокси).</p>
+<p><strong>JDK Dynamic Proxy:</strong>
+- <strong>Механизм</strong>: создаёт класс, реализующий <strong>интерфейсы</strong> целевого объекта.
+- <strong>Ограничение</strong>: только интерфейсы. Если целевой класс <strong>не</strong> реализует ни одного интерфейса — JDK proxy <strong>нельзя</strong> создать.
+- <strong>Создание</strong>: <code>Proxy.newProxyInstance(classLoader, interfaces, invocationHandler)</code>.
+- <strong>Производительность</strong>: минимальный overhead (interface dispatch — один уровень виртуального вызова).
+- <strong>Имя прокси</strong>: <code>com.sun.proxy.$Proxy42</code> (генерируется JVM).</p>
+<pre><code class="language-java">// Пример создания JDK proxy
+interface OrderService {
+    void createOrder(Order order);
+}
+
+Proxy proxy = Proxy.newProxyInstance(
+    OrderService.class.getClassLoader(),
+    new Class[]{OrderService.class},
+    (proxy, method, args) -&gt; {
+        log.info(&quot;Interceptor: {} called&quot;, method.getName());
+        method.invoke(target, args);
+        return null;
+    }
+);
+</code></pre>
+<p><strong>CGLIB (Code Generation Library):</strong>
+- <strong>Механизм</strong>: создаёт <strong>подкласс</strong> целевого класса (byte code generation в рантайме).
+- <strong>Ограничения</strong>: не может проксировать <code>final</code>-классы, <code>final</code>-методы, <code>private</code>-методы.
+- <strong>Objenesis</strong>: создаёт экземпляр подкласса <strong>без вызова конструктора</strong> (обход ограничений CGLIB).
+- <strong>Производительность</strong>: чуть выше overhead (subclass virtual dispatch — два уровня).
+- <strong>Имя прокси</strong>: <code>com.example.Service$$SpringCGLIB$$0</code> (генерируется CGLIB).</p>
+<pre><code class="language-java">// CGLIB создаёт подкласс:
+public class OrderService$$SpringCGLIB$$0 extends OrderService {
+    // Override всех non-final методов
+    // Interceptor вызывается перед делегированием
+}
+</code></pre>
+<p><strong>Выбор механизма:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    A[&quot;Target bean&quot;] --&gt; B{Implements interface?}
+    B --&gt;|&quot;Yes + proxyTargetClass=false&quot;| C[&quot;JDK Dynamic Proxy&lt;br/&gt;implements same interfaces&quot;]
+    B --&gt;|&quot;Yes + proxyTargetClass=true&quot;| D[&quot;CGLIB Proxy&lt;br/&gt;subclass of target&quot;]
+    B --&gt;|&quot;No&quot;| D
+    C --&gt; E[&quot;Client sees: interface reference&lt;br/&gt;(concrete methods not available)&quot;]
+    D --&gt; F[&quot;Client sees: concrete class reference&lt;br/&gt;(all methods available)&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class A n0
+    class B n3
+    class C,E n1
+    class D,F n2
+</pre>
+<p><strong><code>proxyTargetClass</code> (default в Spring Boot 3 = <code>true</code>):</strong>
+- Всегда CGLIB, <strong>даже если</strong> целевой класс реализует интерфейс.
+- <strong>Преимущество</strong>: можно внедрять по конкретному классу (не только интерфейс). <code>@Autowired OrderService</code> (конкретный класс) работает.
+- <strong>Ограничение</strong>: <code>final</code>-классы не проксируются.</p>
+<p><strong>Как отладить, что бин — прокси:</strong></p>
+<pre><code class="language-java">import org.springframework.aop.support.AopUtils;
+import org.springframework.aop.framework.AopProxyUtils;
+
+// Проверка: является ли бин AOP-прокси?
+if (AopUtils.isAopProxy(bean)) {
+    log.info(&quot;Bean is AOP proxy: {}&quot;, bean.getClass().getName());
+    // CGLIB: com.example.Service$$SpringCGLIB$$0
+    // JDK: com.sun.proxy.$Proxy42
+
+    // Получить целевой объект (под прокси)
+    Object target = AopProxyUtils.getSingletonTarget(bean);
+    log.info(&quot;Target: {}&quot;, target.getClass().getName());
+}
+
+// Проверка: является ли класс прокси CGLIB?
+if (ClassUtils.isCglibProxyClass(bean.getClass())) {
+    log.info(&quot;Bean is CGLIB proxy&quot;);
+}
+</code></pre>
+<p><strong>Trade-offs:</strong>
+- <strong>JDK proxy</strong>: легче (interface dispatch), но клиент видит <strong>интерфейс</strong> (concrete methods недоступны). Ограничение: только интерфейсы.
+- <strong>CGLIB</strong>: гибче (concrete class, все методы доступны), но <strong>не</strong> <code>final</code>, <strong>не</strong> <code>private</code>. Ограничение: нельзя проксировать <code>final</code>-классы/методы.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong>
+- «Почему CGLIB не может проксировать <code>final</code>?» → Подкласс не может override <code>final</code>-метод → перехват невозможен. Решение: убрать <code>final</code>, или использовать AspectJ.
+- «Что такое Objenesis?» → Библиотека для создания экземпляров <strong>без вызова конструктора</strong> (через <code>sun.misc.Unsafe</code> или <code>ObjectStreamClass</code>). CGLIB использует её для создания proxy-подкласса (конструктор целевого класса не вызывается).
+- «Как отладить, что бин — прокси?» → <code>AopUtils.isAopProxy(bean)</code>, <code>bean.getClass().getName()</code> — CGLIB: <code>$$SpringCGLIB$$0</code>, JDK: <code>$Proxy42</code>.
+- «В чём разница производительности?» → JDK proxy: interface dispatch (1 уровень). CGLIB: subclass virtual dispatch (2 уровня). Разница небольшая, на практике незаметна.
+- «Можно ли использовать оба механизма одновременно?» → Нет. Spring выбирает <strong>один</strong> механизм для бина: JDK (если есть интерфейс + <code>proxyTargetClass=false</code>) или CGLIB (иначе).</p>
+<hr />
+<h2 id="common-pitfalls">Common Pitfalls (частые ошибки)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Симптомы</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Self-invocation</strong> в <code>@Transactional</code> / <code>@Async</code> / <code>@Cacheable</code></td>
+<td>Анонтация игнорируется, TX не открывается</td>
+<td>Разделить на разные бины, или self-injection через <code>@Lazy</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Circular dependency</strong> (Boot 2.6+ запрещены по умолчанию)</td>
+<td><code>BeanCurrentlyInCreationException</code></td>
+<td>Рефакторинг (вынести общий сервис), <code>@Lazy</code> на одном из полей</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Потеря <code>SecurityContext</code> / MDC в <code>@Async</code></strong></td>
+<td>В логгах нет traceId, security-проверки падают</td>
+<td><code>TaskDecorator</code> для копирования контекста</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong><code>@Transactional</code> на <code>private</code> / <code>final</code></strong></td>
+<td>Анонтация игнорируется</td>
+<td>Сделать метод <code>public</code>, убрать <code>final</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Checked exception без <code>rollbackFor</code></strong></td>
+<td>TX коммитится вместо rollback</td>
+<td><code>rollbackFor = MyException.class</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Забытая настройка <code>Executor</code> для <code>@Async</code></strong></td>
+<td><code>SimpleAsyncTaskExecutor</code> (new thread per task) — утечка</td>
+<td>Настроить <code>ThreadPoolTaskExecutor</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong><code>@PostConstruct</code> зависит от другого бина</strong></td>
+<td><code>NullPointerException</code> при init</td>
+<td><code>@DependsOn("otherBean")</code> или constructor injection</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong><code>@ConditionalOnMissingBean</code> порядок</strong></td>
+<td>Не тот бин регистрируется</td>
+<td><code>@AutoConfigureBefore</code> / <code>@AutoConfigureAfter</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Prototype бин в singleton</strong></td>
+<td>Одна ссылка на весь lifecycle (не обновляется)</td>
+<td><code>ObjectFactory</code> / <code>Provider&lt;T&gt;</code> или <code>@Scope("prototype")</code> + <code>proxyMode</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong><code>@Value</code> без дефолта + property отсутствует</strong></td>
+<td><code>IllegalArgumentException</code> при старте</td>
+<td><code>@Value("${key:default}")</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="spring-boot-2x-3x-migration">Spring Boot 2.x → 3.x Migration</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Изменение</th>
+<th>2.x</th>
+<th>3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Jakarta EE</strong></td>
+<td><code>javax.*</code></td>
+<td><code>jakarta.*</code> (все импорты)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Auto-config imports</strong></td>
+<td><code>META-INF/spring.factories</code></td>
+<td><code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Security</strong></td>
+<td><code>WebSecurityConfigurerAdapter</code></td>
+<td><code>SecurityFilterChain</code> bean (lambda DSL)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Observability</strong></td>
+<td>Spring Cloud Sleuth</td>
+<td>Micrometer Tracing + OpenTelemetry</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>AOT / Native Image</strong></td>
+<td>Нет</td>
+<td>Поддержка (GraalVM, <code>spring-native</code> plugin)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Java minimum</strong></td>
+<td>Java 8</td>
+<td>Java 17 (LTS)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong><code>proxyTargetClass</code></strong></td>
+<td><code>false</code> (default: JDK proxy)</td>
+<td><code>true</code> (default: CGLIB)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong><code>@Configuration</code></strong></td>
+<td>CGLIB proxy by default</td>
+<td><code>proxyBeanMethods=true</code> by default (explicit)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Config processing</strong></td>
+<td>Legacy property processing</td>
+<td><code>spring.config.use-legacy-processing=false</code> by default</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Actuator health</strong></td>
+<td><code>HealthIndicator</code> only</td>
+<td>+ <code>LivenessState</code> / <code>ReadinessState</code> (K8s probes)</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>ProblemDetail</strong></td>
+<td>Ручная реализация</td>
+<td><code>org.springframework.http.ProblemDetail</code> (RFC 7807)</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>WebFlux</strong></td>
+<td>Reactor Netty (default)</td>
+<td>Reactor Netty + virtual threads option</td>
+</tr>
+</tbody>
+</table>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

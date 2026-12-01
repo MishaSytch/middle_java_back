@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тестирование и автотестирование (Middle/Middle+ QA)</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Тестирование и автотестирование (Middle/Middle+ QA)</h1>
+</header>
+<main>
+<h1 id="middlemiddle-qa">Тестирование и автотестирование (Middle/Middle+ QA)</h1>
+<h3 id="1-qa">1. Что такое QA и чем он отличается от разработки</h3>
+<p>QA (Quality Assurance) — процесс обеспечения качества продукта: тестирование, анализ дефектов, предотвращение регрессий.</p>
+<ul>
+<li><strong>QA-инженер</strong> — проверяет, что продукт работает как ожидалось, находит баги, пишет тест-кейсы.</li>
+<li><strong>Разработчик</strong> — пишет код, который QA проверяет.</li>
+<li>Middle/Middle+ QA — понимает архитектуру, пишет автотесты, работает с CI/CD, может читать код (Java/Python), знает БД, сети, API.</li>
+</ul>
+<p>Ключевые навыки Middle QA:
+- Функциональное тестирование (API, UI, интеграционное).
+- Автотестирование (Pytest, JUnit, Selenium, Playwright).
+- Работа с БД (SQL-запросы, проверка данных).
+- Понимание архитектуры (микросервисы, очереди, кэш).
+- Нагрузочное тестирование (JMeter, Gatling, k6).
+- CI/CD (Git, Jenkins, GitHub Actions).</p>
+<h3 id="2">2. Какие виды тестирования существуют</h3>
+<p>По уровню:
+- <strong>Юнит-тесты</strong> — проверка отдельных функций/методов (разработчик).
+- <strong>Интеграционные тесты</strong> — проверка взаимодействия компонентов (API + БД, сервис + брокер).
+- <strong>E2E-тесты</strong> — проверка полного сценария (UI → API → БД).
+- <strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</p>
+<p>По типу:
+- <strong>Функциональное</strong> — проверка бизнес-логики (что делает).
+- <strong>Нефункциональное</strong> — производительность, надёжность, безопасность (как делает).
+- <strong>Регрессионное</strong> — проверка, что старые функции не сломались.
+- <strong>Smoke-тесты</strong> — быстрая проверка ключевых функций после деплоя.
+- <strong>Sanity-тесты</strong> — точечная проверка конкретной функции после фикса.</p>
+<p>По уровню абстракции:
+- <strong>Black-box</strong> — тестируем без знания кода (требования, API).
+- <strong>White-box</strong> — тестируем зная код (покрытие, ветвления).
+- <strong>Gray-box</strong> — частичное знание (API + логика).</p>
+<h3 id="3">3. Что такое пирамида тестирования и почему она важна</h3>
+<p>Пирамида тестирования — распределение тестов по уровням:</p>
+<ul>
+<li><strong>База (юнит-тесты)</strong> — 70%: быстрые, дешёвые, много.</li>
+<li><strong>Средина (интеграционные)</strong> — 20%: средние по скорости, проверяют взаимодействия.</li>
+<li><strong>Вершина (E2E)</strong> — 10%: медленные, дорогие, мало.</li>
+</ul>
+<p>Почему важна:
+- <strong>Экономика</strong> — юнит-тесты дешевле и быстрее.
+- <strong>Надёжность</strong> — много юнит-тестов = высокий уровень покрытия.
+- <strong>Баланс</strong> — не только юниты, но и интеграционные/E2E для проверки сценариев.</p>
+<p>Антипаттерн "айсберг":
+- Мало юнит-тестов, много E2E.
+- Дорого, медленно, хрупко.
+- QA Middle+ должен указывать на это и предлагать баланс.</p>
+<h3 id="4">4. Какие инструменты автотестирования ты знаешь</h3>
+<p>Java:
+- <strong>JUnit 5</strong> — фреймворк для юнит-тестов.
+- <strong>Mockito</strong> — мок-объекты.
+- <strong>AssertJ</strong> — флюент-ассерты.
+- <strong>Testcontainers</strong> — интеграционные тесты с реальными контейнерами (Postgres, Kafka).
+- <strong>RestAssured</strong> — тестирование REST API.
+- <strong>WireMock</strong> — мок внешние API.
+- <strong>Gatling</strong> — нагрузочное тестирование.
+- <strong>JMeter</strong> — нагрузочное тестирование (графический UI).</p>
+<p>Python:
+- <strong>Pytest</strong> — фреймворк для тестов.
+- <strong>Requests</strong> — HTTP-клиент.
+- <strong>Selenium</strong> — UI-тесты (браузер).
+- <strong>Playwright</strong> — UI-тесты (современный, быстрее Selenium).
+- <strong>Faker</strong> — генерация тестовых данных.
+- <strong>Locust</strong> — нагрузочное тестирование.</p>
+<p>Кросс-платформенные:
+- <strong>Postman / Insomnia</strong> — ручное тестирование API.
+- <strong>JIRA / Trello</strong> — трекинг дефектов.
+- <strong>Allure</strong> — отчёты по тестам.
+- <strong>Sentry / Grafana</strong> — мониторинг в production.</p>
+<h3 id="5-">5. Как написать хороший тест-кейс</h3>
+<p>Структура тест-кейса:
+- <strong>ID</strong> — уникальный идентификатор (TC-1234).
+- <strong>Название</strong> — что тестируем (например, "Создание заказа с валидным email").
+- <strong>Предусловия</strong> — что должно быть выполнено до теста (пользователь авторизован).
+- <strong>Шаги</strong> — последовательность действий (1. Открыть страницу. 2. Заполнить форму. 3. Нажать "Оплатить").
+- <strong>Ожидаемый результат</strong> — что должно произойти (заказ создан, email отправлен).
+- <strong>Фактический результат</strong> — что произошло (заполняется при тестировании).
+- <strong>Статус</strong> — Pass/Fail/Blocked.</p>
+<p>Пример:</p>
+<pre><code>ID: TC-1234
+Название: Создание заказа с валидными данными
+Предусловия: Пользователь авторизован, в корзине есть товар
+Шаги:
+  1. Перейти на страницу оформления
+  2. Заполнить адрес доставки
+  3. Выбрать способ оплаты
+  4. Нажать кнопку &quot;Оплатить&quot;
+Ожидаемый результат:
+  - Заказ создан (статус &quot;Оплачен&quot;)
+  - Email с подтверждением отправлен
+  - Товар списан из корзины
+Фактический результат: (заполняется)
+Статус: (Pass/Fail)
+</code></pre>
+<p>Критерии хорошего тест-кейса:
+- <strong>Понятный</strong> — любой QA может выполнить.
+- <strong>Детерминированный</strong> — одинаковый результат при повторном выполнении.
+- <strong>Покрытые краевые случаи</strong> — не только happy path.
+- <strong>Связан с требованиями</strong> — каждый кейс отражает требование.</p>
+<h3 id="6">6. Что такое автотестирование и когда оно оправдано</h3>
+<p>Автотестирование — написание скриптов, которые автоматически проверяют продукт.</p>
+<p>Когда оправдано:
+- <strong>Регрессия</strong> — после каждого изменения нужно проверять старые функции.
+- <strong>Повторяемые сценарии</strong> — если сценарий выполняется часто (например, smoke-тесты перед деплоем).
+- <strong>Критичные сценарии</strong> — если ошибка в сценарии = большой ущерб (оплата, авторизация).
+- <strong>Нагрузка</strong> — ручное нагрузочное тестирование невозможно.</p>
+<p>Когда не оправдано:
+- <strong>Одноразовые проверки</strong> — если сценарий выполняется один раз.
+- <strong>Сложный UI</strong> — если UI часто меняется, автотесты будут хрупкими.
+- <strong>Креативные сценарии</strong> — эвристическое тестирование (исследование) сложно автоматизировать.</p>
+<p>Middle+ QA должен уметь:
+- Определить, какие сценарии автоматизировать.
+- Написать автотесты (Python/Java).
+- Поддерживать их (обновлять при изменениях).
+- Интегрировать в CI/CD.</p>
+<h3 id="7-rest-api">7. Как тестировать REST API</h3>
+<p>Ключевые аспекты:
+- <strong>Статус коды</strong> — 200, 201, 204, 400, 401, 403, 404, 409, 422, 500.
+- <strong>Тело ответа</strong> — структура JSON, обязательные поля.
+- <strong>Заголовки</strong> — Content-Type, Authorization, CORS.
+- <strong>Идемпотентность</strong> — PUT/DELETE должны быть идемпотентны.
+- <strong>Валидация</strong> — невалидные данные → 400/422.
+- <strong>Автентификация</strong> — токен, JWT, OAuth2.
+- <strong>Авторизация</strong> — роли, права доступа.</p>
+<p>Инструменты:
+- <strong>Postman / Insomnia</strong> — ручное тестирование.
+- <strong>RestAssured (Java)</strong> — автотесты API.
+- <strong>Requests (Python)</strong> — автотесты API.
+- <strong>WireMock</strong> — мок внешние API.</p>
+<p>Пример (Python, Pytest):</p>
+<pre><code class="language-python">import requests
+
+def test_create_order():
+    response = requests.post(
+        &quot;http://localhost:8080/api/orders&quot;,
+        json={&quot;product_id&quot;: 123, &quot;quantity&quot;: 2},
+        headers={&quot;Authorization&quot;: &quot;Bearer token&quot;}
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data[&quot;status&quot;] == &quot;created&quot;
+    assert data[&quot;total_price&quot;] == 2 * 100
+</code></pre>
+<h3 id="8">8. Как тестировать микросервисную архитектуру</h3>
+<p>Особенности:
+- <strong>Множество сервисов</strong> — нужно тестировать взаимодействия.
+- <strong>Асинхронность</strong> — сообщения в очередях (Kafka, RabbitMQ).
+- <strong>Распределённые транзакции</strong> — Saga, eventual consistency.
+- <strong>Наблюдаемость</strong> — trace-id для отладки.</p>
+<p>Подходы:
+- <strong>Contract Testing</strong> — проверка контрактов между сервисами (Pact).
+- <strong>Чёрный ящик</strong> — тестируем публичный API (не внутренние детали).
+- <strong>Интеграционные тесты</strong> — сервис + реальная БД/очередь (Testcontainers).
+- <strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</p>
+<p>Инструменты:
+- <strong>Testcontainers</strong> — реальная БД/брокер в Docker.
+- <strong>WireMock</strong> — мок соседние сервисы.
+- <strong>Gatling / k6</strong> — нагрузочное тестирование.
+- <strong>Jaeger / Zipkin</strong> — трассировка.</p>
+<h3 id="9">9. Что такое нагрузочное тестирование и как его проводить</h3>
+<p>Цели:
+- <strong>Производительность</strong> — сколько запросов/сек выдерживает система.
+- <strong>Пропускная способность</strong> — максимальная нагрузка.
+- <strong>Надёжность</strong> — как система ведёт себя под нагрузкой.
+- <strong>Масштабируемость</strong> — как растёт производительность при увеличении ресурсов.</p>
+<p>Типы:
+- <strong>Load test</strong> — штатная нагрузка (нормальный трафик).
+- <strong>Stress test</strong> — превышение штатной нагрузки (поиск предела).
+- <strong>Spike test</strong> — резкий всплеск нагрузки.
+- <strong>Soak test</strong> — длительная нагрузка (поиск memory leak).</p>
+<p>Метрики:
+- <strong>Throughput</strong> — запросы/сек.
+- <strong>Latency</strong> — p50, p95, p99 (время отклика).
+- <strong>Error rate</strong> — доля ошибок.
+- <strong>CPU / Memory / Disk I/O</strong> — загрузка ресурсов.</p>
+<p>Инструменты:
+- <strong>JMeter</strong> — графический UI, Java.
+- <strong>Gatling</strong> — код на Scala, высокопроизводительный.
+- <strong>k6</strong> — код на JavaScript, современный.
+- <strong>Locust</strong> — код на Python.</p>
+<p>Пример (k6):</p>
+<pre><code class="language-javascript">import http from 'k6/http';
+import { check } from 'k6';
+
+export const options = {
+  vus: 100, // 100 виртуальных пользователей
+  duration: '5m',
+};
+
+export default function () {
+  const res = http.get('http://localhost:8080/api/products');
+  check(res, {
+    'status is 200': (r) =&gt; r.status === 200,
+    'latency &lt; 500ms': (r) =&gt; r.timings.duration &lt; 500,
+  });
+}
+</code></pre>
+<h3 id="10">10. Как тестировать БД и данные</h3>
+<p>Задачи:
+- <strong>Проверка данных</strong> — корректность записей.
+- <strong>Связи</strong> — FK, целостность.
+- <strong>Транзакции</strong> — ACID (атомарность, консистентность, изоляция, долговечность).
+- <strong>Производительность</strong> — время запросов, индексы.</p>
+<p>Подходы:
+- <strong>SQL-запросы</strong> — проверка данных после операций.
+- <strong>Тестирование миграций</strong> — Flyway/Liquibase.
+- <strong>Проверка целостности</strong> — FK, constraints.
+- <strong>Нагрузочные тесты</strong> — производительность БД.</p>
+<p>Пример (Python, Testcontainers):</p>
+<pre><code class="language-python">import pytest
+from testcontainers.postgres import PostgresContainer
+from sqlalchemy import create_engine, text
+
+@pytest.fixture
+def db():
+    with PostgresContainer(&quot;postgres:15&quot;) as postgres:
+        engine = create_engine(postgres.get_connection_url())
+        yield engine
+
+def test_create_user(db):
+    with db.connect() as conn:
+        conn.execute(text(&quot;INSERT INTO users (email) VALUES ('test@example.com')&quot;))
+        result = conn.execute(text(&quot;SELECT COUNT(*) FROM users&quot;))
+        assert result.fetchone()[0] == 1
+</code></pre>
+<h3 id="11-cicd-qa">11. Что такое CI/CD и как QA в нём участвует</h3>
+<p>CI (Continuous Integration) — автоматическая сборка и тестирование при каждом изменении кода.</p>
+<p>CD (Continuous Delivery/Deployment) — автоматический деплой в production.</p>
+<p>Роль QA:
+- <strong>Написать автотесты</strong> — которые будут запускаться в CI.
+- <strong>Настроить pipeline</strong> — Jenkins, GitHub Actions, GitLab CI.
+- <strong>Smoke-тесты</strong> — быстрые проверки перед деплоем.
+- <strong>Регрессионные тесты</strong> — полный прогон перед релизом.
+- <strong>Мониторинг</strong> — Sentry, Grafana после деплоя.</p>
+<p>Пример (GitHub Actions):</p>
+<pre><code class="language-yaml">name: CI Pipeline
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        run: pytest tests/unit/
+      - name: Run integration tests
+        run: pytest tests/integration/
+      - name: Run E2E tests
+        run: pytest tests/e2e/
+</code></pre>
+<h3 id="12-">12. Как написать баг-репорт</h3>
+<p>Структура:
+- <strong>ID</strong> — уникальный (BUG-1234).
+- <strong>Название</strong> — краткое описание (например, "Оплата не проходит с картой Visa").
+- <strong>Приоритет</strong> — Critical / High / Medium / Low.
+- <strong>Сeverity</strong> — Blocker / Major / Minor / Trivial.
+- <strong>Окружение</strong> — версия, браузер, ОС, устройство.
+- <strong>Шаги воспроизведения</strong> — 1. 2. 3.
+- <strong>Ожидаемый результат</strong> — что должно произойти.
+- <strong>Фактический результат</strong> — что происходит.
+- <strong>Вложения</strong> — скриншоты, логи, видео.</p>
+<p>Пример:</p>
+<pre><code>ID: BUG-1234
+Название: Оплата не проходит с картой Visa
+Приоритет: Critical
+Severity: Blocker
+Окружение: v2.1.0, Chrome 120, Windows 11
+Шаги воспроизведения:
+  1. Добавить товар в корзину
+  2. Перейти к оплате
+  3. Выбрать карту Visa
+  4. Нажать &quot;Оплатить&quot;
+Ожидаемый результат: Оплата прошла, заказ создан
+Фактический результат: Ошибка &quot;Технические работы&quot;, заказ не создан
+Вложения: screenshot.png, logs.txt
+</code></pre>
+<h3 id="13">13. Что такое регрессионное тестирование и как его оптимизировать</h3>
+<p>Регрессионное тестирование — проверка, что старые функции не сломались после изменений.</p>
+<p>Оптимизация:
+- <strong>Автотесты</strong> — автоматизация регрессии (Pytest, JUnit).
+- <strong>Smoke-тесты</strong> — быстрая проверка ключевых функций.
+- <strong>Тест-отбор</strong> — выборка тестов на основе рисков (risk-based testing).
+- <strong>Параллельное выполнение</strong> — запуск тестов параллельно (pytest-xdist).
+- <strong>CI/CD</strong> — автоматический запуск при каждом изменении.</p>
+<p>Middle+ QA должен уметь:
+- Определить, какие сценарии критичны для регрессии.
+- Автоматизировать их.
+- Интегрировать в CI/CD.
+- Анализировать результаты и отчёты.</p>
+<h3 id="14-security-testing">14. Как тестировать безопасность (Security Testing)</h3>
+<p>Аспекты:
+- <strong>Инъекции</strong> — SQL, XSS, CSRF.
+- <strong>Аутентификация</strong> — weak passwords, brute force.
+- <strong>Авторизация</strong> — IDOR (Insecure Direct Object Reference).
+- <strong>Данные</strong> — шифрование, хранение.
+- <strong>API</strong> — rate limiting, validation.</p>
+<p>Инструменты:
+- <strong>OWASP ZAP</strong> — сканер уязвимостей.
+- <strong>Burp Suite</strong> — ручное тестирование.
+- <strong>Nmap</strong> — сканирование портов.
+- <strong>SQLMap</strong> — SQL-инъекции.</p>
+<p>Middle+ QA должен знать:
+- OWASP Top 10.
+- Базовые уязвимости.
+- Как проводить пентест (или приглашать специалиста).</p>
+<h3 id="15">15. Какие метрики качества ты используешь</h3>
+<ul>
+<li><strong>Покрытие тестами</strong> — процент кода, покрытого тестами (JaCoCo, Coverage.py).</li>
+<li><strong>Количество багов</strong> — открытые/закрытые, по приоритету.</li>
+<li><strong>Время на регрессию</strong> — сколько времени занимает прогон регрессии.</li>
+<li><strong>Детектируемость</strong> — сколько багов найдено до production.</li>
+<li><strong>MTTR (Mean Time To Recovery)</strong> — среднее время восстановления после сбоя.</li>
+<li><strong>Error rate</strong> — доля ошибок в production.</li>
+</ul>
+<p>Middle+ QA должен уметь:
+- Собирать эти метрики.
+- Анализировать тренды.
+- Предлагать улучшения (например, больше автотестов).</p>
+<h3 id="16-middle-qa">16. Как подготовиться к собеседованию на Middle QA</h3>
+<p>Ключевые темы:
+- <strong>Функциональное тестирование</strong> — виды, уровни, подходы.
+- <strong>Автотестирование</strong> — Python/Java, фреймворки.
+- <strong>API-тестирование</strong> — REST, GraphQL, гRPC.
+- <strong>Базы данных</strong> — SQL, Testcontainers.
+- <strong>Архитектура</strong> — микросервисы, очереди, кэш.
+- <strong>CI/CD</strong> — pipeline, автотесты.
+- <strong>Нагрузочное тестирование</strong> — JMeter, Gatling, k6.
+- <strong>Безопасность</strong> — OWASP, базовые уязвимости.</p>
+<p>Что проверить:
+- Понимание архитектуры (как работает система).
+- Умение читать код (Java/Python).
+- Опыт с инструментами (Pytest, JUnit, Testcontainers).
+- Понимание CI/CD.
+- Умение писать баг-репорты.</p>
+<p><strong>Итог:</strong>
+- Middle QA — не только находит баги, но и предотвращает их.
+- Умеет писать автотесты, работает с CI/CD.
+- Понимает архитектуру, БД, сети.
+- Готовится к собеседованию по всем аспектам (функциональное, автотестирование, API, БД, архитектура, CI/CD, нагрузочное, безопасность).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

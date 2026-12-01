@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 14. JPA и Hibernate: маппинг, persistence context, N+1 и производительность</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 14. JPA и Hibernate: маппинг, persistence context, N+1 и производительность</h1>
+</header>
+<main>
+<h1 id="14-jpa-hibernate-persistence-context-n1">Глава 14. JPA и Hibernate: маппинг, persistence context, N+1 и производительность</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+ (ключевая глава книги)
+<strong>Время:</strong> 6–8 часов
+<strong>Цель:</strong> понимать, что Hibernate делает за вас, и уметь писать маппинг и запросы, которые не убивают прод. После этой главы вы объясняете <code>LazyInitializationException</code>, N+1, dirty checking и <code>MultipleBagFetchException</code> без запинки.</p>
+</blockquote>
+<h2 id="141">14.1. Версии и что изменилось</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Boot 3.5 <strong>[3.5]</strong></th>
+<th>Boot 4.x <strong>[4.x]</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JPA</td>
+<td>3.1</td>
+<td><strong>3.2</strong></td>
+</tr>
+<tr>
+<td>Hibernate ORM</td>
+<td>6.6.x</td>
+<td><strong>7.2.x</strong></td>
+</tr>
+<tr>
+<td>Пакет нативной поддержки Spring</td>
+<td><code>org.springframework.orm.hibernate5</code></td>
+<td><strong><code>org.springframework.orm.jpa.hibernate</code></strong></td>
+</tr>
+<tr>
+<td>Annotation processor</td>
+<td><code>hibernate-jpamodelgen</code></td>
+<td><strong><code>hibernate-processor</code></strong></td>
+</tr>
+<tr>
+<td>Инъекция <code>EntityManager</code></td>
+<td>через <code>SharedEntityManagerBean</code></td>
+<td>напрямую <code>@Autowired</code> (JPA 3.2), включая квалификаторы</td>
+</tr>
+<tr>
+<td><code>StatelessSession</code></td>
+<td>вручную</td>
+<td>транзакционный прокси из <code>LocalSessionFactoryBean</code> (рекомендуется ORM 7.2)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="142-orm-impedance-mismatch">14.2. Зачем ORM и в чём «impedance mismatch»</h2>
+<p>Объекты — граф с идентичностью и наследованием; реляционные данные — таблицы с внешними ключами. ORM примиряет это, но платит:
+* <strong>сложностью</strong> (состояния сущности, кэш первого уровня, flush);
+* <strong>неявными запросами</strong> (lazy-загрузка);
+* <strong>ограничениями</strong> (аналитика, массовые операции).</p>
+<p>Правило зрелого проекта: <strong>JPA — для write-модели (домен), SQL/JDBC/проекции — для read-модели (отчёты, списки)</strong>. Это гибрид, а не «или-или».</p>
+<h2 id="143-persistence-context-hibernate">14.3. Persistence context: сердце Hibernate</h2>
+<pre><code class="language-text">new/transient ──persist()──► managed ──remove()──► removed ──flush+commit──► (удалён в БД)
+                               │
+                            detach()/close()
+                               ▼
+                            detached ──merge()──► managed (копия!)
+</code></pre>
+<ul>
+<li><strong>Persistence context = кэш первого уровня + unit of work.</strong> Один <code>EntityManager</code> = один контекст. В Spring по умолчанию он привязан к транзакции.</li>
+<li><strong>Dirty checking</strong>: при flush Hibernate сравнивает состояние managed-сущностей со снапшотом и сам генерирует UPDATE. <code>save()</code> для managed-сущности <strong>не нужен</strong>.</li>
+<li><strong>Write-behind</strong>: SQL выполняется не в момент вызова сеттера, а при <strong>flush</strong> (перед коммитом, перед запросом, или явно).</li>
+<li><strong>Identity guarantee</strong>: в рамках одного контекста <code>findById(1) == findById(1)</code> — тот же объект.</li>
+</ul>
+<pre><code class="language-java">@Transactional
+public void demo(Long id) {
+    Task t = em.find(Task.class, id);   // SELECT
+    t.setTitle(&quot;new&quot;);                 // никакого SQL
+    em.flush();                        // UPDATE здесь
+    t.setStatus(DONE);                 // ещё один UPDATE при коммите
+}
+</code></pre>
+<p>Порядок flush (важно для constraint-ов): <strong>inserts → updates → collection removals/updates → deletes</strong>. Отсюда классика: «удалил и вставил с тем же unique-ключом в одной tx → constraint violation». Лечение — явный <code>flush()</code> между операциями.</p>
+<h2 id="144">14.4. Маппинг сущности: эталон</h2>
+<pre><code class="language-java">@Entity
+@Table(name = &quot;tasks&quot;,
+       indexes = @Index(name = &quot;ix_tasks_owner_status&quot;, columnList = &quot;owner_id,status&quot;),
+       uniqueConstraints = @UniqueConstraint(name = &quot;uq_tasks_slug&quot;, columnNames = &quot;slug&quot;))
+public class Task {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = &quot;task_seq&quot;)
+    @SequenceGenerator(name = &quot;task_seq&quot;, sequenceName = &quot;task_seq&quot;, allocationSize = 50)
+    private Long id;
+
+    @Column(nullable = false, length = 200)
+    private String title;
+
+    @Column(nullable = false, unique = true, length = 120)
+    private String slug;
+
+    @Enumerated(EnumType.STRING)                 // ВСЕГДА STRING (ORDINAL ломается при рефакторинге)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.NEW;
+
+    @Column(name = &quot;due_date&quot;)
+    private LocalDate dueDate;
+
+    @Column(name = &quot;created_at&quot;, nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Version
+    private long version;                        // оптимистическая блокировка
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)   // LAZY вручную: дефолт EAGER!
+    @JoinColumn(name = &quot;owner_id&quot;, nullable = false)
+    private User owner;
+
+    @OneToMany(mappedBy = &quot;task&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy(&quot;createdAt ASC&quot;)
+    private List&lt;Comment&gt; comments = new ArrayList&lt;&gt;();
+
+    @Embedded
+    private Address address;
+
+    protected Task() {}                          // требование JPA: no-arg, не private
+
+    public Task(String title, User owner) { this.title = title; this.owner = owner; }
+
+    // синхронизация обеих сторон — обязательно
+    public void addComment(Comment c) { comments.add(c); c.setTask(this); }
+    public void removeComment(Comment c) { comments.remove(c); c.setTask(null); }
+
+    @PrePersist void onCreate() { createdAt = Instant.now(); }
+
+    @Override public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Task other)) return false;
+        return id != null &amp;&amp; id.equals(other.id);
+    }
+    @Override public int hashCode() { return Task.class.hashCode(); }
+}
+</code></pre>
+<h3 id="id">Стратегии генерации id — важный выбор</h3>
+<table>
+<thead>
+<tr>
+<th>Стратегия</th>
+<th>Плюсы</th>
+<th>Минусы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IDENTITY</code></td>
+<td>просто, <code>auto_increment</code></td>
+<td><strong>отключает JDBC batch inserts</strong>; id известен только после INSERT</td>
+</tr>
+<tr>
+<td><code>SEQUENCE</code> (+<code>allocationSize</code>)</td>
+<td>batch работает, id до INSERT, лучшая производительность</td>
+<td>нужна последовательность в БД</td>
+</tr>
+<tr>
+<td><code>TABLE</code></td>
+<td>универсально</td>
+<td>медленно, блокировки — не использовать</td>
+</tr>
+<tr>
+<td><code>UUID</code> (клиентский)</td>
+<td>распределённость, идемпотентность</td>
+<td>индекс больше, случайный UUID плохо для B-tree (используйте UUIDv7)</td>
+</tr>
+</tbody>
+</table>
+<p>🎯 <strong>Рекомендация: <code>SEQUENCE</code> с <code>allocationSize = 50</code></strong> (и <code>increment 50</code> в миграции!). Классический баг: <code>allocationSize=50</code> в Java и <code>INCREMENT 1</code> в БД → Hibernate «пропускает» id или конфликтует при нескольких инстансах.</p>
+<h3 id="_1">Типы и конвертеры</h3>
+<pre><code class="language-java">@Column(precision = 19, scale = 4) BigDecimal amount;      // деньги — только BigDecimal
+@Convert(converter = MoneyConverter.class) Money price;    // AttributeConverter
+@JdbcTypeCode(SqlTypes.JSON) @Column(columnDefinition = &quot;jsonb&quot;) Map&lt;String,Object&gt; meta;  // Hibernate
+@Lob String description;                                  // осторожно: PG text vs oid
+</code></pre>
+<p><code>java.time</code> (<code>Instant</code>, <code>LocalDate</code>, <code>LocalDateTime</code>, <code>OffsetDateTime</code>) поддерживается нативно — никаких <code>@Temporal</code>.</p>
+<p>🪤 Храните время в UTC (<code>Instant</code>/<code>OffsetDateTime</code>) и настройте <code>spring.jpa.properties.hibernate.jdbc.time_zone=UTC</code>. Иначе «сдвиг на 3 часа» в отчётах гарантирован.</p>
+<h2 id="145">14.5. Ассоциации: правила, которые надо запомнить</h2>
+<table>
+<thead>
+<tr>
+<th>Ассоциация</th>
+<th>Дефолт fetch</th>
+<th>Что ставить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ManyToOne</code></td>
+<td><strong>EAGER</strong></td>
+<td>всегда <code>LAZY</code></td>
+</tr>
+<tr>
+<td><code>@OneToOne</code></td>
+<td><strong>EAGER</strong></td>
+<td><code>LAZY</code> (+ см. ниже)</td>
+</tr>
+<tr>
+<td><code>@OneToMany</code></td>
+<td>LAZY</td>
+<td>оставить LAZY</td>
+</tr>
+<tr>
+<td><code>@ManyToMany</code></td>
+<td>LAZY</td>
+<td>лучше заменить на явную сущность-связку</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Почему <code>@OneToOne(fetch=LAZY)</code> часто не работает:</strong> если связь по <code>mappedBy</code> (обратная сторона), Hibernate обязан знать, есть ли связанная запись → делает SELECT. Ленивость работает только для владеющей стороны с FK, либо нужен bytecode enhancement.</p>
+<p><strong><code>@ManyToMany</code> → явная сущность:</strong></p>
+<pre><code class="language-java">@Entity class TaskTag {
+    @EmbeddedId TaskTagId id;
+    @ManyToOne @MapsId(&quot;taskId&quot;) Task task;
+    @ManyToOne @MapsId(&quot;tagId&quot;) Tag tag;
+    Instant assignedAt;                 // ← вот зачем: у связки появляются свои атрибуты
+}
+</code></pre>
+<p>Причины: нельзя добавить атрибуты к <code>@ManyToMany</code>, <code>remove</code> перегружает всю коллекцию, каскады опасны.</p>
+<p><strong><code>CascadeType</code> и <code>orphanRemoval</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Каскад</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PERSIST</code></td>
+<td>сохранить детей при сохранении родителя</td>
+</tr>
+<tr>
+<td><code>MERGE</code></td>
+<td>слить изменения детей</td>
+</tr>
+<tr>
+<td><code>REMOVE</code></td>
+<td>удалить детей при удалении родителя</td>
+</tr>
+<tr>
+<td><code>REFRESH</code>, <code>DETACH</code></td>
+<td>соответствующие операции</td>
+</tr>
+<tr>
+<td><code>ALL</code></td>
+<td>все выше</td>
+</tr>
+<tr>
+<td><code>orphanRemoval = true</code></td>
+<td>удалить ребёнка при удалении <strong>из коллекции</strong></td>
+</tr>
+</tbody>
+</table>
+<p>🪤 <code>CascadeType.REMOVE</code> на <code>@ManyToOne</code> — почти всегда ошибка: удалите одного пользователя и снесёте всех, кто на него ссылается. Каскады — только «сверху вниз» по агрегату (parent → children).</p>
+<h2 id="146-lazyinitializationexception">14.6. Ленивая загрузка и <code>LazyInitializationException</code></h2>
+<pre><code class="language-java">Task t = repo.findById(1).orElseThrow();     // транзакция закончилась, контекст закрыт
+t.getOwner().getName();                      // 💥 LazyInitializationException
+</code></pre>
+<p>Причина: прокси-коллекция/связь требует открытого persistence context.</p>
+<p><strong>Четыре решения (в порядке правильности):</strong>
+1. <strong>Загрузить нужное внутри транзакции</strong> — <code>@EntityGraph</code> или <code>join fetch</code> (см. ниже).
+2. <strong>DTO-проекция</strong> — сразу выбрать нужные поля запросом (лучший вариант для чтения).
+3. Работать в границах транзакции (сервис возвращает DTO, а не сущность).
+4. <code>spring.jpa.open-in-view=true</code> — <strong>антипаттерн</strong>, см. ниже.</p>
+<h3 id="open-in-view">🎯 <code>open-in-view</code>: почему выключают</h3>
+<p>По умолчанию Boot держит <code>EntityManager</code> открытым <strong>на весь HTTP-запрос</strong> (OSIV). Плюсы: нет <code>LazyInitializationException</code>. Минусы:
+* соединение удерживается всё время запроса (включая рендеринг JSON) → пул исчерпан под нагрузкой;
+* N+1 «прячется» и всплывает в проде;
+* границы транзакции размываются: записи могут происходить вне явной tx.</p>
+<pre><code class="language-yaml">spring:
+  jpa:
+    open-in-view: false      # ← ставьте всегда и сразу
+</code></pre>
+<p>Boot предупреждает об этом в логах. Выключив OSIV, вы <strong>вынуждены</strong> проектировать загрузку данных — это и есть цель.</p>
+<h2 id="147-n1">14.7. N+1: обнаружение и все способы лечения</h2>
+<p><strong>Симптом:</strong> один запрос за списком + N запросов за связями.</p>
+<pre><code class="language-java">List&lt;Task&gt; tasks = repo.findAll();                 // 1 SELECT
+tasks.forEach(t -&gt; t.getOwner().getName());        // N SELECT-ов
+</code></pre>
+<p><strong>Как обнаружить:</strong></p>
+<pre><code class="language-yaml">spring.jpa.properties.hibernate.generate_statistics: true
+logging.level.org.hibernate.SQL: DEBUG
+logging.level.org.hibernate.stat: DEBUG
+</code></pre>
+<p>Плюс тест-ассерт на количество запросов (см. §14.11) и datasource-proxy/<code>spring-boot-starter-actuator</code> метрики.</p>
+<p><strong>Способы лечения:</strong></p>
+<ol>
+<li><strong><code>@EntityGraph</code></strong> (декларативно, лучше всего для репозиториев):</li>
+</ol>
+<pre><code class="language-java">public interface TaskRepository extends JpaRepository&lt;Task, Long&gt; {
+    @EntityGraph(attributePaths = {&quot;owner&quot;, &quot;comments&quot;})
+    List&lt;Task&gt; findByStatus(Status status);
+
+    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = &quot;owner&quot;)
+    Optional&lt;Task&gt; findWithOwnerById(Long id);
+}
+</code></pre>
+<ol>
+<li><strong><code>join fetch</code> в JPQL</strong>:</li>
+</ol>
+<pre><code class="language-java">@Query(&quot;select t from Task t join fetch t.owner where t.status = :status&quot;)
+List&lt;Task&gt; findWithOwner(@Param(&quot;status&quot;) Status status);
+</code></pre>
+<p>🪤 <code>join fetch</code> + пагинация = <strong>HHH000104: firstResult/maxResults specified with collection fetch; applying in memory</strong> — Hibernate тянет ВСЁ в память. Для коллекций используйте два запроса или <code>@BatchSize</code>.</p>
+<ol>
+<li><strong>Batch fetching</strong> (лечит N+1 «пачками»):</li>
+</ol>
+<pre><code class="language-java">@BatchSize(size = 50) @OneToMany(mappedBy = &quot;task&quot;) List&lt;Comment&gt; comments;
+</code></pre>
+<pre><code class="language-yaml">spring.jpa.properties.hibernate.default_batch_fetch_size: 50   # глобально — очень рекомендую
+</code></pre>
+<p>Вместо N запросов будет <code>ceil(N/50)</code> с <code>IN (...)</code>.</p>
+<ol>
+<li><strong>DTO-проекция</strong> — вообще не грузить сущности:</li>
+</ol>
+<pre><code class="language-java">@Query(&quot;&quot;&quot;
+       select new dev.book.task.TaskListItem(t.id, t.title, o.name)
+       from Task t join t.owner o where t.status = :status
+       &quot;&quot;&quot;)
+List&lt;TaskListItem&gt; list(@Param(&quot;status&quot;) Status status);
+</code></pre>
+<ol>
+<li><strong>Два запроса</strong> («сначала id страницы, потом всё по id») — стандарт для сложных списков с пагинацией.</li>
+</ol>
+<p>🪤 <strong><code>MultipleBagFetchException</code></strong>: нельзя <code>join fetch</code> две <code>List</code>-коллекции одновременно (декартово произведение). Решения: <code>Set</code> вместо <code>List</code> (но тогда теряется порядок и появляется дубль-проблема), либо два запроса, либо <code>@BatchSize</code>.</p>
+<h2 id="148-read-">14.8. Проекции: правильный read-слой</h2>
+<table>
+<thead>
+<tr>
+<th>Тип</th>
+<th>Как</th>
+<th>Особенности</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interface-based (closed)</td>
+<td><code>interface TaskView { String getTitle(); }</code></td>
+<td>прокси, только нужные колонки</td>
+</tr>
+<tr>
+<td>Interface-based (open)</td>
+<td><code>@Value("#{target.title + ' ' + target.status}")</code></td>
+<td>грузит сущность целиком — осторожно</td>
+</tr>
+<tr>
+<td>Class/record DTO</td>
+<td><code>new TaskListItem(...)</code> в JPQL</td>
+<td>типобезопасно, лучший вариант</td>
+</tr>
+<tr>
+<td>Dynamic</td>
+<td><code>&lt;T&gt; List&lt;T&gt; findByStatus(Status s, Class&lt;T&gt; type)</code></td>
+<td>гибко</td>
+</tr>
+<tr>
+<td>Nested</td>
+<td><code>OwnerView getOwner()</code></td>
+<td>требует join</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">public record TaskListItem(Long id, String title, String ownerName) {}
+
+public interface TaskRepository extends JpaRepository&lt;Task, Long&gt; {
+    &lt;T&gt; List&lt;T&gt; findByStatus(Status status, Class&lt;T&gt; type);
+}
+// вызов: repo.findByStatus(NEW, TaskListItem.class)
+</code></pre>
+<p>🎯 <strong>Правило:</strong> контроллер <strong>никогда</strong> не возвращает сущность. Только DTO. Причины: ленивая загрузка при сериализации, утечка внутренних полей, бесконечная рекурсия双向 связей, случайный «mass assignment» при десериализации.</p>
+<h2 id="149-soft-delete">14.9. Наследование, soft delete, мультитенантность</h2>
+<pre><code class="language-java">@Entity @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = &quot;kind&quot;)
+abstract class Payment {}
+// SINGLE_TABLE — быстро, но nullable-колонки; JOINED — нормализовано, но join-ы; TABLE_PER_CLASS — плохо для полиморфных запросов
+</code></pre>
+<p><strong>Soft delete (Hibernate 7):</strong></p>
+<pre><code class="language-java">@Entity
+@SQLRestriction(&quot;deleted_at is null&quot;)          // вместо устаревшего @Where
+@SoftDelete(columnName = &quot;deleted_at&quot;)         // Hibernate 6.4+: автоматический soft delete
+class Task { ... }
+</code></pre>
+<p>🪤 Soft delete ломает уникальные индексы (нужен partial unique index <code>WHERE deleted_at IS NULL</code>) и «утекает» в отчёты. Решайте осознанно.</p>
+<p><strong>Мультитенантность:</strong> <code>@TenantId</code> (Hibernate 6+) + <code>CurrentTenantIdentifierResolver</code> — дискриминаторный вариант «одна БД, колонка tenant_id». Альтернативы: схема на тенанта (<code>MultiTenantConnectionProvider</code>), БД на тенанта.</p>
+<h2 id="1410-hibernate">14.10. Производительность: чек-лист Hibernate</h2>
+<pre><code class="language-yaml">spring:
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+        default_batch_fetch_size: 50
+        query.in_clause_parameter_padding: true      # меньше планов в кэше БД
+        jdbc.time_zone: UTC
+        generate_statistics: false                   # true только для диагностики
+        connection.provider_disables_autocommit: true
+  datasource.hikari.auto-commit: false
+</code></pre>
+<ul>
+<li><strong>Batch inserts работают только с <code>SEQUENCE</code>/<code>UUID</code>, не с <code>IDENTITY</code>.</strong></li>
+<li>Второй уровень кэша (<code>hibernate.cache.use_second_level_cache</code>) — <strong>по умолчанию не включайте</strong>: сложная инвалидация, «загадочные» устаревшие данные. Лучше явный кэш на уровне сервиса (глава 17).</li>
+<li>Query plan cache: <code>in_clause_parameter_padding</code> уменьшает число вариантов <code>IN (?,?,?)</code>.</li>
+<li>Массовые операции — <code>@Modifying</code> JPQL или JDBC, не «загрузить-изменить-сохранить» в цикле.</li>
+<li>Для потоковой обработки — <code>StatelessSession</code> (без persistence context, без dirty checking) <strong>[4.x]</strong> Spring умеет инжектить транзакционный прокси.</li>
+<li><code>@DynamicUpdate</code> — генерировать UPDATE только по изменённым колонкам (полезно при широких таблицах/триггерах, но ломает кэш планов).</li>
+</ul>
+<h2 id="1411">14.11. Тестирование маппинга и запросов</h2>
+<pre><code class="language-java">@DataJpaTest
+@AutoConfigureTestDatabase(replace = NONE)
+@Testcontainers
+class TaskRepositoryTest {
+    @Container @ServiceConnection static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:18&quot;);
+
+    @Autowired TaskRepository repo;
+    @Autowired TestEntityManager em;
+
+    @Test void mapsAndLoadsOwner() {
+        var owner = em.persist(new User(&quot;ann&quot;));
+        em.persist(new Task(&quot;t1&quot;, owner));
+        em.flush(); em.clear();                       // ← обязательно: иначе тест «пройдёт» на кэше
+
+        var found = repo.findWithOwnerById(...).orElseThrow();
+        assertThat(found.getOwner().getName()).isEqualTo(&quot;ann&quot;);
+    }
+}
+</code></pre>
+<p><strong>Тест на N+1 (очень полезно иметь в проекте):</strong></p>
+<pre><code class="language-java">Statistics stats = sessionFactory.getStatistics();
+stats.clear();
+service.list();
+assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(3);
+</code></pre>
+<p>🪤 <code>em.flush(); em.clear();</code> — без этого вы тестируете кэш первого уровня, а не маппинг. Это самая частая ошибка в <code>@DataJpaTest</code>.</p>
+<h2 id="1412-15-jpa">14.12. 🪤 Топ-15 граблей JPA</h2>
+<ol>
+<li><code>@ManyToOne</code> EAGER по умолчанию → лишние join-ы везде.</li>
+<li>OSIV включён → пул исчерпан, скрытый N+1.</li>
+<li><code>IDENTITY</code> + batch → батч не работает.</li>
+<li><code>allocationSize</code> не совпадает с <code>INCREMENT</code> последовательности.</li>
+<li><code>equals/hashCode</code> на всех полях или на <code>id</code> в hashCode → «потеря» в <code>HashSet</code>.</li>
+<li>Возврат сущности из контроллера → рекурсия/LazyInit/утечка полей.</li>
+<li><code>join fetch</code> коллекции + <code>Pageable</code> → загрузка всей таблицы в память.</li>
+<li>Две <code>List</code> в <code>join fetch</code> → <code>MultipleBagFetchException</code>.</li>
+<li><code>CascadeType.REMOVE</code> на <code>@ManyToOne</code>.</li>
+<li><code>merge()</code> вместо managed-сущности → лишний SELECT и «потеря» изменений.</li>
+<li>Ожидание, что <code>save()</code> нужен для managed-сущности (он не нужен).</li>
+<li>Уникальный constraint + delete/insert в одной tx без flush.</li>
+<li><code>EnumType.ORDINAL</code> → данные «переехали» после добавления константы.</li>
+<li>Нет <code>@Version</code> → потерянные обновления.</li>
+<li>Тесты без <code>flush/clear</code> → ложная уверенность.</li>
+</ol>
+<h2 id="1413">14.13. 🧪 Практика</h2>
+<ol>
+<li>Смапьте агрегат <code>Task</code> + <code>Comment</code> + <code>User</code> по эталону; выключите OSIV.</li>
+<li>Воспроизведите N+1 и починьте тремя способами (<code>@EntityGraph</code>, <code>@BatchSize</code>, DTO).</li>
+<li>Получите <code>MultipleBagFetchException</code> и объясните причину.</li>
+<li>Сравните время вставки 10 000 сущностей с <code>IDENTITY</code> и <code>SEQUENCE(batch=50)</code>.</li>
+<li>Напишите тест-ассерт на количество SQL-запросов для списочного метода.</li>
+<li>Сделайте <code>join fetch</code> + <code>Pageable</code>, найдите предупреждение HHH000104 и переделайте на два запроса.</li>
+</ol>
+<h2 id="1414-">14.14. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] OSIV выключен; все <code>@ManyToOne</code>/<code>@OneToOne</code> — LAZY.</li>
+<li>[ ] Стратегия id обоснована; batch включён и работает.</li>
+<li>[ ] Есть <code>@Version</code> там, где конкурентные изменения.</li>
+<li>[ ] Наружу отдаются DTO, а не сущности.</li>
+<li>[ ] Есть тесты на количество запросов для критичных списков.</li>
+<li>[ ] Каскады — только внутри агрегата.</li>
+</ul>
+<p><strong>Вопросы (middle+):</strong> 1) Что такое persistence context и unit of work? 2) Когда происходит flush? 3) Почему <code>save()</code> не нужен для managed? 4) Чем <code>merge</code> отличается от <code>persist</code>? 5) Почему <code>@OneToOne(LAZY)</code> не всегда ленивый? 6) Как работает dirty checking? 7) Почему <code>IDENTITY</code> ломает batch? 8) Что такое HHH000104 и как исправить? 9) Зачем <code>flush/clear</code> в тестах? 10) Почему второй уровень кэша часто вреден?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="13-tranzakcii.html">Глава 13</a> · <strong>Дальше:</strong> <a href="15-spring-data-jpa.html">Глава 15. Spring Data JPA →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

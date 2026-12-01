@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Строки и скользящее окно</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Строки и скользящее окно</h1>
+</header>
+<main>
+<h1 id="_1">Строки и скользящее окно</h1>
+<blockquote>
+<p>Что проверяют: работа с char/кодами, понимание неизменяемости String, окно как приём, аккуратность с UTF-16 суррогатами.</p>
+</blockquote>
+<p><a id="r2-t1"></a>
+<strong>1. [Классика] Анаграммы</strong></p>
+<pre><code class="language-java">static boolean isAnagram(String s, String t) {
+    if (s.length() != t.length()) return false;
+    int[] f = new int[26];
+    for (int i = 0; i &lt; s.length(); i++) {
+        f[s.charAt(i) - 'a']++;
+        f[t.charAt(i) - 'a']--;
+    }
+    for (int x : f) if (x != 0) return false;
+    return true;
+}
+</code></pre>
+<p>O(n). Фоллоу-ап: произвольный Unicode — <code>HashMap&lt;Integer,Integer&gt;</code> по <code>codePoints()</code>; сортировка O(n log n) — хуже по константе.</p>
+<p><a id="r2-t2"></a>
+<strong>2. [Классика] Самая длинная подстрока без повторяющихся символов</strong></p>
+<pre><code class="language-java">static int lengthOfLongestSubstring(String s) {
+    int[] last = new int[128];
+    Arrays.fill(last, -1);
+    int best = 0, start = 0;                     // start — левая граница окна
+    for (int i = 0; i &lt; s.length(); i++) {
+        char c = s.charAt(i);
+        if (last[c] &gt;= start) start = last[c] + 1;  // повтор внутри окна — сдвигаем левую границу
+        last[c] = i;
+        best = Math.max(best, i - start + 1);
+    }
+    return best;
+}
+</code></pre>
+<p>O(n) — каждый индекс входит и выходит из окна максимум один раз. Классика окна; уметь объяснить инвариант «в окне нет дубликатов».</p>
+<p><a id="r2-t3"></a>
+<strong>3. [Классика] Индекс первого неповторяющегося символа</strong></p>
+<pre><code class="language-java">static int firstUnique(String s) {
+    int[] f = new int[26];
+    for (char c : s.toCharArray()) f[c - 'a']++;
+    for (int i = 0; i &lt; s.length(); i++)
+        if (f[s.charAt(i) - 'a'] == 1) return i;
+    return -1;
+}
+</code></pre>
+<p>Два прохода: O(n). Одним проходом по потоку символов — см. hashing-frequencies, задача про FirstNonRepeating.</p>
+<p><a id="r2-t4"></a>
+<strong>4. [Классика] Сжатие строки на месте</strong>
+<code>"aaabbc"</code> → <code>"a3b2c"</code>; вернуть новую длину (символ + число повторов, если больше 1).</p>
+<pre><code class="language-java">static int compress(char[] a) {
+    int w = 0;
+    for (int i = 0; i &lt; a.length; ) {
+        char c = a[i];
+        int j = i;
+        while (j &lt; a.length &amp;&amp; a[j] == c) j++;
+        a[w++] = c;
+        int len = j - i;
+        if (len &gt; 1)
+            for (char d : String.valueOf(len).toCharArray()) a[w++] = d;
+        i = j;
+    }
+    return w;
+}
+</code></pre>
+<p>O(n). Число может быть многозначным — писать по цифрам.</p>
+<p><a id="r2-t5"></a>
+<strong>5. [Классика] Перевернуть порядок слов в строке</strong>
+<code>"  hello   world "</code> → <code>"world hello"</code>.</p>
+<pre><code class="language-java">static String reverseWords(String s) {
+    String[] words = s.trim().split(&quot;\\s+&quot;);
+    StringBuilder sb = new StringBuilder();
+    for (int i = words.length - 1; i &gt;= 0; i--) {
+        sb.append(words[i]);
+        if (i &gt; 0) sb.append(' ');
+    }
+    return sb.toString();
+}
+</code></pre>
+<p>Фоллоу-ап: сделать за O(1) памяти над char[] — два указателя: развернуть всю строку, затем каждое слово, попутно уплотняя пробелы.</p>
+<p><a id="r2-t6"></a>
+<strong>6. [Классика] Палиндром с пропуском не-букв</strong>
+<code>"A man, a plan, a canal: Panama"</code> → true.</p>
+<pre><code class="language-java">static boolean isPalindrome(String s) {
+    for (int i = 0, j = s.length() - 1; i &lt; j; ) {
+        if (!Character.isLetterOrDigit(s.charAt(i))) i++;
+        else if (!Character.isLetterOrDigit(s.charAt(j))) j--;
+        else if (Character.toLowerCase(s.charAt(i++)) != Character.toLowerCase(s.charAt(j--))) return false;
+    }
+    return true;
+}
+</code></pre>
+<p>O(n), O(1). Регекс-вариант <code>s.replaceAll("\\W","")</code> — дополнительная строка и проход, сказать про это.</p>
+<p><a id="r2-t7"></a>
+<strong>7. [Классика|hard] parseInt руками с ограничением по переполнению</strong>
+Как <code>Integer.parseInt</code>, но: пробелы по краям, необязательный знак, обрыв на первом нецифровом символе, клэмп в границы int при переполнении.</p>
+<pre><code class="language-java">static int parseInt(String s) {
+    s = s.strip();
+    if (s.isEmpty()) return 0;
+    int sign = 1, i = 0;
+    char c0 = s.charAt(0);
+    if (c0 == '+' || c0 == '-') { if (c0 == '-') sign = -1; i = 1; }
+    long acc = 0;
+    for (; i &lt; s.length(); i++) {
+        char c = s.charAt(i);
+        if (c &lt; '0' || c &gt; '9') break;
+        acc = acc * 10 + (c - '0');
+        if (acc &gt; Integer.MAX_VALUE + 1L) break;   // дальше смысла копить нет
+    }
+    long res = sign * acc;
+    if (res &gt; Integer.MAX_VALUE) return Integer.MAX_VALUE;
+    if (res &lt; Integer.MIN_VALUE) return Integer.MIN_VALUE;
+    return (int) res;
+}
+</code></pre>
+<p>Скоп значения — в <code>long</code> (или ручная проверка <code>res &gt; MAX/10</code>). Обязательно проговорить <code>Integer.MIN_VALUE</code> по модулю больше <code>MAX</code> на 1.</p>
+<p><a id="r2-t8"></a>
+<strong>8. [Классика] Римские числа в int</strong></p>
+<pre><code class="language-java">static int romanToInt(String s) {
+    Map&lt;Character, Integer&gt; v = Map.of('I', 1, 'V', 5, 'X', 10, 'L', 50, 'C', 100, 'D', 500, 'M', 1000);
+    int sum = 0;
+    for (int i = 0; i &lt; s.length(); i++) {
+        int cur = v.get(s.charAt(i));
+        sum += (i + 1 &lt; s.length() &amp;&amp; cur &lt; v.get(s.charAt(i + 1))) ? -cur : cur; // IV, IX, XL...
+    }
+    return sum;
+}
+</code></pre>
+<p>O(n). Инвариант: вычитание — только когда текущая цифра меньше следующей.</p>
+<p><a id="r2-t9"></a>
+<strong>9. [Классика] Run-length кодирование и декодирование</strong></p>
+<pre><code class="language-java">static String encode(String s) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i &lt; s.length(); ) {
+        char c = s.charAt(i);
+        int j = i;
+        while (j &lt; s.length() &amp;&amp; s.charAt(j) == c) j++;
+        sb.append(c).append(j - i);
+        i = j;
+    }
+    return sb.toString();
+}
+static String decode(String s) {                    // &quot;a10&quot; — счётчик многозначный
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i &lt; s.length(); ) {
+        char c = s.charAt(i++);
+        int n = 0;
+        while (i &lt; s.length() &amp;&amp; Character.isDigit(s.charAt(i)))
+            n = n * 10 + (s.charAt(i++) - '0');
+        sb.append(String.valueOf(c).repeat(n));      // Java 11+
+    }
+    return sb.toString();
+}
+</code></pre>
+<p>Проговорить ограничение формата: исходный алфавит не должен содержать цифр — иначе нужно экранирование.</p>
+<p><a id="r2-t10"></a>
+<strong>10. [Классика] Изоморфные строки</strong>
+<code>"paper"</code>/<code>"title"</code> → true (взаимно однозначная замена символов).</p>
+<pre><code class="language-java">static boolean isIsomorphic(String s, String t) {
+    int[] m1 = new int[128], m2 = new int[128];
+    Arrays.fill(m1, -1);
+    Arrays.fill(m2, -1);
+    for (int i = 0; i &lt; s.length(); i++) {
+        char a = s.charAt(i), b = t.charAt(i);
+        if (m1[a] != -1 &amp;&amp; m1[a] != b) return false;
+        if (m2[b] != -1 &amp;&amp; m2[b] != a) return false;
+        m1[a] = b; m2[b] = a;
+    }
+    return true;
+}
+</code></pre>
+<p>Две карты: s→t И t→s. Частая ошибка кандидатов — проверять только одно направление.</p>
+<hr />
+<p><a id="razdel-3"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

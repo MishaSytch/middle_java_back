@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ООП и SOLID</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>ООП и SOLID</h1>
+</header>
+<main>
+<h1 id="solid">ООП и SOLID</h1>
+<h3 id="1-single-responsibility">1. Что такое принцип Single Responsibility и как его применять?</h3>
+<p><strong>Single Responsibility Principle (SRP)</strong> гласит, что у класса должна быть только одна причина для изменения. Другими словами, класс должен быть сосредоточен на выполнении одной четко определенной задачи или ответственности.</p>
+<p><strong>Как применять:</strong> На практике это означает, что если у вас есть класс, который одновременно занимается, например, валидацией данных, сохранением в базу данных и отправкой уведомлений, его следует разделить на несколько классов, каждый из которых будет отвечать за свою часть работы.</p>
+<h3 id="2-single-responsibility">2. Приведите пример нарушения принципа Single Responsibility</h3>
+<p>Классический пример — класс <code>UserService</code>, который выполняет слишком много функций: валидирует email, сохраняет пользователя в базу данных (<code>entityManager.persist</code>), отправляет приветственное письмо и ведет аудит.</p>
+<p>❌ Нарушение — один класс на всё:</p>
+<pre><code class="language-java">@Service
+public class UserService {
+    @PersistenceContext private EntityManager em;
+    private final MailClient mail;
+    private final AuditLog audit;
+
+    public User register(User user) {
+        if (!user.getEmail().matches(&quot;[\\w.]+@[\\w.]+\\.[a-z]+&quot;)) throw new IllegalArgumentException();
+        em.persist(user);
+        mail.send(user.getEmail(), &quot;Welcome!&quot;);
+        audit.log(&quot;REGISTER&quot;, user.getId());
+        return user;
+    }
+}
+</code></pre>
+<p>✅ Разделение ответственностей — каждый класс делает одно:</p>
+<pre><code class="language-java">@Service
+public class UserService {
+    private final UserRepository repo;
+    private final EmailValidator validator;
+    private final WelcomeMailer mailer;
+    private final AuditLogger audit;
+
+    public User register(User user) {
+        validator.validate(user.getEmail());
+        User saved = repo.save(user);
+        mailer.sendWelcome(saved);
+        audit.log(&quot;REGISTER&quot;, saved.getId());
+        return saved;
+    }
+}
+</code></pre>
+<h3 id="3-openclosed">3. Что такое принцип Open/Closed?</h3>
+<p><strong>Open/Closed Principle (OCP)</strong> гласит, что программные сущности (классы, модули, функции) должны быть <strong>открыты для расширения, но закрыты для модификации</strong>. Это означает, что вы должны иметь возможность добавить новую функциональность, не изменяя существующий код.</p>
+<h3 id="4-openclosed">4. Как рефакторить код, нарушающий принцип Open/Closed?</h3>
+<p>Типичное нарушение — это класс с множеством условных операторов <code>if/else</code> или <code>switch</code>, которые проверяют тип объекта, чтобы выполнить для него специфичное действие. Например, класс <code>DiscountCalculator</code> с конструкцией <code>if (order.getType().equals("VIP")) { ... } else if (...)</code>.</p>
+<p><strong>Рефакторинг:</strong> Вместо этого следует вынести логику для каждого типа в отдельный класс, реализующий общий интерфейс. Например, создать интерфейс <code>DiscountStrategy</code> с методом <code>calculate(Order order)</code>. Затем для каждого типа скидки (VIP, Regular и т.д.) создать свой класс, реализующий этот интерфейс. Теперь, чтобы добавить новый тип скидки, вы просто создаете новый класс-стратегию, не меняя существующий код.</p>
+<p>❌ Нарушение OCP — ветвление по типу:</p>
+<pre><code class="language-java">public class DiscountCalculator {
+    public BigDecimal calculate(Order order) {
+        if (order.getType().equals(&quot;VIP&quot;)) {
+            return order.getAmount().multiply(new BigDecimal(&quot;0.30&quot;));
+        } else if (order.getType().equals(&quot;REGULAR&quot;)) {
+            return order.getAmount().multiply(new BigDecimal(&quot;0.05&quot;));
+        }
+        return BigDecimal.ZERO;
+    }
+}
+</code></pre>
+<p>✅ OCP — общий интерфейс + отдельные стратегии (новый тип = новый класс):</p>
+<pre><code class="language-java">public interface DiscountStrategy {
+    BigDecimal calculate(Order order);
+}
+
+@Component
+public class VipStrategy implements DiscountStrategy {
+    public BigDecimal calculate(Order order) {
+        return order.getAmount().multiply(new BigDecimal(&quot;0.30&quot;));
+    }
+}
+
+@Component
+public class RegularStrategy implements DiscountStrategy {
+    public BigDecimal calculate(Order order) {
+        return order.getAmount().multiply(new BigDecimal(&quot;0.05&quot;));
+    }
+}
+</code></pre>
+<h3 id="5-liskov-substitution">5. Что такое принцип Liskov Substitution?</h3>
+<p><strong>Liskov Substitution Principle (LSP)</strong> утверждает, что объекты подкласса должны быть полностью взаимозаменяемы с объектами базового класса, не нарушая корректность программы. Это означает, что подкласс должен расширять поведение базового класса, а не изменять или сужать его.</p>
+<h3 id="6-liskov-substitution">6. Приведите пример нарушения принципа Liskov Substitution</h3>
+<p>Классический пример — отношение между <code>Rectangle</code> (Прямоугольник) и <code>Square</code> (Квадрат).</p>
+<p>Если <code>Square</code> наследуется от <code>Rectangle</code>, то у него есть методы <code>setWidth()</code> и <code>setHeight()</code>. Однако, в отличие от прямоугольника, установка ширины квадрата должна изменять и его высоту, чтобы он оставался квадратом. Это нарушает контракт, заложенный в <code>Rectangle</code>. Клиентский код, который работает с <code>Rectangle</code>, может установить ширину в 5, а высоту в 10, ожидая площадь 50. Если вместо <code>Rectangle</code> ему подсунуть <code>Square</code>, площадь может оказаться 100, что нарушит работу программы.</p>
+<p>❌ Нарушение — <code>Square</code> меняет поведение <code>set*</code> относительно контракта <code>Rectangle</code>:</p>
+<pre><code class="language-java">class Rectangle {
+    protected double width, height;
+    public void setWidth(double w)  { this.width = w; }
+    public void setHeight(double h) { this.height = h; }
+    public double area() { return width * height; }
+}
+
+class Square extends Rectangle {
+    public void setWidth(double w)  { width = height = w; }
+    public void setHeight(double h) { width = height = h; }
+}
+
+// Клиент, ожидающий поведение Rectangle:
+Rectangle r = new Square();
+r.setWidth(5);   // у Square это также задаст height = 5
+r.setHeight(10);
+System.out.println(r.area()); // 100, а не ожидаемые 50
+</code></pre>
+<h3 id="7-interface-segregation">7. Что такое принцип Interface Segregation?</h3>
+<p><strong>Interface Segregation Principle (ISP)</strong> гласит, что клиенты не должны зависеть от методов, которые они не используют. Другими словами, лучше создавать множество специализированных, "узких" интерфейсов, чем один большой "толстый" интерфейс.</p>
+<h3 id="8-dependency-inversion">8. Что такое принцип Dependency Inversion?</h3>
+<p><strong>Dependency Inversion Principle (DIP)</strong> состоит из двух правил:
+1.  Модули высокого уровня не должны зависеть от модулей низкого уровня. Оба должны зависеть от абстракций.
+2.  Абстракции не должны зависеть от деталей. Детали должны зависеть от абстракций.</p>
+<p>На практике это означает, что ваш бизнес-класс (высокий уровень) не должен напрямую создавать экземпляр конкретного класса для работы с базой данных (низкий уровень). Вместо этого он должен зависеть от интерфейса <code>Repository</code>, а конкретная реализация будет внедрена извне.</p>
+<h3 id="9-solid">9. Зачем вообще нужны принципы SOLID?</h3>
+<p>SOLID — это набор принципов объектно-ориентированного проектирования, которые помогают создавать программные системы, которые являются:
+- <strong>Понятными и читаемыми</strong> (maintainable).
+- <strong>Гибкими и расширяемыми</strong> (scalable).
+- <strong>Устойчивыми к изменениям</strong> (robust).
+- <strong>Легко тестируемыми</strong>.</p>
+<p>Следование этим принципам помогает предотвратить появление "жесткого" и "хрупкого" кода, который сложно сопровождать и развивать.</p>
+<h3 id="10">10. Что такое композиция и наследование?</h3>
+<ul>
+<li><strong>Наследование (Inheritance)</strong> — это механизм, при котором новый класс (наследник) получает поля и методы другого класса (родителя). Это отношение <strong>«является» (IS-A)</strong>. Например, <code>Car</code> (Машина) является <code>Vehicle</code> (Транспортным средством).</li>
+<li><strong>Композиция (Composition)</strong> — это механизм, при котором класс содержит в себе экземпляры других классов и делегирует им выполнение работы. Это отношение <strong>«имеет» (HAS-A)</strong>. Например, <code>Car</code> имеет <code>Engine</code> (Двигатель).</li>
+</ul>
+<h3 id="11">11. В каких случаях лучше использовать композицию вместо наследования?</h3>
+<p>Общая рекомендация — <strong>«предпочитайте композицию наследованию»</strong>. Композицию следует использовать, когда:
+- Между классами существует отношение «имеет» (HAS-A), а не «является» (IS-A).
+- Вы хотите переиспользовать код, но не хотите жесткой связи с родительским классом, которая присуща наследованию.
+- Вам нужно, чтобы поведение можно было легко изменить во время выполнения программы, подставив другую реализацию.</p>
+<p>Наследование оправдано только тогда, когда существует истинное, стабильное отношение «является» (IS-A), и подкласс является частным случаем родителя, не нарушая его контракт (принцип LSP).</p>
+<h3 id="12">12. Что такое делегирование в ООП?</h3>
+<p><strong>Делегирование (Delegation)</strong> — это техника, при которой объект вместо выполнения задачи самостоятельно передает ее другому объекту (своему "делегату"). Это ключевой механизм, лежащий в основе композиции. Например, класс <code>Car</code> может делегировать задачу "завестись" объекту <code>Engine</code>, вызывая его метод <code>start()</code>.</p>
+<h3 id="13-single-responsibility-cohesion">13. Как принцип Single Responsibility связан с cohesion?</h3>
+<p><strong>Cohesion (Связность)</strong> — это мера того, насколько сильно методы и данные внутри класса связаны друг с другом и сфокусированы на одной задаче. SRP и cohesion тесно связаны: класс, следующий SRP, обладает <strong>высокой связностью (high cohesion)</strong>, потому что все его элементы служат одной цели. Класс, нарушающий SRP, имеет <strong>низкую связность (low cohesion)</strong>, так как его методы и данные относятся к разным, несвязанным концепциям.</p>
+<h3 id="14">14. Что произойдёт, если класс имеет несколько причин для изменения?</h3>
+<p>Если у класса несколько причин для изменения, это приводит к ряду негативных последствий:
+- <strong>Хрупкость:</strong> Изменение в одной части класса (например, в логике валидации) может неожиданно сломать другую его часть (например, логику сохранения в БД).
+- <strong>Сложность тестирования:</strong> Тестирование одной ответственности требует настройки и мока всех остальных, что усложняет и замедляет тесты.
+- <strong>Низкая переиспользуемость:</strong> Вы не сможете использовать логику, скажем, отправки email из этого класса в другом месте, не притащив за собой весь остальной функционал.</p>
+<h3 id="15-solid">15. Как SOLID помогает в тестировании кода?</h3>
+<p>SOLID-принципы значительно упрощают тестирование:
+- <strong>SRP:</strong> Классы с одной ответственностью проще тестировать, так как у них меньше зависимостей и сценариев для проверки.
+- <strong>DIP:</strong> Зависимость от абстракций (интерфейсов) позволяет легко подменять реальные реализации на <strong>моки (mocks)</strong> или <strong>заглушки (stubs)</strong> в тестах. Это позволяет тестировать класс в изоляции от его внешних зависимостей (баз данных, сетевых вызовов и т.д.).
+- <strong>OCP и LSP:</strong> Позволяют легко расширять поведение системы и быть уверенным, что новые подклассы не нарушат работу существующих тестов.</p>
+<h3 id="16-dependency-inversion-dependency-injection">16. Как принцип Dependency Inversion связан с Dependency Injection?</h3>
+<p><strong>Dependency Inversion Principle (DIP)</strong> — это принцип проектирования, который говорит <em>что</em> делать: классы должны зависеть от абстракций, а не от конкретных реализаций.</p>
+<p><strong>Dependency Injection (DI)</strong> — это паттерн, который показывает <em>как</em> этого добиться. DI — это способ реализации DIP, при котором зависимости класса не создаются внутри него, а <strong>внедряются (inject)</strong> извне, например, через конструктор.</p>
+<p>Таким образом, DI является одним из практических способов выполнения принципа DIP.</p>
+<h3 id="17-law-of-demeter">17. Что такое Law of Demeter (принцип наименьшего знания)?</h3>
+<p><strong>Law of Demeter (LoD)</strong>, или <strong>Принцип наименьшего знания</strong>, гласит, что объект должен иметь как можно меньше знаний о других объектах. В частности, метод объекта должен вызывать методы только у:
+1.  Самого себя (<code>this</code>).
+2.  Объектов, переданных ему в качестве параметров.
+3.  Объектов, которые он создает.
+4.  Своих непосредственных полей (компонентов).</p>
+<p>Нарушением считается цепочка вызовов, такая как <code>a.getB().getC().doSomething()</code>, потому что объект <code>a</code> "знает" о внутренней структуре <code>b</code> и <code>c</code>.</p>
+<h3 id="18-god-object">18. Как рефакторить God Object (божественный объект)?</h3>
+<p><strong>God Object (Божественный объект)</strong> — это антипаттерн, при котором один класс "знает" и "делает" слишком много, нарушая SRP.</p>
+<p><strong>Рефакторинг</strong> заключается в <strong>декомпозиции</strong> этого класса на несколько меньших, узкоспециализированных классов, каждый из которых будет отвечать за одну область (например, <code>UserService</code>, <code>AuthService</code>, <code>PaymentService</code>, <code>NotificationService</code>).</p>
+<h3 id="19-solid">19. Как SOLID принципы помогают при расширении функционала?</h3>
+<p>SOLID-принципы делают систему <strong>открытой для расширения</strong>. Благодаря OCP, вы можете добавить новую функциональность (например, новый тип скидки или новый способ оплаты), просто создав новый класс-реализацию, не изменяя существующий, уже протестированный код. Это снижает риск внесения ошибок в работающую систему.</p>
+<h3 id="20-solid">20. Можно ли следовать всем принципам SOLID одновременно?</h3>
+<p>В идеале — да, и к этому нужно стремиться. Однако на практике могут возникать компромиссы. Например, чрезмерное следование SRP может привести к появлению большого количества мелких классов, что усложнит навигацию по коду. Принципы SOLID — это руководство, а не догма, и их применение требует здравого смысла и баланса.</p>
+<h3 id="21">21. Как определить, что класс имеет одну ответственность?</h3>
+<p>Вот несколько практических признаков:
+- Вы можете описать назначение класса <strong>одним предложением без союза "и"</strong>.
+- У класса не очень много полей и методов, и они логически связаны.
+- Изменения в разных частях системы (например, в формате отчетов и в способе аутентификации) не требуют изменения этого класса.
+- Имя класса не содержит слов вроде "Manager", "Handler", "Util", которые часто указывают на размытую ответственность.</p>
+<h3 id="22-solid">22. Какие антипаттерны противоречат SOLID принципам?</h3>
+<p>Многие "плохие" практики проектирования нарушают принципы SOLID. Вот некоторые из них:
+- <strong>God Object (Божественный объект):</strong> Нарушает <strong>SRP</strong>, так как концентрирует в себе множество обязанностей.
+- <strong>Spaghetti Code (Спагетти-код):</strong> Отсутствие структуры и четких границ ответственности, что противоречит <strong>SRP</strong> и <strong>OCP</strong>.
+- <strong>Copy-Paste Programming:</strong> Ведет к дублированию кода и нарушает <strong>DRY</strong> (Don't Repeat Yourself), что часто является следствием несоблюдения <strong>OCP</strong> (неумение расширять, поэтому копируют).
+- <strong>Anemic Domain Model (Анемичная модель предметной области):</strong> Классы данных содержат только поля и геттеры/сеттеры, а вся логика вынесена в отдельные сервисы. Это может нарушать <strong>инкапсуляцию</strong> и приводить к разбросу логики, что не способствует <strong>SRP</strong>.
+- <strong>Singleton (в некоторых контекстах):</strong> Чрезмерное использование синглтонов может приводить к скрытым зависимостям и сложностям в тестировании, что противоречит идеям <strong>DIP</strong>.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

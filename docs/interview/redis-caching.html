@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis и кэширование</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Redis и кэширование</h1>
+</header>
+<main>
+<h1 id="redis">Redis и кэширование</h1>
+<h3 id="1-redis">1. Что такое Redis и почему он быстрый</h3>
+<p><strong>Redis</strong> (REmote DIctionary Server) — in-memory хранилище данных типа «ключ-значение» с расширенными структурами данных. Основные типы: <code>String</code> (строки, счётчики, бинарные данные), <code>Hash</code> (объекты — поля-значения), <code>List</code> (связные списки — очереди, ленты), <code>Set</code> (множества), <code>Sorted Set / ZSet</code> (множество с баллом — рейтинги, лидерборды), <code>Stream</code> (журнал событий), плюс Bitmap, HyperLogLog, Geo.</p>
+<p>Почему быстрый:
+- <strong>Данные в памяти</strong> — нет обращения к диску на каждый запрос (диск используется только для персистентности).
+- <strong>Однопоточное ядро</strong> обработки команд — нет блокировок и переключений контекста на путь запроса (I/O в новых версиях частично многопоточен).
+- <strong>Мультиплексирование I/O</strong> (epoll) — один поток обслуживает десятки тысяч соединений.
+- <strong>Экономичные структуры данных</strong> (SDS-строки, зиплисты/listpack для маленьких коллекций).</p>
+<p>Типичная производительность — 100К+ операций в секунду на инстанс. Применение: кэш, сессии, счётчики/лимитеры (rate limiting), распределённые локи, pub/sub, лидерборды. Клиент в Java — <strong>Lettuce</strong> (по умолчанию в Spring Boot, netty-based, потокобезопасен) или <strong>Jedis</strong>.</p>
+<pre><code class="language-java">try (Jedis jedis = pool.getResource()) {
+    jedis.setex(&quot;user:42:session&quot;, 3600, json);  // ключ с TTL 1 час
+    jedis.hset(&quot;user:42&quot;, Map.of(&quot;name&quot;, &quot;Anna&quot;, &quot;age&quot;, &quot;30&quot;)); // Hash
+    jedis.zadd(&quot;leaderboard&quot;, 1250, &quot;user:42&quot;);  // Sorted Set: балл = очки
+    long top = jedis.zrevrank(&quot;leaderboard&quot;, &quot;user:42&quot;); // место в рейтинге
+}
+</code></pre>
+<h3 id="2-redis-vs-memcached">2. Redis vs Memcached — что выбрать</h3>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>Redis</th>
+<th>Memcached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Структуры данных</td>
+<td>String, Hash, List, Set, ZSet, Stream</td>
+<td>Только строки/байты</td>
+</tr>
+<tr>
+<td>Персистентность</td>
+<td>RDB-снапшоты + AOF-журнал</td>
+<td>Нет (только память)</td>
+</tr>
+<tr>
+<td>Репликация/отказоустойчивость</td>
+<td>Реплики, Sentinel, Cluster</td>
+<td>Простая клиентская шардинг-логика</td>
+</tr>
+<tr>
+<td>Максимальный размер значения</td>
+<td>512 МБ</td>
+<td>1 МБ (по умолчанию)</td>
+</tr>
+<tr>
+<td>Многопоточность</td>
+<td>Однопоточное ядро (+многопоточный I/O)</td>
+<td>Многопоточный</td>
+</tr>
+<tr>
+<td>Дополнительно</td>
+<td>Lua-скрипты, pub/sub, транзакции, локи</td>
+<td>Простой кэш</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Вывод:</strong> Memcached исторически выбирали для простейшего кэша маленьких объектов с очень высокой конкуренцией; практически во всех новых проектах выбирают Redis — структуры данных, персистентность, кластеризация и экосистема (Spring Data Redis, Redisson) перекрывают сценарий Memcached. Если нужен «просто кэш строк» и уже есть Memcached — он тоже жизнеспособен, но начинать новый проект на нём причин мало.</p>
+<h3 id="3-cache-aside">3. Что такое паттерн Cache-Aside (кэширование сбоку)</h3>
+<p><strong>Cache-Aside (Lazy Loading)</strong> — самый распространённый паттерн кэширования: приложение само управляет кэшем, БД остаётся источником истины.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    classDef client fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef service fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef storage fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+
+    App[&quot;Application&quot;]:::client
+    Redis[(&quot;Redis Cache&quot;)]:::storage
+    DB[(&quot;PostgreSQL&quot;)]:::storage
+
+    App --&gt;|&quot;1. GET user:42&quot;| Redis
+    Redis --&gt;|&quot;2a. HIT: return&quot;| App
+    Redis --&gt;|&quot;2b. MISS&quot;| App
+    App --&gt;|&quot;3. SELECT FROM users&quot;| DB
+    DB --&gt;|&quot;4. row&quot;| App
+    App --&gt;|&quot;5. SET user:42 EX 600&quot;| Redis
+</pre>
+<p>Чтение: 1) ищем в кэше — <strong>cache hit</strong>: возвращаем; 2) <strong>cache miss</strong>: читаем из БД, кладём в кэш с TTL, возвращаем. Запись: сохраняем в БД, затем <strong>инвалидируем</strong> кэш (удалить ключ), а не обновляем его.</p>
+<pre><code class="language-java">public User getUser(long id) {
+    String key = &quot;user:&quot; + id;
+    User cached = redis.get(key);                 // 1. попытка из кэша
+    if (cached != null) return cached;            // hit — 0 обращений к БД
+
+    User user = repository.findById(id)           // 2. miss — идём в БД
+        .orElseThrow(() -&gt; new NotFoundException(id));
+    redis.setex(key, Duration.ofMinutes(10), user); // 3. кладём с TTL
+    return user;
+}
+
+public void updateUser(User u) {
+    repository.save(u);
+    redis.del(&quot;user:&quot; + u.id());                  // инвалидация, не обновление
+}
+</code></pre>
+<p>Плюсы: кэш содержит только реально запрашиваемые данные, сбой кэша не ломает систему (деградация к скорости БД), простота. Минусы: первый запрос после miss всегда медленный (cold start), код кэширования размазан по сервису. Почему при записи <strong>инвалидируют, а не обновляют</strong>: обновление может перезаписать свежее значение устаревшим (гонка двух писателей), а удаление заставляет следующий запрос перечитать актуальные данные из БД.</p>
+<h3 id="4-write-through-write-behind-write-around">4. Что такое Write-Through, Write-Behind и Write-Around</h3>
+<p>Стратегии записи при кэшировании:</p>
+<ul>
+<li><strong>Write-Through</strong> — запись идёт одновременно в кэш и в БД (кэш в пути записи). Данные в кэше всегда актуальны; каждая запись чуть медленнее. Хорош для read-heavy данных, которые читают сразу после записи.</li>
+<li><strong>Write-Behind (Write-Back)</strong> — пишем в кэш, ответ отдаём сразу, а в БД данные попадают асинхронно (пакетно). Очень быстрый, но при падении кэша теряются незафлашенные записи — нужна репликация кэша и аккуратность. Редко оправдан в бизнес-данных, часто — в метриках/счётчиках.</li>
+<li><strong>Write-Around</strong> — пишем напрямую в БД, кэш наполняется только при чтении (по сути Cache-Aside на чтение). Данные, записанные и не прочитанные, не замусоривают кэш.</li>
+</ul>
+<pre><code class="language-java">// Write-Through: синхронная запись в оба хранилища
+public void save(User u) {
+    repository.save(u);
+    redis.setex(&quot;user:&quot; + u.id(), ttl, u);   // кэш обновлён до ответа клиенту
+}
+
+// Write-Behind: быстрый ответ, отложенный flush
+public void incrementViews(long videoId) {
+    redis.incr(&quot;video:&quot; + videoId + &quot;:views&quot;);       // мгновенно
+    flusher.schedule(videoId);                        // пакетная запись в БД раз в N сек
+}
+</code></pre>
+<h3 id="5-ttl-redis">5. Что такое TTL и как устроено истечение ключей в Redis</h3>
+<p><strong>TTL (time to live)</strong> — время жизни ключа. Задаётся при записи (<code>SETEX</code>, <code>SET ... EX 60</code>) или позже (<code>EXPIRE</code>). В Java-клиентах — <code>setex</code>/<code>set(key, value, Duration)</code>. TTL сбрасывается при перезаписи ключа командой <code>SET</code>.</p>
+<p>Redis удаляет истёкшие ключи <strong>двумя механизмами</strong> (ленивая + активная очистка):
+1. <strong>Ленивое (passive)</strong>: ключ проверяется при обращении — если истёк, клиент получает <code>null</code>, ключ удаляется.
+2. <strong>Активное (active)</strong>: фоновый поток каждые 100 мс проверяет случайную выборку ключей с TTL и удаляет истёкшие.</p>
+<p>Выбор TTL — компромисс: слишком длинный — устаревшие данные и рост памяти; слишком короткий — постоянные miss и нагрузка на БД. Практика: TTL = несколько минут для «горячих» справочников, часы — для стабильных данных; плюс <strong>джиттер</strong> (например, 10 ± 2 минуты), чтобы ключи не истекали синхронно и не вызывали штампед.</p>
+<h3 id="6-cache-stampede">6. Что такое Cache Stampede (скачок кэша — «толпа» запросов после истечения ключа) и как с ним бороться</h3>
+<p><strong>Cache stampede (thundering herd)</strong> — ситуация: «горячий» ключ истекает, и сотни параллельных запросов одновременно видят miss и идут в БД с одним и тем же тяжёлым запросом. БД получает всплеск нагрузки, деградирует, таймауты множат retries — каскадный сбой.</p>
+<p>Способы борьбы:
+1. <strong>Мьютекс/блокировка на пересчёт</strong>: один запрос берёт лок (например, <code>SET key:lock NX EX 5</code>), пересчитывает значение и пишет в кэш; остальные коротко ждут или возвращают старое значение.
+2. <strong>Прогрев заранее (early recomputation)</strong>: хранить логическое время истечения внутри значения; когда до реального TTL осталось 10%, один из запросов асинхронно обновляет кэш, пока все продолжают читать старое значение (перенос перерасчёта в фон).
+3. <strong>Никогда не истекающий ключ + инвалидация при записи</strong> — для данных, которые меняются редко.
+4. <strong>Rate limiting / bulkhead</strong> на обращения к БД как страховка.</p>
+<pre><code class="language-java">public User getUser(long id) {
+    String key = &quot;user:&quot; + id;
+    User u = redis.get(key);
+    if (u != null) return u;
+
+    if (redis.setNxEx(key + &quot;:lock&quot;, &quot;1&quot;, Duration.ofSeconds(5))) {
+        try {
+            u = repository.findById(id).orElseThrow();
+            redis.setex(key, ttlWithJitter(), u);   // только один пересчитывает
+            return u;
+        } finally { redis.del(key + &quot;:lock&quot;); }
+    }
+    Thread.sleep(50);                               // остальные — короткое ожидание
+    return redis.get(key);                          // и повторная попытка из кэша
+}
+</code></pre>
+<h3 id="7-cache-penetration-null-">7. Что такое cache penetration (пробитие кэша) и кэширование null-значений</h3>
+<p><strong>Cache penetration</strong> — запросы к данным, которых <strong>не существует</strong>: их нет ни в кэше, ни в БД. Каждый такой запрос всегда проходит до БД (miss), и атакующий может забить БД миллионами запросов несуществующих id.</p>
+<p>Защиты:
+1. <strong>Кэшировать пустой результат</strong> — положить в кэш маркер отсутствия с коротким TTL (30–60 сек): следующий запрос такого id получит быстрый «нет».
+2. <strong>Bloom filter</strong> перед кэшем — вероятностная структура: «id точно отсутствует в наборе» отсекает запрос до БД.
+3. <strong>Валидация входных данных</strong> — id по формату (диапазоны, UUID) отбрасываются на входе.
+4. <strong>Rate limiting</strong> по клиенту/IP.</p>
+<pre><code class="language-java">private static final User ABSENT = new User(); // маркер-пустышка
+
+public Optional&lt;User&gt; getUser(long id) {
+    User cached = redis.get(&quot;user:&quot; + id);
+    if (cached != null) {
+        return cached.id() == 0 ? Optional.empty() : Optional.of(cached); // маркер
+    }
+    Optional&lt;User&gt; db = repository.findById(id);
+    // В БД тоже нет — кладём маркер на 30 сек, чтобы не бить БД каждый раз
+    redis.setex(&quot;user:&quot; + id, db.isPresent() ? TTL_LONG : Duration.ofSeconds(30),
+                db.orElse(ABSENT));
+    return db;
+}
+</code></pre>
+<h3 id="8">8. Как инвалидируют кэш и какие есть стратегии инвалидации</h3>
+<p>Инвалидация — удаление устаревших записей кэша. Стратегии:</p>
+<ol>
+<li><strong>TTL</strong> — простое время жизни. Всегда как страховка, редко как единственный механизм (между обновлением БД и истечением TTL данные в кэше неконсистентны).</li>
+<li><strong>Инвалидация при записи (invalidate-on-write)</strong> — после коммита в БД удаляем затронутые ключи. Проблема: нужно знать все ключи, зависящие от данных, и не забывать ни одну точку записи.</li>
+<li><strong>Событийная инвалидация</strong> — публикуем доменное событие (Kafka «UserUpdated»), отдельный обработчик инвалидирует кэш; работает и между сервисами (кэш пользователя в сервисе заказов).</li>
+<li><strong>Версионирование ключей</strong> — ключ включает версию данных: <code>user:{id}:v{version}</code>; при изменении версии старые ключи естественным образом уходят (по TTL).</li>
+<li><strong>Краткий TTL + допускаемая просрочка</strong> — бизнес-решение: если данные могут быть неактуальны N минут, TTL N/2 и никакой сложной логики.</li>
+</ol>
+<p>Практика: комбинировать <strong>короткий TTL как основу + событийную инвалидацию для чувствительных данных + версионирование для тяжёлых агрегатов</strong>. В distributed-среде помните про гонку «запись в БД → инвалидация → параллельный miss → чтение старого значения из реплики БД → запись старого в кэш»; лечится версионированием или кратким TTL.</p>
+<h3 id="9-spring-cache-cacheable-cacheput-cacheevict">9. Как работает Spring Cache (@Cacheable, @CachePut, @CacheEvict)</h3>
+<p>Spring Cache — абстракция кэширования поверх AOP: методы перехватываются прокси, результат кладётся в <code>CacheManager</code> (Redis, Caffeine, Ehcache). Включение — <code>@EnableCaching</code> + зависимость (<code>spring-boot-starter-data-redis</code>) + <code>spring.cache.type=redis</code>.</p>
+<ul>
+<li><strong><code>@Cacheable</code></strong> — перед вызовом метода смотрим в кэш; hit — метод не вызывается; miss — вызов и сохранение результата.</li>
+<li><strong><code>@CachePut</code></strong> — метод выполняется всегда, результат кладётся в кэш (для обновления).</li>
+<li><strong><code>@CacheEvict</code></strong> — удаляет записи (все <code>allEntries = true</code> или по ключу).</li>
+<li><strong><code>@Caching</code></strong> — комбинация нескольких операций. <strong><code>cacheManager</code></strong> — выбор менеджера, <strong><code>condition</code>/<code>unless</code></strong> — условия кэширования (<code>unless = "#result == null"</code>).</li>
+</ul>
+<pre><code class="language-java">@Service
+public class ProductService {
+    @Cacheable(cacheNames = &quot;products&quot;, key = &quot;#id&quot;,
+               unless = &quot;#result == null&quot;)
+    public Product get(long id) {
+        return repository.findById(id).orElse(null);   // heavy query
+    }
+
+    @CachePut(cacheNames = &quot;products&quot;, key = &quot;#product.id&quot;)
+    public Product update(Product product) {
+        return repository.save(product);               // обновили и в кэше
+    }
+
+    @CacheEvict(cacheNames = &quot;products&quot;, allEntries = true)
+    public void recalculateAll() { /* массовый пересчёт */ }
+}
+</code></pre>
+<p>Подводные камни: <strong>self-invocation</strong> (внутренний вызов <code>this.get()</code> идёт мимо прокси — кэш не работает, та же проблема, что у <code>@Transactional</code>); аннотации не работают на <code>private</code>-методах; <code>null</code> по умолчанию не кэшируется; ключ по умолчанию — <code>SimpleKey(аргументы)</code>, для объектов-аргументов нужен корректный <code>equals/hashCode</code> или SpEL-ключ.</p>
+<p><strong>Критические подводные камни Spring Cache:</strong>
+1. <strong>Генерация ключей:</strong> По умолчанию Spring использует <code>SimpleKey</code>, создавая ключи вида <code>SimpleKey [123]</code>. Это делает ручную отладку и инвалидацию сложной. <strong>Всегда</strong> явно указывай <code>key = "#id"</code> или <code>key = "#user.login"</code>.
+2. <strong>Сериализация:</strong> По умолчанию Spring может использовать JDK-сериализацию, которая хрупка к изменениям классов и создаёт нечитаемые ключи в Redis. Обязательно настраивай <code>GenericJackson2JsonRedisSerializer</code> или <code>StringRedisSerializer</code>.
+3. <strong>Кэширование null:</strong> По умолчанию Spring не кэширует <code>null</code>. Если метод вернул <code>null</code> (запись не найдена), следующий запрос снова пойдёт в БД (риск Cache Penetration). Включай <code>cache-null-values = true</code> и задавай короткий TTL для таких записей.</p>
+<h3 id="10-redis-spring-boot-ttl">10. Как настроить Redis в Spring Boot и какой TTL задать ключам</h3>
+<p>Конфигурация подключения и сериализации:</p>
+<pre><code class="language-yaml">spring:
+  data:
+    redis:
+      host: redis-host
+      port: 6379
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m           # глобальный TTL для всех кэшей
+      cache-null-values: false    # не кэшировать null
+</code></pre>
+<pre><code class="language-java">@Bean
+public RedisCacheManager cacheManager(RedisConnectionFactory cf) {
+    RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
+        .entryTtl(Duration.ofMinutes(10))                          // дефолт
+        .serializeValuesWith(SerializationPair.fromSerializer(
+            new GenericJackson2JsonRedisSerializer()));            // JSON вместо JDK-сериализации
+
+    Map&lt;String, RedisCacheConfiguration&gt; perCache = Map.of(
+        &quot;products&quot;, base.entryTtl(Duration.ofHours(1)),            // стабильный справочник
+        &quot;stock&quot;,    base.entryTtl(Duration.ofSeconds(30)));        // часто меняется
+
+    return RedisCacheManager.builder(cf)
+        .cacheDefaults(base)
+        .withInitialCacheConfigurations(perCache)
+        .build();
+}
+</code></pre>
+<p>Практика TTL: различать кэши по природе данных; добавлять джиттер; не хранить в Redis то, что страшно потерять без персистентности; для JDK-сериализации помнить, что она хрупка к изменениям классов — JSON-сериализатор удобнее для кэша.</p>
+<h3 id="11-hibernate-redis-">11. Чем кэш Hibernate второго уровня отличается от Redis-кэша</h3>
+<p><strong>L2-кэш Hibernate</strong> — кэш <strong>сущностей и коллекций</strong> на уровне EntityManagerFactory (провайдеры: Ehcache, Infinispan, Caffeine). Работает в терминах ORM: ключ — «сущность + id», данные — снимки состояния сущностей; учитывает dirty checking и пространства имен таблиц для инвалидации.</p>
+<ul>
+<li><strong>Что кэширует:</strong> только сущности по первичному ключу (<code>em.find</code>) и коллекции; <strong>запросы</strong> кэширует отдельно Query Cache (с осторожностью).</li>
+<li><strong>Локальность:</strong> в кластере каждый узел держит свой L2 (нужен распределённый провайдер), в то время как Redis — единый кэш для всех инстансов.</li>
+<li><strong>Согласованность:</strong> L2 согласован с текущей сессией Hibernate; Redis-кэш на уровне сервиса должен инвалидироваться вручную.</li>
+<li><strong>Когда какой:</strong> L2 — для часто читаемых по id справочников внутри одного приложения; Redis — когда кэш нужен нескольким сервисам, для DTO/агрегатов и когда важен контроль TTL/инвалидации.</li>
+</ul>
+<pre><code class="language-java">@Entity
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)  // включение L2 для сущности
+public class Currency { ... }
+
+// application.properties
+spring.jpa.properties.hibernate.cache.use_second_level_cache=true
+spring.jpa.properties.hibernate.cache.region.factory_class=jcache
+</code></pre>
+<p>На собеседовании важно назвать уровни: <strong>L1</strong> — кэш сессии (всегда включён), <strong>L2</strong> — фабрики сессий (опционален), <strong>Query Cache</strong> — результаты запросов.</p>
+<h3 id="12-redis-rdb-aof">12. Как Redis обеспечивает персистентность (RDB и AOF)</h3>
+<p>По умолчанию Redis хранит всё в памяти, но умеет сохраняться на диск двумя способами:</p>
+<ul>
+<li><strong>RDB (snapshots)</strong> — периодические бинарные снапшоты всего датасета (настраиваются <code>save 900 1</code> — «если за 900 сек ≥1 изменения»). Плюсы: компактный файл, быстрый рестарт, не влияет на latency запросов (fork + copy-on-write). Минусы: теряются данные с последнего снапшота.</li>
+<li><strong>AOF (Append Only File)</strong> — журнал всех команд записи, включается <code>appendonly yes</code>. Плюсы: потеря максимум ~1 сек (<code>appendfsync everysec</code>) или ноль (<code>always</code>, медленно). Минусы: файл больше, реконструкция дольше; периодический rewrite (AOF rewrite) сжимает журнал.</li>
+<li>Комбинация <strong>RDB + AOF</strong> — типовой прод-выбор: AOF для долговечности, RDB для быстрого рестарта и бэкапов.</li>
+</ul>
+<p>Для чисто кэш-сценариев персистентность часто отключают: если кэш потерян, он прогреется из БД. Для данных-источников (сессии, локи, счётчики) — обязательно AOF + реплика.</p>
+<h3 id="13-redis">13. Как сделать распределённую блокировку через Redis</h3>
+<p>Когда несколько инстансов сервиса не должны выполнять операцию одновременно (идемпотентный обработчик, пересчёт отчёта), лок в памяти JVM не помогает — нужна <strong>распределённая блокировка</strong>. Redis даёт её через атомарный <code>SET key value NX EX ttl</code>:</p>
+<ul>
+<li><code>NX</code> — установить только если ключа нет (соревнование выигрывает один);</li>
+<li><code>EX ttl</code> — автособождение, если владелец умер.</li>
+</ul>
+<pre><code class="language-java">public boolean tryLock(String key, String owner, Duration ttl) {
+    return Boolean.TRUE.equals(redis.setIfAbsent(key, owner, ttl));
+}
+
+public void unlock(String key, String owner) {
+    // удалять чужой лок нельзя: проверка + удаление атомарно через Lua
+    redis.execute(LuaScript.of(
+        &quot;if redis.call('get', KEYS[1]) == ARGV[1] &quot; +
+        &quot;then return redis.call('del', KEYS[1]) else return 0 end&quot;,
+        key, owner));
+}
+</code></pre>
+<p>Тонкости: разблокировка должна проверять <strong>владельца</strong> (Lua-скрипт, как выше) — иначе поток A снимет лок потока B, если тот протух; для долгих операций нужен «продлевающий» поток (watchdog).</p>
+<p><strong>Готовое решение — Redisson:</strong>
+В продакшене Java-разработчики обычно используют <strong>Redisson</strong> вместо ручного Lua-скрипта. Основные возможности:
+- <strong><code>RLock</code></strong> — простой распределённый лок.
+- <strong>Watchdog</strong> — автоматически продлевает TTL блокировки, пока поток жив. Это предотвращает deadlock, если обработка заняла больше времени, чем TTL.
+- <strong>Reentrant-локи</strong> — тот же поток может заблокировать лок повторно (без deadlock).
+- <strong><code>RReadWriteLock</code></strong> — разделяемая блокировка (чтение) и эксклюзивная (запись).
+- <strong>RedLock</strong> — вариант для кворума (несколько Redis-инстансов).</p>
+<pre><code class="language-java">// Пример использования Redisson:
+RLock lock = redissonClient.getLock(&quot;order:12345&quot;);
+if (lock.tryLock()) {
+    try {
+        // критическая секция
+    } finally {
+        lock.unlock();
+    }
+}
+</code></pre>
+<p>Помните: Redis-лок — это оптимизация, а не строгая гарантия (в отказных сценариях возможны два владельца); для строгих гарантий — ZooKeeper/etcd или idempotency-key на операции.</p>
+<h3 id="14-redis">14. Какие топологии развертывания Redis бывают</h3>
+<ul>
+<li><strong>Standalone</strong> — один инстанс. Просто, но единственная точка отказа; для кэша приемлемо (потеря кэша деградирует производительность, не данные).</li>
+<li><strong>Master + Replica</strong> — асинхронная репликация чтений на реплики (<code>READONLY</code>), масштабирует чтение и даёт резервную копию; при падении мастера нужен ручной promote.</li>
+<li><strong>Redis Sentinel</strong> — надстройка над master+replica: 3+ Sentinel-процесса следят за мастером, проводят автоматический failover и сообщают клиентам актуальный мастер (Lettuce умеет по <code>redis-sentinel://...</code>). Минус: shards нет — все данные в одном мастере.</li>
+<li><strong>Redis Cluster</strong> — шардинг на 16384 слота, ключи распределяются по хэш-слотам (<code>CRC16(key) % 16384</code>); автоматическая маршрутизация, отказоустойчивость, горизонтальное масштабирование. Ограничения: multi-key операции только по ключам одного слота (<code>hash tags</code> вида <code>{user42}:cart</code> решают), клиент должен понимать MOVED/ASK.</li>
+<li>Облачные управляемые варианты (Redis Cloud, ElastiCache, Aiven) — по сути вышеописанные топологии как сервис.</li>
+</ul>
+<p>Практика для собеса: кэш и сессии — Sentinel достаточно; большой объём или высокая нагрузка записи — Cluster; данные, обрабатываемые мультиключевыми операциями, группируйте hash-tag'ами.</p>
+<p><strong>Hash Tags в Redis Cluster:</strong>
+В <strong>Redis Cluster</strong> ключи распределяются по 16384 хэш-слотам. Проблема: мультиключевые команды (<code>MGET</code>, <code>SUNION</code>, <code>TRANSACTION</code>) работают <strong>только если все ключи находятся в одном слоте</strong>. Иначе Redis вернёт ошибку <code>CROSSSLOT Keys in request don't hash to the same slot</code>.</p>
+<p><strong>Решение: Hash Tags.</strong> Если в ключе есть подстрока в фигурных скобках <code>{...}</code>, Redis хэширует только её.</p>
+<pre><code class="language-text">Ключ: user:123:profile  → хэшируется весь ключ
+Ключ: {user:123}:orders → хэшируется только &quot;user:123&quot;
+Ключ: {user:123}:cart   → хэшируется только &quot;user:123&quot;
+</code></pre>
+<p>Все три ключа выше гарантированно попадут в <strong>один и тот же слот</strong> и на один узел кластера, что позволяет безопасно выполнять над ними атомарные операции или <code>MGET</code>, не нарушая архитектуру Cluster.</p>
+<h3 id="15-cache-warming-cold-start">15. Что такое Cache Warming и как избежать Cold Start</h3>
+<p><strong>Проблема Cold Start:</strong> после перезапуска приложения или сбоя Redis кэш пуст. Первый же всплеск трафика приводит к массовым <code>cache miss</code>, обрушивая нагрузку на БД (thundering herd).</p>
+<p><strong>Стратегии прогрева (Cache Warming):</strong>
+1. <strong>Eager Loading (при старте):</strong> Использование <code>@EventListener(ApplicationReadyEvent.class)</code> для загрузки самых «горячих» данных (например, топ-1000 товаров) в кэш сразу после подъёма приложения.
+2. <strong>Фоновый прогрев (Scheduled):</strong> Периодический <code>@Scheduled</code>-джоб, который обновляет кэш до того, как истечёт TTL.
+3. <strong>Lazy Loading с защитой:</strong> Если прогрев невозможен, используем паттерн с мьютексом (см. вопрос 6 про Cache Stampede), чтобы только один поток шёл в БД, а остальные ждали или получали устаревшее, но валидное значение.</p>
+<p><strong>Пример (Eager loading):</strong></p>
+<pre><code class="language-java">@Component
+public class CacheWarmer {
+    @Autowired private CacheManager cacheManager;
+    @Autowired private ProductRepository productRepo;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUp() {
+        Cache cache = cacheManager.getCache(&quot;products&quot;);
+        // Горячие товары (топ-1000 по просмотрам):
+        List&lt;Product&gt; hot = productRepo.findTop1000ByViews();
+        for (Product p : hot) {
+            cache.put(p.getId(), p);
+        }
+        log.info(&quot;Cache warmed: {} products&quot;, hot.size());
+    }
+}
+</code></pre>
+<p><strong>Фоновый прогрев:</strong></p>
+<pre><code class="language-java">@Scheduled(cron = &quot;0 0 * * * *&quot;)  // каждый час
+public void refreshCache() {
+    List&lt;Product&gt; hot = productRepo.findTop1000ByViews();
+    for (Product p : hot) {
+        cache.put(p.getId(), p);  // перезапись
+    }
+}
+</code></pre>
+<p><strong>Lazy warming (по первому запросу):</strong></p>
+<pre><code class="language-java">@Cacheable(value = &quot;products&quot;, key = &quot;#id&quot;)
+public Product getProduct(Long id) {
+    return productRepo.findById(id);  // первый вызов → БД, далее → кэш
+}
+</code></pre>
+<p><strong>Выбор стратегии:</strong>
+| Метод | Когда использовать | Плюсы | Минусы |
+|-------|-------------------|-------|--------|
+| <strong>Eager</strong> | Горячие ключи (известны заранее) | Нет cold start | Потребляет память (все горячие ключи) |
+| <strong>Background</strong> | Периодическое обновление | Данные свежие | Потребляет память, нагрузка на БД |
+| <strong>Lazy</strong> | Неизвестные ключи | Память только для доступных | Cold start на первый запрос |</p>
+<p><strong>Вывод:</strong> Cache Warming — это Eager (горячие ключи при старте), Background (периодическое обновление) или Lazy (первый запрос). Eager устраняет cold start, но потребляет память. Background сохраняет свежесть данных. Lazy экономит память (только доступные ключи), но не решает проблему cold start.</p>
+<h3 id="16-ttl-trade-off-freshness-hit-rate">16. Как выбрать TTL для кэша: trade-off между freshness и hit rate</h3>
+<p><strong>TTL (Time-To-Live)</strong> — это время, в течение которого ключ живёт в кэше. Выбор TTL — баланс между <strong>актуальностью данных (freshness)</strong> и <strong>нагрузкой на БД (hit rate)</strong>.</p>
+<p><strong>Trade-off:</strong>
+- <strong>Короткий TTL</strong> (например, 1 минута): данные свежие, но hit rate низкий, нагрузка на БД высокая.
+- <strong>Длинный TTL</strong> (например, 1 час): hit rate высокий, но данные могут быть устаревшими.</p>
+<p><strong>Как выбрать TTL:</strong>
+1. <strong>Волатильность данных:</strong> как часто данные меняются?
+   - Редко (справочные данные: валюты, страны) → длинный TTL (1 час / 24 часа).
+   - Часто (остатки на складе, курсы акций) → короткий TTL (1 минута) + инвалидация при записи.
+2. <strong>Бизнес-требования:</strong> насколько важна актуальность?
+   - Критично (платежи, баланс) → короткий TTL (1 минута).
+   - Не критично (описание товара, страница) → длинный TTL (1 час).
+3. <strong>Нагрузка на БД:</strong> сколько запросов допустимо?
+   - Низкая (read-heavy) → длинный TTL (1 час).
+   - Высокая (write-heavy) → короткий TTL (1 минута).</p>
+<p><strong>Примеры:</strong>
+| Ключ | TTL | Почему |
+|------|-----|--------|
+| Описание товара | 1 час | Редко меняется, низкая критичность |
+| Цена / остаток | 1 минута | Часто меняется, высокая критичность |
+| Профиль пользователя | 30 минут | Иногда меняется, средняя критичность |
+| Сессия | 30 минут | Неактивность пользователя |
+| Справочные данные (страны) | 24 часа | Почти никогда не меняются |</p>
+<p><strong>Jitter (дрожание):</strong>
+Если 10 000 ключей созданы одновременно с TTL = 1 час, они все истекут одновременно, вызвав лавину запросов к БД (Cache Stampede). Решение — добавить случайную величину к TTL при записи.</p>
+<pre><code class="language-java">// Без jitter: все ключи истекают одновременно → stampede.
+int ttl = 3600;  // 1 час
+
+// С jitter: ключи истекают в разное время → нет stampede.
+int ttl = 3600 + ThreadLocalRandom.current().nextInt(600);  // 1 час + 0–10 минут
+</code></pre>
+<p>Это «размазывает» время истечения ключей, сглаживая нагрузку на БД.</p>
+<p><strong>Вывод:</strong> TTL зависит от волатильности данных, бизнес-требований и нагрузки на БД. Короткий TTL = свежие данные (но низкий hit rate). Длинный TTL = высокий hit rate (но устаревшие данные). Jitter предотвращает синхронное истечение ключей.</p>
+<h3 id="17-redis-memory-pressure-eviction-policies">17. Как Redis справляется с memory pressure: eviction policies</h3>
+<p><strong>Memory pressure</strong> — ситуация, когда память Redis заполнена, и нужно освободить место, выбросив часть ключей.</p>
+<p><strong>Eviction policies (политики выброса):</strong>
+| Политика | Описание |
+|-----------|----------|
+| <code>noeviction</code> | Не выбрасывать (новые записи → ошибка) |
+| <code>allkeys-lru</code> | Выбросить LRU (least recently used) из всех ключей |
+| <code>allkeys-lfu</code> | Выбросить LFU (least frequently used) из всех ключей |
+| <code>allkeys-random</code> | Выбросить случайный ключ из всех ключей |
+| <code>volatile-lru</code> | Выбросить LRU из ключей с TTL |
+| <code>volatile-lfu</code> | Выбросить LFU из ключей с TTL |
+| <code>volatile-random</code> | Выбросить случайный ключ из ключей с TTL |
+| <code>volatile-ttl</code> | Выбросить ключ с минимальным TTL из ключей с TTL |</p>
+<p><strong>Как выбрать политику:</strong>
+- <strong>Кэш</strong> (все ключи — кэш) → <code>allkeys-lru</code> (или <code>allkeys-lfu</code>).
+- <strong>Сессии</strong> (ключи с TTL) → <code>volatile-lru</code> (или <code>volatile-lfu</code>).
+- <strong>Критичные данные</strong> (нельзя выбрасывать) → <code>noeviction</code> (но новые записи будут ошибкой).</p>
+<p><strong>Настройка:</strong></p>
+<pre><code class="language-bash"># В конфигурации Redis:
+maxmemory 1gb
+maxmemory-policy allkeys-lru
+</code></pre>
+<pre><code class="language-yaml"># В docker-compose:
+redis:
+  command: redis-server --maxmemory 1gb --maxmemory-policy allkeys-lru
+</code></pre>
+<p><strong>LRU vs LFU:</strong>
+- <strong>LRU</strong> (Least Recently Used): выбрасывает ключ, который не использовался давно. Проще (O(1)), но может выбросить ключ, который используется редко, но последне.
+- <strong>LFU</strong> (Least Frequently Used): выбрасывает ключ, который используется редко. Точнее (учитывает частоту использования), но сложнее (нужно отслеживать счётчики).</p>
+<p><strong>Вывод:</strong> При memory pressure Redis применяет eviction policy. Для кэша — <code>allkeys-lru</code> (или <code>allkeys-lfu</code>). Для сессий (ключи с TTL) — <code>volatile-lru</code>. Для критичных данных — <code>noeviction</code> (но записи будут ошибкой). LRU проще, LFU точнее.</p>
+<h3 id="18-redis-streams">18. Как работать с Redis Streams и когда их использовать</h3>
+<p><strong>Redis Streams</strong> — это append-only log (журнал), похожий на Kafka, но работающий в памяти.</p>
+<p><strong>Когда использовать:</strong>
+1. <strong>Лёгкое месседжирование</strong> — когда Kafka избыточна, но нужна очередь сообщений.
+2. <strong>Consumer groups</strong> — несколько потребителей читают один stream (каждый получает свою порцию сообщений).
+3. <strong>At-least-once delivery</strong> — сообщение не теряется (можно перепутывать, но не терять).
+4. <strong>В памяти</strong> — быстрее Kafka, но без персистентности (если Redis упадёт — данные потеряны).</p>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-java">// Producer:
+Jedis jedis = new Jedis(&quot;localhost&quot;);
+jedis.xadd(&quot;orders&quot;, StreamEntry.ID.NEW, &quot;orderId&quot;, &quot;order_12345&quot;, &quot;amount&quot;, &quot;100&quot;);
+
+// Consumer group:
+jedis.xgroupCreate(&quot;orders&quot;, &quot;workers&quot;, StreamEntry.INF_ID, true);
+List&lt;Map&lt;String, String&gt;&gt; messages = jedis.xread(
+    XReadParams.xreadParams().group(&quot;orders&quot;, &quot;worker-1&quot;).count(10),
+    new String[]{&quot;orders&quot;, &quot;&gt;&quot;}
+);
+</code></pre>
+<p><strong>Consumer groups:</strong>
+- <code>XGROUP CREATE stream group $</code> — создать группу.
+- <code>XREADGROUP GROUP group consumer &gt;</code> — прочитать сообщения.
+- <code>XACK stream group consumer message_id</code> — подтвердить доставку.</p>
+<p><strong>Вывод:</strong> Redis Streams — это лёгкое месседжирование (не Kafka). Consumer groups позволяют N потребителям читать один stream. At-least-once delivery (сообщение не теряется). В памяти (быстрее Kafka, но без персистентности).</p>
+<h3 id="19-redis-pipeline-batching">19. Как оптимизировать Redis pipeline и batching</h3>
+<p><strong>Pipeline</strong> — это механизм, который группирует N команд в один round-trip (вместо N отдельных запросов).</p>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-java">// Без pipeline: N round-trips.
+for (int i = 0; i &lt; 1000; i++) {
+    jedis.set(&quot;key&quot; + i, &quot;value&quot; + i);  // 1000 round-trips
+}
+
+// С pipeline: 1 round-trip.
+Pipeline p = jedis.pipelined();
+for (int i = 0; i &lt; 1000; i++) {
+    p.set(&quot;key&quot; + i, &quot;value&quot; + i);  // batch
+}
+p.sync();  // 1 round-trip
+</code></pre>
+<p><strong>Batching:</strong>
+- Партия из N команд → 1 запрос.
+- Ответ: N результатов (но 1 round-trip).</p>
+<p><strong>Когда использовать:</strong>
+- <strong>Bulk load</strong> — загрузка 1000+ ключей.
+- <strong>Fan-out</strong> — N ключей → 1 запрос в БД.
+- <strong>Низкая задержка</strong> — когда latency &lt; 1 мс критична.</p>
+<p><strong>Ограничения:</strong>
+- <strong>Память:</strong> pipeline буферизует команды в памяти.
+- <strong>Порядок:</strong> команды выполняются в порядке FIFO (порядок сохранён).
+- <strong>Обработка ошибок:</strong> если одна команда в batch упадёт — нужно обрабатывать ошибки или делать retry.</p>
+<p><strong>Вывод:</strong> Pipeline — это batch команд → 1 round-trip (вместо N). Используется для bulk load, fan-out, низкой задержки. Ограничения: память (буфер), порядок (FIFO), обработка ошибок (1 ошибка → retry).</p>
+<h3 id="20-redis-kubernetes-statefulset-persistence">20. Как настроить Redis в Kubernetes: StatefulSet, persistence</h3>
+<p><strong>K8s + Redis</strong> — это StatefulSet (stateful-сервис) + PVC (persistent volume claim) + headless service (DNS).</p>
+<p><strong>StatefulSet</strong> обеспечивает:
+- <strong>Стабильный сетевой идентификатор</strong> (например, <code>redis-0</code>, <code>redis-1</code>, <code>redis-2</code>).
+- <strong>Стабильное хранилище</strong> (PVC на каждый под).
+- <strong>Порядковый деплой</strong> (redis-0 → redis-1 → redis-2).</p>
+<p><strong>Пример:</strong></p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+spec:
+  serviceName: redis
+  replicas: 3
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:7
+        command: [&quot;redis-server&quot;, &quot;--appendonly&quot;, &quot;yes&quot;]
+        ports:
+        - containerPort: 6379
+        volumeMounts:
+        - mountPath: /data
+          name: data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [&quot;ReadWriteOnce&quot;]
+      resources:
+        requests:
+          storage: 10Gi
+</code></pre>
+<p><strong>PVC (Persistent Volume Claim):</strong>
+- <strong>Хранилище:</strong> 10Gi (например, EBS в AWS).
+- <strong>Режим доступа:</strong> ReadWriteOnce (1 под → 1 PVC).
+- <strong>Retain:</strong> данные сохраняются после удаления пода.</p>
+<p><strong>Service (headless):</strong></p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  clusterIP: None  # Headless service
+  selector:
+    app: redis
+  ports:
+  - port: 6379
+</code></pre>
+<p>Headless service (<code>clusterIP: None</code>) создаёт DNS-записи для каждого пода: <code>redis-0.redis</code>, <code>redis-1.redis</code>, <code>redis-2.redis</code>.</p>
+<p><strong>Sentinel (high availability):</strong></p>
+<pre><code class="language-yaml"># redis-sentinel (3 реплики):
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-sentinel
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+      - name: sentinel
+        image: redis:7
+        command: [&quot;redis-sentinel&quot;, &quot;/etc/redis/sentinel.conf&quot;]
+</code></pre>
+<p><strong>Вывод:</strong> K8s + Redis — это StatefulSet (стабильный идентификатор, хранилище) + PVC (персистентный том) + headless service (DNS). Sentinel обеспечивает high availability. Retain — данные сохраняются после удаления пода.</p>
+<h3 id="21-l1-caffeine-l2-redis">21. Паттерн двухуровневого кэширования (L1 Caffeine + L2 Redis)</h3>
+<p>В high-load системах поход в Redis (даже локальный) — это сетевой вызов (network hop), который добавляет задержку 1–5 мс. При огромном RPS это становится узким местом.</p>
+<p><strong>Решение:</strong> Комбинация локального in-memory кэша (L1) и распределённого (L2).
+- <strong>L1 (Caffeine):</strong> хранит данные 5–10 секунд. Защищает от микро-всплесков и многократных запросов одного и того же объекта в рамках одного JVM.
+- <strong>L2 (Redis):</strong> хранит данные 5–10 минут. Обеспечивает согласованность между разными инстансами приложения.</p>
+<p><strong>Как работает:</strong>
+1. Запрос → проверяем Caffeine (Hit? → возвращаем).
+2. Miss в Caffeine → проверяем Redis (Hit? → кладём в Caffeine, возвращаем).
+3. Miss в Redis → идём в БД → кладём в Redis → кладём в Caffeine → возвращаем.</p>
+<p><strong>Проблема инвалидации:</strong> при обновлении данных нужно инвалидировать ключ и в Redis, и (через шину сообщений, например, Redis Pub/Sub или Kafka) во всех инстансах Caffeine, чтобы избежать рассинхрона. Библиотека <strong>Caffeine + Redisson</strong> или <strong>JetCache</strong> упрощают эту настройку в Spring.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Структуры данных с нуля</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Структуры данных с нуля</h1>
+</header>
+<main>
+<h1 id="_1">Структуры данных с нуля</h1>
+<blockquote>
+<p>Что проверяют: понимание того, что внутри ArrayList/HashMap/кучи; амортизированные оценки; resize-стратегии.</p>
+</blockquote>
+<p><a id="r15-t1"></a>
+<strong>1. [С_нуля] Свой ArrayList</strong></p>
+<pre><code class="language-java">class MyArrayList&lt;T&gt; {
+    private Object[] data = new Object[8];
+    private int size;
+    public void add(T v) {
+        if (size == data.length) data = Arrays.copyOf(data, data.length * 2);  // рост x2 — амортизация O(1)
+        data[size++] = v;
+    }
+    @SuppressWarnings(&quot;unchecked&quot;)
+    public T get(int i) {
+        if (i &lt; 0 || i &gt;= size) throw new IndexOutOfBoundsException(&quot;index &quot; + i);
+        return (T) data[i];
+    }
+    public T remove(int i) {
+        T v = get(i);
+        System.arraycopy(data, i + 1, data, i, size - i - 1);   // сдвиг хвоста влево
+        data[--size] = null;                                    // не держим ссылку — GC
+        return v;
+    }
+    public int size() { return size; }
+}
+</code></pre>
+<p>Обязательные пояснения: рост ×2 → амортизированное add; зануление слота при remove; ArrayList из JDK shrinking не делает (только trimToSize).</p>
+<p><a id="r15-t2"></a>
+<strong>2. [С_нуля|hard] Свой HashMap</strong></p>
+<pre><code class="language-java">class MyHashMap&lt;K, V&gt; {
+    private static final double LOAD = 0.75;
+    private Node&lt;K, V&gt;[] buckets = new Node[8];
+    private int size;
+
+    private static class Node&lt;K, V&gt; {
+        final K key; V value; Node&lt;K, V&gt; next;
+        Node(K key, V value) { this.key = key; this.value = value; }
+    }
+
+    public V get(K key) {
+        for (Node&lt;K, V&gt; n = buckets[index(key)]; n != null; n = n.next)
+            if (n.key.equals(key)) return n.value;
+        return null;
+    }
+
+    public void put(K key, V value) {
+        int i = index(key);
+        for (Node&lt;K, V&gt; n = buckets[i]; n != null; n = n.next)
+            if (n.key.equals(key)) { n.value = value; return; }   // обновление существующего
+        buckets[i] = new Node&lt;&gt;(key, value);                      // вставка в голову цепочки
+        if (++size &gt; buckets.length * LOAD) rehash();
+    }
+
+    private int index(K key) {   // «хеш-улучшение»: старшие биты участвуют в младших
+        int h = key.hashCode();
+        return (h ^ (h &gt;&gt;&gt; 16)) &amp; (buckets.length - 1);           // длина — степень двойки
+    }
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    private void rehash() {
+        Node&lt;K, V&gt;[] old = buckets;
+        buckets = new Node[old.length * 2];
+        size = 0;
+        for (Node&lt;K, V&gt; head : old)
+            for (Node&lt;K, V&gt; n = head; n != null; n = n.next)
+                put(n.key, n.value);                              // переразмещение всех записей
+    }
+
+    public int size() { return size; }
+}
+</code></pre>
+<p>Уметь рассказать: цепочки против открытой адресации; почему длина — степень двойки (<code>&amp; (n-1)</code> вместо <code>%</code>); load factor и момент рехеша; null-ключи не поддержаны; JDK-версия с 8 превращает длинную цепочку в красно-чёрное дерево (O(log n) при плохих хешах).</p>
+<p><a id="r15-t3"></a>
+<strong>3. [С_нуля] Свой LinkedList с Iterable</strong></p>
+<pre><code class="language-java">class MyLinkedList&lt;T&gt; implements Iterable&lt;T&gt; {
+    private static class Node&lt;T&gt; { T val; Node&lt;T&gt; next; Node(T v) { val = v; } }
+    private Node&lt;T&gt; head, tail;
+    private int size;
+
+    public void add(T v) {
+        Node&lt;T&gt; n = new Node&lt;&gt;(v);
+        if (head == null) head = tail = n;
+        else { tail.next = n; tail = n; }
+        size++;
+    }
+    public int size() { return size; }
+
+    @Override
+    public Iterator&lt;T&gt; iterator() {
+        return new Iterator&lt;&gt;() {
+            Node&lt;T&gt; cur = head;
+            @Override public boolean hasNext() { return cur != null; }
+            @Override public T next() {
+                if (cur == null) throw new NoSuchElementException();
+                T v = cur.val;
+                cur = cur.next;
+                return v;
+            }
+        };
+    }
+}
+</code></pre>
+<p>Реализация <code>Iterable&lt;T&gt;</code> включает for-each — проверка, что кандидат знает про итератор, а не только про узлы.</p>
+<p><a id="r15-t4"></a>
+<strong>4. [С_нуля] Кольцевой буфер (bounded queue)</strong></p>
+<pre><code class="language-java">class RingBuffer&lt;T&gt; {
+    private final Object[] buf;
+    private int head, size;
+    RingBuffer(int cap) { buf = new Object[cap]; }
+
+    public boolean offer(T v) {                 // false — буфер полон (или расти, или блокировать)
+        if (size == buf.length) return false;
+        buf[(head + size) % buf.length] = v;
+        size++;
+        return true;
+    }
+    @SuppressWarnings(&quot;unchecked&quot;)
+    public T poll() {
+        if (size == 0) throw new NoSuchElementException();
+        T v = (T) buf[head];
+        buf[head] = null;
+        head = (head + 1) % buf.length;
+        size--;
+        return v;
+    }
+    public int size() { return size; }
+}
+</code></pre>
+<p><code>(head + size) % len</code> для записи и инкремент head для чтения — два способа обойти деление по модулю. База для понимания ArrayBlockingQueue.</p>
+<p><a id="r15-t5"></a>
+<strong>5. [С_нуля] Своя мин-куча</strong></p>
+<pre><code class="language-java">class MinHeap {
+    private int[] a = new int[8];
+    private int size;
+
+    public void add(int v) {
+        if (size == a.length) a = Arrays.copyOf(a, a.length * 2);
+        a[size] = v;
+        int i = size++;
+        while (i &gt; 0 &amp;&amp; a[i] &lt; a[(i - 1) / 2]) { swap(i, (i - 1) / 2); i = (i - 1) / 2; }  // sift up
+    }
+    public int peek() {
+        if (size == 0) throw new NoSuchElementException();
+        return a[0];
+    }
+    public int poll() {
+        int min = peek();
+        a[0] = a[--size];
+        siftDown(0);
+        return min;
+    }
+    private void siftDown(int i) {
+        while (true) {
+            int l = 2 * i + 1, r = l + 1, m = i;
+            if (l &lt; size &amp;&amp; a[l] &lt; a[m]) m = l;
+            if (r &lt; size &amp;&amp; a[r] &lt; a[m]) m = r;
+            if (m == i) return;
+            swap(i, m);
+            i = m;
+        }
+    }
+    private void swap(int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+}
+</code></pre>
+<p>Родитель <code>(i-1)/2</code>, дети <code>2i+1</code>/<code>2i+2</code> — знать наизусть. add/poll — O(log n), peek — O(1). Фоллоу-ап: heapify массива за O(n) — снизу вверх siftDown.</p>
+<p><a id="r15-t6"></a>
+<strong>6. [С_нуля] Префиксное дерево (trie)</strong></p>
+<pre><code class="language-java">class Trie {
+    private static class Node {
+        Node[] next = new Node[26];
+        boolean end;
+    }
+    private final Node root = new Node();
+
+    public void add(String w) {
+        Node n = root;
+        for (char c : w.toCharArray()) {
+            int i = c - 'a';
+            if (n.next[i] == null) n.next[i] = new Node();
+            n = n.next[i];
+        }
+        n.end = true;                       // помечаем конец слова
+    }
+    public boolean contains(String w)  { Node n = find(w); return n != null &amp;&amp; n.end; }
+    public boolean startsWith(String p) { return find(p) != null; }
+    private Node find(String s) {
+        Node n = root;
+        for (char c : s.toCharArray()) {
+            n = n.next[c - 'a'];
+            if (n == null) return null;
+        }
+        return n;
+    }
+}
+</code></pre>
+<p>O(len) на операцию. Применения: автодополнение, словари, IP-маршрутизация. Фоллоу-ап: узел с <code>Map&lt;Character, Node&gt;</code> для произвольного алфавита; поиск по префиксу с обходом поддерева.</p>
+<p><a id="r15-t7"></a>
+<strong>7. [С_нуля|hard] LRU-кэш на HashMap + двусвязном списке</strong></p>
+<pre><code class="language-java">class LRUCache&lt;K, V&gt; {
+    private static class Node&lt;K, V&gt; {
+        final K key; V value; Node&lt;K, V&gt; prev, next;
+        Node(K key, V value) { this.key = key; this.value = value; }
+    }
+    private final Map&lt;K, Node&lt;K, V&gt;&gt; map = new HashMap&lt;&gt;();   // ключ -&gt; узел
+    private final Node&lt;K, V&gt; head = new Node&lt;&gt;(null, null);   // фиктивные границы
+    private final Node&lt;K, V&gt; tail = new Node&lt;&gt;(null, null);
+    private final int cap;
+
+    public LRUCache(int cap) {
+        this.cap = cap;
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    public V get(K key) {
+        Node&lt;K, V&gt; n = map.get(key);
+        if (n == null) return null;
+        unlink(n);
+        pushFront(n);                       // любое обращение = «свежесть»
+        return n.value;
+    }
+
+    public void put(K key, V value) {
+        Node&lt;K, V&gt; n = map.get(key);
+        if (n != null) { n.value = value; unlink(n); pushFront(n); return; }
+        n = new Node&lt;&gt;(key, value);
+        map.put(key, n);
+        pushFront(n);
+        if (map.size() &gt; cap) {             // вытеснение хвостового (самого старого)
+            Node&lt;K, V&gt; lru = tail.prev;
+            unlink(lru);
+            map.remove(lru.key);
+        }
+    }
+
+    private void unlink(Node&lt;K, V&gt; n)       { n.prev.next = n.next; n.next.prev = n.prev; }
+    private void pushFront(Node&lt;K, V&gt; n)    {
+        n.next = head.next; n.prev = head;
+        head.next.prev = n; head.next = n;
+    }
+}
+</code></pre>
+<p>O(1) на get/put. HashMap даёт доступ за O(1), список поддерживает порядок и вытеснение; узел хранит ключ — чтобы удалить из map при вытеснении. Фоллоу-апы: потокобезопасность (синхронизировать методы или шардировать); TTL поверх LRU.</p>
+<p><a id="r15-t8"></a>
+<strong>8. [С_нуля] Упрощённый Bloom-фильтр</strong></p>
+<pre><code class="language-java">class SimpleBloomFilter {
+    private final BitSet bits;
+    private final int size;
+    SimpleBloomFilter(int size) { this.size = size; this.bits = new BitSet(size); }
+
+    public void add(String s) {
+        for (int h : hashes(s)) bits.set(h % size);
+    }
+    public boolean mightContain(String s) {   // false — точно нет; true — возможно (ложные срабатывания)
+        for (int h : hashes(s))
+            if (!bits.get(h % size)) return false;
+        return true;
+    }
+    private int[] hashes(String s) {          // разные множители — «разные» хеш-функции
+        int h1 = s.hashCode(), h2 = s.hashCode() * 31 + 7;
+        return new int[]{ h1 &amp; 0x7fffffff, h2 &amp; 0x7fffffff };  // без Math.abs: abs(MIN_VALUE) &lt; 0!
+    }
+}
+</code></pre>
+<p>Объяснить: нет ложноотрицательных, есть ложнопозитивные; вероятность падает с ростом размера и числа хешей; удаления нет (сброс бита заденет другие элементы). Подводный камень <code>Math.abs(Integer.MIN_VALUE)</code> — вернуть минус — стоит проговорить, интервьюеры это любят.</p>
+<hr />
+<p><a id="razdel-16"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

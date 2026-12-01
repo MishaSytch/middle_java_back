@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HashMap / equals / hashCode</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>HashMap / equals / hashCode</h1>
+</header>
+<main>
+<h1 id="hashmap-equals-hashcode">HashMap / equals / hashCode</h1>
+<h3 id="1-hashmap">1. Как устроена HashMap внутри</h3>
+<p><code>HashMap</code> внутри представляет собой <strong>массив bucket'ов</strong> (корзин), где каждый элемент массива — это ссылка на связный список (или красно-чёрное дерево) узлов <code>Node&lt;K,V&gt;</code>. Каждый узел хранит хеш, ключ, значение и ссылку на следующий узел. При <code>put()</code> вычисляется хеш ключа, по нему определяется индекс в массиве, и элемент добавляется в соответствующую корзину. При достижении порога заполнения (<code>capacity × loadFactor</code>) происходит <strong>resize (rehashing)</strong> — создается новый массив вдвое большего размера, и все элементы перераспределяются.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    subgraph Table[HashMap table — capacity 16]
+        B0[Bucket 0]
+        B1[Bucket 1]
+        B2[Bucket 2]
+        B3[Bucket 3]
+        B15[Bucket 15]
+    end
+    B0 --&gt; N1[Node — key A hash 1234]
+    N1 --&gt; N2[Node — key B hash 5678]
+    N2 --&gt; N3[Node — key C hash 9012]
+    B1 --&gt; N4[Node — key D hash 3456]
+    B2
+    B3
+    B15
+    classDef n0 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class Table n0
+    class B0 n1
+    class B1 n1
+    class B2 n1
+    class B3 n1
+    class B15 n1
+    class N1 n2
+    class N2 n2
+    class N3 n2
+    class N4 n3
+</pre>
+<h3 id="2-bucket-hashmap">2. Что такое bucket (корзина) в HashMap</h3>
+<p>Bucket — это ячейка внутреннего массива <code>HashMap</code> (таблица <code>Node&lt;K,V&gt;[] table</code>). Каждый bucket хранит ссылку на первый узел связного списка (или дерева) элементов, чьи ключи дают одинаковый индекс при вычислении <code>(n - 1) &amp; hash</code>. Количество bucket'ов равно <code>capacity</code> таблицы.</p>
+<h3 id="3-hashmap-bucket">3. Как HashMap определяет, в какой bucket положить элемент</h3>
+<p>Индекс bucket'а вычисляется по формуле:</p>
+<pre><code>index = (n - 1) &amp; hash(key)
+</code></pre>
+<p>где <code>n</code> — текущая <code>capacity</code> (всегда степень двойки), а <code>hash(key)</code> — «перемешанный» хеш ключа. Внутри <code>HashMap</code> хеш дополнительно обрабатывается (<code>h ^ (h &gt;&gt;&gt; 16)</code>), чтобы старшие биты участвовали в вычислении индекса и уменьшалась вероятность коллизий. Использование побитового <code>&amp;</code> вместо <code>%</code> возможно именно потому, что <code>n</code> — степень двойки: это быстрее.</p>
+<h3 id="4-hashmap">4. Что такое коллизия в HashMap</h3>
+<p>Коллизия — это ситуация, когда <strong>два разных ключа</strong> дают одинаковый индекс bucket'а (одинаковый результат <code>(n - 1) &amp; hash</code>). Это может произойти как из-за совпадения хеш-кодов, так и из-за совпадения только младших битов после вычисления индекса. Коллизии неизбежны, так как количество возможных ключей потенциально бесконечно, а количество bucket'ов конечно.</p>
+<h3 id="5-hashmap">5. Как HashMap обрабатывает коллизии</h3>
+<p>HashMap использует метод <strong>цепочки (chaining)</strong>: все элементы, попавшие в один bucket, хранятся в связном списке. При <code>put()</code> новый элемент добавляется в конец (в Java 8+) или начало списка. При <code>get()</code> HashMap проходит по списку и сравнивает ключи через <code>equals()</code> (сначала сравнивая хеши, затем ключи). Начиная с <strong>Java 8</strong>, если количество элементов в одном bucket'е превышает порог <code>TREEIFY_THRESHOLD</code> (8), связный список <strong>преобразуется в красно-чёрное дерево</strong>, что снижает сложность поиска с O(n) до O(log n).</p>
+<h3 id="6-8-bucket">6. Что происходит при достижении 8 элементов в одном bucket</h3>
+<p>Когда количество элементов в одном bucket'е достигает <strong>8</strong> (<code>TREEIFY_THRESHOLD</code>), и при этом <code>capacity</code> таблицы не меньше <code>MIN_TREEIFY_CAPACITY</code> (64), связный список в этом bucket'е <strong>преобразуется в красно-чёрное дерево</strong>. Это ускоряет поиск в «горячей» корзине с O(n) до O(log n). Если <code>capacity</code> меньше 64, вместо treeify выполняется <strong>resize</strong> таблицы, так как увеличение количества bucket'ов, скорее всего, само по себе разредит коллизии.</p>
+<h3 id="7-equals-hashcode">7. Что такое контракт equals() и hashCode()</h3>
+<p>Контракт <code>equals()</code> и <code>hashCode()</code> — это набор правил, которым должны удовлетворять реализации этих методов:
+- <strong>Рефлексивность</strong>: <code>x.equals(x)</code> всегда <code>true</code>.
+- <strong>Симметричность</strong>: <code>x.equals(y)</code> ⇔ <code>y.equals(x)</code>.
+- <strong>Транзитивность</strong>: если <code>x.equals(y)</code> и <code>y.equals(z)</code>, то <code>x.equals(z)</code>.
+- <strong>Согласованность</strong>: повторные вызовы <code>equals()</code> возвращают тот же результат, пока объект не изменен.
+- <strong><code>x.equals(null)</code> всегда <code>false</code></strong>.
+- <strong>Для <code>hashCode()</code></strong>: если <code>x.equals(y)</code>, то <code>x.hashCode() == y.hashCode()</code>. Обратное не требуется: одинаковый хеш-код не гарантирует равенства.</p>
+<h3 id="8-equals-hashcode">8. Если два объекта равны по equals(), что можно сказать об их hashCode()</h3>
+<p>Они <strong>обязательно</strong> должны иметь <strong>одинаковый</strong> <code>hashCode()</code>. Это прямое требование контракта. Нарушение этого правила (равные объекты с разными хеш-кодами) ломает работу <code>HashMap</code>, <code>HashSet</code> и других хеш-коллекций: они не смогут найти объект в правильной корзине.</p>
+<h3 id="9-hashcode-equals">9. Если два объекта имеют одинаковый hashCode(), обязательно ли они равны по equals()</h3>
+<p><strong>Нет, не обязательно</strong>. Одинаковый <code>hashCode()</code> — это лишь признак потенциального равенства (коллизия хешей). <code>HashMap</code> при поиске сначала находит bucket по хешу, а затем внутри bucket'а сравнивает ключи через <code>equals()</code>. Поэтому разные объекты с одинаковым хешем — это нормальная ситуация (коллизия), которая корректно обрабатывается цепочкой.</p>
+<h3 id="10-equals-hashcode">10. Что произойдёт, если переопределить equals() но не переопределить hashCode()</h3>
+<p>Это <strong>нарушает контракт</strong>. Два объекта, которые по вашему <code>equals()</code> равны, но имеют разные <code>hashCode()</code> (унаследованный от <code>Object</code>, основанный на идентичности), попадут в <strong>разные bucket'ы</strong> и никогда не будут найдены как «равные» в <code>HashMap</code>/<code>HashSet</code>. В результате <code>get(key)</code> вернет <code>null</code>, а <code>Set</code> может содержать «дубликаты», которые с точки зрения <code>equals()</code> равны. Это классическая ошибка.</p>
+<pre><code class="language-java">// ❌ Нарушение контракта: equals() переопределён, hashCode() — нет
+class User {
+    private final String email;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof User)) return false;
+        return email.equals(((User) o).email);
+    }
+    // hashCode() унаследован от Object — основан на identity!
+
+    public User(String email) {
+        this.email = email;
+    }
+}
+
+// Результат:
+Map&lt;User, String&gt; map = new HashMap&lt;&gt;();
+map.put(new User(&quot;a@b.com&quot;), &quot;Alice&quot;);
+
+// get() не найдёт объект — разные hash-коды → разные bucket'ы
+System.out.println(map.get(new User(&quot;a@b.com&quot;))); // null!
+
+// ✅ Исправление: переопределить и equals(), и hashCode()
+class FixedUser {
+    private final String email;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof FixedUser)) return false;
+        return email.equals(((FixedUser) o).email);
+    }
+
+    @Override
+    public int hashCode() {
+        return email.hashCode(); // Согласовано с equals()
+    }
+}
+</code></pre>
+<h3 id="11-hashcode-equals">11. Что произойдёт, если переопределить hashCode() но не переопределить equals()</h3>
+<p><code>equals()</code> унаследован от <code>Object</code> и сравнивает ссылки (идентичность). Даже если два объекта имеют одинаковый <code>hashCode()</code> (и попадут в один bucket), <code>equals()</code> вернет <code>false</code>, так как это разные объекты. В результате <code>HashMap</code> будет хранить их как разные ключи, а <code>HashSet</code> — как разные элементы. Контракт формально не нарушен (одинаковый хеш при разных equals — допустимо), но такое поведение редко бывает полезным: вы просто заставляете все объекты с одинаковым хешем выстраиваться в цепочку и всегда сравниваться через <code>equals()</code>, что неэффективно, а семантически объекты остаются «разными».</p>
+<h3 id="12-hashmap">12. Можно ли использовать изменяемый объект как ключ в HashMap</h3>
+<p>Технически можно, но <strong>крайне не рекомендуется</strong>. Если после добавления ключа в <code>HashMap</code> изменить его состояние таким образом, что изменится <code>hashCode()</code> или результат <code>equals()</code>, то запись станет недоступной: <code>HashMap</code> не сможет найти её, так как новый хеш укажет на другой bucket. Правило: <strong>ключи в <code>HashMap</code> должны быть иммутабельными</strong> или, как минимум, их хеш и равенство не должны меняться, пока они находятся в коллекции.</p>
+<h3 id="13-hashmap">13. Что случится, если изменить ключ после добавления в HashMap</h3>
+<p>Запись станет <strong>«потерянной»</strong> для <code>HashMap</code>. При добавлении хеш ключа определил bucket, в котором хранится запись. После изменения ключа его <code>hashCode()</code> может измениться, и при последующем <code>get()</code> HashMap будет искать уже в <strong>другом</strong> bucket'е, не найдёт запись и вернёт <code>null</code>. При этом сама запись физически остаётся в коллекции, продолжает занимать память и участвовать в resize, но получить к ней доступ обычными способами невозможно.</p>
+<h3 id="14-hashmap">14. Какие требования к ключу HashMap</h3>
+<ul>
+<li><strong>Иммутабельность (или стабильность хеша)</strong>: состояние ключа не должно меняться, пока он находится в <code>HashMap</code>.</li>
+<li><strong>Корректный контракт <code>equals()</code>/<code>hashCode()</code></strong>: согласованность, рефлексивность, симметричность, транзитивность.</li>
+<li><strong>Эффективные <code>equals()</code> и <code>hashCode()</code></strong>: они будут вызываться часто.</li>
+<li>Ключ может быть <code>null</code> (хранится в отдельной нулевой корзине).</li>
+<li>Ключ не обязан реализовывать <code>Comparable</code> (нужно только для treeify — при преобразовании в дерево используется <code>compareTo()</code> для упорядочивания, а при его отсутствии — <code>System.identityHashCode()</code> и другие механизмы).</li>
+</ul>
+<h3 id="15-string-hashmap">15. Почему String часто используется как ключ в HashMap</h3>
+<p><code>String</code> — идеальный ключ, потому что:
+- <strong>Иммутабелен</strong>: его хеш-код не может измениться после добавления в <code>HashMap</code>.
+- <strong>Хеш-код кешируется</strong>: вычисляется один раз при первом вызове <code>hashCode()</code> и хранится в поле <code>hash</code>. Повторные вызовы бесплатны.
+- <strong>Корректные <code>equals()</code> и <code>hashCode()</code></strong>: реализованы по контракту (посимвольное сравнение и вычисление хеша по содержимому).
+- <strong>Удобен и читаем</strong> в бизнес-коде (имена, ID, ключи конфигураций).</p>
+<pre><code class="language-java">// String как ключ в HashMap
+Map&lt;String, Integer&gt; wordCount = new HashMap&lt;&gt;();
+String[] words = {&quot;apple&quot;, &quot;banana&quot;, &quot;apple&quot;, &quot;cherry&quot;, &quot;banana&quot;, &quot;apple&quot;};
+
+for (String word : words) {
+    wordCount.put(word, wordCount.getOrDefault(word, 0) + 1);
+}
+
+// Результат: {apple=3, banana=2, cherry=1}
+// String иммутабелен → хеш-код стабилен → ключи всегда находятся
+</code></pre>
+<h3 id="16-load-factor-hashmap">16. Что такое load factor в HashMap</h3>
+<p><code>loadFactor</code> (коэффициент загрузки) — это число от 0 до 1 (по умолчанию <strong>0.75</strong>), которое определяет, насколько заполненной может быть таблица до того, как произойдет <strong>resize</strong>. Порог (<code>threshold</code>) вычисляется как <code>capacity × loadFactor</code>. Когда количество элементов превышает этот порог, HashMap увеличивает capacity и выполняет rehashing. Меньший load factor → меньше коллизий, но больше памяти; больший → экономия памяти, но больше коллизий.</p>
+<h3 id="17-capacity-hashmap">17. Что такое capacity в HashMap</h3>
+<p><code>capacity</code> — это количество bucket'ов во внутреннем массиве таблицы. Она <strong>всегда является степенью двойки</strong> (по умолчанию 16). При создании можно указать начальную capacity, но HashMap округлит её вверх до ближайшей степени двойки. При resize capacity удваивается.</p>
+<h3 id="18-rehashing-hashmap">18. Когда происходит rehashing в HashMap</h3>
+<p>Rehashing (resize) происходит, когда количество элементов в HashMap <strong>превышает порог</strong> <code>threshold = capacity × loadFactor</code>. Например, при capacity 16 и loadFactor 0.75 порог равен 12; при добавлении 13-го элемента произойдет resize. Также resize может инициироваться при treeify, если <code>capacity &lt; MIN_TREEIFY_CAPACITY</code> (64).</p>
+<h3 id="19-rehashing">19. Что происходит при rehashing</h3>
+<p>При resize HashMap:
+1.  Создает <strong>новый массив bucket'ов</strong> удвоенной capacity (<code>newCap = oldCap &lt;&lt; 1</code>).
+2.  Пересчитывает новый порог (<code>threshold = newCap × loadFactor</code>).
+3.  <strong>Переносит все существующие узлы</strong> в новый массив. В Java 8+ это оптимизировано: для каждого узла проверяется, изменился ли его индекс. Если <code>(e.hash &amp; oldCap) == 0</code>, элемент остается на том же индексе; иначе переходит на индекс <code>oldIndex + oldCap</code>. Это позволяет избежать полного пересчета хеша и переиспользовать старые цепочки.
+4.  Старый массив отбрасывается.</p>
+<h3 id="20-get-put-hashmap">20. Какова временная сложность операций get() и put() в HashMap</h3>
+<p>В <strong>среднем случае</strong> — <strong>O(1)</strong>. Благодаря равномерному распределению хешей и load factor 0.75 большинство bucket'ов содержат 0 или 1 элемент, и поиск/вставка выполняются за константное время. В <strong>худшем случае</strong> — <strong>O(log n)</strong> в Java 8+ (если bucket превратился в дерево) или <strong>O(n)</strong> (если bucket — связный список, что возможно при неудачных хешах или в старых версиях).</p>
+<h3 id="21-on">21. Когда временная сложность может стать O(n)</h3>
+<ul>
+<li><strong>Плохая хеш-функция</strong>: если все ключи дают одинаковый хеш, все элементы попадут в один bucket. В Java 7 и ранее bucket — это связный список, и поиск станет <strong>O(n)</strong>. В Java 8+ такой bucket превращается в дерево, давая <strong>O(log n)</strong>, но только если ключи упорядочиваемы или есть <code>Comparable</code>; иначе treeify может деградировать.</li>
+<li><strong>Атака хеш-коллизиями</strong>: злоумышленник может подобрать ключи с одинаковым хешем (например, для <code>String</code> до Java 8u20, где был баг с хеш-коллизиями), вызвав деградацию до O(n).</li>
+<li><strong>Множественные resize</strong>: если capacity мала, а элементов много, цепочки становятся длиннее.</li>
+</ul>
+<h3 id="22-hashmap">22. Как работает HashMap в многопоточной среде</h3>
+<p><code>HashMap</code> <strong>не является потокобезопасным</strong>. При конкурентном доступе без синхронизации возможны:
+- <strong>Потеря данных</strong>: два потока одновременно делают <code>put()</code> в один bucket, и один перезаписывает другой.
+- <strong>Бесконечный цикл</strong> (в Java 7 и ранее): при одновременном <code>resize()</code> из нескольких потоков связные списки могли зацикливаться, приводя к зависанию CPU.
+- <strong>Некорректное состояние</strong>: <code>size</code>, <code>modCount</code> и другие поля могут быть рассогласованы, что приведет к <code>ConcurrentModificationException</code> или неверным результатам.</p>
+<p>Для многопоточного использования нужен <code>ConcurrentHashMap</code> (или <code>Collections.synchronizedMap()</code> для грубой синхронизации).</p>
+<h3 id="23-concurrenthashmap-hashmap">23. Что такое ConcurrentHashMap и чем он отличается от HashMap</h3>
+<p><code>ConcurrentHashMap</code> — потокобезопасная реализация <code>Map</code>:
+- <strong>Сегментированная блокировка</strong>: в Java 7 использовались сегменты (по умолчанию 16), каждый со своей блокировкой; в Java 8+ используются <strong>CAS-операции</strong> и <strong>synchronized на уровне bucket'а</strong> (bin lock), что дает гораздо большую степень параллелизма.
+- <strong>Не блокирует всю таблицу</strong> при операциях записи (кроме resize), позволяя множеству потоков работать одновременно.
+- <strong>Не допускает <code>null</code> ключей и значений</strong> (чтобы избежать неоднозначности при <code>get()</code>).
+- <strong>Слабо согласованные итераторы</strong>: не бросают <code>ConcurrentModificationException</code>, но могут не отражать изменения, произошедшие после создания итератора.
+- <strong>Атомарные операции</strong>: <code>putIfAbsent</code>, <code>computeIfAbsent</code>, <code>merge</code> и др.</p>
+<h3 id="24-null-hashmap">24. Можно ли хранить null ключ в HashMap</h3>
+<p><strong>Да</strong>, <code>HashMap</code> допускает <strong>один</strong> <code>null</code> ключ. Он хранится в специальной нулевой корзине (bucket с индексом 0). При вычислении хеша для <code>null</code> используется <code>hash = 0</code>.</p>
+<h3 id="25-null-hashmap">25. Можно ли хранить null значение в HashMap</h3>
+<p><strong>Да</strong>, <code>HashMap</code> допускает любое количество <code>null</code> значений. Это одна из причин, почему <code>get()</code> может вернуть <code>null</code> — нужно проверять <code>containsKey()</code>, чтобы отличить «значение отсутствует» от «значение равно null».</p>
+<pre><code class="language-java">Map&lt;String, String&gt; map = new HashMap&lt;&gt;();
+map.put(&quot;key1&quot;, &quot;value1&quot;);
+map.put(&quot;key2&quot;, null); // Допускается
+
+// get() возвращает null в двух случаях:
+System.out.println(map.get(&quot;key2&quot;));   // null (значение = null)
+System.out.println(map.get(&quot;key3&quot;));   // null (ключ отсутствует)
+
+// Как отличить:
+System.out.println(map.containsKey(&quot;key2&quot;)); // true (ключ есть, значение = null)
+System.out.println(map.containsKey(&quot;key3&quot;)); // false (ключа нет)
+</code></pre>
+<h3 id="26-hashmap-hashtable">26. В чём разница между HashMap и Hashtable</h3>
+<table>
+<thead>
+<tr>
+<th>Аспект</th>
+<th>HashMap</th>
+<th>Hashtable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Потокобезопасность</td>
+<td>Нет</td>
+<td>Да (все методы synchronized)</td>
+</tr>
+<tr>
+<td>Производительность</td>
+<td>Выше</td>
+<td>Ниже из-за синхронизации</td>
+</tr>
+<tr>
+<td><code>null</code> ключи/значения</td>
+<td>Разрешены</td>
+<td><strong>Запрещены</strong> (бросает <code>NullPointerException</code>)</td>
+</tr>
+<tr>
+<td>Итераторы</td>
+<td>Fail-fast (<code>ConcurrentModificationException</code>)</td>
+<td>Fail-fast</td>
+</tr>
+<tr>
+<td>Наследование</td>
+<td><code>AbstractMap</code></td>
+<td><code>Dictionary</code> (устаревший)</td>
+</tr>
+<tr>
+<td>Появился</td>
+<td>Java 1.2</td>
+<td>Java 1.0</td>
+</tr>
+</tbody>
+</table>
+<p><code>Hashtable</code> считается устаревшим; для потокобезопасности лучше использовать <code>ConcurrentHashMap</code>.</p>
+<h3 id="27-weakhashmap">27. Что такое WeakHashMap</h3>
+<p><code>WeakHashMap</code> — реализация <code>Map</code>, где <strong>ключи хранятся через слабые ссылки (<code>WeakReference</code>)</strong>. Если на ключ больше нет сильных ссылок извне, сборщик мусора может его удалить, и соответствующая запись автоматически исчезнет из map. Это полезно для кэшей, где нужно автоматически освобождать память, когда ключ больше не используется. Значения хранятся через обычные (сильные) ссылки, поэтому важно, чтобы значение не ссылалось на ключ (иначе цикл слабая-сильная ссылка не даст ключу быть собранным).</p>
+<pre><code class="language-java">// WeakHashMap как кэш
+Map&lt;Key, Value&gt; cache = new WeakHashMap&lt;&gt;();
+
+Key key = new Key(&quot;data&quot;);
+cache.put(key, new Value(&quot;cached&quot;));
+
+System.out.println(cache.get(key)); // cached
+
+// Убираем сильную ссылку на ключ
+key = null;
+
+// После GC запись исчезнет автоматически
+System.gc();
+System.out.println(cache.isEmpty()); // true (после сборки мусора)
+</code></pre>
+<h3 id="28-capacity-hashmap">28. Как правильно выбрать начальный capacity для HashMap</h3>
+<p>Если вы заранее знаете примерное количество элементов <code>n</code>, задайте начальную capacity так, чтобы избежать resize:</p>
+<pre><code>initialCapacity = (int) Math.ceil(n / loadFactor)
+</code></pre>
+<p>Например, для 100 элементов при loadFactor 0.75: <code>100 / 0.75 ≈ 133</code>, ближайшая степень двойки — <strong>256</strong>. Однако в Java 8+ конструктор <code>HashMap(int initialCapacity)</code> сам округляет до степени двойки и корректирует порог, поэтому можно передавать <code>(int)(n / 0.75f) + 1</code>. Это уменьшает количество resize и повышает производительность.</p>
+<h3 id="29-arraylist-hashmap-">29. Что лучше: ArrayList или HashMap для хранения пар ключ-значение</h3>
+<p>Зависит от задачи:
+- <strong><code>HashMap</code></strong> лучше, если нужен <strong>быстрый поиск по ключу</strong> (O(1) в среднем), уникальные ключи, частые операции <code>get()</code>/<code>put()</code> по ключу. Это стандартный выбор для ассоциативных структур.
+- <strong><code>ArrayList</code></strong> (например, <code>List&lt;Map.Entry&lt;K,V&gt;&gt;</code> или <code>List&lt;Pair&lt;K,V&gt;&gt;</code>) лучше, если:
+  - Порядок элементов важен и должен сохраняться (HashMap не гарантирует порядок; для порядка нужен <code>LinkedHashMap</code>).
+  - Элементов мало (например, &lt; 10) — линейный поиск по списку может быть быстрее из-за отсутствия хеширования и меньших накладных расходов.
+  - Допускаются дубликаты ключей (HashMap — нет).
+  - Нужен доступ по индексу.</p>
+<p>В большинстве случаев для пар «ключ-значение» с уникальными ключами и потребностью в поиске выбирают <code>HashMap</code> (или <code>LinkedHashMap</code>, если важен порядок вставки).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

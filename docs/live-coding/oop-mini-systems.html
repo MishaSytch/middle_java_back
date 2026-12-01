@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ООП: значимые классы и мини-системы</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>ООП: значимые классы и мини-системы</h1>
+</header>
+<main>
+<h1 id="-">ООП: значимые классы и мини-системы</h1>
+<blockquote>
+<p>Что проверяют: иммутабельность, equals/hashCode, BigDecimal для денег, инкапсуляцию состояния, выбор между классом/record/enum.</p>
+</blockquote>
+<p><a id="r19-t1"></a>
+<strong>1. [Дизайн] Класс Money</strong></p>
+<pre><code class="language-java">enum Currency { USD, EUR, RUB }
+
+final class Money implements Comparable&lt;Money&gt; {
+    private final BigDecimal amount;      // деньги — НИКОГДА double (0.1 + 0.2 != 0.3)
+    private final Currency currency;
+
+    Money(BigDecimal amount, Currency currency) {
+        this.amount = amount.setScale(2, RoundingMode.HALF_EVEN);   // банковское округление до копеек
+        this.currency = currency;
+    }
+    static Money of(String s, Currency c) { return new Money(new BigDecimal(s), c); }
+
+    Money add(Money other)      { requireSameCurrency(other); return new Money(amount.add(other.amount), currency); }
+    Money multiply(int times)   { return new Money(amount.multiply(BigDecimal.valueOf(times)), currency); }
+
+    private void requireSameCurrency(Money other) {
+        if (currency != other.currency)
+            throw new IllegalArgumentException(&quot;валюты не совпадают: &quot; + currency + &quot; vs &quot; + other.currency);
+    }
+
+    @Override public int compareTo(Money o) { requireSameCurrency(o); return amount.compareTo(o.amount); }
+    @Override public boolean equals(Object o) {
+        return o instanceof Money m &amp;&amp; currency == m.currency &amp;&amp; amount.compareTo(m.amount) == 0;
+    }
+    @Override public int hashCode() { return Objects.hash(currency, amount.stripTrailingZeros()); }
+    @Override public String toString() { return currency + &quot; &quot; + amount; }
+}
+</code></pre>
+<p>Три столпа ответа: 1) BigDecimal (и конструктор из String, не из double); 2) equals через compareTo — BigDecimal.equals учитывает scale: <code>2.0</code> не равно <code>2.00</code>; 3) проверка валюты в операциях, иммутабельность каждой операции.</p>
+<p><a id="r19-t2"></a>
+<strong>2. [Дизайн] Диапазон значений на дженериках</strong></p>
+<pre><code class="language-java">record Range&lt;T extends Comparable&lt;T&gt;&gt;(T from, T to) {
+    public Range {                                        // компактный конструктор с валидацией
+        if (from.compareTo(to) &gt; 0) throw new IllegalArgumentException(&quot;from &gt; to&quot;);
+    }
+    boolean contains(T v)        { return from.compareTo(v) &lt;= 0 &amp;&amp; v.compareTo(to) &lt;= 0; }
+    boolean overlaps(Range&lt;T&gt; o) { return from.compareTo(o.to) &lt;= 0 &amp;&amp; o.from.compareTo(to) &lt;= 0; }
+
+    Optional&lt;Range&lt;T&gt;&gt; merge(Range&lt;T&gt; o) {                // объединение пересекающихся
+        if (!overlaps(o)) return Optional.empty();
+        return Optional.of(new Range&lt;&gt;(min(from, o.from), max(to, o.to)));
+    }
+    private T min(T a, T b) { return a.compareTo(b) &lt;= 0 ? a : b; }
+    private T max(T a, T b) { return a.compareTo(b) &gt;= 0 ? a : b; }
+}
+</code></pre>
+<p>Bounded type parameter + record с валидацией. Спросят: почему <code>extends Comparable</code> в типе (нужен compareTo); что вернёт merge для касающихся диапазонов (пересеклись — сольются).</p>
+<p><a id="r19-t3"></a>
+<strong>3. [Дизайн] Потокобезопасный банковский счёт и перевод</strong></p>
+<pre><code class="language-java">class Account {
+    private final long id;
+    private long balance;                      // в копейках: long, а не double
+
+    Account(long id, long balance) { this.id = id; this.balance = balance; }
+
+    synchronized void deposit(long amount) {
+        requirePositive(amount);
+        balance += amount;
+    }
+    synchronized void withdraw(long amount) {
+        requirePositive(amount);
+        if (balance &lt; amount) throw new IllegalStateException(&quot;недостаточно средств: &quot; + balance);
+        balance -= amount;
+    }
+    synchronized long balance() { return balance; }
+
+    // ДЕДЛОК-ОПАСНО: transfer(a, b) и transfer(b, a) одновременно захватят локи в разном порядке
+    static void transfer(Account from, Account to, long amount) {
+        Account first  = from.id &lt; to.id ? from : to;   // ЕДИНЫЙ порядок захвата по id
+        Account second = from.id &lt; to.id ? to : from;
+        synchronized (first) {
+            synchronized (second) {
+                from.withdraw(amount);
+                to.deposit(amount);
+            }
+        }
+    }
+    private static void requirePositive(long amount) {
+        if (amount &lt;= 0) throw new IllegalArgumentException(&quot;сумма должна быть положительной&quot;);
+    }
+}
+</code></pre>
+<p>Разворот задачи на дедлок (см. concurrency-sync): без упорядочения — классический взаимный блок. Фоллоу-ап: tryLock с откатом; атомарность перевода при отсутствии денег (откат не нужен — withdraw кинет до deposit).</p>
+<p><a id="r19-t4"></a>
+<strong>4. [Дизайн] Конечный автомат заказа</strong></p>
+<pre><code class="language-java">enum OrderStatus {
+    NEW, PAID, SHIPPED, DELIVERED, CANCELLED;
+
+    public Set&lt;OrderStatus&gt; next() {
+        return switch (this) {
+            case NEW      -&gt; Set.of(PAID, CANCELLED);
+            case PAID     -&gt; Set.of(SHIPPED, CANCELLED);
+            case SHIPPED  -&gt; Set.of(DELIVERED);
+            case DELIVERED, CANCELLED -&gt; Set.of();       // терминальные
+        };
+    }
+    public boolean canMoveTo(OrderStatus target) { return next().contains(target); }
+}
+
+class Order {
+    private OrderStatus status = OrderStatus.NEW;
+    public synchronized void moveTo(OrderStatus target) {
+        if (!status.canMoveTo(target))
+            throw new IllegalStateException(&quot;недопустимый переход &quot; + status + &quot; -&gt; &quot; + target);
+        status = target;
+    }
+    public OrderStatus status() { return status; }
+}
+</code></pre>
+<p>Переходы локализованы в enum — новая логика не меняет старые состояния. Сравнить с switch-по-месту (правки размазаны) — аргумент за enum-метод.</p>
+<p><a id="r19-t5"></a>
+<strong>5. [Дизайн] Иерархия фигур на sealed + record</strong></p>
+<pre><code class="language-java">sealed interface Shape permits Circle, Square, Rect { }
+record Circle(double r) implements Shape { }
+record Square(double a) implements Shape { }
+record Rect(double w, double h) implements Shape { }
+
+static double area(Shape s) {
+    return switch (s) {                       // exhaustive: default НЕ нужен — sealed закрыл множество
+        case Circle c -&gt; Math.PI * c.r() * c.r();
+        case Square q -&gt; q.a() * q.a();
+        case Rect   r -&gt; r.w() * r.h();
+    };
+}
+
+List&lt;Shape&gt; byArea = shapes.stream()
+    .sorted(Comparator.comparingDouble(s -&gt; area((Shape) s)))
+    .collect(Collectors.toList());
+</code></pre>
+<p>Sealed (Java 17): «алгебраическая» сумма типов; компилятор проверит полноту switch; добавление новой фигуры = ошибка компиляции во всех старых switch — сразу видно, где дописать. Отличный повод поговорить про иммутабельность record и ограничения sealed.</p>
+<p><a id="r19-t6"></a>
+<strong>6. [Дизайн] Пара значений и потокобезопасный кэш-загрузчик</strong></p>
+<pre><code class="language-java">record Pair&lt;A, B&gt;(A first, B second) { }
+
+class Cache&lt;K, V&gt; {
+    private final Map&lt;K, V&gt; store = new ConcurrentHashMap&lt;&gt;();
+
+    public V getOrCompute(K key, Function&lt;K, V&gt; loader) {
+        return store.computeIfAbsent(key, loader);   // атомарно для ключа: лоадер не вызовется дважды
+    }
+    public int size() { return store.size(); }
+}
+</code></pre>
+<p>computeIfAbsent в ConcurrentHashMap выполняет loader под локом бакета: параллельные запросы одного ключа получат один вызов loader. Фоллоу-ап: долгий loader блокирует бакет (а в старых версиях — весь map) → считать в будущем значении: <code>Map&lt;K, CompletableFuture&lt;V&gt;&gt;</code>.</p>
+<p><a id="r19-t7"></a>
+<strong>7. [С_нуля] Итератор по матрице</strong></p>
+<pre><code class="language-java">class Matrix implements Iterable&lt;Integer&gt; {
+    private final int[][] data;
+    Matrix(int[][] data) { this.data = data; }
+
+    @Override
+    public Iterator&lt;Integer&gt; iterator() {
+        return new Iterator&lt;&gt;() {
+            int row, col;
+            @Override public boolean hasNext() {           // пропускаем исчерпанные/пустые строки
+                while (row &lt; data.length &amp;&amp; col == data[row].length) { row++; col = 0; }
+                return row &lt; data.length;
+            }
+            @Override public Integer next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return data[row][col++];
+            }
+        };
+    }
+}
+// for (int v : matrix) — работает благодаря Iterable
+</code></pre>
+<p>Тонкое место: <code>col == data[row].length</code> корректно и для пустых строк (длина 0). Вопрос на понимание контракта итератора (next без hasNext → исключение).</p>
+<p><a id="r19-t8"></a>
+<strong>8. [Дизайн] Билдер с валидацией</strong></p>
+<pre><code class="language-java">class ServerConfig {
+    private final String host;
+    private final int port;
+    private final int maxConnections;
+
+    private ServerConfig(Builder b) {
+        this.host = b.host; this.port = b.port; this.maxConnections = b.maxConnections;
+    }
+
+    public static Builder builder(String host) { return new Builder(host); }
+
+    public static class Builder {
+        private final String host;
+        private int port = 8080;              // разумные значения по умолчанию
+        private int maxConnections = 100;
+
+        Builder(String host) {
+            if (host == null || host.isBlank()) throw new IllegalArgumentException(&quot;host обязателен&quot;);
+            this.host = host;
+        }
+        public Builder port(int port) {
+            if (port &lt; 1 || port &gt; 65535) throw new IllegalArgumentException(&quot;port: &quot; + port);
+            this.port = port;
+            return this;                       // fluent: цепочка вызовов
+        }
+        public Builder maxConnections(int n) {
+            if (n &lt; 1) throw new IllegalArgumentException(&quot;maxConnections: &quot; + n);
+            this.maxConnections = n;
+            return this;
+        }
+        public ServerConfig build() { return new ServerConfig(this); }
+    }
+}
+// ServerConfig cfg = ServerConfig.builder(&quot;db.internal&quot;).port(5432).maxConnections(30).build();
+</code></pre>
+<p>Зачем: телескопические конструкторы и мутируемые set-состояния. Валидация — на каждом шаге, объект рождается валидным и immutable. Фоллоу-ап: когда record с compact-конструктором проще (просто данные + инвариант, без дефолтов).</p>
+<p><a id="r19-t9"></a>
+<strong>9. [Рефакторинг] Наследование ради переиспользования → композиция</strong></p>
+<pre><code class="language-java">// ПЛОХО: перехватываем только add — addAll/set/listIterator/set всё равно «мимо логов»
+class LoggingArrayList&lt;T&gt; extends ArrayList&lt;T&gt; {
+    @Override public boolean add(T t) { System.out.println(&quot;add &quot; + t); return super.add(t); }
+}
+
+// ХОРОШО: декоратор над интерфейсом — контролируем контракт, а не реализацию
+interface InvoiceRepo { void save(String invoiceId); }
+
+class AuditedRepo implements InvoiceRepo {
+    private final InvoiceRepo delegate;               // любой другой репозиторий
+    AuditedRepo(InvoiceRepo delegate) { this.delegate = delegate; }
+    @Override public void save(String invoiceId) {
+        System.out.println(&quot;сохраняем &quot; + invoiceId);
+        delegate.save(invoiceId);
+    }
+}
+// InvoiceRepo repo = new AuditedRepo(new PostgresRepo(dataSource));
+</code></pre>
+<p>Правило «наследование = is-a, композиция = has-a»: наследоваться от конкретной коллекции ради «добавить поведения» — хрупко (17 методов addAll/subList/iterator-мутаций обходят override).</p>
+<hr />
+<p><a id="razdel-20"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

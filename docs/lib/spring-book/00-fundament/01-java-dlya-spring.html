@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 1. Java-фундамент, без которого Spring — магия</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 1. Java-фундамент, без которого Spring — магия</h1>
+</header>
+<main>
+<h1 id="1-java-spring">Глава 1. Java-фундамент, без которого Spring — магия</h1>
+<blockquote>
+<p><strong>Уровень:</strong> zero → junior
+<strong>Время:</strong> 3–5 часов с практикой
+<strong>Треки:</strong> материал одинаков для Boot 4.x и 3.5.x, различия по версиям Java отмечены явно
+<strong>Цель:</strong> перестать воспринимать Spring как «магию аннотаций». После этой главы вы понимаете, <em>какими средствами языка</em> Spring делает всё, что делает.</p>
+</blockquote>
+<h2 id="11-java-spring">1.1. Почему глава про Java стоит в книге про Spring</h2>
+<p>90 % вопросов «почему не работает <code>@Transactional</code>», «почему бин <code>null</code>», «почему <code>List&lt;Handler&gt;</code> пустой», «почему <code>final</code>-класс не проксируется» — это вопросы про Java, а не про Spring. Spring — это библиотека, которая активно использует:</p>
+<table>
+<thead>
+<tr>
+<th>Механизм Java</th>
+<th>Что на нём построено в Spring</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Аннотации + рефлексия</td>
+<td><code>@Component</code>, <code>@Autowired</code>, сканирование, <code>@ConfigurationProperties</code></td>
+</tr>
+<tr>
+<td>Мета-аннотации</td>
+<td><code>@RestController</code>, <code>@SpringBootApplication</code>, ваши собственные «стерильные» аннотации</td>
+</tr>
+<tr>
+<td>Динамические прокси (JDK)</td>
+<td><code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>, HTTP-интерфейсы, Spring Data репозитории</td>
+</tr>
+<tr>
+<td>Генерация байткода (CGLIB)</td>
+<td>проксирование классов без интерфейсов, <code>@Configuration</code>-классы</td>
+</tr>
+<tr>
+<td>Дженерики + <code>Type</code>-рефлексия</td>
+<td>инъекция <code>List&lt;T&gt;</code>, <code>Optional&lt;T&gt;</code>, <code>ResolvableType</code>, конвертеры</td>
+</tr>
+<tr>
+<td><code>ThreadLocal</code></td>
+<td><code>TransactionSynchronizationManager</code>, <code>SecurityContextHolder</code>, <code>RequestContextHolder</code></td>
+</tr>
+<tr>
+<td>ClassLoader</td>
+<td>сканирование classpath, uber-jar, DevTools restart, AOT/native</td>
+</tr>
+<tr>
+<td>Лямбды/функциональные интерфейсы</td>
+<td><code>BeanRegistrar</code>, <code>RestClient</code> DSL, <code>RowMapper</code>, <code>TransactionCallback</code></td>
+</tr>
+</tbody>
+</table>
+<p>Если вы понимаете эти восемь пунктов, внутренности Spring читаются как обычный код.</p>
+<h2 id="12-java-2026">1.2. Версии Java: что выбрать в 2026</h2>
+<table>
+<thead>
+<tr>
+<th>Версия</th>
+<th>Статус на ноябрь 2026</th>
+<th>Роль в книге</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 17</td>
+<td>LTS 2021, ещё живёт в проде</td>
+<td><strong>минимальный baseline</strong> и Spring Boot 3.5, и Spring Boot 4.x</td>
+</tr>
+<tr>
+<td>Java 21</td>
+<td>LTS 2023, самый массовый прод</td>
+<td>«безопасный выбор»: виртуальные потоки, pattern matching, records</td>
+</tr>
+<tr>
+<td>Java 25</td>
+<td><strong>LTS 2025 — рекомендуется</strong> Spring Framework 7</td>
+<td>основной целевой JDK книги</td>
+</tr>
+<tr>
+<td>Java 26/27</td>
+<td>не-LTS, вышли в 2026</td>
+<td>не для прода; следующий LTS — Java 29 (осень 2027)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Практическое правило:</strong> компилируйте под тот минимум, который реально стоит в проде (<code>--release 17/21</code>), а запускайте на 25. Spring Framework 7.0 официально сохраняет baseline JDK 17 и рекомендует JDK 25; Spring Boot 4.x требует Java 17+.</p>
+<p>Ключевые фичи по версиям, которые мы будем использовать:</p>
+<pre><code class="language-text">17: records, sealed, switch pattern matching (preview), text blocks (15), instanceof pattern (16)
+21: virtual threads (final), record patterns + switch patterns (final), sequenced collections
+25: compact source files &amp; instance main (final), module imports, flexible constructor bodies,
+    scoped values (final), stable values (preview), улучшенные виртуальные потоки (без pinning на synchronized)
+</code></pre>
+<blockquote>
+<p><strong>Java 25, коротко о «compact source files»</strong>: с Java 25 допустим файл без класса и <code>public static void main</code>:
+<code>java
+void main() {
+    IO.println("Привет, Spring");
+}</code>
+Это удобно для учебных сниппетов, но в Spring-проектах мы всегда пишем обычные классы: фреймворку нужны типы, аннотации и конструкторы.</p>
+</blockquote>
+<h2 id="13-records-dto">1.3. Records: главный инструмент DTO</h2>
+<pre><code class="language-java">public record CreateTaskRequest(
+        String title,
+        String description,
+        LocalDate dueDate,
+        Priority priority
+) {}
+</code></pre>
+<p>Что даёт компилятор: <code>private final</code> поля, канонический конструктор, геттеры <strong>без префикса <code>get</code></strong> (<code>title()</code>), <code>equals</code>/<code>hashCode</code> по всем компонентам, <code>toString</code>. Класс <code>final</code>, наследоваться нельзя, расширять другие классы нельзя, интерфейсы — можно.</p>
+<p><strong>Компактный конструктор</strong> — место для нормализации и инвариантов:</p>
+<pre><code class="language-java">public record Money(BigDecimal amount, Currency currency) {
+    public Money {                                  // compact constructor: без параметров
+        Objects.requireNonNull(amount, &quot;amount&quot;);
+        Objects.requireNonNull(currency, &quot;currency&quot;);
+        if (amount.scale() &gt; currency.getDefaultFractionDigits()) {
+            throw new IllegalArgumentException(&quot;Слишком много знаков после запятой&quot;);
+        }
+        amount = amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.HALF_UP);
+    }
+    public Money plus(Money other) {
+        if (!currency.equals(other.currency)) throw new IllegalArgumentException(&quot;Разные валюты&quot;);
+        return new Money(amount.add(other.amount), currency);
+    }
+}
+</code></pre>
+<p>Где records идеальны в Spring:
+* DTO запросов/ответов (<code>@RequestBody CreateTaskRequest</code>), в том числе с Bean Validation;
+* <code>@ConfigurationProperties</code> с constructor binding;
+* проекции Spring Data (<code>record TaskSummary(Long id, String title) {}</code>);
+* ключи кэша, значения событий, «результаты» операций.</p>
+<p>Где records <strong>нельзя</strong>:
+* <strong>JPA-сущности</strong> — Hibernate требует non-final класс, no-arg конструктор и мутабельность для dirty checking;
+* классы, которые вы собираетесь проксировать CGLIB (<code>@Configuration</code>, <code>@Transactional</code>-сервисы).</p>
+<blockquote>
+<p><strong>Грабли Jackson:</strong> record десериализуется через канонический конструктор, поэтому <code>@JsonProperty</code> на компонентах работает, а «сеттеров» нет. Для значений по умолчанию используйте компактный конструктор, а не «поле = значение».</p>
+</blockquote>
+<h2 id="14-sealed-pattern-matching">1.4. Sealed-иерархии + pattern matching: доменные ошибки без исключений</h2>
+<pre><code class="language-java">public sealed interface TaskResult permits Created, Rejected, NotFound {}
+public record Created(TaskId id) implements TaskResult {}
+public record Rejected(String reason) implements TaskResult {}
+public record NotFound(TaskId id) implements TaskResult {}
+</code></pre>
+<pre><code class="language-java">String message = switch (result) {                 // exhaustiveness проверяет компилятор
+    case Created(TaskId id)   -&gt; &quot;Создана задача &quot; + id.value();
+    case Rejected(var reason) -&gt; &quot;Отклонена: &quot; + reason;
+    case NotFound(TaskId id)  -&gt; &quot;Не найдена: &quot; + id.value();
+};                                                  // default не нужен — все permits покрыты
+</code></pre>
+<p>Зачем это в Spring-проекте: <code>sealed</code> + <code>switch</code> даёт <strong>проверяемую компилятором</strong> обработку всех исходов бизнес-операции. Никаких «забыли ветку — получили 500 в проде». В главе 28 мы построим на этом слой ошибок без «исключений как flow control».</p>
+<h2 id="15-spring-listhandler">1.5. Дженерики: почему Spring умеет <code>List&lt;Handler&gt;</code></h2>
+<p>Дженерики в Java <strong>стираются</strong> (type erasure): в байткоде <code>List&lt;String&gt;</code> — просто <code>List</code>. Но есть исключение: <strong>сигнатуры полей, методов, супертипов и аннотаций сохраняют дженерик-информацию</strong> в атрибуте <code>Signature</code>. Именно её читает Spring.</p>
+<pre><code class="language-java">@Component
+class HandlerRegistry {
+    // Spring увидит элемент типа PaymentHandler через Field.getGenericType()
+    private final List&lt;PaymentHandler&gt; handlers;
+    HandlerRegistry(List&lt;PaymentHandler&gt; handlers) { this.handlers = handlers; }
+}
+</code></pre>
+<p>Внутри Spring это делает <code>ResolvableType</code>:</p>
+<pre><code class="language-java">ResolvableType type = ResolvableType.forField(field);          // List&lt;PaymentHandler&gt;
+ResolvableType element = type.getGeneric(0);                   // PaymentHandler
+Class&lt;?&gt; resolved = element.resolve();                         // class PaymentHandler
+</code></pre>
+<p>Поэтому работают <code>Optional&lt;Repo&gt;</code>, <code>ObjectProvider&lt;Bean&gt;</code>, <code>Map&lt;String, Handler&gt;</code>, <code>ApplicationEventPublisher</code> для <code>ApplicationEvent&lt;MyPayload&gt;</code>.</p>
+<p><strong>Инвариантность и PECS</strong> — минимум, который надо помнить:</p>
+<pre><code class="language-java">List&lt;Integer&gt; ints = List.of(1, 2, 3);
+// List&lt;Number&gt; nums = ints;            // НЕ компилируется: List&lt;Integer&gt; не подтип List&lt;Number&gt;
+List&lt;? extends Number&gt; read = ints;     // producer: можно читать Number
+List&lt;? super Integer&gt; write = new ArrayList&lt;Number&gt;();  // consumer: можно писать Integer
+</code></pre>
+<p>Правило <strong>PECS</strong>: <em>Producer — Extends, Consumer — Super</em>. В Spring API вы это увидите постоянно: <code>Class&lt;? extends Annotation&gt;</code>, <code>List&lt;? extends HttpMessageConverter&lt;?&gt;&gt;</code>, <code>Supplier&lt;? extends T&gt;</code>.</p>
+<p>Ещё три вещи, которые часто спрашивают на собеседовании:
+1. <strong>Нельзя</strong> <code>new T()</code>, <code>new T[]</code>, <code>T.class</code> — стирается. Обход: передать <code>Class&lt;T&gt;</code> (так делает <code>RestClient</code>, <code>JdbcTemplate</code>).
+2. <strong>Нельзя</strong> перегрузить метод по <code>List&lt;String&gt;</code>/<code>List&lt;Integer&gt;</code> — одинаковая стёртая сигнатура.
+3. Мостовые методы (bridge methods) — компилятор генерирует их при ковариантном возврате; Spring при поиске аннотаций использует <code>BridgeMethodResolver</code>, чтобы не потерять метаданные.</p>
+<h2 id="16-restcontroller">1.6. Аннотации и мета-аннотации: как работает <code>@RestController</code></h2>
+<pre><code class="language-java">@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)     // без RUNTIME Spring ничего не увидит
+public @interface Audited {
+    String value() default &quot;&quot;;
+}
+</code></pre>
+<p><code>@RestController</code> — это просто:</p>
+<pre><code class="language-java">@Target(TYPE) @Retention(RUNTIME) @Documented
+@Controller
+@ResponseBody
+public @interface RestController { @AliasFor(annotation = Controller.class) String value() default &quot;&quot;; }
+</code></pre>
+<p>Spring ищет аннотации <strong>рекурсивно по мета-аннотациям</strong> (<code>MergedAnnotations</code>, <code>AnnotatedElementUtils</code>), а <code>@AliasFor</code> связывает атрибуты. Отсюда — возможность делать свои «стерильные» аннотации:</p>
+<pre><code class="language-java">@Target(TYPE) @Retention(RUNTIME)
+@Service
+@Transactional(readOnly = true)
+public @interface DomainService {
+    @AliasFor(annotation = Transactional.class, attribute = &quot;readOnly&quot;) boolean readOnly() default true;
+}
+
+@DomainService                          // = @Service + @Transactional(readOnly = true)
+public class TaskService { /* ... */ }
+</code></pre>
+<blockquote>
+<p><strong>Важно:</strong> <code>@Inherited</code> работает только для наследования классов и <strong>не</strong> работает для интерфейсов. Spring учитывает аннотации на интерфейсах сам, «сырая» Java-рефлексия — нет. Это частая причина «почему моя аннотация не видна».</p>
+</blockquote>
+<h2 id="17">1.7. Рефлексия: как контейнер создаёт ваш класс</h2>
+<pre><code class="language-java">Constructor&lt;?&gt; ctor = TaskService.class.getDeclaredConstructor(TaskRepository.class);
+ctor.setAccessible(true);
+Object bean = ctor.newInstance(repository);
+
+Method m = TaskService.class.getDeclaredMethod(&quot;complete&quot;, Long.class);
+m.setAccessible(true);
+m.invoke(bean, 42L);
+</code></pre>
+<p>Что важно знать:
+* Рефлексия <strong>медленнее</strong> прямого вызова в разы, поэтому Spring кэширует <code>Method</code>/<code>Constructor</code> и генерирует байткод там, где может; <code>Method.invoke</code> для горячих путей заменяется на <code>LambdaMetafactory</code>/CGLIB <code>FastClass</code>.
+* <code>setAccessible(true)</code> в модульной Java (JPMS) может бросить <code>InaccessibleObjectException</code>. Spring Boot-приложения обычно живут в unnamed module (classpath), поэтому проблем нет; в модульных приложениях нужны <code>opens</code>.
+* <strong>GraalVM native image</strong>: рефлексия должна быть зарегистрирована заранее (<code>RuntimeHints</code>). Именно поэтому Boot делает AOT-обработку — см. главу 26.</p>
+<p>С Java 17+ для новых библиотек предпочтительнее <code>MethodHandle</code>/<code>LambdaMetafactory</code>, но Spring исторически на рефлексии + CGLIB, и это надо понимать при чтении стектрейсов.</p>
+<h2 id="18-40-aop">1.8. Прокси своими руками: 40 строк, которые объясняют AOP</h2>
+<p>Напишем мини-<code>@Transactional</code>. Это лучший способ навсегда понять главу 8.</p>
+<pre><code class="language-java">interface Tx { void begin(); void commit(); void rollback(); }
+
+@SuppressWarnings(&quot;unchecked&quot;)
+static &lt;T&gt; T withTransaction(T target, Class&lt;T&gt; iface, Tx tx) {
+    return (T) Proxy.newProxyInstance(
+        iface.getClassLoader(),
+        new Class&lt;?&gt;[]{iface},
+        (proxy, method, args) -&gt; {
+            tx.begin();
+            try {
+                Object result = method.invoke(target, args);   // вызов реального метода
+                tx.commit();
+                return result;
+            } catch (InvocationTargetException e) {
+                tx.rollback();
+                throw e.getCause();                            // разворачиваем обёртку!
+            }
+        });
+}
+</code></pre>
+<p>Три вывода, которые объясняют половину «граблей» Spring:
+1. <strong>Прокси — отдельный объект.</strong> Он оборачивает целевой. Контейнер отдаёт вам прокси, а не ваш класс.
+2. <strong>Внутри целевого объекта <code>this</code> — не прокси.</strong> Поэтому вызов <code>this.otherTransactionalMethod()</code> <strong>не</strong> открывает новую транзакцию (self-invocation).
+3. <strong>JDK-прокси требует интерфейс.</strong> Нет интерфейса → нужен CGLIB (подкласс). Отсюда ограничения: <code>final</code>-класс не проксируется, <code>final</code>/<code>private</code>/<code>static</code> методы не перехватываются.</p>
+<p>CGLIB-версия (упрощённо, Spring использует встроенный форк CGLIB):</p>
+<pre><code class="language-java">Enhancer enhancer = new Enhancer();
+enhancer.setSuperclass(TaskService.class);
+enhancer.setCallback((MethodInterceptor) (obj, method, args, proxy) -&gt; {
+    // ... до
+    Object r = proxy.invokeSuper(obj, args);   // важно: invokeSuper, а не method.invoke(obj)
+    // ... после
+    return r;
+});
+TaskService proxy = (TaskService) enhancer.create();
+</code></pre>
+<blockquote>
+<p><strong>Практический вывод для кода:</strong> делайте сервисы non-final, публичные методы non-final, не полагаясь на self-invocation. Spring Framework 7 добавил аннотацию <code>@Proxyable</code>, чтобы явно управлять типом прокси для конкретного бина (см. главу 8).</p>
+</blockquote>
+<h2 id="19-classloader-classpath-spring">1.9. ClassLoader и classpath: почему «класс есть, а Spring его не видит»</h2>
+<ul>
+<li>Загрузчики образуют иерархию: bootstrap → platform → application. Класс идентифицируется парой <strong>(имя, загрузчик)</strong>. Один и тот же класс из двух загрузчиков — два разных типа, отсюда <code>ClassCastException: X cannot be cast to X</code>.</li>
+<li>Spring сканирует classpath через <code>PathMatchingResourcePatternResolver</code> (<code>classpath*:com/app/**/*.class</code>) и читает <strong>байткод</strong>, а не загружает классы: <code>MetadataReader</code> (ASM, а с Java 24+ — новый <code>ClassFileMetadataReader</code> на Class-File API). Поэтому <code>@ComponentScan</code> не инициализирует классы и не запускает статические блоки.</li>
+<li>Boot uber-jar использует собственный <code>LaunchedClassLoader</code> (вложенные jar-ы читаются без распаковки). DevTools использует <strong>два</strong> загрузчика: base (библиотеки) и restart (ваш код) — поэтому перезапуск быстрый.</li>
+<li>В native-image динамическая загрузка классов почти невозможна → AOT.</li>
+</ul>
+<p>Мини-эксперимент, который стоит сделать руками:</p>
+<pre><code class="language-java">System.out.println(getClass().getClassLoader());
+System.out.println(TaskService.class.getProtectionDomain().getCodeSource().getLocation());
+</code></pre>
+<h2 id="110-optional">1.10. Лямбды, стримы, Optional: рабочий стиль сервисного слоя</h2>
+<pre><code class="language-java">Map&lt;Priority, List&lt;TaskView&gt;&gt; byPriority = tasks.stream()
+        .filter(t -&gt; !t.archived())
+        .collect(Collectors.groupingBy(TaskView::priority,
+                 Collectors.mapping(TaskView::from, Collectors.toList())));
+</code></pre>
+<p>Правила, которые мы будем соблюдать в книге:
+* Стрим — для преобразования коллекций, <strong>не</strong> для побочных эффектов и не для «красивых» циклов с БД внутри.
+* <code>Optional</code> — <strong>тип возврата</strong>, а не поле сущности и не параметр метода. <code>Optional</code> в поле JPA-сущности — антипаттерн.
+* Никаких <code>optional.get()</code> без проверки; <code>orElseThrow(() -&gt; new TaskNotFoundException(id))</code>.
+* <code>orElse(expensive())</code> вычисляет аргумент всегда → используйте <code>orElseGet(() -&gt; expensive())</code>.
+* Не бросайте checked-исключения из лямбд — оборачивайте или используйте «результат-типы» из §1.4.
+* <code>parallelStream()</code> в веб-приложении почти всегда вреден: общий <code>ForkJoinPool.commonPool</code>, потеря <code>ThreadLocal</code>-контекста (транзакции, security, MDC).</p>
+<h2 id="111-spring">1.11. Исключения: почему Spring всё оборачивает</h2>
+<pre><code class="language-text">Throwable
+├── Error (OutOfMemoryError, StackOverflowError) — не ловим
+└── Exception
+    ├── RuntimeException (unchecked) ← вся иерархия Spring
+    │   ├── DataAccessException (SQLException транслируется сюда)
+    │   ├── TransactionException
+    │   └── BeansException
+    └── остальные (checked): IOException, SQLException, InterruptedException
+</code></pre>
+<p>Философия Spring: <strong>инфраструктурные ошибки — unchecked</strong>. <code>SQLException</code> (checked, привязан к вендору) превращается в <code>DataAccessException</code> (unchecked, вендоронезависимый: <code>DuplicateKeyException</code>, <code>DataIntegrityViolationException</code>, <code>OptimisticLockingFailureException</code>). Делает это <code>PersistenceExceptionTranslator</code> / <code>SQLErrorCodeSQLExceptionTranslator</code>.</p>
+<p>Практика:</p>
+<pre><code class="language-java">try {
+    return repository.save(task);
+} catch (DataIntegrityViolationException e) {          // а не SQLException с кодом 23505
+    throw new TaskAlreadyExistsException(task.slug());
+}
+</code></pre>
+<p>И два обязательных приёма:</p>
+<pre><code class="language-java">try (var in = Files.newInputStream(path)) { /* ... */ }   // try-with-resources
+
+catch (InterruptedException e) {
+    Thread.currentThread().interrupt();                   // ВСЕГДА восстанавливаем флаг
+    throw new IllegalStateException(&quot;Прервано&quot;, e);
+}
+</code></pre>
+<h2 id="112-equalshashcode-jpa">1.12. equals/hashCode: тема, которая ломает JPA</h2>
+<p>Контракт: <code>equals</code> рефлексивен, симметричен, транзитивен, согласован; равные объекты ⇒ равные хэшкоды. Для сущностей это конфликтует с генерируемым <code>id</code>:</p>
+<pre><code class="language-java">@Entity
+public class Task {
+    @Id @GeneratedValue Long id;
+
+    @Override public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Task other)) return false;      // instanceof, не getClass():
+        return id != null &amp;&amp; id.equals(other.id);          // прокси Hibernate — подкласс!
+    }
+    @Override public int hashCode() {
+        return Task.class.hashCode();                      // константа: стабильно до/после persist
+    }
+}
+</code></pre>
+<p>Почему так: до <code>persist</code> <code>id == null</code>, после — не null; если хэш зависит от <code>id</code>, объект «теряется» в <code>HashSet</code> при.flush. Подробный разбор — глава 14.</p>
+<h2 id="113-threadlocal-security">1.13. Многопоточность и <code>ThreadLocal</code>: фундамент транзакций и Security</h2>
+<p>Минимум JMM:
+* Без синхронизации потоки могут видеть устаревшие значения. <code>volatile</code> даёт видимость и запрет переупорядочивания, но <strong>не</strong> атомарность (<code>i++</code>).
+* <code>happens-before</code>: разблокировка монитора → последующая блокировка; запись <code>volatile</code> → чтение; <code>Thread.start()</code> → всё в потоке; всё в потоке → <code>join()</code>.
+* Иммутабельные объекты (<code>final</code> поля, корректная публикация) потокобезопасны без синхронизации. Отсюда любовь Spring к иммутабельным конфигурациям и records.</p>
+<p><strong><code>ThreadLocal</code> — ключ к Spring:</strong></p>
+<pre><code class="language-java">// Упрощённая суть TransactionSynchronizationManager
+private static final ThreadLocal&lt;Map&lt;Object, Object&gt;&gt; resources = new NamedThreadLocal&lt;&gt;(&quot;tx-resources&quot;);
+</code></pre>
+<p>Так <code>@Transactional</code> «прячет» соединение и <code>EntityManager</code> в поток: любой код в том же потоке берёт тот же ресурс. То же — <code>SecurityContextHolder</code> и <code>RequestContextHolder</code>.</p>
+<p>Следствия, которые надо запомнить намертво:
+1. <strong>Сменили поток — потеряли контекст.</strong> <code>@Async</code>, <code>parallelStream</code>, <code>CompletableFuture.supplyAsync</code>, реактивный pipeline → транзакция/пользователь/MDC не переносятся автоматически.
+2. Пулы потоков <strong>переиспользуют</strong> потоки → забытый <code>ThreadLocal</code> = утечка памяти и «пользователь из чужого запроса». Spring всегда чистит за собой; ваш код — обязан тоже (<code>try/finally { remove(); }</code>).
+3. Виртуальные потоки (Java 21+) не любят <code>ThreadLocal</code>-кэши «на поток» (их миллионы) — используйте <code>ScopedValue</code> (final в Java 25).</p>
+<p><strong>Виртуальные потоки в двух абзацах.</strong> Это дешёвые потоки, планируемые JVM поверх платформенных. Блокирующий вызов (JDBC, HTTP) «отмонтирует» виртуальный поток от носителя, освобождая OS-поток. Итог: классический «поток на запрос» Spring MVC масштабируется до десятков тысяч одновременных запросов <strong>без переписывания на реактивщину</strong>. В Boot достаточно <code>spring.threads.virtual.enabled=true</code>. Подводные камни: пулы соединений всё равно ограничены; <code>synchronized</code> вокруг блокирующего вызова до Java 24 «пиннил» носитель (в Java 24+ исправлено); <code>ThreadLocal</code>-кэши и <code>ThreadMXBean</code>-метрики ведут себя иначе. Подробно — глава 24.</p>
+<pre><code class="language-java">try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {   // preview-эволюция API, см. JDK docs
+    var user  = scope.fork(() -&gt; users.load(id));
+    var stats = scope.fork(() -&gt; stats.load(id));
+    scope.join().throwIfFailed();
+    return new Profile(user.get(), stats.get());
+}
+</code></pre>
+<h2 id="114-gc-spring-">1.14. Память и GC: что реально важно Spring-разработчику</h2>
+<pre><code class="language-text">Heap: Young (Eden + Survivor) → Old      | Metaspace: классы, метаданные
+Stack (на поток): кадры методов          | Code cache: JIT-код
+Direct/Native: Netty, NIO буферы         | GC: G1 (по умолчанию), ZGC/Shenandoah (низкие паузы)
+</code></pre>
+<p>Что нужно знать на уровне middle:
+* Spring-приложение живёт долго → большая часть бинов «доживает» до Old. Это нормально; проблема — <strong>утечки</strong> (статические <code>Map</code>, <code>ThreadLocal</code>, кэши без ограничения, <code>EntityManager</code> в поле).
+* Типовые флаги прода: <code>-XX:MaxRAMPercentage=75 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError</code>.
+* В контейнере JVM видит лимиты cgroup; <code>MaxRAMPercentage</code> важнее <code>-Xmx</code> в k8s.
+* Диагностика: <code>jcmd &lt;pid&gt; GC.heap_info</code>, <code>jcmd &lt;pid&gt; Thread.print</code>, JFR (<code>-XX:StartFlightRecording=duration=60s,filename=app.jfr</code>), <code>async-profiler</code>.</p>
+<h2 id="115-2">1.15. Практика (сделайте руками до главы 2)</h2>
+<ol>
+<li>Напишите <code>record Money</code> с компактным конструктором и тестом на нормализацию scale.</li>
+<li>Сделайте <code>sealed interface PaymentResult</code> и <code>switch</code> без <code>default</code>; удалите одну ветку — посмотрите на ошибку компилятора.</li>
+<li>Реализуйте <code>withTransaction(...)</code> из §1.8 и вызовите метод интерфейса: убедитесь, что «до/после» печатаются.</li>
+<li>Создайте <code>@DomainService</code> из §1.6 и проверьте <code>AnnotatedElementUtils.findMergedAnnotation(TaskService.class, Service.class) != null</code> (уже в Spring-проекте).</li>
+<li>Напишите класс с <code>ThreadLocal&lt;String&gt;</code>, запустите задачу в <code>Executors.newFixedThreadPool(1)</code> дважды без <code>remove()</code> — увидьте «протечку» значения.</li>
+</ol>
+<h2 id="116-">1.16. Чек-лист готовности</h2>
+<ul>
+<li>[ ] Понимаю, почему <code>final</code>-класс/метод ломает прокси, и что такое self-invocation.</li>
+<li>[ ] Могу объяснить, откуда Spring знает дженерик-тип <code>List&lt;Handler&gt;</code> при стирании типов.</li>
+<li>[ ] Знаю, где records применимы, а где категорически нет (JPA, <code>@Configuration</code>).</li>
+<li>[ ] Помню, что <code>@Transactional</code>/Security/MDC живут в <code>ThreadLocal</code>, и что бывает при смене потока.</li>
+<li>[ ] Отличаю checked от unchecked и знаю, зачем Spring транслирует <code>SQLException</code>.</li>
+<li>[ ] Умею снять thread dump и heap info через <code>jcmd</code>.</li>
+</ul>
+<h2 id="117">1.17. Вопросы для самопроверки</h2>
+<ol>
+<li>Почему <code>@Retention(RUNTIME)</code> обязателен для Spring-аннотаций?</li>
+<li>Что произойдёт, если положить JPA-сущность в <code>HashSet</code> до <code>persist</code>, а потом сделать <code>flush</code>?</li>
+<li>Почему <code>method.invoke</code> в JDK-прокси требует разворачивания <code>InvocationTargetException</code>?</li>
+<li>Чем <code>orElse</code> отличается от <code>orElseGet</code> и когда это критично?</li>
+<li>Почему <code>parallelStream()</code> внутри <code>@Transactional</code>-метода — почти всегда баг?</li>
+<li>Как Spring читает аннотации, не загружая классы?</li>
+</ol>
+<hr />
+<p><strong>Дальше:</strong> <a href="02-okruzhenie-i-pervyj-proekt.html">Глава 2. Окружение и первый проект →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

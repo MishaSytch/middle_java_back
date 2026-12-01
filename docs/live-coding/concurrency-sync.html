@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Многопоточность и синхронизация</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Многопоточность и синхронизация</h1>
+</header>
+<main>
+<h1 id="_1">Многопоточность и синхронизация</h1>
+<blockquote>
+<p>Что проверяют: wait/notify против ReentrantLock/Condition, volatile/atomic, InterruptedException-этикет, дедлоки, выбор примитива под задачу. Самый «.middle» раздел: задачи дают почти всегда.</p>
+</blockquote>
+<p><a id="r16-t1"></a>
+<strong>1. [Потоки] Два потока печатают чёт/нечет по очереди (wait/notify)</strong></p>
+<pre><code class="language-java">class OddEvenPrinter {
+    private final Object monitor = new Object();
+    private volatile boolean oddTurn = true;
+    private final int limit;
+    OddEvenPrinter(int limit) { this.limit = limit; }
+
+    public void printOdd() throws InterruptedException {
+        for (int i = 1; i &lt;= limit; i += 2) {
+            synchronized (monitor) {
+                while (!oddTurn) monitor.wait();     // while — защита от ложных пробуждений
+                System.out.println(&quot;odd: &quot; + i);
+                oddTurn = false;
+                monitor.notifyAll();
+            }
+        }
+    }
+    public void printEven() throws InterruptedException {
+        for (int i = 2; i &lt;= limit; i += 2) {
+            synchronized (monitor) {
+                while (oddTurn) monitor.wait();
+                System.out.println(&quot;even: &quot; + i);
+                oddTurn = true;
+                monitor.notifyAll();
+            }
+        }
+    }
+}
+// запуск:
+OddEvenPrinter p = new OddEvenPrinter(10);
+new Thread(() -&gt; runUnchecked(p::printOdd)).start();
+new Thread(() -&gt; runUnchecked(p::printEven)).start();
+</code></pre>
+<p>Три вещи, которые спрашивают: wait в while; wait/notify только внутри synchronized (иначе IllegalMonitorStateException); notifyAll против notify (notify может разбудить «не того»).</p>
+<p><a id="r16-t2"></a>
+<strong>2. [Потоки] То же через ReentrantLock + Condition</strong></p>
+<pre><code class="language-java">class OddEvenLock {
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition oddTurn  = lock.newCondition();
+    private final Condition evenTurn = lock.newCondition();
+    private boolean isOdd = true;
+
+    void print(int from, int step, int limit, boolean odd) throws InterruptedException {
+        for (int i = from; i &lt;= limit; i += step) {
+            lock.lock();
+            try {
+                while (isOdd != odd)
+                    (odd ? oddTurn : evenTurn).await();
+                System.out.println(i);
+                isOdd = !isOdd;
+                (odd ? evenTurn : oddTurn).signal();     // будим конкретного «соседа»
+            } finally {
+                lock.unlock();
+            }
+        }
+    }
+}
+</code></pre>
+<p>Преимущества против wait/notify: отдельные условия (не будим лишних), lock с таймаутом/прерыванием, честность (fairness). unlock — строго в finally.</p>
+<p><a id="r16-t3"></a>
+<strong>3. [Потоки] Три потока печатают A/B/C строго по кругу N раз</strong></p>
+<pre><code class="language-java">class ABCPrinter {
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition[] ready = {lock.newCondition(), lock.newCondition(), lock.newCondition()};
+    private int turn = 0;   // чей ход
+
+    void print(int id, int times) throws InterruptedException {   // id = 0,1,2
+        for (int k = 0; k &lt; times; k++) {
+            lock.lock();
+            try {
+                while (turn != id) ready[id].await();
+                System.out.print((char) ('A' + id));
+                turn = (id + 1) % 3;
+                ready[turn].signal();
+            } finally {
+                lock.unlock();
+            }
+        }
+    }
+}
+</code></pre>
+<p>Обобщение чёт/нечет на N участников. Фоллоу-ап: semaphore-вариант — три Semaphore(1,0,0), после печати release следующего.</p>
+<p><a id="r16-t4"></a>
+<strong>4. [Потоки|hard] Producer/Consumer на wait/notify: ограниченный буфер</strong></p>
+<pre><code class="language-java">class BoundedBuffer&lt;T&gt; {
+    private final Object[] buf;
+    private int take, put, count;
+    BoundedBuffer(int cap) { buf = new Object[cap]; }
+
+    public synchronized void put(T v) throws InterruptedException {
+        while (count == buf.length) wait();        // while, не if: после пробуждения могли заполнить
+        buf[put] = v;
+        if (++put == buf.length) put = 0;
+        count++;
+        notifyAll();
+    }
+    @SuppressWarnings(&quot;unchecked&quot;)
+    public synchronized T take() throws InterruptedException {
+        while (count == 0) wait();
+        T v = (T) buf[take];
+        buf[take] = null;                          // не держим ссылки
+        if (++take == buf.length) take = 0;
+        count--;
+        notifyAll();
+        return v;
+    }
+}
+</code></pre>
+<p>Каноничное решение из «Java Concurrency in Practice». Спросить: почему notifyAll (двустороннее ожидание — notify может разбудить однотипного); что будет с if вместо while (потерянные пробуждения/переполнение).</p>
+<p><a id="r16-t5"></a>
+<strong>5. [Потоки] Producer/Consumer на ArrayBlockingQueue</strong></p>
+<pre><code class="language-java">BlockingQueue&lt;Integer&gt; q = new ArrayBlockingQueue&lt;&gt;(100);
+
+Runnable producer = () -&gt; {
+    try {
+        for (int i = 0; i &lt; 1_000; i++) q.put(i);   // блокируется при заполнении
+        q.put(-1);                                   // poison pill — сигнал конца
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+};
+Runnable consumer = () -&gt; {
+    try {
+        while (true) {
+            int v = q.take();                        // блокируется при пустой очереди
+            if (v == -1) { q.put(-1); break; }       // пропустить сигнал дальше — для остальных потребителей
+            process(v);
+        }
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+};
+</code></pre>
+<p>put/take — блокирующие, offer/poll с таймаутом — неблокирующие. Poison pill — идиома завершения; фоллоу-ап: несколько продюсеров — счётчик завершившихся.</p>
+<p><a id="r16-t6"></a>
+<strong>6. [Потоки] Потокобезопасный счётчик: четыре способа и их цена</strong></p>
+<pre><code class="language-java">// 1. synchronized — прост, но сериализует все потоки
+class Counter1 { private long v; public synchronized void inc() { v++; } public synchronized long get() { return v; } }
+// 2. AtomicLong — CAS-цикл, без блокировки: лучше при низкой конкуренции
+class Counter2 { private final AtomicLong v = new AtomicLong(); public void inc() { v.incrementAndGet(); } public long get() { return v.get(); } }
+// 3. LongAdder — суммирование по ячейкам: побеждает при ОЧЕНЬ высокой конкуренции
+class Counter3 { private final LongAdder v = new LongAdder(); public void inc() { v.increment(); } public long get() { return v.sum(); } }
+// 4. единственный поток-писатель + volatile — нет конкуренции на запись
+class Counter4 { private volatile long v; public void inc() { v++; } public long get() { return v; } }   // ++ НЕ атомарен: годится ТОЛЬКО если пишет один поток
+</code></pre>
+<p>Объяснить: <code>v++</code> = чтение+инкремент+запись (check-then-act); volatile даёт видимость и happens-before, но не атомарность составных операций.</p>
+<p><a id="r16-t7"></a>
+<strong>7. [Потоки] Написать дедлок и починить</strong></p>
+<pre><code class="language-java">final Object lock1 = new Object(), lock2 = new Object();
+
+// ДЕДЛОК: каждый держит свой лок и ждёт чужой
+new Thread(() -&gt; {
+    synchronized (lock1) { sleep(50); synchronized (lock2) { work(); } }
+}).start();
+new Thread(() -&gt; {
+    synchronized (lock2) { sleep(50); synchronized (lock1) { work(); } }
+}).start();
+
+// ФИКС 1 — единый глобальный порядок захвата (по id/по hash):
+Object first = System.identityHashCode(lock1) &lt;= System.identityHashCode(lock2) ? lock1 : lock2;
+
+// ФИКС 2 — tryLock с таймаутом и откатом:
+ReentrantLock l1 = new ReentrantLock(), l2 = new ReentrantLock();
+if (l1.tryLock(1, TimeUnit.SECONDS)) {
+    try {
+        if (l2.tryLock(1, TimeUnit.SECONDS)) {
+            try { work(); } finally { l2.unlock(); }
+        }
+    } finally { l1.unlock(); }
+}
+</code></pre>
+<p>Диагностика: jstack / Thread.getStackTrace() — показывает «Found one Java-level deadlock». Проговорить: дедлок возможен только при вложенных захватах; минимальные критические секции снижают риск, но не устраняют его.</p>
+<p><a id="r16-t8"></a>
+<strong>8. [Потоки] Ленивый синглтон: три безопасных способа</strong></p>
+<pre><code class="language-java">// 1. enum — кратко, защищено от рефлексии и сериализации (Effective Java)
+enum Singleton1 { INSTANCE; public void doWork() { /* ... */ } }
+
+// 2. holder — ленивость бесплатно: класс Holder инициализируется при первом обращении
+class Singleton2 {
+    private Singleton2() { }
+    private static class Holder { static final Singleton2 INSTANCE = new Singleton2(); }
+    public static Singleton2 instance() { return Holder.INSTANCE; }
+}
+
+// 3. double-checked locking — работает ТОЛЬКО с volatile
+class Singleton3 {
+    private static volatile Singleton3 instance;      // volatile запрещает переупорядочение создания
+    private Singleton3() { }
+    public static Singleton3 instance() {
+        if (instance == null)                          // быстрый путь без локов
+            synchronized (Singleton3.class) {
+                if (instance == null) instance = new Singleton3();
+            }
+        return instance;
+    }
+}
+</code></pre>
+<p>Почему DCL без volatile ломается: <code>new</code> — три шага (память, инициализация, присваивание ссылки), JMM может переупорядочить — другой поток увидит ссылку на неинициализированный объект.</p>
+<p><a id="r16-t9"></a>
+<strong>9. [Дизайн] Ограничитель частоты на Semaphore</strong></p>
+<pre><code class="language-java">class RateLimiter {
+    private final Semaphore permits = new Semaphore(0);
+    private final ScheduledExecutorService refiller = Executors.newSingleThreadScheduledExecutor();
+
+    RateLimiter(int qps) {
+        refiller.scheduleAtFixedRate(() -&gt; {
+            permits.drainPermits();        // сброс остатка: bucket не копится бесконечно
+            permits.release(qps);          // выдать новую порцию
+        }, 0, 1, TimeUnit.SECONDS);
+    }
+    public boolean allow() { return permits.tryAcquire(); }   // без ожидания: взял — прошёл
+    public void shutdown() { refiller.shutdownNow(); }        // обязательно остановить поток-пополнитель!
+}
+</code></pre>
+<p>Упрощённый token bucket. tryAcquire — неблокирующий отказ; producer'ы токенов нельзя забывать останавливать — утечка потока. Промышленный вариант: Guava RateLimiter, Resilience4j RateLimiter.</p>
+<p><a id="r16-t10"></a>
+<strong>10. [Потоки] Как правильно остановить фоновый поток</strong></p>
+<pre><code class="language-java">class Worker implements Runnable {
+    private volatile boolean running = true;    // volatile — флаг виден из другого потока
+
+    public void stop() { running = false; }
+
+    @Override
+    public void run() {
+        while (running &amp;&amp; !Thread.currentThread().isInterrupted()) {
+            try {
+                doWork();
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();   // ВОССТАНОВИТЬ флаг — иначе «проглотим» прерывание
+                break;
+            }
+        }
+    }
+}
+</code></pre>
+<p>Thread.stop() — deprecated: снимает мониторы в произвольный момент, объекты остаются в неконсистентном состоянии. Правильно: флаг + interrupt(); interrupt() сбрасывает sleep/join/wait через InterruptedException. Проговорить идиому <code>interrupt() → catch → restore → break</code>.</p>
+<p><a id="r16-t11"></a>
+<strong>11. [Потоки] Напечатать числа 1..100 десятью потоками</strong></p>
+<pre><code class="language-java">AtomicInteger counter = new AtomicInteger(1);
+ExecutorService pool = Executors.newFixedThreadPool(10);
+for (int t = 0; t &lt; 10; t++) {
+    pool.submit(() -&gt; {
+        int v;
+        while ((v = counter.getAndIncrement()) &lt;= 100)   // атомарная выдача следующего числа
+            System.out.println(Thread.currentThread().getName() + &quot;: &quot; + v);
+    });
+}
+pool.shutdown();
+// try { pool.awaitTermination(1, TimeUnit.MINUTES); } catch (InterruptedException e) { ... }
+</code></pre>
+<p>Каждое число ровно один раз, порядок недетерминирован. Если требуют строгий порядок — это задача чёт/нечет, обобщённая на 10 потоков (turn 0..9 + условия).</p>
+<p><a id="r16-t12"></a>
+<strong>12. [Дизайн] Кэш с ReadWriteLock</strong></p>
+<pre><code class="language-java">class SharedCache&lt;K, V&gt; {
+    private final Map&lt;K, V&gt; data = new HashMap&lt;&gt;();      // НЕ потокобезопасная — защищаем локами
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
+    public V get(K key) {
+        lock.readLock().lock();                          // читателей — много одновременно
+        try { return data.get(key); }
+        finally { lock.readLock().unlock(); }
+    }
+    public void put(K key, V value) {
+        lock.writeLock().lock();                         // писатель — один, читатели ждут
+        try { data.put(key, value); }
+        finally { lock.writeLock().unlock(); }
+    }
+}
+</code></pre>
+<p>Когда выигрыш: читатели держат лок долго и их много; обновление по промаху — отпустить readLock и перезайти с writeLock (апгрейд лока запрещён — дедлок). Фоллоу-ап: ConcurrentHashMap без лаков.</p>
+<p><a id="r16-t13"></a>
+<strong>13. [Потоки] CountDownLatch и CyclicBarrier: скоординировать этапы</strong></p>
+<pre><code class="language-java">// CountDownLatch — ОДНОРАЗОВЫЙ: главный ждёт N воркеров
+CountDownLatch ready = new CountDownLatch(3);
+for (int i = 0; i &lt; 3; i++)
+    new Thread(() -&gt; { doWork(); ready.countDown(); }).start();
+ready.await();                                  // main продолжит, когда все доложатся
+System.out.println(&quot;все готовы&quot;);
+
+// CyclicBarrier — ПЕРЕИСПОЛЬЗУЕМЫЙ: N потоков встречаются в точке
+CyclicBarrier barrier = new CyclicBarrier(3, () -&gt; System.out.println(&quot;=== раунд завершён ===&quot;));
+for (int i = 0; i &lt; 3; i++)
+    new Thread(() -&gt; {
+        for (int round = 0; round &lt; 5; round++) {
+            doWork();
+            try { barrier.await(); }            // ждём остальных — потом новый раунд
+            catch (Exception e) { return; }
+        }
+    }).start();
+</code></pre>
+<p>Отличие — любимый вопрос: latch — «ждут все у одной двери, дверь одноразовая»; barrier — «команда бежит этапами, стартует заново». Phaser — если состав участников меняется.</p>
+<p><a id="r16-t14"></a>
+<strong>14. [Баг-хантинг] ThreadLocal-контекст: утечка в пуле потоков</strong></p>
+<pre><code class="language-java">class RequestContext {
+    private static final ThreadLocal&lt;String&gt; USER = new ThreadLocal&lt;&gt;();
+    public static void set(String user) { USER.set(user); }
+    public static String get()           { return USER.get(); }
+    public static void clear()           { USER.remove(); }   // КЛЮЧЕВОЕ
+}
+
+// НЕПРАВИЛЬНО: Tomcat/Executors переиспользуют поток между запросами
+RequestContext.set(&quot;alice&quot;);
+handleRequest();          // исключение → ThreadLocal остался: следующий запрос увидит «alice»
+
+// ПРАВИЛЬНО:
+try {
+    RequestContext.set(user);
+    handleRequest();
+} finally {
+    RequestContext.clear();   // очистка обязательна в пулах
+}
+</code></pre>
+<p>Механика: ThreadLocalMap потока держит ссылку на значение, пока поток жив; в пуле потоков потоки живут вечно → утечка памяти + «чужие» данные. Фоллоу-ап: ThreadLocal со значениями-ClassLoader — классические утечки на перегрузке приложения.</p>
+<hr />
+<p><a id="razdel-17"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring Security</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Spring Security</h1>
+</header>
+<main>
+<h1 id="spring-security">Spring Security</h1>
+<h3 id="1-spring-security">1. Что такое Spring Security и какова его архитектура</h3>
+<p><strong>Spring Security</strong> — фреймворк аутентификации и авторизации для Spring-приложений, построенный поверх <strong>цепочки сервлетных фильтров</strong>. Ключевая идея: перед тем как запрос дойдёт до вашего контроллера, он проходит через упорядоченный набор фильтров (<code>SecurityFilterChain</code>), каждый из которых решает свою задачу.</p>
+<p>Основные фильтры (в порядке работы):
+1. <strong>SecurityContextHolderFilter</strong> (Spring Security 6; ранее <code>SecurityContextPersistenceFilter</code>) — загрузка контекста безопасности (кто я?) из сессии/токена;
+2. <strong>CorsFilter</strong> — обработка CORS;
+3. <strong>CsrfFilter</strong> — проверка CSRF-токена;
+4. <strong>UsernamePasswordAuthenticationFilter</strong> — обработка формы логина (или кастомный фильтр для JWT);
+5. <strong>ExceptionTranslationFilter</strong> — превращение исключений безопасности в 401/403;
+6. <strong>AuthorizationFilter</strong> (Spring Security 6; ранее <code>FilterSecurityInterceptor</code>, deprecated) — финальная проверка прав доступа через <code>AuthorizationManager</code>.</p>
+<blockquote>
+<p><strong>Spring Security 6:</strong> <code>FilterSecurityInterceptor</code> и <code>AccessDecisionManager</code> устарели (deprecated) и заменены на <code>AuthorizationFilter</code> + <code>AuthorizationManager</code>. Аналогично, <code>SecurityContextPersistenceFilter</code> (делал лишние вызовы к репозиторию сессий) заменён на <code>SecurityContextHolderFilter</code>, который просто читает контекст и не сохраняет его в <code>HttpSession</code> — идеально для stateless (JWT).</p>
+</blockquote>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant R as HTTP Request
+    participant F1 as SecurityContextHolderFilter
+    participant F2 as CorsFilter
+    participant F3 as CsrfFilter
+    participant F4 as Auth Filter (JWT)
+    participant F5 as ExceptionTranslationFilter
+    participant F6 as AuthorizationFilter
+    participant C as Controller
+
+    rect rgb(245,248,255)
+    Note over R,C: 1. Context + CORS + CSRF
+    R-&gt;&gt;F1: request arrives
+    F1-&gt;&gt;F2: chain.doFilter
+    F2-&gt;&gt;F3: chain.doFilter
+    end
+
+    rect rgb(255,252,240)
+    Note over F4,C: 2. Authentication
+    F3-&gt;&gt;F4: chain.doFilter
+    F4-&gt;&gt;F4: extract Bearer token, validate
+    F4-&gt;&gt;F5: SecurityContext set
+    end
+
+    rect rgb(245,255,245)
+    Note over F5,C: 3. Authorization + handler
+    F5-&gt;&gt;F6: chain.doFilter
+    F6-&gt;&gt;C: AuthorizationManager check → dispatch
+    end
+</pre>
+<pre><code class="language-java">@Bean
+SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    http
+        .authorizeHttpRequests(auth -&gt; auth
+            .requestMatchers(&quot;/api/public/**&quot;).permitAll()
+            .requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+            .anyRequest().authenticated())
+        .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+    return http.build();
+}
+</code></pre>
+<p>Важно понимать: Spring Security по умолчанию «всё запрещает, кроме настроенного» — новый проект без конфигурации потребует логин от каждой страницы, а сгенерированный пароль печатается в лог старта приложения.</p>
+<h3 id="2">2. В чём разница между аутентификацией и авторизацией</h3>
+<ul>
+<li><strong>Аутентификация (Authentication)</strong> — проверка того, <strong>кто</strong> вы: «докажите, что вы — Anna». Механизмы: логин/пароль, JWT-токен, OAuth2, сертификаты, биометрия. Результат — объект <code>Authentication</code> с <code>principal</code> (кто), <code>credentials</code> (чем доказал), <code>authorities</code> (что разрешено).</li>
+<li><strong>Авторизация (Authorization)</strong> — проверка того, <strong>что вам можно</strong>: «этот endpoint доступен роли ADMIN». Работает с уже аутентифицированным пользователем и его <code>GrantedAuthority</code>.</li>
+</ul>
+<p>Классическая метафора: паспорт на границе — аутентификация; пропуск в конкретное здание — авторизация. В коде: <code>AuthenticationManager</code> отвечает за аутентификацию, а <code>AuthorizationManager</code>/<code>@PreAuthorize</code> — за авторизацию. Ошибки различаются статусами: не аутентифицирован — <strong>401 Unauthorized</strong>, аутентифицирован, но прав нет — <strong>403 Forbidden</strong>.</p>
+<h3 id="3-authenticationmanager-providermanager-authenticationprovider-userdetailsservice">3. Как работают AuthenticationManager, ProviderManager, AuthenticationProvider и UserDetailsService</h3>
+<p>Цепочка аутентификации по логину/паролю:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant Client
+    participant Filter as UsernamePassword&lt;br/&gt;AuthenticationFilter
+    participant AM as AuthenticationManager&lt;br/&gt;(ProviderManager)
+    participant AP as DaoAuthenticationProvider
+    participant UDS as UserDetailsService
+    participant PE as PasswordEncoder
+
+    rect rgb(245,248,255)
+    Note over Client,PE: 1. Request → AuthenticationManager
+    Client-&gt;&gt;Filter: POST /login (login, password)
+    Filter-&gt;&gt;AM: authenticate(UsernamePasswordToken)
+    AM-&gt;&gt;AP: supports()? yes
+    end
+
+    rect rgb(255,252,240)
+    Note over AP,PE: 2. Load user + verify password
+    AP-&gt;&gt;UDS: loadUserByUsername(login)
+    UDS--&gt;&gt;AP: UserDetails (hash, authorities)
+    AP-&gt;&gt;PE: matches(rawPassword, hash)
+    PE--&gt;&gt;AP: true
+    end
+
+    rect rgb(245,255,245)
+    Note over Client,AM: 3. Success → SecurityContext
+    AP--&gt;&gt;AM: Authentication (principal, authorities)
+    AM--&gt;&gt;Filter: Authentication
+    Filter--&gt;&gt;Client: 200 + Session/JWT
+    end
+</pre>
+<ol>
+<li>Фильтр (например, <code>UsernamePasswordAuthenticationFilter</code>) собирает из запроса <code>UsernamePasswordAuthenticationToken</code> (login + пароль) и передаёт его <strong><code>AuthenticationManager</code></strong>.</li>
+<li><code>AuthenticationManager</code> — интерфейс; стандартная реализация — <strong><code>ProviderManager</code></strong>, который перебирает список <code>AuthenticationProvider</code>'ов.</li>
+<li><strong><code>AuthenticationProvider</code></strong> (например, <code>DaoAuthenticationProvider</code>) решает, умеет ли он обработать такой токен. Для проверки пароля он вызывает <strong><code>UserDetailsService.loadUserByUsername()</code></strong>, который возвращает <code>UserDetails</code> (логин, хэш пароля, authorities), затем сравнивает пароли через <code>PasswordEncoder</code>.</li>
+<li>Успех → возвращается заполненный <code>Authentication</code> (плюс он кладётся в <code>SecurityContext</code>); неудача → <code>BadCredentialsException</code> → 401.</li>
+</ol>
+<pre><code class="language-java">@Bean
+AuthenticationManager authManager(UserDetailsService uds, PasswordEncoder encoder) {
+    DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+    provider.setUserDetailsService(uds);
+    provider.setPasswordEncoder(encoder);       // BCrypt
+    return new ProviderManager(provider);
+}
+
+@Bean
+UserDetailsService users(UserRepository repo) {
+    return login -&gt; repo.findByLogin(login)
+        .map(u -&gt; User.withUsername(u.login())
+                      .password(u.passwordHash())
+                      .roles(u.role())          // -&gt; ROLE_ADMIN
+                      .build())
+        .orElseThrow(() -&gt; new UsernameNotFoundException(login));
+}
+</code></pre>
+<p>Собственная логика (двухфакторная аутентификация, вход по OTP) делается кастомным <code>AuthenticationProvider</code> — ProviderManager сам найдёт его по типу токена.</p>
+<h3 id="4-securitycontext-securitycontextholder">4. Что такое SecurityContext и SecurityContextHolder</h3>
+<p><strong><code>SecurityContextHolder</code></strong> — хранилище текущего контекста безопасности: внутри — <code>SecurityContext</code> c объектом <code>Authentication</code> (кто аутентифицирован и какие authorities). Фильтры заполняют его в начале запроса, очищают в конце.</p>
+<p><strong><code>SecurityContextHolderFilter</code></strong> (Spring Security 6, замена <code>SecurityContextPersistenceFilter</code>):
+- <strong>Stateless (JWT)</strong>: просто читает контекст из заголовка/токена, <strong>не</strong> сохраняет в <code>HttpSession</code> (нет лишних вызовов к репозиторию сессий).
+- <strong>Stateful (cookie-session)</strong>: загружает <code>SecurityContext</code> из сессии, при изменении — сохраняет обратно.
+- Старый <code>SecurityContextPersistenceFilter</code> делал <code>saveSecurityContext()</code> после каждого запроса (даже если не изменился) — лишняя запись в сессию/БД.</p>
+<p>Стратегия хранения (<code>SecurityContextHolder.MODE_*</code>):
+- <strong><code>MODE_THREADLOCAL</code></strong> (по умолчанию) — контекст привязан к текущему потоку: каждый HTTP-запрос обрабатывается одним потоком, поэтому контекст «виден» во всём колстеке запроса;
+- <strong><code>MODE_INHERITABLETHREADLOCAL</code></strong> — контекст наследуют дочерние потоки (осторожно с пулами);
+- <strong><code>MODE_GLOBAL</code></strong> — один на JVM (редко нужно).</p>
+<p>Последствия для многопоточности: в <code>@Async</code>, CompletableFuture с ForkJoinPool и listener'ах Kafka контекст <strong>не доступен</strong> — потоки другие. Решения: <code>DelegatingSecurityContextAsyncTaskExecutor</code>, <code>DelegatingSecurityContextExecutor</code>, перенос данных явно.</p>
+<pre><code class="language-java">Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+String login = auth.getName();                        // principal.getUsername()
+boolean admin = auth.getAuthorities().stream()
+    .anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;));
+</code></pre>
+<p>В контроллере проще: параметр метода <code>@AuthenticationPrincipal UserDetails user</code> или <code>Principal principal</code> — Spring сам достанет из контекста.</p>
+<h3 id="5-securityfilterchain-websecurityconfigureradapter">5. Как настроить SecurityFilterChain и что изменилось по сравнению с WebSecurityConfigurerAdapter</h3>
+<p>С Spring Security 5.7+ (и полностью в Spring Boot 3) конфигурация через наследование <code>WebSecurityConfigurerAdapter</code> <strong>удалена</strong> — теперь декларативная сборка бина <code>SecurityFilterChain</code>:</p>
+<pre><code class="language-java">@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain apiChain(HttpSecurity http, JwtAuthFilter jwt) throws Exception {
+        http
+            .csrf(AbstractHttpConfigurer::disable)            // для stateless REST API
+            .cors(Customizer.withDefaults())                   // берём CorsConfigurationSource
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers(&quot;/api/auth/**&quot;, &quot;/actuator/health&quot;).permitAll()
+                .requestMatchers(HttpMethod.GET, &quot;/api/products/**&quot;).permitAll()
+                .requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+                .anyRequest().authenticated())
+            .sessionManagement(s -&gt;
+                s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // JWT
+            .exceptionHandling(e -&gt; e
+                .authenticationEntryPoint(rest401())           // 401 JSON вместо redirect
+                .accessDeniedHandler(rest403()))               // 403 JSON
+            .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+}
+</code></pre>
+<p>Ключевые изменения по сравнению с адаптером: несколько <code>SecurityFilterChain</code> можно объявить как несколько бинов с <code>securityMatcher(...)</code> (например, отдельная цепочка для API и для админки); DSL-методы принимают <code>Customizer</code>; <code>authorizeRequests</code> заменён на <code>authorizeHttpRequests</code> с новым <code>AuthorizationManager</code> и <code>requestMatchers</code> (вместо <code>antMatchers</code>).</p>
+<h3 id="6-jwt-end-to-end">6. Как работает аутентификация по JWT end-to-end</h3>
+<p><strong>JWT (JSON Web Token)</strong> — самодостаточный подписанный токен из трёх частей Base64URL: <code>header.payload.signature</code>. Payload содержит claims (<code>sub</code> — субъект, <code>exp</code> — время жизни, <code>roles</code>). Подпись (HMAC или RSA/ECDSA) гарантирует, что токен не подделан — серверу не нужно хранить сессию.</p>
+<p>Полный цикл:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant C as Client
+    participant AF as JwtAuthFilter
+    participant S as SecurityContextHolder
+    participant CTRL as Controller
+
+    rect rgb(245,248,255)
+    Note over C,CTRL: 1. Login
+    C-&gt;&gt;CTRL: POST /auth/login (login, password)
+    CTRL--&gt;&gt;C: 200 { access_token (15min), refresh_token (7d) }
+    end
+
+    rect rgb(255,252,240)
+    Note over C,CTRL: 2. Authenticated request
+    C-&gt;&gt;AF: GET /api/orders (Bearer &lt;at&gt;)
+    AF-&gt;&gt;AF: validate signature + exp
+    AF-&gt;&gt;S: setAuthentication(claims)
+    AF-&gt;&gt;CTRL: doFilter (chain continues)
+    CTRL--&gt;&gt;C: 200 [orders]
+    end
+
+    rect rgb(255,245,245)
+    Note over C,CTRL: 3. Token expired → refresh
+    C-&gt;&gt;AF: GET /api/orders (Bearer &lt;expired&gt;)
+    AF--&gt;&gt;C: 401 Unauthorized
+    C-&gt;&gt;CTRL: POST /auth/refresh (refresh_token)
+    CTRL--&gt;&gt;C: 200 { new_access, new_refresh }
+    end
+</pre>
+<ol>
+<li><strong>Логин</strong>: клиент POST /api/auth/login {login, password} → сервер проверяет через <code>AuthenticationManager</code> → генерирует access (15 мин) и refresh (7 дней) токены, подписанные секретом.</li>
+<li><strong>Запросы</strong>: клиент шлёт <code>Authorization: Bearer &lt;access-token&gt;</code>.</li>
+<li><strong>Фильтр</strong> (<code>OncePerRequestFilter</code>) до <code>UsernamePasswordAuthenticationFilter</code>: извлекает Bearer-токен, валидирует подпись/срок, достаёт claims, строит <code>Authentication</code> и кладёт в <code>SecurityContextHolder</code>.</li>
+<li>Дальше обычная авторизация по authorities.</li>
+</ol>
+<pre><code class="language-java">public class JwtAuthFilter extends OncePerRequestFilter {
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res,
+                                    FilterChain chain) throws IOException, ServletException {
+        String header = req.getHeader(&quot;Authorization&quot;);
+        if (header != null &amp;&amp; header.startsWith(&quot;Bearer &quot;)) {
+            Claims claims = jwt.parse(header.substring(7));     // подпись + exp
+            var auth = new UsernamePasswordAuthenticationToken(
+                claims.getSubject(), null,
+                ((List&lt;String&gt;) claims.get(&quot;roles&quot;)).stream()
+                    .map(SimpleGrantedAuthority::new).toList());
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        }
+        chain.doFilter(req, res);
+    }
+}
+</code></pre>
+<p>Плюсы JWT: stateless, масштабируется без sticky sessions, микросервисы валидируют токен без обращения к серверу аутентификации. </p>
+<p>Минусы: <strong>нельзя отозвать до exp</strong> (лечится коротким TTL access + refresh-механикой и blacklist'ом в Redis), размер больше session-id, данные в payload <strong>читаемы</strong> всеми (Base64 — не шифрование). Для конфиденциальности payload — использовать <strong>JWE</strong> (JSON Web Encryption), см. Q15.</p>
+<h3 id="7-passwordencoder-bcrypt">7. Как правильно хранить пароли: PasswordEncoder, BCrypt, соль</h3>
+<p><strong>Золотое правило: пароли никогда не хранятся в открытом виде и не хешируются MD5/SHA-одиночкой.</strong> Для паролей нужны <strong>адаптивные медленные хэши</strong>: BCrypt, SCrypt, Argon2. Они содержат <strong>соль</strong> (случайные данные, встроенные в результат хэша) и <strong>фактор стоимости</strong> — количество итераций, настраиваемое под рост вычислительных мощностей.</p>
+<pre><code class="language-java">PasswordEncoder encoder = new BCryptPasswordEncoder(12); // фактор стоимости 2^12 итераций
+
+String hash = encoder.encode(&quot;myPassword123&quot;);
+// $2a$12$X5... — алгоритм/фактор/соль зашиты в строку результата, соль хранить отдельно НЕ нужно
+
+boolean ok = encoder.matches(&quot;myPassword123&quot;, hash); // сравнение с постоянным временем
+</code></pre>
+<p>Особенности:
+- <strong>BCrypt</strong> — самая частая практика в Java (Spring: <code>PasswordEncoderFactories.createDelegatingPasswordEncoder()</code> выдаёт <code>{bcrypt}</code>-делегат, позволяющий смешивать форматы и мигрировать);
+- <strong>DelegatingPasswordEncoder</strong> позволяет менять алгоритм без перегенерации всех хэшей: новые записи — новый алгоритм, старые — валидируются по префиксу;
+- Проверка через <code>matches()</code> требует того же salt — поэтому он хранится вместе с хэшем;
+- <strong>Rehash on login</strong>: при успешном входе, если фактор стоимости устарел, можно перехэшировать пароль.</p>
+<p>Что НЕ делать: хранить пароль в БД открыто; <code>MD5/SHA-256</code> без соли и итераций (мгновенный перебор радужными таблицами); «своя криптография». Для Kafka/БД-паролей и секретов — это не про PasswordEncoder, а про хранилище секретов (Vault, Secrets Manager).</p>
+<h3 id="8-hasrole-hasauthority">8. В чём разница между hasRole и hasAuthority</h3>
+<p><code>GrantedAuthority</code> — единое понятие «право» (строка). <strong>Роли</strong> — конвенция поверх прав: роль <code>ADMIN</code> хранится как <code>ROLE_ADMIN</code>. Методы проверки:</p>
+<ul>
+<li><strong><code>hasAuthority("ADMIN")</code></strong> — точное сравнение строки authority: нужна ровно <code>ADMIN</code>;</li>
+<li><strong><code>hasRole("ADMIN")</code></strong> — автоматически добавляет префикс <code>ROLE_</code>: эквивалентно <code>hasAuthority("ROLE_ADMIN")</code>;</li>
+<li><strong><code>hasAnyRole("ADMIN", "USER")</code></strong>, <strong><code>hasAnyAuthority(...)</code></strong> — несколько вариантов;</li>
+<li><strong><code>@PreAuthorize("hasRole('ADMIN') and #id == authentication.principal.id")</code></strong> — SpEL в метод-секьюрити.</li>
+</ul>
+<pre><code class="language-java">// authorities пользователя: [ROLE_ADMIN, order:read]
+.requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)        // проверит ROLE_ADMIN
+.requestMatchers(&quot;/api/orders/**&quot;).hasAuthority(&quot;order:read&quot;) // тонкое право
+
+@PreAuthorize(&quot;@orderSecurity.isOwner(#orderId, authentication)&quot;)
+public OrderDto get(long orderId) { ... }                 // кастомный бин-вычислитель
+</code></pre>
+<p>Практика: роли — грубые категории (ADMIN/USER/MANAGER), authorities — точные права (<code>invoice:create</code>). Смешение приводит к багам: если <code>UserDetailsService</code> выдаёт <code>roles("ADMIN")</code> (→ <code>ROLE_ADMIN</code>), а проверка стоит <code>hasAuthority("ADMIN")</code> — доступ не будет получен никогда. Отладочный приём: логировать <code>authentication.getAuthorities()</code> при непонятных 403.</p>
+<h3 id="9-preauthorize-postauthorize-secured">9. Как работает метод-безопасность (@PreAuthorize, @PostAuthorize, @Secured)</h3>
+<p>Аннотации включаются <code>@EnableMethodSecurity</code> (в Boot 3; старое <code>@EnableGlobalMethodSecurity</code> — prePostEnabled и т.п.) и проверяются <strong>AOP-прокси</strong>: вызов метода проходит через interceptor с SpEL-оценкой выражения до/после выполнения.</p>
+<ul>
+<li><strong><code>@PreAuthorize</code></strong> — проверка <strong>до</strong> вызова; доступ к аргументам через <code>#имяПараметра</code>;</li>
+<li><strong><code>@PostAuthorize</code></strong> — проверка <strong>после</strong>; доступ к результату через <code>returnObject</code> (защита «могу видеть только свои объекты»);</li>
+<li><strong><code>@PostFilter</code>/<code>@PreFilter</code></strong> — фильтрация коллекций (дорого на больших данных);</li>
+<li><strong><code>@Secured("ROLE_ADMIN")</code></strong> — старый упрощённый вариант, только роли;</li>
+<li><strong><code>@RolesAllowed</code></strong> — JSR-250 стандартная аннотация.</li>
+</ul>
+<pre><code class="language-java">@Configuration
+@EnableMethodSecurity   // включает @PreAuthorize и friends
+public class MethodSecurityConfig { }
+
+@Service
+public class InvoiceService {
+
+    @PreAuthorize(&quot;hasRole('ACCOUNTANT') or hasAuthority('invoice:read')&quot;)
+    public Invoice get(long id) { ... }
+
+    @PostAuthorize(&quot;returnObject.ownerId == authentication.principal.id&quot;)
+    public Report readMy(long id) { ... }   // чужой отчёт -&gt; AccessDeniedException 403
+
+    @PreAuthorize(&quot;@acl.canWrite(#docId, authentication)&quot;)  // кастомный бин ACL
+    public void edit(long docId, DocDto dto) { ... }
+}
+</code></pre>
+<p>Тонкости: аннотации работают только через прокси. <strong>Self-invocation</strong>: <code>this.securedMethod()</code> из другого метода того же класса <strong>проигнорирует</strong> проверку прав (прокси не участвует) — та же проблема, что у <code>@Transactional</code>. Решение: вынести в отдельный бин или <code>AopContext.currentProxy()</code> (требует <code>@EnableMethodSecurity</code> + <code>exposeProxy</code>). Для REST-контроллеров предпочтительнее URL-правила, метод-секьюрити — для доменных сервисов, где одни и те же методы вызываются из разных мест.</p>
+<h3 id="10-csrf-">10. Что такое CSRF-атака и когда её нужно защищать</h3>
+<p><strong>CSRF (Cross-Site Request Forgery)</strong> — атака, при которой браузер жертвы отправляет запрос на ваш сайт <strong>с её же аутентификацией</strong> (cookie сессии приложится автоматически), потому что вредоносная страница инициировала POST, например <code>bank.com/transfer?to=hacker</code>. Сервер не может отличить «пользователь нажал кнопку» от «страница злоумышленника отправила форму» — куки-то валидные.</p>
+<p><strong>Защита — CSRF-токен</strong>: сервер выдаёт случайный токен (в сессии или cookie), клиент обязан вернуть его в каждом модифицирующем запросе (заголовок <code>X-CSRF-TOKEN</code> или поле формы). Токен с другого origin у злоумышленника недоступен из-за same-origin policy.</p>
+<pre><code class="language-java">// Для cookie-session веб-приложения CSRF защита ОБЯЗАТЕЛЬНА:
+http.csrf(csrf -&gt; csrf
+    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+    .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()));
+
+// Для stateless REST API с JWT в заголовке Authorization — CSRF невозможен:
+// браузер не приложит чужой JWT автоматически (это не cookie),
+// поэтому csrf можно отключать:
+http.csrf(AbstractHttpConfigurer::disable);
+</code></pre>
+<p>Ответ на собесе, который ценят: «CSRF актуален только для cookie-based аутентификации; token-in-header схемы (JWT Bearer) от CSRF не страдают, потому что атакующий не может заставить браузер автоматически подставить заголовок». В Spring Security 6 токены по умолчанию привязаны к сессии и используют <code>XorCsrfTokenRequestAttributeHandler</code> (защита от BREACH).</p>
+<h3 id="11-cors-csrf-cors-spring">11. Чем CORS отличается от CSRF и как настроить CORS в Spring</h3>
+<p><strong>CORS (Cross-Origin Resource Sharing)</strong> — это <strong>не защита от атакующего</strong>, а механизм <strong>разрешения</strong> браузеру делать запросы с другого origin (протокол+домен+порт). По умолчанию same-origin policy блокирует JS фронтенда <code>app.example.ru</code> при запросе к <code>api.example.ru</code>. Сервер должен явно разрешить: заголовки <code>Access-Control-Allow-Origin</code>, <code>-Methods</code>, <code>-Headers</code>; для запросов с нестандартными заголовками браузер сначала шлёт <strong>preflight OPTIONS</strong>.</p>
+<pre><code class="language-java">@Bean
+CorsConfigurationSource corsSource() {
+    CorsConfiguration cfg = new CorsConfiguration();
+    // setAllowedOrigins — точный список; НЕ &quot;*&quot; с credentials
+    cfg.setAllowedOrigins(List.of(&quot;https://app.example.ru&quot;));
+    // Альтернатива: setAllowedOriginPatterns — поддерживает pattern (например, &quot;*.example.ru&quot;)
+    // и безопасно работает с credentials (в отличие от &quot;*&quot; в setAllowedOrigins)
+    // cfg.setAllowedOriginPatterns(List.of(&quot;https://*.example.ru&quot;));
+    cfg.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;));
+    cfg.setAllowedHeaders(List.of(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;X-CSRF-TOKEN&quot;));
+    cfg.setAllowCredentials(true);        // куки/Authorization
+    cfg.setMaxAge(3600L);
+    UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();
+    src.registerCorsConfiguration(&quot;/api/**&quot;, cfg);
+    return src;
+}
+
+// В цепочке: .cors(Customizer.withDefaults()) — фильтр CorsFilter встанет первым
+</code></pre>
+<p>Резюме различий: <strong>CORS</strong> — «какому сайту разрешить пользоваться моим API» (сервер → браузер), <strong>CSRF</strong> — «как убедиться, что запрос сделал сам пользователь» (защита от подделки). Настройка в Spring: бин <code>CorsConfigurationSource</code> + <code>.cors()</code> в SecurityFilterChain, либо <code>@CrossOrigin</code> на контроллере (для мелких случаев), либо глобальный <code>WebMvcConfigurer#addCorsMappings</code> — но при использовании Spring Security security-конфигурация важнее MVC-шной.</p>
+<h3 id="12-spring-security-oauth2oidc-resource-server">12. Как в Spring Security настроить OAuth2/OIDC-вход и что такое resource server</h3>
+<p>Два разных режима интеграции с внешним identity-провайдером (Keycloak, Auth0, Google):</p>
+<ol>
+<li><strong>OAuth2 Login (клиент)</strong> — ваше приложение — веб-приложение, пользователи входят через провайдера: <code>spring-boot-starter-oauth2-client</code>, редирект на провайдера, авторизационный код, обмен на токены, сессия внутри вашего приложения.</li>
+</ol>
+<pre><code class="language-java">http.oauth2Login(o -&gt; o.userInfoEndpoint(u -&gt;
+        u.userService(customAuthoritiesMapper)));  // маппинг ролей из Keycloak
+</code></pre>
+<ol>
+<li><strong>Resource Server</strong> — ваше приложение — REST API, проверяющий чужие JWT: <code>spring-boot-starter-oauth2-resource-server</code>. Spring сам валидирует подпись (JWKS-эндпоинт провайдера) и создаёт <code>Authentication</code> из claims.</li>
+</ol>
+<pre><code class="language-java">http.oauth2ResourceServer(rs -&gt; rs.jwt(j -&gt; j
+    .decoder(JwtDecoders.fromIssuerLocation(&quot;https://idp.example.ru/realms/app&quot;)))
+);
+// authorities из claim realm_access.roles:
+@Bean
+JwtAuthenticationConverter jwtConverter() {
+    var conv = new JwtAuthenticationConverter();
+    conv.setJwtGrantedAuthoritiesConverter(token -&gt; {
+        var realm = (Map&lt;String, Object&gt;) token.getClaims().get(&quot;realm_access&quot;);
+        return ((List&lt;String&gt;) realm.get(&quot;roles&quot;)).stream()
+            .map(r -&gt; new SimpleGrantedAuthority(&quot;ROLE_&quot; + r)).toList();
+    });
+    return conv;
+}
+</code></pre>
+<p>Терминология для собеса: <strong>OIDC</strong> — слой идентификации поверх OAuth2 (id_token с юзером); <strong>issuer</strong> — адрес провайдера; <strong>JWKS</strong> — публичные ключи для проверки подписи; <strong>scopes</strong> — делегированные права API. Понимать, что JWT в этом сценарии — access-токен, выданный провайдером, а не вашим сервисом (как в self-signed JWT из вопрос 592).</p>
+<h3 id="13-oauth2-authorization-code-pkce-client-credentials-device-code">13. OAuth2-флоу детально: Authorization Code + PKCE, Client Credentials, Device Code</h3>
+<p><strong>Authorization Code + PKCE</strong> (для публичных клиентов: SPA, mobile):</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant C as Client (SPA/Mobile)
+    participant U as User (Browser)
+    participant P as Provider (IdP)
+
+    rect rgb(245,248,255)
+    Note over C,P: 1. Prepare PKCE + redirect
+    Note over C: code_verifier = random(43-128)&lt;br/&gt;code_challenge = SHA256(verifier)
+    C-&gt;&gt;U: redirect /authorize?code_challenge=...
+    end
+
+    rect rgb(255,252,240)
+    Note over U,P: 2. User login + code back
+    U-&gt;&gt;P: GET /authorize (user logs in)
+    P--&gt;&gt;U: 302 ?code=AUTH_CODE&amp;state=...
+    U-&gt;&gt;C: receive code (redirect)
+    end
+
+    rect rgb(245,255,245)
+    Note over C,P: 3. Token exchange (PKCE verify)
+    C-&gt;&gt;P: POST /token (code + code_verifier)
+    Note over P: verify: SHA256(verifier)==challenge?
+    P--&gt;&gt;C: 200 { access_token, refresh_token }
+    end
+</pre>
+<ol>
+<li>Клиент генерирует <code>code_verifier</code> (случайная строка 43–128 символов) и <code>code_challenge = BASE64URL(SHA256(code_verifier))</code>.</li>
+<li>Клиент редиректит на <code>/authorize?response_type=code&amp;client_id=...&amp;code_challenge=...&amp;code_challenge_method=S256&amp;state=...</code>.</li>
+<li>Пользователь логинится на провайдере, провайдер редиректит обратно с <code>?code=...&amp;state=...</code>.</li>
+<li>Клиент шлёт <code>/token</code> с <code>grant_type=authorization_code&amp;code=...&amp;code_verifier=...</code>.</li>
+<li>Провайдер проверяет: <code>SHA256(code_verifier) == code_challenge</code>? Да → выдаёт <code>access_token</code> + <code>refresh_token</code>.</li>
+</ol>
+<p><strong>Зачем PKCE</strong>: без него злоумышленник, перехватив <code>code</code> (например, через custom scheme <code>myapp://</code>), мог бы обменять его на токен. С PKCE обмен без <code>code_verifier</code> невозможен.</p>
+<p><strong>Client Credentials</strong> (service-to-service, без пользователя):
+1. Клиент шлёт <code>/token</code> с <code>grant_type=client_credentials&amp;client_id=...&amp;client_secret=...&amp;scope=...</code>.
+2. Провайдер проверяет credentials → выдаёт <code>access_token</code> (без <code>refresh_token</code>).
+3. Используется для машинных вызовов (API-to-API), не для пользователей.</p>
+<p><strong>Device Code</strong> (устройства без браузера: TV, IoT):
+1. Клиент шлёт <code>/device_authorization</code> с <code>client_id</code> → получает <code>device_code</code>, <code>user_code</code>, <code>verification_uri</code>.
+2. Пользователь вводит <code>user_code</code> на другом устройстве (с браузером).
+3. Клиент поллит <code>/token</code> с <code>grant_type=urn:ietf:params:oauth:grant-type:device_code&amp;device_code=...</code> до получения токена (с exponential backoff по <code>interval</code>).</p>
+<p><strong>Сравнение</strong>:
+| Флоу | Клиент | Пользователь | Сценарий |
+|---|---|---|---|
+| Auth Code + PKCE | Публичный (SPA, mobile) | Да | Веб-приложение, мобильное приложение |
+| Client Credentials | Конфиденциальный (сервис) | Нет | API-to-API, микросервисы |
+| Device Code | Публичный (TV, IoT) | Да (на другом устройстве) | Устройства без браузера |</p>
+<p><strong>В Spring Boot 3</strong>:</p>
+<pre><code class="language-java">// Authorization Code + PKCE (oauth2-client)
+http.oauth2Login(o -&gt; o
+    .authorizationEndpoint(a -&gt; a.baseUri(&quot;/auth&quot;))
+    .redirectionEndpoint(r -&gt; r.baseUri(&quot;/login/oauth2/code/myprovider&quot;)));
+
+// Client Credentials (oauth2-client как resource server для других)
+@Bean
+OAuth2ClientRegistrationRepository clientRegistrations() {
+    ClientRegistration reg = ClientRegistration.withRegistrationId(&quot;my-service&quot;)
+        .clientName(&quot;my-service&quot;)
+        .clientSecret(&quot;my-service-secret&quot;)  // plain string; {bcrypt} для зашифрованного
+        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+        .tokenUri(&quot;https://idp/token&quot;)
+        .scope(&quot;api:read&quot;)
+        .build();
+    return new InMemoryClientRegistrationRepository(reg);
+}
+</code></pre>
+<h3 id="14-refresh-token-rotation">14. Refresh Token Rotation: зачем, как работает, проблемы</h3>
+<p><strong>Refresh Token Rotation</strong> — при каждом использовании <code>refresh_token</code> провайдер выдаёт <strong>новый</strong> <code>refresh_token</code> и <strong>инвалидирует старый</strong>. Если старый пытаются использовать повторно (утёк) — провайдер <strong>отзывает всю цепочку</strong> токенов (detect stolen token).</p>
+<p><strong>Почему важно</strong>:
+- Обычный <code>refresh_token</code> живёт долго (30–90 дней). Если он утёк — злоумышленник получает доступ всё это время.
+- С rotation: если утёкший <code>refresh_token</code> используют <strong>после</strong> того, как легитимный клиент уже получил новый — провайдер понимает, что токен украден, и <strong>отзывает всю сессию</strong>.</p>
+<p><strong>Как работает (псевдокод)</strong>:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+stateDiagram-v2
+    [*] --&gt; Active: RT issued
+    Active --&gt; Rotated: client uses RT (POST /token)
+    Rotated --&gt; [*]: RT_NEW issued, RT_OLD invalidated
+    Active --&gt; Revoked: stolen RT used after rotation
+    Rotated --&gt; Revoked: replay attack detected
+    Revoked --&gt; [*]: entire token family revoked
+    classDef s0 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef s1 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef s2 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    state &quot;Active&quot; as Active
+    state &quot;Rotated&quot; as Rotated
+    state &quot;Revoked&quot; as Revoked
+    class Active s0
+    class Rotated s1
+    class Revoked s2
+</pre>
+<pre><code>// Клиент: POST /token
+// { grant_type: &quot;refresh_token&quot;, refresh_token: &quot;RT_OLD&quot; }
+
+// Провайдер:
+1. Найти RT_OLD в хранилище.
+2. Если RT_OLD уже использован (rotated) → УТЁК → отозвать все токены сессии.
+3. Если RT_OLD активен:
+   a. Пометить RT_OLD как использованный.
+   b. Создать RT_NEW.
+   c. Выдать: { access_token: &quot;AT_NEW&quot;, refresh_token: &quot;RT_NEW&quot; }.
+</code></pre>
+<p><strong>Проблемы</strong>:
+- <strong>Race condition</strong>: если два клиента используют один <code>refresh_token</code> одновременно (например, десктоп + мобильный) — один из них получит <code>invalid_grant</code>. Решение: <strong>family ID</strong> (цепочка rotation) + <strong>grace period</strong> (старый токен валиден N секунд после rotation).
+- <strong>Идемпотентность</strong>: повторный запрос с тем же <code>refresh_token</code> в grace period → выдаём тот же новый токен (не создаём новый).
+- <strong>Хранение</strong>: <code>refresh_token</code> нужно хранить на сервере (в отличие от JWT access). Использовать <strong>Redis</strong> (TTL = срок жизни) или <strong>БД</strong> (с индексом по token hash).</p>
+<p><strong>В Spring Security 6</strong>:</p>
+<pre><code class="language-java">// RefreshTokenRotation не встроена — нужно кастомный OAuth2AuthorizationService
+// или использовать Keycloak (встроенная rotation)
+</code></pre>
+<p><strong>Best practice</strong>:
+- <strong>Access token</strong>: 5–15 мин (JWT, stateless).
+- <strong>Refresh token</strong>: 7–30 дней (opaque, stateless на клиенте, stateful на сервере).
+- <strong>Rotation</strong>: обязательно для публичных клиентов.
+- <strong>Replay detection</strong>: если старый refresh token использовали после rotation → отозвать всё.</p>
+<h3 id="15-jwt-jws-vs-jwe-key-rotation-jwks-endpoint">15. JWT: JWS vs JWE, key rotation, JWKS endpoint</h3>
+<p><strong>JWS (JSON Web Signature)</strong> — JWT с <strong>подписью</strong> (HMAC, RSA, ECDSA). Гарантирует <strong>целостность</strong> и <strong>аутентичность</strong>, но <strong>не конфиденциальность</strong> (payload читается).</p>
+<p><strong>JWE (JSON Web Encryption)</strong> — JWT с <strong>шифрованием</strong> (RSA-OAEP, A256GCM). Гарантирует <strong>конфиденциальность</strong> (payload зашифрован), но <strong>не подпись</strong> (если не комбинировать: JWE + JWS = signed + encrypted).</p>
+<p><strong>Когда что</strong>:
+- <strong>Access token</strong> в API: <strong>JWS</strong> (RS256/ES256) — каждый сервис проверяет подпись, payload содержит claims (roles, sub).
+- <strong>Сенситивные данные</strong> в токене (email, phone): <strong>JWE</strong> или <strong>JWE+JWS</strong> — чтобы при перехвате не читали.
+- <strong>Refresh token</strong>: обычно <strong>opaque</strong> (не JWT), хранится на сервере.</p>
+<p><strong>Структура JWS</strong>:</p>
+<pre><code>eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzAwMDAwMDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+│                    │                          │
+Header (Base64URL)   Payload (Base64URL)        Signature
+{&quot;alg&quot;:&quot;RS256&quot;}      {&quot;sub&quot;:&quot;user123&quot;,&quot;exp&quot;:...} RSA signature
+</code></pre>
+<p><strong>Key Rotation</strong>:
+- <strong>Публичный ключ</strong> провайдера меняется периодически (ежемесячно, при компрометации).
+- <strong>JWKS (JSON Web Key Set)</strong> — endpoint <code>https://idp/.well-known/jwks.json</code>, содержит <strong>все</strong> активные публичные ключи (текущий + предыдущие).
+- <strong>Клиент</strong> кэширует JWKS и обновляет по TTL (обычно 1 час) или при <code>unknown kid</code>.
+- <strong><code>kid</code> (Key ID)</strong> — в header JWT, указывает <strong>каким</strong> ключом подписано. Клиент находит ключ по <code>kid</code> в JWKS.</p>
+<pre><code class="language-json">// JWKS response
+{
+  &quot;keys&quot;: [
+    {
+      &quot;kty&quot;: &quot;RSA&quot;,
+      &quot;kid&quot;: &quot;key-2026-01&quot;,
+      &quot;alg&quot;: &quot;RS256&quot;,
+      &quot;use&quot;: &quot;sig&quot;,
+      &quot;n&quot;: &quot;0vx7...&quot;,
+      &quot;e&quot;: &quot;AQAB&quot;
+    },
+    {
+      &quot;kty&quot;: &quot;RSA&quot;,
+      &quot;kid&quot;: &quot;key-2025-12&quot;,  // предыдущий (ещё валиден)
+      &quot;alg&quot;: &quot;RS256&quot;,
+      &quot;n&quot;: &quot;abc1...&quot;,
+      &quot;e&quot;: &quot;AQAB&quot;
+    }
+  ]
+}
+</code></pre>
+<p><strong>В Spring Boot 3</strong>:</p>
+<pre><code class="language-java">// Resource server: автоматически кэширует JWKS
+http.oauth2ResourceServer(rs -&gt; rs
+    .jwt(j -&gt; j
+        .jwtAuthenticationConverter(jwtConverter())
+        // NimbusJwtDecoder сам ходит на JWKS и кэширует
+        .decoder(JwtDecoders.fromIssuerLocation(&quot;https://idp.example.ru/realms/app&quot;))
+    )
+);
+
+// Custom cache TTL:
+@Bean
+NimbusJwtDecoder jwtDecoder() {
+    JWKSetSource&lt;RemoteJWKSet&gt; jwkSource = JWKSetSources
+        .from(RSAClient.create(&quot;https://idp/.well-known/jwks.json&quot;))
+        .withCache(new CachingJWKSetCache(3600, 86400)); // TTL 1h, max 1d
+    return NimbusJwtDecoder.withJwkSet(jwkSource.get()).build();
+}
+</code></pre>
+<p><strong>Типовые ошибки</strong>:
+- <strong>Не обновлять JWKS</strong> при ротации → <code>invalid signature</code>.
+- <strong><code>alg: none</code></strong> (CRITICAL): злоумышленник подделывает заголовок JWT, убирает подпись и ставит <code>alg: none</code> — невалидирующий декодер примет токен как легитимный. <strong>Никогда</strong> не принимать токены с <code>alg: none</code>. Spring <code>NimbusJwtDecoder</code> защищает по умолчанию (отклоняет <code>none</code>), но при кастомном парсинге — проверять.
+- <strong>Не проверять <code>iss</code></strong> (issuer) → токен от другого провайдера принят.
+- <strong>Не проверять <code>aud</code></strong> (audience) → токен для другого API принят.
+- <strong>Чувствительные данные в payload</strong>: помним, что payload — это <strong>Base64, а не шифрование</strong>. Пароли, PII, токены — <strong>никогда</strong> в claims JWS.</p>
+<h3 id="16-token-revocation-blacklist-vs-short-ttl-refresh">16. Token revocation: blacklist vs short TTL + refresh</h3>
+<p><strong>Проблема</strong>: JWT stateless — <strong>нельзя отозвать</strong> до <code>exp</code>. Пользователь сменил пароль, вышел из аккаунта, но access token (15 мин) всё ещё валиден.</p>
+<p><strong>Два подхода</strong>:</p>
+<p><strong>1. Blacklist (Redis)</strong>:
+- При logout/смене пароля: добавить <code>jti</code> (JWT ID) или <code>sub + iat</code> в <strong>Redis</strong> с TTL = оставшееся время жизни токена.
+- При каждом запросе: фильтр проверяет Redis — есть ли <code>jti</code> в blacklist?
+- <strong>Плюс</strong>: мгновенное отозвание.
+- <strong>Минус</strong>: каждый запрос → Redis (latency ~1–5 мс), Redis = single point of failure.</p>
+<pre><code class="language-java">// Logout:
+String jti = jwt.getJwtId();
+redis.opsForValue().set(&quot;revoked:&quot; + jti, &quot;1&quot;, jwt.getExpiresAt().toInstant().minus(Instant.now()));
+
+// Filter:
+String jti = jwt.getJwtId();
+if (redis.hasKey(&quot;revoked:&quot; + jti)) {
+    throw new BadCredentialsException(&quot;Token revoked&quot;);
+}
+</code></pre>
+<p><strong>2. Short TTL + Refresh</strong>:
+- <strong>Access token</strong>: 5–15 мин (малый TTL → окно отозвания мало).
+- <strong>Refresh token</strong>: 7–30 дней (хранится на сервере, можно отозвать мгновенно).
+- При logout: <strong>отозвать refresh token</strong> (удалить из Redis/БД) → access token умрёт через 5–15 мин.
+- <strong>Плюс</strong>: нет Redis-запроса на каждый request, stateless.
+- <strong>Минус</strong>: окно отозвания = TTL access (до 15 мин).</p>
+<p><strong>Сравнение</strong>:
+| | Blacklist | Short TTL + Refresh |
+|---|---|---|
+| Скорость отозвания | Мгновенная | До TTL access (5–15 мин) |
+| Нагрузка на Redis | Каждый request | Только при refresh/logout |
+| Stateless | Нет (Redis) | Да (access) |
+| Сложность | Средняя | Низкая |
+| Подходит для | Высокая безопасность (банки) | Обычные API |</p>
+<p><strong>Best practice 2026</strong>: <strong>Short TTL + Refresh</strong> для большинства API. <strong>Blacklist</strong> только для критичных (финансы, здоровье).</p>
+<h3 id="17-method-security-spel-custom-permissionevaluator-postfilter">17. Method Security глубже: SpEL, custom PermissionEvaluator, @PostFilter</h3>
+<p><strong>SpEL (Spring Expression Language)</strong> в <code>@PreAuthorize</code>/<code>@PostAuthorize</code>:</p>
+<pre><code class="language-java">@PreAuthorize(&quot;hasRole('ADMIN') or #id == authentication.principal.id&quot;)
+public Order get(long id) { ... }
+
+@PostAuthorize(&quot;returnObject.ownerId == authentication.principal.id or hasRole('ADMIN')&quot;)
+public Order update(OrderDto dto) { ... }
+
+// Доступ к аргументам: #id, #dto, #dto.field
+// Доступ к возвращаемому: returnObject, returnObject.field
+// Доступ к authentication: authentication.principal, authentication.authorities
+// Вызов бина: @myBean.method(#arg)
+</code></pre>
+<p><strong>Custom PermissionEvaluator</strong> (legacy API, Spring Security 5):</p>
+<pre><code class="language-java">@Component
+public class MyPermissionEvaluator implements PermissionEvaluator {
+    @Override
+    public boolean isGranted(F_permission permission, Authentication auth) {
+        // Кастомная логика
+        return auth.getAuthorities().stream()
+            .anyMatch(a -&gt; a.getAuthority().equals(permission.get()));
+    }
+    // hasPermission(Object targetDomainObject, Authentication auth, String permission)
+    // hasPermission(Class&lt;?&gt; targetDomainClass, Authentication auth, String permission)
+}
+</code></pre>
+<p><strong>Modern: AuthorizationManager (Spring Security 6)</strong>:</p>
+<pre><code class="language-java">// Method-level AuthorizationManager
+@Bean
+AuthorizationManager&lt;MethodInvocation&gt; myMethodAuthZManager() {
+    return (auth, invocation) -&gt; {
+        Method method = invocation.getMethod();
+        if (method.isAnnotationPresent(AdminOnly.class)) {
+            boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;));
+            return AuthorizationDecision.of(isAdmin);
+        }
+        return AuthorizationDecision.notAuthorized();
+    };
+}
+</code></pre>
+<p><strong>@PostFilter</strong> (фильтрация коллекции):</p>
+<pre><code class="language-java">@PostFilter(&quot;filterObject.ownerId == authentication.principal.id&quot;)
+public List&lt;Order&gt; getAll() {
+    return orderRepo.findAll(); // вернёт только свои заказы
+}
+
+@PostFilter(&quot;filterObject.status == 'PUBLISHED'&quot;)
+public List&lt;Article&gt; getPublished() {
+    return articleRepo.findAll(); // только опубликованные
+}
+</code></pre>
+<p><strong>Важно</strong>: <code>@PostFilter</code> фильтрует <strong>в памяти</strong> (после загрузки из БД) — <strong>дорого</strong> на больших данных. Лучше фильтровать в БД (WHERE).</p>
+<p><strong>Типовые ошибки</strong>:
+- <strong>Self-invocation</strong>: <code>this.method()</code> → прокси не срабатывает (та же проблема, что у <code>@Transactional</code>).
+- <strong><code>@PostFilter</code> на 100K строк</strong> → OOM.
+- <strong>SpEL injection</strong>: <code>@PreAuthorize("#userInput")</code> → <strong>критичная уязвимость</strong> (выполнение произвольного кода). <strong>Никогда</strong> не передавать пользовательский ввод в SpEL.</p>
+<h3 id="18-security-headers-csp-x-frame-options-hsts-permissions-policy">18. Security Headers: CSP, X-Frame-Options, HSTS, Permissions-Policy</h3>
+<p><strong>Security Headers</strong> — HTTP-заголовки, которые защищают браузер от атак (XSS, clickjacking, MITM).</p>
+<p><strong>Content-Security-Policy (CSP)</strong>:
+- Ограничивает, <strong>откуда</strong> браузер может загружать ресурсы (scripts, styles, images, fonts).
+- Защита от <strong>XSS</strong>: даже если злоумышленник внедрил <code>&lt;script&gt;</code> в DOM — браузер не выполнит его, если origin не в allowlist.</p>
+<pre><code>Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.example.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'
+</code></pre>
+<ul>
+<li><strong><code>default-src</code></strong> — fallback для всех типов.</li>
+<li><strong><code>script-src</code></strong> — откуда можно загружать скрипты.</li>
+<li><strong><code>'unsafe-inline'</code></strong> — разрешить inline-скрипты (небезопасно, но часто нужно для Angular/React).</li>
+<li><strong><code>'nonce-...'</code></strong> — разрешить конкретный inline-скрипт по nonce (лучше, чем <code>'unsafe-inline'</code>).</li>
+</ul>
+<p><strong>X-Frame-Options</strong>:
+- Запрещает встраивание страницы в <code>&lt;iframe&gt;</code> (защита от <strong>clickjacking</strong>).</p>
+<pre><code>X-Frame-Options: DENY        // нельзя встраивать нигде
+X-Frame-Options: SAMEORIGIN // можно только с того же origin
+</code></pre>
+<ul>
+<li><strong>Альтернатива</strong>: CSP <code>frame-ancestors 'none'</code> / <code>frame-ancestors https://trusted.com</code>.</li>
+</ul>
+<p><strong>Strict-Transport-Security (HSTS)</strong>:
+- Принудительно <strong>HTTPS</strong> (браузер автоматически редиректит HTTP → HTTPS).
+- Защита от <strong>MITM</strong> (man-in-the-middle) и <strong>SSL stripping</strong>.</p>
+<pre><code>Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+</code></pre>
+<ul>
+<li><strong><code>max-age</code></strong> — сколько секунд помнить (1 год = 31536000).</li>
+<li><strong><code>includeSubDomains</code></strong> — применять ко всем поддоменам.</li>
+<li><strong><code>preload</code></strong> — добавить в HSTS preload list (браузеры знают заранее).</li>
+</ul>
+<p><strong>Permissions-Policy</strong>:
+- Ограничивает <strong>features</strong> браузера (camera, microphone, geolocation, payment).</p>
+<pre><code>Permissions-Policy: camera=(), microphone=(), geolocation=(self &quot;https://maps.example.com&quot;)
+</code></pre>
+<p><strong>В Spring Security 6</strong>:</p>
+<pre><code class="language-java">http
+    .headers(h -&gt; h
+        .contentSecurityPolicy(csp -&gt; csp
+            .policyDirectives(&quot;default-src 'self'; script-src 'self'; img-src 'self' data:&quot;))
+        .frameOptions(f -&gt; f.deny())
+        .httpStrictTransportSecurity(hsts -&gt; hsts
+            .maxAge(Duration.ofDays(365))
+            .includeSubDomains(true))
+        .permissionsPolicy(pp -&gt; pp
+            .policy(&quot;camera=()&quot;)
+            .policy(&quot;microphone=()&quot;))
+    );
+</code></pre>
+<p><strong>Типовые ошибки</strong>:
+- <strong>CSP без <code>script-src</code></strong> → inline-скрипты блокируются (React/Angular не работают).
+- <strong>HSTS на HTTP-only</strong> → браузер не применит (HSTS только для HTTPS).
+- <strong>X-Frame-Options: DENY</strong> → нельзя встроить в <code>&lt;iframe&gt;</code> (если нужно — <code>SAMEORIGIN</code> или CSP <code>frame-ancestors</code>).</p>
+<h3 id="19-mtls-spring-boot-certificate-validation">19. mTLS в Spring Boot: настройка, certificate validation</h3>
+<p><strong>mTLS (mutual TLS)</strong> — <strong>взаимная</strong> аутентификация: клиент и сервер <strong>оба</strong> предъявляют сертификаты. Используется для <strong>service-to-service</strong> (микросервисы в Kubernetes, service mesh).</p>
+<p><strong>Отличие от обычного TLS</strong>:
+- <strong>Обычный TLS</strong>: клиент проверяет сертификат сервера, сервер <strong>не</strong> проверяет клиента.
+- <strong>mTLS</strong>: клиент проверяет сертификат сервера, <strong>и</strong> сервер проверяет сертификат клиента.</p>
+<p><strong>Настройка в Spring Boot (Tomcat)</strong>:</p>
+<pre><code class="language-yaml">server:
+  port: 8443
+  ssl:
+    key-store: classpath:keystore.p12
+    key-store-password: changeit
+    key-store-type: PKCS12
+    key-alias: my-service
+    # клиентский сертификат: none (не запрашивать) | wanted (запросить, но не требовать) | required (обязательно)
+    client-auth: wanted
+    trust-store: classpath:truststore.p12   # CA, которым подписаны клиентские сертификаты
+    trust-store-password: changeit
+</code></pre>
+<ul>
+<li><strong><code>client-auth: wanted</code></strong> — сервер запросит клиентский сертификат, но если клиент его не предоставит — запрос пройдёт <strong>без</strong> аутентификации.</li>
+<li><strong><code>client-auth: required</code></strong> — сертификат <strong>обязателен</strong> (без него → TLS handshake fails, соединение разрывается).</li>
+<li><strong><code>trust-store</code></strong> — хранилище CA-сертификатов, которым сервер <strong>доверяет</strong> при проверке клиентского сертификата.</li>
+</ul>
+<p><strong>Доступ к клиентскому сертификату в контроллере</strong>:</p>
+<pre><code class="language-java">@GetMapping(&quot;/secure&quot;)
+Map&lt;String, Object&gt; secure(HttpRequest request) {
+    // Tomcat хранит клиентские сертификаты в request attribute
+    X509Certificate[] certs = (X509Certificate[]) request
+        .getAttribute(&quot;javax.servlet.request.X509Certificate&quot;);
+    String clientCn = certs != null ? certs[0].getSubjectX500Principal().getName() : &quot;anonymous&quot;;
+    return Map.of(&quot;client&quot;, clientCn);
+}
+</code></pre>
+<p><strong>Кастомная валидация сертификата (например, проверка по SAN или CN)</strong>:</p>
+<pre><code class="language-java">@Bean
+WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; mTlsCustomizer() {
+    return factory -&gt; factory.addContextCustomizers(context -&gt; {
+        // Настройка custom TrustManager для валидации по SAN/CN
+        context.getProtocolHandler().setSSLEnabled(true);
+        // Валидация по SAN (modern clients не проверяют CN, только SAN)
+    });
+}
+</code></pre>
+<p><strong>В Kubernetes (Service Mesh)</strong>:
+- <strong>Istio/Linkerd</strong> автоматически настраивают mTLS между подами (sidecar proxy).
+- Приложение <strong>не</strong> видит TLS (sidecar перехватывает трафик).
+- <strong>Spring Boot</strong> работает на <strong>HTTP</strong> (8080), sidecar делает <strong>TLS</strong> (15001).
+- <strong>Cert-manager</strong> управляет вращением (rotation) сертификатов, внутренний CA подписывает.</p>
+<p><strong>Проблемы</strong>:
+- <strong>Сертификаты</strong>: нужно генерировать и вращать (rotating) сертификаты для каждого сервиса. Вне Kubernetes — <strong>cert-manager</strong> + <strong>Let's Encrypt</strong> (или internal CA).
+- <strong>CA chain</strong>: клиент должен доверять <strong>CA</strong>, который подписал сертификат сервера (и наоборот).
+- <strong>SAN (Subject Alternative Names)</strong>: modern clients <strong>не</strong> проверяют <code>CN</code>, только <code>SAN</code>.</p>
+<p><strong>Best practice</strong>:
+- <strong>В Kubernetes</strong>: использовать <strong>service mesh</strong> (Istio/Linkerd) — mTLS on by default, нет необходимости настраивать в приложении.
+- <strong>Вне Kubernetes</strong>: настроить mTLS в Tomcat/Netty, использовать <strong>cert-manager</strong> для управления сертификатами.</p>
+<h3 id="20-owasp-top-10-spring-">20. OWASP Top 10: применение к Spring-приложениям</h3>
+<p><strong>OWASP Top 10</strong> — список 10 самых критичных уязвимостей веб-приложений. Применение к Spring:</p>
+<ol>
+<li><strong>Broken Access Control</strong> (нарушение контроля доступа):</li>
+<li><strong>Проблема</strong>: пользователь A видит данные пользователя B (IDOR).</li>
+<li>
+<p><strong>Защита</strong>: <code>@PreAuthorize("returnObject.ownerId == authentication.principal.id")</code>, URL-правила, <strong>не</strong> полагаться на frontend-скрытие.</p>
+</li>
+<li>
+<p><strong>Cryptographic Failures</strong> (криптографические сбои):</p>
+</li>
+<li><strong>Проблема</strong>: передача/хранение чувствительных данных в открытом виде.</li>
+<li>
+<p><strong>Защита</strong>: <strong>HTTPS</strong> (HSTS), <strong>BCrypt/Argon2</strong> для паролей, <strong>AES-256</strong> для данных, <strong>не</strong> логировать токены/пароли.</p>
+</li>
+<li>
+<p><strong>Injection</strong> (инъекции):</p>
+</li>
+<li><strong>Проблема</strong>: SQL injection, NoSQL injection, command injection.</li>
+<li>
+<p><strong>Защита</strong>: <strong>Parameterized queries</strong> (JPA <code>@Query</code> с <code>:param</code>), <strong>не</strong> конкатенация SQL, <strong>input validation</strong> (<code>@Valid</code>, <code>@Pattern</code>).</p>
+</li>
+<li>
+<p><strong>Insecure Design</strong> (ненадёжный дизайн):</p>
+</li>
+<li><strong>Проблема</strong>: отсутствие rate limiting, отсутствие audit log, отсутствие MFA.</li>
+<li>
+<p><strong>Защита</strong>: <strong>Rate limiting</strong> (Bucket4j, Redis), <strong>audit log</strong> (кто, что, когда), <strong>MFA</strong> для критичных операций.</p>
+</li>
+<li>
+<p><strong>Security Misconfiguration</strong> (ошибки конфигурации):</p>
+</li>
+<li><strong>Проблема</strong>: открытые actuator endpoints, debug mode, default credentials.</li>
+<li>
+<p><strong>Защита</strong>: <strong>закрыть</strong> <code>/actuator/**</code> (только <code>/health</code> публичный), <strong>выключить</strong> debug, <strong>сменить</strong> default passwords.</p>
+</li>
+<li>
+<p><strong>Vulnerable Components</strong> (уязвимые компоненты):</p>
+</li>
+<li><strong>Проблема</strong>: использование библиотек с известными CVE.</li>
+<li>
+<p><strong>Защита</strong>: <strong>Dependabot/Renovate</strong> (авто-обновление), <strong>OWASP Dependency-Check</strong> (CI), <strong>Snyk</strong>.</p>
+</li>
+<li>
+<p><strong>Authentication Failures</strong> (сбои аутентификации):</p>
+</li>
+<li><strong>Проблема</strong>: weak password policy, отсутствие lockout, отсутствие MFA.</li>
+<li>
+<p><strong>Защита</strong>: <strong>BCrypt/Argon2</strong>, <strong>rate limiting</strong> на <code>/login</code>, <strong>MFA</strong> (TOTP), <strong>account lockout</strong> после N попыток.</p>
+</li>
+<li>
+<p><strong>Integrity Failures</strong> (сбои целостности):</p>
+</li>
+<li><strong>Проблема</strong>: unsafe deserialization, отсутствие CSRF.</li>
+<li>
+<p><strong>Защита</strong>: <strong>CSRF token</strong> (Spring Security), <strong>безопасная десериализация</strong> (whitelist классов), <strong>signed cookies</strong>.</p>
+</li>
+<li>
+<p><strong>Logging Failures</strong> (сбои логирования):</p>
+</li>
+<li><strong>Проблема</strong>: отсутствие audit log, отсутствие correlation ID.</li>
+<li>
+<p><strong>Защита</strong>: <strong>structured logging</strong> (JSON), <strong>MDC</strong> (trace_id, user_id), <strong>audit log</strong> для критичных операций.</p>
+</li>
+<li>
+<p><strong>Server-Side Request Forgery (SSRF)</strong> — <strong>не входит в официальный OWASP Top 10 2021</strong>, но является отдельной критичной категорией:</p>
+<ul>
+<li><strong>Проблема</strong>: приложение делает запросы по URL из пользовательского ввода (внутренние сервисы).</li>
+<li><strong>Защита</strong>: <strong>allowlist</strong> доменов, <strong>запрет</strong> internal IP (10.x, 172.x, 192.168.x), <strong>не</strong> передавать пользовательский URL напрямую.</li>
+<li><strong>Для собеса</strong>: если спросят «а где SSRF в Top 10?» — отвечать «SSRF не в официальном Top 10 2021, это отдельная категория, часто упоминается в OWASP API Security Top 10».</li>
+</ul>
+</li>
+</ol>
+<p><strong>В Spring Boot 3</strong>:</p>
+<pre><code class="language-java">// Rate limiting (Bucket4j)
+@Bean
+public RequestRateLimiter rateLimiter() {
+    return new RequestRateLimiter() {
+        public Mono&lt;Boolean&gt; requestAllowed(String routeId, String id) {
+            // Redis-based rate limiting
+            return Mono.fromCallable(() -&gt; redisRateLimiter.tryAcquire(routeId, id));
+        }
+    };
+}
+
+// Audit logging
+@Aspect
+@Component
+public class AuditAspect {
+    @Around(&quot;@annotation(Audited)&quot;)
+    public Object audit(ProceedingJoinPoint pjp) throws Throwable {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        log.info(&quot;AUDIT: user={} action={} args={}&quot;, auth.getName(), pjp.getSignature(), pjp.getArgs());
+        return pjp.proceed();
+    }
+}
+</code></pre>
+<h3 id="21-session-fixation-session-hijacking">21. Session fixation и session hijacking: защита</h3>
+<p><strong>Session Fixation</strong>:
+- <strong>Атака</strong>: злоумышленник <strong>задаёт</strong> session ID жертве (например, через URL <code>?JSESSIONID=ATTACKER_ID</code>), жертва логинится, злоумышленник получает доступ к сессии.
+- <strong>Защита</strong>: <strong>смена session ID</strong> после логина (Spring Security делает это автоматически при <code>sessionFixation().migrateSession()</code>).</p>
+<pre><code class="language-java">http.sessionManagement(s -&gt; s
+    .sessionFixation(f -&gt; f.migrateSession())  // смена ID после логина
+    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
+</code></pre>
+<p><strong>Session Hijacking</strong>:
+- <strong>Атака</strong>: злоумышленник <strong>перехватывает</strong> session ID (через XSS, MITM, sniffing) и использует его.
+- <strong>Защита</strong>:
+  - <strong>HTTPS</strong> (HSTS) — защита от MITM.
+  - <strong>HttpOnly</strong> cookie — защита от XSS (<code>document.cookie</code> недоступен).
+  - <strong>Secure</strong> flag — cookie только по HTTPS.
+  - <strong>Short TTL</strong> — сессия живёт 30–60 мин, не 30 дней.
+  - <strong>IP binding</strong> (опционально) — сессия привязана к IP (проблемно за NAT).</p>
+<p><strong>В Spring Security 6</strong>:</p>
+<pre><code class="language-java">http.sessionManagement(s -&gt; s
+    .sessionFixation(f -&gt; f.migrateSession())
+    .maximumSessions(1)  // одна сессия на пользователя (новая вытесняет старую)
+    .sessionConcurrencyController(new MyConcurrencyController())
+);
+
+http.cookies(c -&gt; c
+    .session(s -&gt; s
+        .httpOnly(true)
+        .secure(true)
+        .sameSite(&quot;Lax&quot;))
+);
+</code></pre>
+<p><strong>SameSite cookie</strong>:
+- <strong><code>Strict</code></strong> — cookie <strong>не</strong> отправляется при cross-site запросах (максимальная защита от CSRF).
+- <strong><code>Lax</code></strong> — cookie отправляется при <strong>top-level navigation</strong> (GET), но <strong>не</strong> при POST (баланс).
+- <strong><code>None</code></strong> — cookie отправляется всегда (нужен <code>Secure</code> flag) — для cross-site API.</p>
+<p><strong>Best practice</strong>:
+- <strong>HttpOnly + Secure + SameSite=Lax</strong> для session cookie.
+- <strong>Migrate session</strong> после логина.
+- <strong>Maximum 1 session</strong> на пользователя (опционально).
+- <strong>Short TTL</strong> (30–60 мин) + <strong>sliding expiration</strong> (обновляется при активности).</p>
+<h3 id="22-password-storage-argon2-scrypt-rehash-on-login">22. Password storage: Argon2, SCrypt, rehash on login</h3>
+<p><strong>Argon2</strong> (winner Password Hashing Competition 2015):
+- <strong>Параметры</strong>: <code>memory</code> (KiB), <code>iterations</code>, <code>parallelism</code>.
+- <strong>Зачем</strong>: <strong>memory-hard</strong> (занимает много RAM) → <strong>не</strong> атакуется на GPU/ASIC (в отличие от BCrypt, который <strong>parallelizable</strong>).
+- <strong>В Java</strong>: <code>de.mkammerer:argon2-jvm</code> (JNI) или <code>org.bouncycastle:bcprov-jdk18on</code> (pure Java, медленнее).</p>
+<pre><code class="language-java">// Argon2 (Bouncy Castle)
+Argon2Generator generator = new Argon2Generator(
+    Argon2Generator.ARGON2_id,  // Argon2id (best)
+    65536,  // memory 64 MiB
+    3,      // iterations
+    4,      // parallelism
+    32);    // output length (bytes)
+
+String hash = generator.generateHex(&quot;password123&quot;);
+boolean matches = generator.matches(&quot;password123&quot;, hash);
+</code></pre>
+<p><strong>SCrypt</strong>:
+- <strong>Параметры</strong>: <code>N</code> (CPU/memory cost), <code>r</code> (block size), <code>p</code> (parallelism).
+- <strong>Зачем</strong>: <strong>memory-hard</strong>, но <strong>старее</strong> Argon2 (2009).
+- <strong>В Java</strong>: Bouncy Castle.</p>
+<pre><code class="language-java">// Bouncy Castle: SCrypt (не SCryptGenerator — такого класса нет)
+import org.bouncycastle.crypto.generators.SCrypt;
+import java.nio.charset.StandardCharsets;
+
+// N = 2^14 = 16384, r = 8, p = 1, salt 16 bytes, output 32 bytes
+byte[] salt = new byte[16]; // генерируется отдельно (SecureRandom)
+byte[] hash = SCrypt.generate(
+    &quot;password123&quot;.getBytes(StandardCharsets.UTF_8),
+    salt,
+    16384, 8, 1, 32
+);
+// Для проверки: SCrypt.generate(password, salt, N, r, p, len) == stored_hash
+// Соль хранится вместе с хэшем (как в BCrypt)
+</code></pre>
+<p><strong>Сравнение</strong>:
+| | BCrypt | SCrypt | Argon2 |
+|---|---|---|---|
+| Год | 1999 | 2009 | 2015 |
+| Memory-hard | Нет | Да | Да |
+| GPU-атака | Уязвим | Не уязвим | Не уязвим |
+| В Spring | Встроен | Bouncy Castle | Bouncy Castle |
+| Скорость | Средняя | Медленная | Настройка |</p>
+<p><strong>Rehash on login</strong>:
+- При успешном логине: если <strong>фактор стоимости</strong> устарел (например, BCrypt cost=10, а сейчас 12) → <strong>перехэшировать</strong> и сохранить.
+- <strong>Почему</strong>: позволяет <strong>постепенно</strong> повышать безопасность без <strong>принудительной</strong> смены паролей.</p>
+<pre><code class="language-java">// В AuthenticationProvider:
+public Authentication authenticate(Authentication auth) {
+    UserDetails user = userDetailsService.loadUserByUsername(auth.getName());
+    boolean matches = passwordEncoder.matches(auth.getCredentials().toString(), user.getPassword());
+    if (matches) {
+        // Rehash if cost factor changed
+        if (needsRehash(user.getPassword())) {
+            String newHash = passwordEncoder.encode(auth.getCredentials().toString());
+            userDetailsService.updatePassword(user.getUsername(), newHash);
+        }
+        return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+    }
+    throw new BadCredentialsException(&quot;Invalid password&quot;);
+}
+
+private boolean needsRehash(String hash) {
+    // Parse cost factor from hash and compare with current
+    return true; // example
+}
+</code></pre>
+<p><strong>Best practice 2026</strong>:
+- <strong>Argon2id</strong> (memory=64MiB, iterations=3, parallelism=4) для <strong>новых</strong> записей.
+- <strong>BCrypt</strong> (cost=12) для <strong>существующих</strong> (rehash on login).
+- <strong>DelegatingPasswordEncoder</strong> (<code>{argon2}</code>, <code>{bcrypt}</code>) для смешивания форматов.
+- <strong>Rehash on login</strong> для постепенной миграции.</p>
+<h3 id="23-security-events">23. Security events и аудит</h3>
+<p><strong>Security Events</strong> — события, которые нужно <strong>логировать</strong> и <strong>алертить</strong>:
+- <strong>Login</strong> (успех/неудача).
+- <strong>Logout</strong>.
+- <strong>Password change</strong>.
+- <strong>MFA</strong> (успех/неудача).
+- <strong>Access denied</strong> (403).
+- <strong>Privilege escalation</strong> (смена роли).
+- <strong>Session creation/expiration</strong>.
+- <strong>Token refresh</strong>.</p>
+<p><strong>Audit Log</strong> (в отличие от <strong>application log</strong>):
+- <strong>Иммутабельный</strong> (нельзя изменить/удалить).
+- <strong>Структурированный</strong> (JSON: <code>timestamp</code>, <code>user</code>, <code>action</code>, <code>resource</code>, <code>result</code>, <code>ip</code>).
+- <strong>Долгоживущий</strong> (1–7 лет, в зависимости от compliance).
+- <strong>Отдельное хранилище</strong> (Elasticsearch, SIEM: Splunk, Sumo Logic).</p>
+<p><strong>В Spring Security 6</strong>:</p>
+<pre><code class="language-java">// 1. Listener для security events
+@Component
+public class SecurityAuditListener {
+    @EventListener
+    public void onAuthenticationSuccess(AuthenticationSuccessEvent event) {
+        log.audit(&quot;LOGIN_SUCCESS&quot;, event.getAuthentication().getName(), 
+            RequestContextHolder.currentRequestAttributes());
+    }
+
+    @EventListener
+    public void onAuthenticationFailure(AuthenticationFailureEvent event) {
+        // AuthenticationFailureEvent — базовый класс для всех неудач (BadCredentials, Locked, Disabled)
+        log.audit(&quot;LOGIN_FAILURE&quot;, event.getAuthentication().getName(),
+            event.getException().getClass().getSimpleName(),
+            RequestContextHolder.currentRequestAttributes());
+    }
+
+    @EventListener
+    public void onAccessDenied(AccessDeniedEvent event) {
+        log.audit(&quot;ACCESS_DENIED&quot;, event.getAuthentication().getName(),
+            event.getDeniedAuthority(),
+            RequestContextHolder.currentRequestAttributes());
+    }
+}
+
+// 2. Audit logger (отдельный appender в Logback)
+// logback-spring.xml:
+// &lt;appender name=&quot;AUDIT&quot; class=&quot;ch.qos.logback.core.rolling.RollingFileAppender&quot;&gt;
+//     &lt;file&gt;logs/audit.log&lt;/file&gt;
+//     &lt;encoder&gt;&lt;pattern&gt;%d{ISO8601} %msg%n&lt;/pattern&gt;&lt;/encoder&gt;
+// &lt;/appender&gt;
+// &lt;logger name=&quot;AUDIT&quot; level=&quot;INFO&quot; additivity=&quot;false&quot;&gt;
+//     &lt;appender-ref ref=&quot;AUDIT&quot;/&gt;
+// &lt;/logger&gt;
+</code></pre>
+<p><strong>Compliance (GDPR, PCI-DSS, HIPAA)</strong>:
+- <strong>GDPR</strong>: логировать <strong>доступ</strong> к personal data, <strong>retention</strong> 1–7 лет.
+- <strong>PCI-DSS</strong>: логировать <strong>все</strong> действия с <strong>картами</strong> (PAN, CVV), <strong>retention</strong> 1 год.
+- <strong>HIPAA</strong>: логировать <strong>доступ</strong> к <strong>медицинским</strong> данным, <strong>retention</strong> 6 лет.</p>
+<p><strong>Best practice</strong>:
+- <strong>Audit log</strong> для <strong>всех</strong> security events.
+- <strong>Separate storage</strong> (не в application log).
+- <strong>Immutable</strong> (append-only, no delete).
+- <strong>Alerting</strong> на <strong>anomalies</strong> (много login failures, access denied из нового IP).</p>
+<h3 id="24-spring-security-unit-integration">24. Как тестировать Spring Security (Unit и Integration)</h3>
+<p>Тестирование безопасности делится на проверку конфигурации и проверку бизнес-логики с учётом прав.</p>
+<p><strong>1. Интеграционные тесты контроллеров (<code>@WebMvcTest</code>)</strong></p>
+<pre><code class="language-java">@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+
+    @Autowired MockMvc mockMvc;
+
+    @Test
+    @WithMockUser(username = &quot;admin&quot;, roles = {&quot;ADMIN&quot;})
+    void adminCanAccessOrders() throws Exception {
+        mockMvc.perform(get(&quot;/api/orders&quot;))
+               .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymousGets401() throws Exception {
+        mockMvc.perform(get(&quot;/api/orders&quot;))
+               .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = &quot;user&quot;, roles = {&quot;USER&quot;})
+    void userGets403OnAdminEndpoint() throws Exception {
+        mockMvc.perform(get(&quot;/api/admin/orders&quot;))
+               .andExpect(status().isForbidden());
+    }
+}
+</code></pre>
+<p><strong>2. Тестирование CSRF-защиты</strong></p>
+<pre><code class="language-java">import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
+@Test
+@WithMockUser
+void postWithCsrfSucceeds() throws Exception {
+    mockMvc.perform(post(&quot;/api/orders&quot;)
+            .with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(&quot;{}&quot;))
+           .andExpect(status().isCreated());
+}
+
+@Test
+@WithMockUser
+void postWithoutCsrfFails() throws Exception {
+    mockMvc.perform(post(&quot;/api/orders&quot;)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(&quot;{}&quot;))
+           .andExpect(status().isForbidden());
+}
+</code></pre>
+<p><strong>3. Тестирование кастомного JwtAuthFilter</strong></p>
+<pre><code class="language-java">@Test
+void jwtFilterSetsAuthentication() throws Exception {
+    mockMvc.perform(get(&quot;/api/me&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer &quot; + validJwtToken))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath(&quot;$.username&quot;).value(&quot;testuser&quot;));
+}
+
+@Test
+void jwtFilterRejectsExpiredToken() throws Exception {
+    mockMvc.perform(get(&quot;/api/me&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer &quot; + expiredJwtToken))
+           .andExpect(status().isUnauthorized());
+}
+</code></pre>
+<p><strong>Аннотации:</strong>
+- <strong><code>@WithMockUser</code></strong> — быстро, не требует <code>UserDetailsService</code>. Указывает username/roles/password.
+- <strong><code>@WithUserDetails</code></strong> — загружает реального пользователя через <code>UserDetailsService</code> (нужен <code>@MockBean</code> для репозитория).
+- <strong><code>@WithAnonymousUser</code></strong> — имитирует анонимный доступ.</p>
+<p><strong>Trade-offs:</strong>
+- <code>@WithMockUser</code>: быстро, изолировано, но не проверяет реальную логику загрузки из БД.
+- <code>@WithUserDetails</code>: точнее (реальные authorities из БД), но медленнее и требует моканых зависимостей.</p>
+<p><strong>Follow-up:</strong>
+- «А как протестировать кастомный <code>JwtAuthFilter</code>?» → Напрямую вызвать <code>doFilter()</code> с моком <code>HttpServletRequest</code> (заголовок <code>Authorization: Bearer ...</code>) и проверить, что в <code>SecurityContextHolder</code> появился нужный <code>Authentication</code>.
+- «Как тестировать OAuth2 login flow?» → <code>OAuth2AuthorizationRequestRedirectFilter</code> + mock <code>OAuth2AuthorizedClientService</code>; или <code>@SpringBootTest</code> + TestRestTemplate на реальную цепочку (wiremock для IdP).</p>
+<h3 id="25-reactive-security-webflux">25. Reactive Security (WebFlux)</h3>
+<p>В <strong>WebFlux</strong> (Project Reactor, non-blocking) Spring Security работает иначе:</p>
+<table>
+<thead>
+<tr>
+<th>Servlet (Spring MVC)</th>
+<th>Reactive (WebFlux)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SecurityFilterChain</code></td>
+<td><code>ServerSecurityFilterChain</code></td>
+</tr>
+<tr>
+<td><code>HttpSecurity</code></td>
+<td><code>ReactiveHttpSecurity</code></td>
+</tr>
+<tr>
+<td><code>SecurityContextHolder</code> (ThreadLocal)</td>
+<td><code>ReactiveSecurityContextHolder</code> (Reactor Context)</td>
+</tr>
+<tr>
+<td><code>OncePerRequestFilter</code></td>
+<td><code>WebFilter</code> / <code>WebFilterChain</code></td>
+</tr>
+<tr>
+<td><code>@EnableWebSecurity</code></td>
+<td><code>@EnableWebFluxSecurity</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ключевое отличие</strong>: <code>ReactiveSecurityContextHolder</code> <strong>не</strong> использует <code>ThreadLocal</code> — контекст передаётся через <strong>Reactor Context</strong> (иммутабельная цепочка <code>Mono</code>/<code>Flux</code>). Это значит:
+- Контекст <strong>не теряется</strong> при <code>publishOn</code> / <code>subscribeOn</code> (в отличие от Servlet + <code>@Async</code>).
+- Нет проблемы self-invocation с потоками.
+- Но: <strong>нельзя</strong> просто вызвать <code>SecurityContextHolder.getContext()</code> — нужно <code>ReactiveSecurityContextHolder.getContext()</code>.</p>
+<pre><code class="language-java">@Configuration
+@EnableWebFluxSecurity
+public class ReactiveSecurityConfig {
+
+    @Bean
+    ServerSecurityFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+        http
+            .csrf(csrf -&gt; csrf.disable())
+            .authorizeExchange(auth -&gt; auth
+                .pathMatchers(&quot;/api/public/**&quot;).permitAll()
+                .pathMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+                .anyExchange().authenticated())
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .oauth2ResourceServer(o -&gt; o.jwt());
+        return http.build();
+    }
+}
+
+// Доступ к Authentication в reactive-коде:
+Mono&lt;String&gt; currentUsername() {
+    return ReactiveSecurityContextHolder.getContext()
+        .map(ctx -&gt; ctx.getAuthentication().getName());
+}
+</code></pre>
+<p><strong>Когда использовать</strong>: high-load API с non-blocking I/O (WebFlux + R2DBC), WebSocket, SSE. Для typical CRUD REST — Spring MVC + <code>@Async</code> достаточно.</p>
+<p><strong>Trade-offs:</strong>
+- WebFlux: non-blocking, масштабируется на 10K+ concurrent connections с малым числом потоков. Но: сложнее отладка (stack trace через Mono/Flux), не все библиотеки reactive-ready.
+- Spring MVC + virtual threads (Java 21): синхронный код, масштабируется как reactive, проще ментальная модель.</p>
+<hr />
+<h2 id="common-pitfalls">Common Pitfalls (частые ошибки)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Симптомы</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>CORS после Security Filter Chain</strong></td>
+<td>Preflight OPTIONS → 403</td>
+<td><code>CorsFilter</code> должен быть <strong>первым</strong> (Spring Security делает это автоматически через <code>.cors(withDefaults())</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Забыт <code>.csrf().disable()</code> для stateless REST</strong></td>
+<td>403 на все POST/PUT/DELETE</td>
+<td>Для JWT Bearer-схемы CSRF невозможен → отключить</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>@PostFilter</code> на больших выборках</strong></td>
+<td>OOM, медленный ответ</td>
+<td>Фильтровать в БД (WHERE), не в памяти</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Хранение PII в JWT payload</strong></td>
+<td>Утечка данных при перехвате</td>
+<td>Payload — Base64, <strong>не</strong> шифрование. Только claims (sub, roles, exp)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Self-invocation в Method Security</strong></td>
+<td><code>@PreAuthorize</code> игнорируется</td>
+<td>Вынести в отдельный бин или <code>AopContext.currentProxy()</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong><code>hasAuthority("ADMIN")</code> вместо <code>hasRole("ADMIN")</code></strong></td>
+<td>403 у ADMIN</td>
+<td><code>hasRole</code> добавляет <code>ROLE_</code> prefix; <code>hasAuthority</code> — точное совпадение</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong><code>alg: none</code> в JWT</strong></td>
+<td>Подделка токена</td>
+<td>Проверять alg; <code>NimbusJwtDecoder</code> отклоняет по умолчанию</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Не проверять <code>iss</code> / <code>aud</code></strong></td>
+<td>Токен от другого провайдера принят</td>
+<td>Валидировать issuer и audience в <code>JwtAuthenticationConverter</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Session fixation</strong></td>
+<td>Злоумышленник задаёт session ID</td>
+<td><code>sessionFixation().migrateSession()</code> (по умолчанию в Spring Security 6)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Открытые actuator endpoints</strong></td>
+<td>Утечка env, beans, mappings</td>
+<td><code>management.endpoints.web.exposure.include=health,info</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

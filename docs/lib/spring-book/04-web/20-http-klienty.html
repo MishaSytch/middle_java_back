@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 20. HTTP-клиенты: `RestClient`, HTTP-интерфейсы, таймауты и устойчивость</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 20. HTTP-клиенты: `RestClient`, HTTP-интерфейсы, таймауты и устойчивость</h1>
+</header>
+<main>
+<h1 id="20-http-restclient-http-">Глава 20. HTTP-клиенты: <code>RestClient</code>, HTTP-интерфейсы, таймауты и устойчивость</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3 часа
+<strong>Цель:</strong> ходить во внешние сервисы так, чтобы падение соседа не уронило вас: правильные таймауты, пулы, retry, circuit breaker и наблюдаемость.</p>
+</blockquote>
+<h2 id="201-2026">20.1. Ландшафт клиентов (и что выбирать в 2026)</h2>
+<table>
+<thead>
+<tr>
+<th>Клиент</th>
+<th>Модель</th>
+<th>Статус</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RestClient</code></td>
+<td>синхронный, fluent</td>
+<td><strong>рекомендуется</strong></td>
+<td>imperative-стек (наш случай)</td>
+</tr>
+<tr>
+<td>HTTP-интерфейсы (<code>@HttpExchange</code>)</td>
+<td>декларативный</td>
+<td><strong>рекомендуется</strong></td>
+<td>много клиентов, «интерфейс вместо кода»</td>
+</tr>
+<tr>
+<td><code>WebClient</code></td>
+<td>реактивный</td>
+<td>актуален</td>
+<td>WebFlux, стриминг, много параллельных вызовов</td>
+</tr>
+<tr>
+<td><code>RestTemplate</code></td>
+<td>синхронный, старый</td>
+<td><strong>deprecated в документации 7.0</strong>, <code>@Deprecated</code> в 7.1</td>
+<td>legacy-код</td>
+</tr>
+<tr>
+<td>OpenFeign (Spring Cloud)</td>
+<td>декларативный</td>
+<td>актуален</td>
+<td>Cloud-стек</td>
+</tr>
+</tbody>
+</table>
+<p>🎯 Официальная позиция Spring: <code>RestTemplate</code> «feature complete» и не развивается; новый код — <code>RestClient</code> или HTTP-интерфейсы. В Boot 4 они вынесены в отдельный стартер <strong><code>spring-boot-starter-restclient</code></strong>.</p>
+<h2 id="202-restclient">20.2. <code>RestClient</code>: полный рабочий пример</h2>
+<pre><code class="language-java">@Configuration(proxyBeanMethods = false)
+class ClientsConfig {
+
+    @Bean
+    RestClient paymentsClient(RestClient.Builder builder, PaymentProperties props) {
+        return builder
+            .baseUrl(props.url())
+            .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+            .defaultHeader(&quot;X-App&quot;, &quot;taskflow&quot;)
+            .requestFactory(ClientHttpRequestFactoryBuilder.httpComponents()   // Apache HttpClient 5: пул
+                    .build(ClientHttpRequestFactorySettings.defaults()
+                            .withConnectTimeout(Duration.ofSeconds(2))
+                            .withReadTimeout(Duration.ofSeconds(5))))
+            .requestInterceptor((request, body, execution) -&gt; {
+                var id = MDC.get(&quot;requestId&quot;);
+                if (id != null) request.getHeaders().add(&quot;X-Request-Id&quot;, id);
+                return execution.execute(request, body);
+            })
+            .build();
+    }
+}
+</code></pre>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+class PaymentsGateway {
+    private final RestClient paymentsClient;
+
+    public Receipt charge(ChargeRequest req) {
+        return paymentsClient.post()
+                .uri(&quot;/v1/charges&quot;)
+                .header(&quot;Idempotency-Key&quot;, req.idempotencyKey())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(req)
+                .retrieve()
+                .onStatus(HttpStatusCode::is4xxClientError, (request, response) -&gt; {
+                    var problem = response.bodyTo(ProblemDetail.class);
+                    throw new PaymentRejectedException(problem == null ? &quot;отклонено&quot; : problem.getDetail());
+                })
+                .onStatus(HttpStatusCode::is5xxServerError, (request, response) -&gt; {
+                    throw new PaymentUnavailableException(&quot;Шлюз недоступен: &quot; + response.getStatusCode());
+                })
+                .body(Receipt.class);
+    }
+
+    public Optional&lt;Receipt&gt; find(String id) {
+        return paymentsClient.get().uri(&quot;/v1/charges/{id}&quot;, id)
+                .exchange((request, response) -&gt; response.getStatusCode().value() == 404
+                        ? Optional.empty()
+                        : Optional.ofNullable(response.bodyTo(Receipt.class)));
+    }
+
+    public List&lt;Receipt&gt; list(String owner) {
+        return paymentsClient.get()
+                .uri(b -&gt; b.path(&quot;/v1/charges&quot;).queryParam(&quot;owner&quot;, owner).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference&lt;List&lt;Receipt&gt;&gt;() {});
+    }
+}
+</code></pre>
+<p>Ключевые моменты:
+* <code>retrieve()</code> — «обычный» путь с автоматическим броском на 4xx/5xx; <code>exchange()</code> — полный контроль (не забудьте закрыть/прочитать ответ).
+* <code>ParameterizedTypeReference</code> — для дженериков (<code>List&lt;T&gt;</code>), иначе erasure.
+* <strong>Таймауты обязательны.</strong> Без них один зависший сосед исчерпает пул потоков/соединений и уронит ваш сервис.
+* <code>ClientHttpRequestFactoryBuilder</code> <strong>[Boot 3.4+/4.x]</strong> — единый способ выбрать движок: <code>jdk()</code>, <code>httpComponents()</code>, <code>jetty()</code>, <code>reactor()</code>, <code>simple()</code>.
+* <strong>[4.x]</strong> при <code>spring.threads.virtual.enabled=true</code> авто-конфигурируемый JDK <code>HttpClient</code> использует виртуальные потоки.</p>
+<h3 id="_1">Пул соединений</h3>
+<pre><code class="language-java">@Bean
+ClientHttpRequestFactory requestFactory() {
+    var cm = PoolingHttpClientConnectionManagerBuilder.create()
+            .setMaxConnTotal(200)
+            .setMaxConnPerRoute(50)                       // ← дефолт 5! главная причина «тормозит под нагрузкой»
+            .setDefaultConnectionConfig(ConnectionConfig.custom()
+                    .setConnectTimeout(Timeout.ofSeconds(2))
+                    .setSocketTimeout(Timeout.ofSeconds(5))
+                    .setValidateAfterInactivity(TimeValue.ofSeconds(10))
+                    .build())
+            .build();
+    var client = HttpClients.custom()
+            .setConnectionManager(cm)
+            .evictIdleConnections(TimeValue.ofMinutes(1))
+            .build();
+    return new HttpComponentsClientHttpRequestFactory(client);
+}
+</code></pre>
+<p>🎯 <code>maxConnPerRoute</code> по умолчанию в Apache HttpClient — <strong>5</strong>. Это классическая причина «сервис ходит в соседа только 5 запросами параллельно».</p>
+<h2 id="203-http-">20.3. HTTP-интерфейсы: декларативные клиенты</h2>
+<pre><code class="language-java">@HttpExchange(url = &quot;/v1/charges&quot;, accept = &quot;application/json&quot;, contentType = &quot;application/json&quot;)
+public interface PaymentsApi {
+    @PostExchange
+    Receipt charge(@RequestBody ChargeRequest req, @RequestHeader(&quot;Idempotency-Key&quot;) String key);
+
+    @GetExchange(&quot;/{id}&quot;)
+    Receipt get(@PathVariable String id);
+
+    @GetExchange
+    List&lt;Receipt&gt; list(@RequestParam String owner);
+
+    @DeleteExchange(&quot;/{id}&quot;)
+    void cancel(@PathVariable String id);
+}
+</code></pre>
+<p><strong>[4.x / Framework 7]</strong> групповая регистрация — не нужно руками создавать каждый прокси:</p>
+<pre><code class="language-java">@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(group = &quot;payments&quot;, types = {PaymentsApi.class, RefundsApi.class})
+@ImportHttpServices(group = &quot;crm&quot;,      types = {CrmApi.class})
+class HttpServicesConfig extends AbstractHttpServiceRegistrar {
+
+    @Bean
+    RestClientHttpServiceGroupConfigurer groupConfigurer(PaymentProperties props) {
+        return groups -&gt; groups
+            .filterByName(&quot;payments&quot;)
+            .forEachClient((group, builder) -&gt; builder
+                .baseUrl(props.url())
+                .defaultHeader(&quot;X-App&quot;, &quot;taskflow&quot;)
+                .requestFactory(paymentsRequestFactory()));
+    }
+}
+</code></pre>
+<p>Boot 4 добавляет автоконфигурацию и свойства для HTTP-клиентов (<code>spring.http.client.*</code>, групповые настройки базовых URL).</p>
+<p><strong>[3.5]</strong> регистрация вручную:</p>
+<pre><code class="language-java">@Bean
+PaymentsApi paymentsApi(RestClient paymentsClient) {
+    var adapter = RestClientAdapter.create(paymentsClient);
+    var factory = HttpServiceProxyFactory.builderFor(adapter).build();
+    return factory.createClient(PaymentsApi.class);
+}
+</code></pre>
+<p>Плюсы интерфейсов: контракт в одном месте, тестируемость (легко подменить моком), меньше boilerplate, поддержка <code>InputStream</code>/<code>OutputStream</code> <strong>[7.0]</strong>, версионирование API на клиенте.</p>
+<h2 id="204-retry-circuit-breaker-bulkhead">20.4. Устойчивость: таймауты → retry → circuit breaker → bulkhead</h2>
+<pre><code class="language-text">Таймаут (connect + read)  — обязательный минимум
+   ↓
+Retry с backoff + jitter  — только идемпотентные операции / с Idempotency-Key
+   ↓
+Circuit Breaker           — не долбить лежащего соседа
+   ↓
+Bulkhead / ConcurrencyLimit — изоляция ресурсов
+   ↓
+Fallback                  — деградация вместо ошибки
+</code></pre>
+<p><strong>[4.x] штатными средствами Framework 7:</strong></p>
+<pre><code class="language-java">@Configuration @EnableResilientMethods class ResilienceConfig {}
+
+@Service
+class PaymentsGateway {
+    @Retryable(includes = {IOException.class, PaymentUnavailableException.class},
+               maxAttempts = 3, delay = 200, multiplier = 2, maxDelay = 2000)
+    @ConcurrencyLimit(20)
+    public Receipt charge(ChargeRequest req) { ... }
+}
+</code></pre>
+<p><strong>[3.5]</strong> Spring Retry:</p>
+<pre><code class="language-java">@EnableRetry
+@Retryable(retryFor = IOException.class, maxAttempts = 3, backoff = @Backoff(delay = 200, multiplier = 2))
+public Receipt charge(...) { ... }
+@Recover Receipt fallback(IOException e, ChargeRequest req) { ... }
+</code></pre>
+<p>Circuit breaker — Resilience4j (<code>resilience4j-spring-boot3</code>):</p>
+<pre><code class="language-java">@CircuitBreaker(name = &quot;payments&quot;, fallbackMethod = &quot;fallback&quot;)
+@TimeLimiter(name = &quot;payments&quot;)
+public Receipt charge(...) { ... }
+</code></pre>
+<pre><code class="language-yaml">resilience4j.circuitbreaker.instances.payments:
+  slidingWindowSize: 50
+  failureRateThreshold: 50
+  waitDurationInOpenState: 10s
+  permittedNumberOfCallsInHalfOpenState: 5
+</code></pre>
+<p>🪤 <strong>Правила retry, которые нарушают чаще всего:</strong>
+1. Retry <strong>только</strong> для идемпотентных операций (GET, PUT, DELETE) или с идемпотентным ключом. Retry POST без ключа = двойное списание.
+2. Retry <strong>не</strong> на 4xx (кроме 408/429) — это ошибка запроса, повтор не поможет.
+3. Экспоненциальный backoff <strong>+ jitter</strong>, иначе синхронный «залп» от всех инстансов.
+4. Ограниченный бюджет повторов (retry budget), иначе retry усиливает аварию (retry storm).
+5. Retry снаружи транзакции (глава 13).
+6. Общий дедлайн запроса: суммарное время попыток &lt; таймаута клиента, который вас вызвал.</p>
+<h2 id="205">20.5. Наблюдаемость клиентских вызовов</h2>
+<p>Boot автоматически инструментирует <code>RestClient</code>/<code>RestTemplate</code>/<code>WebClient</code>, если в контексте есть <code>ObservationRegistry</code>:</p>
+<pre><code class="language-text">http.client.requests{method,uri,status,outcome,clientName}   — метрики + трейс-спан
+</code></pre>
+<ul>
+<li>W3C <code>traceparent</code> пропагируется автоматически (Micrometer Tracing) → сквозной трейс между сервисами.</li>
+<li><code>uri</code> тег должен быть <strong>шаблоном</strong> (<code>/v1/charges/{id}</code>), а не конкретным id — иначе взрыв кардинальности метрик. <code>RestClient</code> делает это правильно, если вы используете <code>uri("...{id}", id)</code>.</li>
+<li>Логируйте исходящие вызовы на DEBUG с временем и статусом, но <strong>не</strong> тела с секретами.</li>
+</ul>
+<h2 id="206">20.6. Тестирование клиентов</h2>
+<p><strong>Без сети — <code>MockRestServiceServer</code>:</strong></p>
+<pre><code class="language-java">@SpringBootTest
+class PaymentsGatewayTest {
+    @Autowired RestClient.Builder builder;
+    private MockRestServiceServer server;
+    private PaymentsGateway gateway;
+
+    @BeforeEach void setup() {
+        var b = builder.baseUrl(&quot;http://payments&quot;);
+        server = MockRestServiceServer.bindTo(b).build();
+        gateway = new PaymentsGateway(b.build());
+    }
+
+    @Test void parsesReceipt() {
+        server.expect(requestTo(&quot;http://payments/v1/charges&quot;))
+              .andExpect(method(HttpMethod.POST))
+              .andRespond(withSuccess(&quot;&quot;&quot;
+                  {&quot;id&quot;:&quot;ch_1&quot;,&quot;status&quot;:&quot;OK&quot;}
+                  &quot;&quot;&quot;, MediaType.APPLICATION_JSON));
+        assertThat(gateway.charge(req).id()).isEqualTo(&quot;ch_1&quot;);
+        server.verify();
+    }
+}
+</code></pre>
+<p><strong>С «настоящим» сервером — WireMock</strong> (проверка таймаутов, retry, 5xx):</p>
+<pre><code class="language-java">stubFor(post(&quot;/v1/charges&quot;).willReturn(aResponse().withFixedDelay(6000).withStatus(200)));
+// ожидаем таймаут и корректную ошибку
+</code></pre>
+<p><strong>[4.x] <code>RestTestClient</code></strong> — для тестирования <strong>своего</strong> API (замена <code>TestRestTemplate</code>), см. главу 23.</p>
+<p>🎯 Обязательные тесты для каждого внешнего клиента: успех, 4xx, 5xx, таймаут, невалидный JSON. Без них вы узнаете о поведении в проде.</p>
+<h2 id="207-webclient-">20.7. WebClient: когда всё-таки он</h2>
+<p>Нужен, если: реактивный стек, стриминг (<code>Flux&lt;T&gt;</code>, SSE), тысячи параллельных вызовов с малым числом потоков, <code>WebFlux</code>-сервер. В imperative-приложении с виртуальными потоками <code>RestClient</code> проще и достаточно.</p>
+<pre><code class="language-java">WebClient client = WebClient.builder().baseUrl(&quot;https://api&quot;).build();
+Mono&lt;Receipt&gt; mono = client.post().uri(&quot;/charges&quot;).bodyValue(req).retrieve().bodyToMono(Receipt.class);
+Flux&lt;Receipt&gt; stream = client.get().uri(&quot;/charges/stream&quot;).retrieve().bodyToFlux(Receipt.class);
+</code></pre>
+<p>🪤 <code>.block()</code> внутри реактивного pipeline — запрещён (deadlock). В imperative-коде — допустим, но тогда зачем WebClient?</p>
+<h2 id="208-10-http-">20.8. 🪤 Топ-10 граблей HTTP-клиентов</h2>
+<ol>
+<li>Нет таймаутов → каскадный отказ.</li>
+<li><code>maxConnPerRoute=5</code> по умолчанию → «тормозит под нагрузкой».</li>
+<li>Retry неидемпотентного POST.</li>
+<li>Retry на 4xx.</li>
+<li>Backoff без jitter → синхронные залпы.</li>
+<li><code>uri</code> с конкретными id в метриках → кардинальность.</li>
+<li>Секреты в логах запросов.</li>
+<li><code>exchange()</code> без чтения/закрытия ответа → утечка соединений.</li>
+<li>Игнорирование DNS-кэша JVM (<code>networkaddress.cache.ttl</code>) при переключении IP.</li>
+<li>Один клиент на все соседи с общим пулом → один медленный сосед блокирует остальных (нужен bulkhead).</li>
+</ol>
+<h2 id="209">20.9. 🧪 Практика</h2>
+<ol>
+<li>Соберите <code>RestClient</code> с таймаутами, пулом и correlation-interceptor.</li>
+<li>Опишите тот же клиент как HTTP-интерфейс и сравните объём кода.</li>
+<li>Добавьте <code>@Retryable</code> + <code>@ConcurrencyLimit</code> <strong>[4.x]</strong> / Spring Retry <strong>[3.5]</strong>.</li>
+<li>Напишите 5 тестов: успех, 400, 500, таймаут, битый JSON.</li>
+<li>Проверьте в <code>/actuator/metrics/http.client.requests</code>, что тег <code>uri</code> — шаблон.</li>
+<li>Смоделируйте «медленного соседа» (WireMock delay) и убедитесь, что ваш сервис остаётся живым.</li>
+</ol>
+<h2 id="2010">20.10. Вопросы</h2>
+<p>1) Почему <code>RestTemplate</code> не рекомендуется? 2) Чем <code>retrieve()</code> отличается от <code>exchange()</code>? 3) Какие таймауты нужно задать и почему оба? 4) Когда retry опасен? 5) Что делает circuit breaker и какие у него состояния? 6) Зачем jitter? 7) Как избежать взрыва кардинальности метрик? 8) Как протестировать таймаут без реального сервиса?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="19-rest-api-proektirovanie.html">Глава 19</a> · <strong>Дальше:</strong> <a href="21-security-osnovy.html">Глава 21. Spring Security: основы →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Observability & Monitoring</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Observability & Monitoring</h1>
+</header>
+<main>
+<h1 id="observability-monitoring">Observability &amp; Monitoring</h1>
+<h3 id="1-observability">1. Что такое observability и в чём её отличие от мониторинга</h3>
+<p>Observability (наблюдаемость) — свойство системы, позволяющее понять её внутреннее состояние по внешним наблюдениям (логи, метрики, трассировки). Термин пришёл из теории управления: система наблюдаема, если по её выходам можно однозначно определить состояние.</p>
+<ul>
+<li><strong>Мониторинг</strong> — измерение заранее известных метрик + алерты по порогам: «знаем, что сломалось».</li>
+<li><strong>Observability</strong> — возможность исследовать неизвестное: «почему запрос стал медленнее на 40%, хотя все пороги в норме».</li>
+</ul>
+<p>Ключевое отличие:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Мониторинг</th>
+<th>Observability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Вопрос</td>
+<td>«Что сломалось?»</td>
+<td>«Почему?»</td>
+</tr>
+<tr>
+<td>Метрики</td>
+<td>Заранее определены</td>
+<td>Любые (включая ad-hoc)</td>
+</tr>
+<tr>
+<td>Алерты</td>
+<td>Пороговые</td>
+<td>По SLO/SLI (симптомные)</td>
+</tr>
+<tr>
+<td>Данные</td>
+<td>Агрегированные</td>
+<td>Сырые + агрегированные</td>
+</tr>
+<tr>
+<td>Инструменты</td>
+<td>Zabbix, Nagios</td>
+<td>OpenTelemetry, Jaeger, Prometheus, ELK</td>
+</tr>
+</tbody>
+</table>
+<p>Три столпа наблюдаемости:
+- <strong>Метрики</strong> — числовые измерения во времени: CPU, задержки, ошибки, пропускная способность.
+- <strong>Логи</strong> — дискретные события с метаданными: timestamp, level, trace id, message.
+- <strong>Трассировки</strong> — путь запроса через сервисы: span-ы с parent-child связями.</p>
+<p>Сравнение на примере:
+- <strong>Мониторинг</strong> отвечает на «что»: аптайм упал, CPU &gt; 90%.
+- <strong>Наблюдаемость</strong> отвечает на «почему»: p99 вырос на 200 мс — из-за N+1 запроса в БД, паузы GC или блокировки в пуле потоков.
+- В микросервисной архитектуре без наблюдаемости диагностировать проблемы невозможно (100+ сервисов, распределённые вызовы).</p>
+<p>Пример:
+- <strong>Мониторинг</strong>: «API вернул 500 на 2% запросов» (алерт по порогу).
+- <strong>Наблюдаемость</strong>: «Из 2% ошибок 90% — timeout в вызове к сервису X; p95 X = 2 c (раньше 200 мс); trace id <code>abc123</code> показывает, что 1.8 с ушло на запрос к БД; план запроса — full table scan» → причина: пропал индекс после миграции.</p>
+<p><strong>Итог:</strong>
+- Мониторинг — часть наблюдаемости.
+- Наблюдаемость — более широкая концепция: мониторинг + возможность исследовать неизвестное.</p>
+<h3 id="2-opentelemetry-sdk-collector">2. Что такое OpenTelemetry: SDK, Collector, контекст и пропагация</h3>
+<p>OpenTelemetry (OTel) — стандарт (CNCF) для телеметрии. Заменяет проприетарные решения (Jaeger client, Zipkin, Datadog SDK).</p>
+<ul>
+<li><strong>Единый API и SDK</strong> — сбор метрик, логов и трассировок из любого приложения.</li>
+<li><strong>Vendor-neutral</strong> — экспортирует в любой бэкенд (Jaeger, Tempo, Prometheus, ELK, Datadog).</li>
+</ul>
+<p>Архитектура:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    App[&quot;Application&lt;br/&gt;Java / Go / Python&quot;] --&gt; SDK[&quot;OTel SDK&quot;]
+    SDK --&gt;|&quot;Exporter&quot;| Collector[&quot;OTel Collector&quot;]
+    Collector --&gt;|&quot;OTLP&quot;| Backend1[&quot;Jaeger / Tempo&quot;]
+    Collector --&gt;|&quot;OTLP&quot;| Backend2[&quot;Prometheus&quot;]
+    Collector --&gt;|&quot;OTLP&quot;| Backend3[&quot;ELK / Loki&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fbeaf3,stroke:#cf9fc2,stroke-width:2px,color:#1f2937
+    class App n0
+    class SDK n1
+    class Collector n2
+    class Backend1 n3
+    class Backend2 n4
+    class Backend3 n5
+</pre>
+<p><strong>OTel SDK</strong> — библиотека в приложении. Создаёт spans, метрики, логи и экспортирует их.</p>
+<ul>
+<li><code>TracerProvider</code> → <code>Tracer</code> → <code>Span</code>.</li>
+<li><code>MeterProvider</code> → <code>Meter</code> → метрики (Counter, Histogram, Gauge).</li>
+<li><code>LoggerProvider</code> → <code>Logger</code> (OpenTelemetry Logging API).</li>
+<li><code>Context</code> — несёт активный span, trace id, span id, baggage (metadata).</li>
+</ul>
+<p><strong>OTel Collector</strong> — агент/демон. Собирает телеметрию из SDK (по OTLP) и экспортирует в бэкенды (Jaeger, Prometheus, ELK).</p>
+<ul>
+<li>Режимы развёртывания: DaemonSet (на каждом узле) или Deployment (центральное).</li>
+<li><code>Receiver</code> — принимает данные: OTLP, Prometheus scrape, Jaeger, Zipkin.</li>
+<li><code>Processor</code> — трансформирует: batch, attrs, tail sampling.</li>
+<li><code>Exporter</code> — отправляет в бэкенд: OTLP, Prometheus, Elastic.</li>
+</ul>
+<p><strong>Пропагация (Propagation)</strong> — передача trace context между сервисами.</p>
+<ul>
+<li><strong>Стандарт</strong> — W3C Trace Context: заголовки <code>traceparent</code> (<code>00-&lt;trace-id&gt;-&lt;span-id&gt;-&lt;flags&gt;</code>, 32 hex + 16 hex + 2 hex) и <code>tracestate</code> (vendor-specific metadata, например <code>sampling decision</code>).</li>
+<li><strong>Альтернатива</strong> — B3 (Zipkin): <code>X-B3-TraceId</code>, <code>X-B3-SpanId</code>.</li>
+<li><strong>Legacy</strong> — формат Jaeger.</li>
+<li>OTel поддерживает все форматы одновременно (multi-propagator).</li>
+</ul>
+<p>Пример (Java):</p>
+<pre><code class="language-java">// 1. Инициализация SDK (Spring Boot 3: open-telemetry dependency)
+GlobalOpenTelemetry otel = GlobalOpenTelemetry.get();
+Tracer tracer = otel.getTracer(&quot;my-service&quot;);
+
+// 2. Создание span
+Span span = tracer.spanBuilder(&quot;processOrder&quot;).startSpan();
+try (Scope scope = span.makeCurrent()) {
+    // бизнес-логика
+    orderService.process(order);
+} finally {
+    span.end();
+}
+
+// 3. Пропагация в HTTP-запросе (WebClient / RestTemplate)
+HttpClient httpClient = HttpClient.newBuilder()
+    .builder()
+    .propagator(W3CTraceContextPropagator.getInstance())
+    .build();
+// OTel auto-instrumentation добавит traceparent в заголовки
+</code></pre>
+<p>Для большинства фреймворков достаточно подключить auto-instrumentation-агент: в Java — <code>opentelemetry-javaagent.jar</code> (bytecode injection без изменения кода), в Go — <code>otelhttp</code> middleware, в Python — пакеты <code>opentelemetry-instrumentation-*</code>.</p>
+<p>Collector нужен не только как прокси:
+- Разделяет приложение от бэкенда (можно менять бэкенд без перекомпиляции).
+- Объединяет запросы в батчи (меньше сетевых вызовов).
+- Выполняет tail sampling (отбрасывает «неинтересные» трассировки после сбора).
+- Фильтрует лишние атрибуты.
+- Маршрутизирует разные типы телеметрии в разные бэкенды.</p>
+<p><strong>Итог:</strong>
+- OpenTelemetry — единый стандарт для телеметрии.
+- SDK живёт в приложении, Collector — на уровне инфраструктуры.
+- W3C Trace Context — для пропагации между сервисами.
+- Бэкенд можно менять без изменения кода.</p>
+<h3 id="3-prometheus-pull-promql-recording-rules-alerting-rules">3. Как устроен Prometheus: pull-модель, PromQL, recording rules, alerting rules</h3>
+<p>Prometheus — система мониторинга (CNCF). Де-факто стандарт в Kubernetes.</p>
+<ul>
+<li><strong>Pull-модель</strong> — Prometheus сам опрашивает (scrape) целевые сервисы по HTTP-эндпоинту <code>/metrics</code>.</li>
+<li><strong>TSDB</strong> — встроенное хранилище time series.</li>
+<li><strong>PromQL</strong> — язык запросов.</li>
+<li><strong>Alertmanager</strong> — роутинг алертов.</li>
+</ul>
+<p>Архитектура:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    P[&quot;Prometheus Server&quot;] --&gt;|&quot;scrape /metrics&quot;| T1[&quot;Target 1&quot;]
+    P --&gt;|&quot;scrape /metrics&quot;| T2[&quot;Target 2&quot;]
+    P --&gt;|&quot;scrape /metrics&quot;| T3[&quot;Target 3&quot;]
+    P --&gt; TS[&quot;Time Series DB&quot;]
+    P --&gt; Alert[&quot;Alertmanager&quot;]
+    Alert --&gt;|&quot;webhook&quot;| Channel[&quot;Slack / Email / PagerDuty&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fbeaf3,stroke:#cf9fc2,stroke-width:2px,color:#1f2937
+    class P n0
+    class T1 n1
+    class T2 n1
+    class T3 n1
+    class TS n2
+    class Alert n3
+    class Channel n4
+</pre>
+<p><strong>Time series</strong> — последовательность значений во времени.</p>
+<ul>
+<li>Каждая метрика с конкретным набором меток (labels) — отдельная series.</li>
+<li>Пример: <code>http_requests_total{method="GET", status="200"}</code> — одна series; <code>http_requests_total{method="POST", status="500"}</code> — другая.</li>
+<li>Метки — пары «ключ-значение», идентифицирующие series.</li>
+<li><strong>Важно</strong>: не создавать метки с высокой кардинальностью (<code>user_id</code>, <code>request_id</code>) — переполнит хранилище.</li>
+</ul>
+<p><strong>Pull-модель</strong> — Prometheus сам опрашивает цели по HTTP, а не принимает данные от них.</p>
+<ul>
+<li>Преимущества: не нужно открывать исходящие порты, легко обнаруживать новые цели через service discovery, централизованное управление.</li>
+<li>Недостаток: задержка до <code>scrape_interval</code> (обычно 15–30 c).</li>
+<li>Для event-driven сценариев (batch jobs) используют <strong>Pushgateway</strong>.</li>
+</ul>
+<p><strong>Service Discovery</strong> — механизм обнаружения целей.</p>
+<ul>
+<li><strong>Kubernetes</strong> — Prometheus автоматически находит Pod'ы через API.</li>
+<li><strong>Consul и другие</strong> — поддерживаются.</li>
+<li><strong>Статическая конфигурация</strong> — <code>scrape_configs</code> в <code>prometheus.yaml</code>.</li>
+</ul>
+<p><strong>PromQL</strong> — язык запросов к Prometheus.</p>
+<ul>
+<li><strong>Селекторы</strong>: <code>metric_name{label="value"}</code> (фильтр) или <code>metric_name</code> (все series).</li>
+<li><strong>Арифметические операторы</strong>: +, -, *, /.</li>
+<li><strong>Сравнения</strong>: &gt;, &lt;, ==, !=.</li>
+<li><strong>Агрегации</strong>: <code>sum</code>, <code>avg</code>, <code>max</code>, <code>min</code>, <code>count</code>, <code>topk</code>, <code>bottomk</code>.</li>
+<li><strong>Функции времени</strong>: <code>rate()</code> (средняя скорость за интервал), <code>increase()</code> (прирост), <code>irate()</code> (мгновенная скорость), <code>delta()</code>, <code>deriv()</code>, <code>predict_linear()</code>.</li>
+<li><strong>Группировка</strong>: <code>by</code> / <code>without</code> по меткам.</li>
+</ul>
+<p>Примеры PromQL:</p>
+<pre><code class="language-promql"># 1. request rate (запросы/сек) за 5 минут
+sum(rate(http_requests_total[5m]))
+
+# 2. error rate (доля ошибок)
+sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))
+  /
+sum(rate(http_requests_total[5m]))
+
+# 3. p95 latency
+histogram_quantile(0.95,
+  sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+
+# 4. top 5 endpoints по request rate
+topk(5, sum(rate(http_requests_total[5m])) by (endpoint))
+
+# 5. CPU usage (ядра)
+sum(rate(container_cpu_usage_seconds_total[5m])) by (pod)
+</code></pre>
+<p><strong>Recording Rules</strong> — предвычисленные выражения, результат которых хранится в хранилище.</p>
+<p>Зачем:
+- Ускорение сложных запросов (предвычислить <code>sum(rate(...))</code> раз в 30 c).
+- Алерты по recording rule вместо raw-запроса.
+- Экономия ресурсов (меньше вычислений при каждом обращении).</p>
+<pre><code class="language-yaml"># prometheus.rules
+groups:
+  - name: api
+    interval: 30s
+    rules:
+      - record: job:http_requests:rate5m
+        expr: sum(rate(http_requests_total[5m])) by (job)
+      - record: job:http_errors:rate5m
+        expr: sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m])) by (job)
+</code></pre>
+<p><strong>Alerting Rules</strong> — условия, по которым Prometheus отправляет алерт в Alertmanager.</p>
+<pre><code class="language-yaml">groups:
+  - name: api
+    rules:
+      - alert: HighErrorRate
+        expr: &gt;
+          sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))
+          /
+          sum(rate(http_requests_total[5m])) &gt; 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: &quot;High error rate on {{ $labels.job }}&quot;
+          description: &quot;Error rate is {{ $value | humanize }} (threshold 5%)&quot;
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) &gt; 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: &quot;p95 latency &gt; 1s on {{ $labels.job }}&quot;
+</code></pre>
+<p><strong>Alertmanager</strong> — роутер алертов.</p>
+<ul>
+<li>Группирует алерты по job и severity.</li>
+<li>Ингибирует (critical приглушает warning).</li>
+<li>Поддерживает silencing (временное отключение на период работ).</li>
+<li>Маршрутизация — разные каналы для разных severity.</li>
+</ul>
+<p>Данные хранятся во встроенной TSDB (Time Series Database), оптимизированной для time series.</p>
+<ul>
+<li>Период хранения по умолчанию 15 дней (настраивается <code>--storage.tsdb.retention.time</code>).</li>
+<li>Для долгосрочного хранения и горизонтального масштабирования используют Thanos, Cortex или Mimir (хранение в S3).</li>
+</ul>
+<p><strong>Итог:</strong>
+- Prometheus — pull-модель + PromQL + recording/alerting rules + Alertmanager.
+- Де-факто стандарт в Kubernetes.
+- Для долгосрочного хранения и горизонтального масштабирования — Thanos/Cortex/Mimir.</p>
+<h3 id="4-distributed-jaegertempo-trace-propagation-sampling">4. Как устроена distributed-трассировка: Jaeger/Tempo, trace propagation, sampling</h3>
+<p>Distributed трассировка — техника, при которой каждый запрос получает уникальный trace id, который передаётся между всеми сервисами. Позволяет собрать полный путь запроса, увидеть время на каждом участке, выявить узкие места и источник ошибок.</p>
+<p><strong>Trace</strong> — полный путь запроса от клиента до последнего сервиса.</p>
+<p><strong>Span</strong> — отдельный участок trace (например, «HTTP-запрос к сервису X» или «вызов к БД»).</p>
+<p>Поля span:
+- <code>trace id</code> — общий для всей трассировки.
+- <code>span id</code> — уникальный для span.
+- <code>parent span id</code> — ссылка на родительский.
+- <code>name</code> — например, <code>GET /users</code>.
+- <code>start time</code> и <code>duration</code>.
+- <code>attributes</code> — метаданные: <code>http.status</code>, <code>db.statement</code>.
+- <code>events</code> — например, «exception thrown».</p>
+<p><strong>Trace propagation</strong> — передача trace context между сервисами.</p>
+<ul>
+<li><strong>Стандарт</strong> — W3C Trace Context: заголовки <code>traceparent</code> и <code>tracestate</code>.</li>
+<li><strong>Альтернатива</strong> — B3 (Zipkin): <code>X-B3-TraceId</code>, <code>X-B3-SpanId</code>.</li>
+<li><strong>Legacy</strong> — формат Jaeger.</li>
+<li>OTel поддерживает все форматы одновременно (multi-propagator).</li>
+</ul>
+<p>Хранилище трассировок: 
+- <strong>Jaeger</strong> (CNCF) — query API, UI, хранилище Cassandra или Elasticsearch; 
+- <strong>Grafana Tempo</strong> — S3-based, горизонтально масштабируемый, тесная интеграция с Grafana; 
+- <strong>Zipkin</strong> — legacy, проще, хранилище Elasticsearch; 
+- <strong>LightStep</strong>, <strong>Honeycomb</strong> — коммерческие.</p>
+<p><strong>Sampling</strong> — отбор трассировок (не все интересны).</p>
+<ul>
+<li><strong>Head-based</strong> — решение на входе (client): «записать 10% запросов».</li>
+<li>Преимущество: мало данных, легко реализовать.</li>
+<li>Недостаток: если редкий запрос с ошибкой не отобран, он не виден.</li>
+<li><strong>Tail-based</strong> — решение на выходе (Collector): «записать все запросы, где есть ошибка или p99 &gt; 1 c».</li>
+<li>Преимущество: все «интересные» трассировки сохраняются.</li>
+<li>Недостаток: нужно временно хранить все трассировки до принятия решения, выше нагрузка на Collector.</li>
+</ul>
+<p>Пример (OTel + Jaeger):</p>
+<pre><code class="language-java">// Service A
+Span span = tracer.spanBuilder(&quot;processOrder&quot;).startSpan();
+try (Scope scope = span.makeCurrent()) {
+    orderService.process(order);
+    // WebClient auto-instrumentation добавит traceparent в заголовки
+    userService.getUser(order.getUserId());
+} finally {
+    span.end();
+}
+
+// Service B (получает traceparent из заголовков)
+// OTel auto-instrumentation создаёт child span с тем же trace id
+</code></pre>
+<p>Поиск трассировок:
+- <strong>Jaeger UI</strong> — по trace id, operation, tags.
+- <strong>Grafana Tempo</strong> — через Explore: trace-и, метрики и логи коррелированы по trace id. Можно перейти из метрики в trace и затем в лог.</p>
+<p><strong>Итог:</strong>
+- Distributed-трассировка — стандарт для микросервисов.
+- OpenTelemetry — для сбора, W3C Trace Context — для пропагации, Jaeger или Tempo — для хранения и запросов.
+- Tail-based sampling — для production: сохраняет трассировки с ошибками и медленные.</p>
+<h3 id="5-micrometer-registry-custom-meters-distribution-summary">5. Что такое Micrometer: registry, custom meters, таймеры, distribution summary</h3>
+<p>Micrometer — vendor-neutral библиотека для сбора метрик в Java.</p>
+<ul>
+<li>Аналог Dropwizard Metrics, но универсальная.</li>
+<li>Интегрирована в Spring Boot 2+ через auto-config.</li>
+<li>Экспортирует метрики в любую registry: Prometheus, Datadog, StatsD, JMX, Influx.</li>
+</ul>
+<p><strong>Meter</strong> — метрика. </p>
+<p>Четыре типа: 
+- <strong>Counter</strong> — монотонно возрастающее значение (например, <code>http_requests_total</code>); 
+- <strong>Gauge</strong> — мгновенное значение (например, <code>heap_memory_used</code>); 
+- <strong>Timer</strong> — время выполнения (например, <code>http_request_duration_seconds</code>); 
+- <strong>DistributionSummary</strong> — распределение значений (например, <code>response_size_bytes</code>).</p>
+<p><strong>Registry</strong> — бэкенд хранения метрик (Prometheus, Datadog, JMX, Influx).</p>
+<ul>
+<li><strong>CompositeRegistry</strong> — позволяет одновременно экспортировать в несколько registry.</li>
+<li>Собственные метрики создаются через Micrometer API.</li>
+</ul>
+<p>Примеры:</p>
+<pre><code class="language-java">// 1. Counter
+Counter counter = Counter.builder(&quot;orders.created&quot;)
+    .description(&quot;Total orders created&quot;)
+    .tag(&quot;channel&quot;, &quot;web&quot;)
+    .register(meterRegistry);
+counter.increment(); // +1
+
+// 2. Gauge
+Gauge.builder(&quot;heap.memory.used&quot;, () -&gt; Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory())
+    .register(meterRegistry);
+
+// 3. Timer
+Timer timer = Timer.builder(&quot;order.processing&quot;)
+    .description(&quot;Time to process an order&quot;)
+    .tag(&quot;type&quot;, &quot;standard&quot;)
+    .register(meterRegistry);
+timer.record(() -&gt; orderService.process(order)); // measure + execute
+
+// 4. DistributionSummary
+DistributionSummary summary = DistributionSummary.builder(&quot;response.size&quot;)
+    .description(&quot;Response size in bytes&quot;)
+    .register(meterRegistry);
+summary.record(responseBytes);
+
+// 5. Custom (functional)
+Gauge.builder(&quot;active.connections&quot;, connectionPool, ConnectionPool::getActiveConnections)
+    .register(meterRegistry);
+</code></pre>
+<p>В Spring Boot <code>MeterRegistry</code> доступен через auto-config:</p>
+<pre><code class="language-java">@Autowired
+MeterRegistry meterRegistry;
+
+// В controller'е
+@GetMapping(&quot;/orders&quot;)
+public Mono&lt;List&lt;Order&gt;&gt; getOrders() {
+    return Timer.builder(&quot;orders.get&quot;)
+        .register(meterRegistry)
+        .record(Mono.defer(() -&gt; orderService.findAll()));
+}
+</code></pre>
+<p><strong>DistributionSummary</strong> хранит распределение значений.</p>
+<ul>
+<li>Перцентили (p50, p90, p95, p99) предвычислены (в отличие от Prometheus, где <code>histogram_quantile</code> вычисляется на лету).</li>
+<li>Также хранит count, sum и max.</li>
+<li>Перцентили настраиваются через <code>serviceLevelObjectives</code>:</li>
+</ul>
+<pre><code class="language-java">DistributionSummary summary = DistributionSummary.builder(&quot;response.size&quot;)
+    .serviceLevelObjectives(0.5, 0.9, 0.95, 0.99) // p50, p90, p95, p99
+    .register(meterRegistry);
+</code></pre>
+<p><strong>Observation API</strong> (Spring Boot 3) — аннотация <code>@Observed</code> автоматически создаёт span и метрику одновременно.</p>
+<ul>
+<li><code>Observation</code> — API для ручного создания.</li>
+<li>Интегрируется с Micrometer и OpenTelemetry:</li>
+</ul>
+<pre><code class="language-java">@Observed(name = &quot;order.processing&quot;, contextualName = &quot;Process Order&quot;)
+public Order processOrder(OrderDto dto) {
+    // Micrometer auto-creates:
+    // - Timer &quot;order.processing&quot;
+    // - Span &quot;order.processing&quot; (if OTel enabled)
+}
+</code></pre>
+<p><strong>Итог:</strong>
+- Micrometer — стандарт для сбора метрик в Java.
+- Используй Counter/Gauge/Timer/DistributionSummary, Spring Boot auto-config.
+- Observation API — для трассировки + метрик одновременно.
+- Экспорт в Prometheus (де-факто) или Datadog/StatsD.</p>
+<h3 id="6-red-use-">6. Что такое RED-методология и USE-методология</h3>
+<p>RED и USE — две методологии для мониторинга микросервисов.</p>
+<p>RED (Rate, Errors, Duration) — для user-facing сервисов (API, front-end):
+- <strong>Rate</strong> — количество запросов в единицу времени (requests/sec).
+- <strong>Errors</strong> — доля ошибок (5xx, 4xx, timeout).
+- <strong>Duration</strong> — время запросов (p50, p95, p99).</p>
+<pre><code class="language-promql"># Rate
+sum(rate(http_requests_total[5m])) by (job)
+
+# Errors
+sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m])) by (job)
+  /
+sum(rate(http_requests_total[5m])) by (job)
+
+# Duration (p95)
+histogram_quantile(0.95,
+  sum(rate(http_request_duration_seconds_bucket[5m])) by (job, le))
+</code></pre>
+<p>RED:
+- Популярен простотой: три метрики, быстро настроить.
+- Ориентирован на пользователя — показывает то, что видит пользователь (скорость, ошибки).
+- Типовые алерты: доля ошибок &gt; 5% или p95 &gt; 1 c.</p>
+<p><strong>USE (Utilization, Saturation, Errors)</strong> — для ресурсов (CPU, память, диск, сеть, пул потоков, пул соединений).</p>
+<ul>
+<li><strong>Utilization (загрузка)</strong> — доля времени, когда ресурс занят (например, CPU usage 70%).</li>
+<li><strong>Saturation (насыщение)</strong> — степень насыщения (например, длина очереди, ожидающие запросы, OOM).</li>
+<li><strong>Errors (ошибки)</strong> — ошибки (например, disk I/O errors, connection refused).</li>
+</ul>
+<pre><code class="language-promql"># CPU utilization
+sum(rate(container_cpu_usage_seconds_total[5m])) by (pod)
+
+# Memory saturation
+container_memory_working_set_bytes / container_spec_memory_limit_bytes
+
+# Disk I/O errors
+rate(node_disk_io_errors[5m])
+
+# Thread pool saturation
+tomcat_threads_busy / tomcat_threads_current
+</code></pre>
+<p>USE:
+- Ориентирован на ресурсы, помогает видеть узкие места (CPU, память, диск).
+- Прогнозный характер: насыщение предсказывает деградацию до того, как появятся ошибки.
+- Типовые алерты: CPU &gt; 80% (загрузка), длина очереди &gt; 100 (насыщение).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>RED</th>
+<th>USE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Для</td>
+<td>User-facing API</td>
+<td>Ресурсы (CPU, память, диск)</td>
+</tr>
+<tr>
+<td>Вопрос</td>
+<td>«Что видит пользователь?»</td>
+<td>«Какой ресурс в узком месте?»</td>
+</tr>
+<tr>
+<td>Метрики</td>
+<td>Rate, Errors, Duration</td>
+<td>Utilization, Saturation, Errors</td>
+</tr>
+<tr>
+<td>Алерты</td>
+<td>Доля ошибок, p95-латентность</td>
+<td>CPU &gt; 80%, длина очереди</td>
+</tr>
+<tr>
+<td>Пример</td>
+<td>API, front-end</td>
+<td>Kubernetes pod, JVM, БД</td>
+</tr>
+</tbody>
+</table>
+<p>На практике:
+- <strong>RED</strong> ставят на каждый user-facing сервис (API, BFF, front-end).
+- <strong>USE</strong> — на каждый ресурс (CPU, память, диск, сеть, пул потоков, пул соединений, Kafka consumer lag).
+- Вместе дают полную картину: RED отвечает «что сломалось для пользователя», USE — «почему» (какой ресурс в узком месте).</p>
+<p><strong>Итог:</strong>
+- RED — для пользователя, USE — для ресурсов.
+- Используй обе для полной картины.
+- RED — симптом, USE — причина.</p>
+<h3 id="7-elkloki-structured-logging-mdc">7. Как агрегировать логи: ELK/Loki, structured logging, MDC</h3>
+<p>Log aggregation — централизация логов из всех сервисов в одной системе. Без этого невозможно диагностировать проблемы в микросервисах (логи разбросаны по 100+ серверам/подам).</p>
+<p><strong>ELK (Elasticsearch, Logstash, Kibana):</strong>
+- <strong>Elasticsearch</strong> — поисковый движок с full-text search и JSON indexing.
+- <strong>Logstash</strong> — pipeline для сбора и трансформации: input → filter → output.
+- <strong>Kibana</strong> — UI для поиска и визуализации.
+- Преимущества: мощный поиск, аналитика, ML.
+- Недостатки: тяжёлый (RAM, CPU), дорогой (лицензия), сложный в администрировании.</p>
+<p><strong>Loki (Grafana):</strong>
+- Подход: индексирует метки, а не текст — оптимизирован для логов.
+- Сбор: Promtail/Alloy (tail file, systemd journal).
+- UI: Grafana.
+- Преимущества: лёгкий (меньше RAM/CPU), дешёвый, простой, интеграция с Prometheus.
+- Недостатки: меньше возможностей поиска (только метки + full-text на малом объёме).</p>
+<p>Выбор:
+- <strong>ELK</strong> — для крупных компаний со сложной аналитикой и ML.
+- <strong>Loki</strong> — для Kubernetes-native стеков, Prometheus-экосистемы и экономии ресурсов.</p>
+<p><strong>ELK (Elasticsearch, Logstash, Kibana):</strong>
+- <strong>Elasticsearch</strong> — поисковый движок с full-text search и JSON indexing.
+- <strong>Logstash</strong> — pipeline для сбора и трансформации: input → filter → output.
+- <strong>Kibana</strong> — UI для поиска и визуализации.
+- Преимущества: мощный поиск, аналитика, ML.
+- Недостатки: тяжёлый (RAM, CPU), дорогой (лицензия), сложный в администрировании.</p>
+<p><strong>Loki (Grafana):</strong>
+- Подход: индексирует метки, а не текст — оптимизирован для логов.
+- Сбор: Promtail/Alloy (tail file, systemd journal).
+- UI: Grafana.
+- Преимущества: лёгкий (меньше RAM/CPU), дешёвый, простой, интеграция с Prometheus.
+- Недостатки: меньше возможностей поиска (только метки + full-text на малом объёме).</p>
+<p>Выбор:
+- <strong>ELK</strong> — для крупных компаний со сложной аналитикой и ML.
+- <strong>Loki</strong> — для Kubernetes-native стеков, Prometheus-экосистемы и экономии ресурсов.</p>
+<p><strong>Structured Logging</strong> — логи в структурированном формате (JSON), а не обычный текст:</p>
+<pre><code class="language-json">{&quot;timestamp&quot;:&quot;2026-01-15T10:30:00Z&quot;,&quot;level&quot;:&quot;ERROR&quot;,&quot;service&quot;:&quot;order-api&quot;,&quot;trace_id&quot;:&quot;abc123&quot;,&quot;span_id&quot;:&quot;def456&quot;,&quot;message&quot;:&quot;Failed to process order&quot;,&quot;order_id&quot;:123,&quot;error&quot;:&quot;timeout&quot;}
+</code></pre>
+<p>Преимущества структурированных логов:
+- Поиск по любому полю (не только текст).
+- Корреляция с trace-ами (trace_id, span_id).
+- Агрегация (например, count по level).
+- Индексация (Loki индексирует метки, Elasticsearch — всё).</p>
+<p><strong>MDC (Mapped Diagnostic Context)</strong> — контекст на ThreadLocal для логов (SLF4J/Logback).</p>
+<pre><code class="language-java">// Spring Boot: MDC auto-populated (trace_id, span_id)
+log.info(&quot;Processing order {}&quot;, orderId);
+// Итог: &quot;Processing order 123&quot; + MDC (trace_id, span_id)
+
+// Ручное
+MDC.put(&quot;userId&quot;, &quot;user123&quot;);
+log.info(&quot;User action&quot;);
+MDC.remove(&quot;userId&quot;);
+</code></pre>
+<p>В Reactor:
+- MDC не работает (ThreadLocal теряется между переключениями потоков).
+- Используй <code>Context</code> (см. Q704) + logback-reactive или OTel.</p>
+<p>Пример (Logback + JSON):</p>
+<pre><code class="language-xml">&lt;!-- logback-spring.xml --&gt;
+&lt;configuration&gt;
+    &lt;appender name=&quot;JSON&quot; class=&quot;ch.qos.logback.core.ConsoleAppender&quot;&gt;
+        &lt;encoder class=&quot;net.logstash.logback.encoder.LogstashEncoder&quot;&gt;
+            &lt;customFields&gt;{&quot;service&quot;:&quot;${APP_NAME}&quot;}&lt;/customFields&gt;
+        &lt;/encoder&gt;
+    &lt;/appender&gt;
+    &lt;root level=&quot;INFO&quot;&gt;
+        &lt;appender-ref ref=&quot;JSON&quot;/&gt;
+    &lt;/root&gt;
+&lt;/configuration&gt;
+</code></pre>
+<p><strong>Итог:</strong>
+- Loki — Kubernetes-native, лёгкий, Prometheus-экосистема.
+- ELK — мощный, но сложный.
+- Structured logging (JSON) + MDC (или Context в Reactor) — обязательны для корреляции с trace-ами и поиска.</p>
+<h3 id="8-slo-sli-sla-error-budgets">8. Что такое SLO, SLI, SLA и error budgets</h3>
+<p><strong>SLI (Service Level Indicator)</strong> — метрика качества сервиса (например, доля успешных запросов, p95-латентность, uptime).</p>
+<p><strong>SLO (Service Level Objective)</strong> — цель по SLI (например, 99.9% успешных запросов за месяц, p95-латентность &lt; 500 ms).</p>
+<p><strong>SLA (Service Level Agreement)</strong> — контракт с клиентом (например, 99.9% uptime, штраф за нарушение). SLA публичный, SLO — внутренний.</p>
+<p><strong>Error Budget</strong> — допустимый объём ошибок за период = 100% − SLO.</p>
+<ul>
+<li>Пример: SLO = 99.9% → error budget = 0.1% = 43.8 min downtime за месяц.</li>
+<li>Баланс между надёжностью и скоростью релизов:</li>
+<li>Бюджет исчерпан → замораживают релизы (только bugfix).</li>
+<li>Остаток большой → можно рискнуть с релизами.</li>
+</ul>
+<p>Примеры SLI/SLO:</p>
+<table>
+<thead>
+<tr>
+<th>SLI</th>
+<th>SLO</th>
+<th>Период</th>
+<th>Error Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uptime (доля успешных запросов)</td>
+<td>99.9%</td>
+<td>Месяц</td>
+<td>43.8 min</td>
+</tr>
+<tr>
+<td>p95-латентность</td>
+<td>&lt; 500 ms</td>
+<td>Месяц</td>
+<td>5% запросов &gt; 500 ms</td>
+</tr>
+<tr>
+<td>Error rate</td>
+<td>&lt; 0.1%</td>
+<td>Час</td>
+<td>0.1% ошибок</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>99.95%</td>
+<td>Квартал</td>
+<td>6.2 hours</td>
+</tr>
+</tbody>
+</table>
+<p>Как вычислить:</p>
+<pre><code class="language-promql"># Uptime SLI (доля успешных запросов)
+1 - (
+  sum(rate(http_requests_total{status=~&quot;5..&quot;}[30d]))
+  /
+  sum(rate(http_requests_total[30d]))
+)
+
+# p95 latency SLI
+histogram_quantile(0.95,
+  sum(rate(http_request_duration_seconds_bucket[30d])) by (le)) &lt; 0.5
+</code></pre>
+<p>Скорость расходования бюджета (burn rate) — как быстро SLO расходует error budget.</p>
+<ul>
+<li>Burn rate 1 — расход по плану (100% бюджета за 30 дней).</li>
+<li>5× — пять раз быстрее (бюджет за ~6 дней).</li>
+<li>10× — за день.</li>
+<li>100× — за несколько часов.</li>
+<li>На практике алертируют по burn rate, а не по порогам CPU: это симптом, который не зависит от архитектуры.</li>
+</ul>
+<p>Классический приём из книги Google SRE — multi-window, multi-burn-rate:</p>
+<ul>
+<li>Два окна: 1 час и 6 часов.</li>
+<li>Два порога burn rate: 5× и 1×.</li>
+<li><strong>Page</strong> (критично, телефон on-call) — burn rate 5× в окне 1 часа: острый инцидент, который скоро исчерпает бюджет.</li>
+<li><strong>Ticket</strong> (тихо, Slack) — burn rate 1× в окне 6 часов: медленное, но стабильное расхождение, которое без внимания исчерпает бюджет за месяц.</li>
+<li>Два окна фильтруют шум: короткое окно ловит резкий спад, длинное — медленный дрейф.</li>
+</ul>
+<p>Пример (Prometheus) — SLI как доля успешных запросов и два порога burn rate:</p>
+<pre><code class="language-promql"># SLI: fraction of successful requests (200-299):
+sum(rate(http_requests_total{status=~&quot;2..&quot;}[5m]))
+/
+sum(rate(http_requests_total[5m]))
+
+# Burn rate 5× (1h window, 5× faster than 0.1%):
+(
+  1 - (
+    sum(rate(http_requests_total{status=~&quot;2..&quot;}[1h]))
+    /
+    sum(rate(http_requests_total[1h]))
+  )
+) &gt; (5 * 0.001)  # 5× 0.1% = 0.5%
+
+# Burn rate 1× (6h window, 1× faster than 0.1%):
+(
+  1 - (
+    sum(rate(http_requests_total{status=~&quot;2..&quot;}[6h]))
+    /
+    sum(rate(http_requests_total[6h]))
+  )
+) &gt; (1 * 0.001)  # 1× 0.1% = 0.1%
+</code></pre>
+<p>В Alertmanager это два правила — критичное (page) и тихое (ticket):</p>
+<pre><code class="language-yaml">- alert: HighErrorRatePage
+  expr: (1 - (sum(rate(http_requests_total{status=~&quot;2..&quot;}[1h])) / sum(rate(http_requests_total[1h])))) &gt; 0.005
+  for: 5m
+  labels:
+    severity: page
+  annotations:
+    summary: &quot;SLO burn rate 5× — page on-call&quot;
+
+- alert: HighErrorRateTicket
+  expr: (1 - (sum(rate(http_requests_total{status=~&quot;2..&quot;}[6h])) / sum(rate(http_requests_total[6h])))) &gt; 0.001
+  for: 30m
+  labels:
+    severity: ticket
+  annotations:
+    summary: &quot;SLO burn rate 1× — ticket&quot;
+</code></pre>
+<p>Смысл подхода:
+- Не алертить на причину («CPU high»), а на симптом («доля ошибок высокая»).
+- Держать один алерт на SLO вместо десяти на десять причин.
+- Меньше алертов, но все осмысленные — alert fatigue снижается.</p>
+<p><strong>Итог:</strong>
+- SLI — метрика, SLO — цель, SLA — контракт, error budget — допустимый объём ошибок.
+- Burn rate — скорость расходования бюджета.
+- Multi-window (1h page + 6h ticket) + multi-burn-rate (5× + 1×) — стандарт Google SRE.
+- Алерты по SLO (burn rate) — по симптомам, а не по причинам.
+- Error budget — баланс между надёжностью и скоростью релизов.</p>
+<h3 id="9-vs-alert-fatigue">9. Как стратегии алертинга: симптомы vs причины, alert fatigue</h3>
+<p>Alert fatigue — усталость от алертов: слишком много шумных алертов, команда игнорирует все, реальные проблемы пропадают в шуме.</p>
+<p><strong>Симптомные алерты</strong> — по тому, что видит пользователь.</p>
+<ul>
+<li>Примеры: доля ошибок &gt; 5%, p95-латентность &gt; 1 c, uptime &lt; 99.9%, корреляция с SLO (error budget burn rate).</li>
+<li>Преимущества: мало алертов, только важные, понятны команде, не зависят от внутренней архитектуры (можно менять код без изменения алертов).</li>
+</ul>
+<p><strong>Причинные алерты</strong> — по внутренним метрикам.</p>
+<ul>
+<li>Примеры: CPU &gt; 80%, память &gt; 90%, disk I/O errors, Kafka consumer lag &gt; 1000.</li>
+<li>Преимущества: proactive (видят проблему до того, как пользователь увидит), помогают с диагностикой.</li>
+<li>Недостатки: много алертов (шум), ложные положительные (CPU высокий, но пользователь не страдает), зависят от архитектуры (при изменении кода нужно менять алерты).</li>
+</ul>
+<p>Практика:
+- <strong>Page</strong> (кричать) — только симптомы (доля ошибок, p95-латентность, uptime).
+- <strong>Ticket</strong> (тихо) — причины (CPU, память, диск) — для диагностики.
+- <strong>Ингибирование</strong>: если симптом сработал, ингибировать причины (не кричать по CPU, если уже кричим по доле ошибок).
+- <strong>Группировка</strong>: group by job, severity (не по каждому поду).</p>
+<p>Конфигурация Alertmanager:</p>
+<pre><code class="language-yaml">route:
+  group_by: ['job', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity = &quot;critical&quot;
+      receiver: page-oncall
+    - matchers:
+        - severity = &quot;warning&quot;
+      receiver: ticket
+inhibit_rules:
+  - source_matchers:
+      - severity = &quot;critical&quot;
+    target_matchers:
+      - severity = &quot;warning&quot;
+    equal: ['job', 'instance']
+</code></pre>
+<p><strong>Итог:</strong>
+- Page — симптомы (то, что видит пользователь).
+- Ticket — причины (внутренние метрики).
+- Ингибирование + группировка — борьба с alert fatigue.
+- SLO-based alerting (burn rate) — лучший подход: симптом + количественная оценка.</p>
+<h3 id="10-micrometer-observation-api-observed">10. Что такое Micrometer Observation API и @Observed</h3>
+<p>Observation API (Micrometer 1.10+, Spring Boot 3) — унифицированный API для создания span и метрики одновременно.</p>
+<ul>
+<li>Раньше: <code>Tracer.spanBuilder(...)</code> для трассировки + <code>Timer.builder(...)</code> для метрики — два вызова, два контекста.</li>
+<li>С Observation: один вызов создаёт span + Timer + low/high cardinality метрики (например, error count).</li>
+</ul>
+<p>API:</p>
+<pre><code class="language-java">// 1. Annotation @Observed
+@Observed(name = &quot;order.processing&quot;, contextualName = &quot;Process Order&quot;)
+public Order processOrder(OrderDto dto) {
+    // Micrometer auto-creates:
+    // - Span &quot;order.processing&quot; (if OTel enabled)
+    // - Timer &quot;order.processing&quot;
+    // - Counter &quot;order.processing.errors&quot; (if exception)
+}
+
+// 2. Manual (Observation.create)
+Observation observation = Observation.createNotStarted(&quot;order.processing&quot;, tracer)
+    .contextualName(&quot;Process Order&quot;)
+    .lowCardinalityKeyValue(&quot;type&quot;, dto.getType())
+    .start();
+try (Observation.Scope scope = observation.openScope()) {
+    // business logic
+    return orderService.process(dto);
+} catch (Exception e) {
+    observation.error(e);
+    throw e;
+} finally {
+    observation.stop();
+}
+
+// 3. With Reactor (Mono/Flux)
+Mono&lt;Order&gt; result = Mono.fromCallable(() -&gt; orderService.process(dto))
+    .observe(Observation.createNotStarted(&quot;order.processing&quot;, tracer));
+</code></pre>
+<p><strong>Low cardinality</strong> (например, <code>type</code>, <code>endpoint</code>):
+- Мало уникальных значений.
+- Можно использовать как label в метриках.</p>
+<p><strong>High cardinality</strong> (например, <code>user_id</code>, <code>request_id</code>):
+- Много уникальных значений.
+- Только в span-ах (не в метриках, иначе переполнит хранилище).</p>
+<pre><code class="language-java">.observation
+    .lowCardinalityKeyValue(&quot;endpoint&quot;, &quot;/orders&quot;)  // label in metrics
+    .highCardinalityKeyValue(&quot;user_id&quot;, &quot;123&quot;)      // only in span
+</code></pre>
+<p>Auto-observation:
+- <strong>Spring Web</strong> — для HTTP-запросов (GET/POST → span + Timer).
+- <strong>Spring Data</strong> — для JPA-запросов.
+- <strong>Spring Kafka</strong> — для producer/consumer.
+- Свои — через <code>@Observed</code> или <code>Observation.createNotStarted</code>.</p>
+<p><strong>Итог:</strong>
+- Observation API — унифицированный API для трассировки + метрик.
+- @Observed — аннотация для авто-создания span и метрик.
+- Низкая/высокая кардинальность — важно для метрик (не переполнить БД).
+- Spring Boot 3 — auto-observation для HTTP, JPA, Kafka.</p>
+<h3 id="11-trace-">11. Как настроить корреляцию логов, метрик и trace-ов</h3>
+<p>Корреляция — связь логов, метрик и трассировок по общим идентификаторам. Без корреляции невозможно перейти из метрики в trace в лог.</p>
+<ul>
+<li><strong>Trace id</strong> — общий для всей трассировки.</li>
+<li><strong>Span id</strong> — уникальный для span.</li>
+<li><strong>Request id</strong> — уникальный для HTTP-запроса (может совпадать с trace id или быть отдельным).</li>
+</ul>
+<p><strong>Логи</strong>: trace id и span id в каждом логе (MDC / Context).</p>
+<pre><code class="language-java">// Spring Boot: MDC auto-populated (trace_id, span_id)
+log.info(&quot;Processing order {}&quot;, orderId);
+// Вывод (JSON):
+// {&quot;timestamp&quot;:&quot;...&quot;,&quot;level&quot;:&quot;INFO&quot;,&quot;trace_id&quot;:&quot;abc123&quot;,&quot;span_id&quot;:&quot;def456&quot;,&quot;message&quot;:&quot;Processing order 123&quot;}
+</code></pre>
+<p><strong>Метрики</strong>:</p>
+<ul>
+<li>Trace id как label не рекомендуется (высокая кардинальность).</li>
+<li>Лучше агрегированные метрики (без trace id) + связь через endpoint/operation:</li>
+</ul>
+<pre><code class="language-java">// НЕ: Counter.builder(&quot;requests&quot;).tag(&quot;trace_id&quot;, traceId) — высокая кардинальность
+// ДА: Counter.builder(&quot;requests&quot;).tag(&quot;endpoint&quot;, &quot;/orders&quot;).tag(&quot;status&quot;, &quot;200&quot;)
+</code></pre>
+<p><strong>Trace-и</strong>: span с атрибутами (endpoint, status, user_id).</p>
+<p>В Grafana Explore trace-и, метрики и логи коррелированы по trace id:</p>
+<ol>
+<li>Дашборд показывает p95-латентность.</li>
+<li>Клик на метрику ведёт к trace-ам (по endpoint/time).</li>
+<li>Клик на trace ведёт к span-ам (по trace id).</li>
+<li>Клик на span ведёт к логам (по trace id + span id).</li>
+</ol>
+<p>В Reactor:
+- MDC не работает (ThreadLocal теряется).
+- Используют <code>Context</code> + logback-reactive или OTel (auto-populated).</p>
+<p><strong>Итог:</strong>
+- Корреляция: trace id в логах (MDC/Context) + агрегированные метрики (без trace id) + trace-и (span-ы).
+- Grafana Explore — переход из метрики в trace, затем в логи по trace id.
+- Ручная корреляция с высокой кардинальностью — антипаттерн.</p>
+<h3 id="12-observability-java-">12. Как построить observability-стек для Java-микросервисов (референс-архитектура)</h3>
+<p>Референс-архитектура observability для Java-микросервисов в Kubernetes:</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    subgraph Services[&quot;Java Microservices&quot;]
+        S1[&quot;Service A&lt;br/&gt;OTel SDK + Micrometer&quot;]
+        S2[&quot;Service B&lt;br/&gt;OTel SDK + Micrometer&quot;]
+        S3[&quot;Service C&lt;br/&gt;OTel SDK + Micrometer&quot;]
+    end
+
+    subgraph Collection[&quot;Collection Layer&quot;]
+        OC[&quot;OTel Collector&lt;br/&gt;DaemonSet&quot;]
+        Prom[&quot;Prometheus&lt;br/&gt;Deployment&quot;]
+    end
+
+    subgraph Storage[&quot;Storage / Backend&quot;]
+        Tempo[&quot;Grafana Tempo&lt;br/&gt;S3&quot;]
+        ES[&quot;Elasticsearch / Loki&lt;br/&gt;Logs&quot;]
+        TSDB[&quot;Prometheus TSDB / Thanos&quot;]
+    end
+
+    subgraph Visualization[&quot;Visualization / Alerting&quot;]
+        Grafana[&quot;Grafana&lt;br/&gt;Dashboards + Explore&quot;]
+        AM[&quot;Alertmanager&quot;]
+    end
+
+    S1 --&gt;|&quot;OTLP&quot;| OC
+    S2 --&gt;|&quot;OTLP&quot;| OC
+    S3 --&gt;|&quot;OTLP&quot;| OC
+    S1 --&gt;|&quot;/metrics&quot;| Prom
+    S2 --&gt;|&quot;/metrics&quot;| Prom
+    S3 --&gt;|&quot;/metrics&quot;| Prom
+
+    OC --&gt;|&quot;traces&quot;| Tempo
+    OC --&gt;|&quot;logs&quot;| ES
+    Prom --&gt; TSDB
+
+    Tempo --&gt; Grafana
+    ES --&gt; Grafana
+    TSDB --&gt; Grafana
+    Prom --&gt; AM
+    AM --&gt;|&quot;page/ticket&quot;| OnCall[&quot;On-Call / Tickets&quot;]
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#fdf9e8,stroke:#d4c38a,stroke-width:2px,color:#1f2937
+    classDef n5 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n6 fill:#fbeaf3,stroke:#cf9fc2,stroke-width:2px,color:#1f2937
+    classDef n7 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    class S1 n0
+    class S2 n0
+    class S3 n0
+    class OC n1
+    class Prom n1
+    class Tempo n2
+    class ES n2
+    class TSDB n2
+    class Grafana n3
+    class AM n4
+    class OnCall n5
+    class Services n7
+    class Collection n7
+    class Storage n7
+    class Visualization n7
+</pre>
+<p>В каждом сервисе — <strong>OTel SDK</strong>: Java agent (<code>opentelemetry-javaagent.jar</code>) для auto-instrumentation (HTTP, JPA, Kafka), Micrometer для метрик (Timer, Counter, Gauge), Observation API для единой трассировки + метрик.</p>
+<p><strong>OTel Collector</strong> (DaemonSet) принимает OTLP (gRPC), выполняет batch, attrs и tail sampling, экспортирует в Tempo (trace-и) и Loki/ES (логи).</p>
+<p><strong>Prometheus</strong> (Deployment) скрейпит <code>/metrics</code> с каждого сервиса, хранит recording rules (предвычисленные запросы) и alerting rules (SLO-based). Долгосрочное хранение — Thanos/Cortex (S3).</p>
+<p><strong>Grafana Tempo</strong> — S3-based, горизонтально масштабируемый, trace-и + метрики + логи в Explore.</p>
+<p><strong>Loki</strong> — Alloy/Promtail собирают логи (file tail), Grafana — UI. Structured logging (JSON) + MDC (trace_id, span_id).</p>
+<p><strong>Grafana</strong> — дашборды (RED + USE), Explore (корреляция trace-и + метрики + логи), алерты (SLO-based, burn rate).</p>
+<p><strong>Alertmanager</strong> — группировка, ингибирование, silencing, роутинг: page (critical) / ticket (warning).</p>
+<p>Лучшая практика:
+- Auto-instrumentation (OTel Java agent) вместо ручной instrumentации.
+- Structured logging (JSON) + MDC обязательно.
+- SLO-based alerting (burn rate) по симптомам, не по причинам.
+- Tail sampling (OTel Collector) — сохранять trace-и с ошибками и медленные.
+- Низкая/высокая кардинальность (Micrometer) — не переполнить хранилище.
+- Grafana Explore — корреляция (метрики → trace-и → логи).</p>
+<p><strong>Итог:</strong>
+- OTel SDK (auto-instrumentation) + Micrometer (метрики) + OTel Collector (батчинг, sampling).
+- Prometheus (метрики) + Tempo (trace-и) + Loki (логи) + Grafana (визуализация) + Alertmanager (алерты).
+- SLO-based alerting + корреляция — ключ к production-ready наблюдаемости.</p>
+<h3 id="13-counter-gauge-timer-histogram">13. Какие бывают типы метрик: Counter, Gauge, Timer, Histogram — когда какой</h3>
+<p>Типы метрик:
+| Тип | Пример | Семантика | Применение |
+|-----|--------|-----------|----------|
+| Counter | <code>requests_total</code> | монотонно растёт (reset только на 0 после restart) | количество событий |
+| Gauge | <code>heap_used_bytes</code> | текущее значение (может расти и падать) | уровень ресурса |
+| Timer | <code>request_duration</code> | duration + count | время операции |
+| Histogram | <code>response_size</code> | distribution (buckets) | распределение значений |</p>
+<p>Counter (Micrometer):</p>
+<pre><code class="language-java">Counter.builder(&quot;orders_created&quot;)
+  .description(&quot;Созданные заказы&quot;)
+  .tag(&quot;status&quot;, &quot;success&quot;)
+  .register(meterRegistry)
+  .increment();
+</code></pre>
+<p>Gauge:</p>
+<pre><code class="language-java">Gauge.builder(&quot;db_pool_active&quot;, dataSource, DataSource::getActiveConnections)
+  .description(&quot;Активные connection'ы в пуле&quot;)
+  .register(meterRegistry);
+</code></pre>
+<p>Timer:</p>
+<pre><code class="language-java">Timer.builder(&quot;order_service.create&quot;)
+  .tag(&quot;endpoint&quot;, &quot;POST /orders&quot;)
+  .register(meterRegistry)
+  .record(() -&gt; orderService.create(order));
+</code></pre>
+<p>Histogram:</p>
+<pre><code class="language-java">DistributionSummary.builder(&quot;response_size_bytes&quot;)
+  .serviceLevelObjectives(1024, 10240, 102400, 1024000)  // buckets
+  .register(meterRegistry)
+  .record(responseBody.length());
+</code></pre>
+<p>В Prometheus Counter мапится в <code>counter</code> (с суффиксом <code>total</code>), Gauge → <code>gauge</code>, Timer → <code>histogram</code> + <code>summary</code> (перцентили), Histogram → <code>histogram</code>.</p>
+<p><strong>Итог:</strong>
+- Counter — количество событий (монотонно).
+- Gauge — текущее состояние (уровень).
+- Timer — время операции (= Histogram + count).
+- Histogram — распределение (бакеты для перцентилей).</p>
+<h3 id="14">14. Что такое кардинальность и почему высокая кардинальность — проблема</h3>
+<p>Кардинальность = количество уникальных time series (комбинация метрики + меток).</p>
+<p>Пример:</p>
+<pre><code>http_requests_total{method=&quot;GET&quot;, path=&quot;/users/{id}&quot;, status=&quot;200&quot;}
+</code></pre>
+<p>Если <code>{id}</code> — 100000 уникальных пользователей → 100000 time series (высокая кардинальность).</p>
+<p>Проблемы высокой кардинальности:
+- Память: каждая time series — ~1-2 KB меток + samples; 1 млн series → GB.
+- Медленные запросы: <code>sum by (path)</code> по 1 млн series — секунды.
+- Хранение: 15 дней × 1 млн series = тяжёлая БД.
+- Раздувание WAL (write-ahead log растёт).</p>
+<p>Примеры низкой vs высокой кардинальности:
+| Низкая | Высокая |
+|--------|---------|
+| <code>http_requests_total{method="GET"}</code> (1) | <code>http_requests_total{user_id="user_12345"}</code> (100000) |
+| <code>db_pool_active{db="postgres"}</code> (1) | <code>cache_size_bytes{key="user_12345"}</code> (100000) |
+| <code>order_created_total{status="success"}</code> (1) | <code>order_created_total{order_id="order_12345"}</code> (1000000) |</p>
+<p><strong>Route template</strong> (шаблон маршрута) вместо path:</p>
+<pre><code class="language-java">// ПЛОХО (высокая кардинальность):
+.tag(&quot;path&quot;, request.getRequestURI())  // /users/12345 → 100000 series
+
+// ХОРОШО (низкая кардинальность):
+.tag(&quot;route&quot;, request.getHandler().toString())  // UserController.getUser → 100 series
+</code></pre>
+<p><strong>Не метить user_id, order_id</strong> — только status, method, endpoint:</p>
+<pre><code class="language-java">Timer.builder(&quot;orders.create&quot;)
+  .tag(&quot;status&quot;, &quot;success&quot;)       // OK (2-3 values)
+  // .tag(&quot;user_id&quot;, userId)      // НЕ (100000 values)
+  .register(meterRegistry);
+</code></pre>
+<p><strong>Агрегация</strong>:
+- Если нужна детализация — в логи (Loki), не в метрики (Prometheus).
+- Micrometer: только tags с низкой кардинальностью; высокая кардинальность → логи + MDC.</p>
+<p>Мониторинг кардинальности:</p>
+<pre><code class="language-promql"># Количество time series:
+count(http_requests_total)
+
+# Рост:
+rate(count(http_requests_total)[1h])
+
+# Top-10 metrics по cardinality:
+topk(10, count by (__name__)({}))
+</code></pre>
+<p>Alert:</p>
+<pre><code class="language-yaml">- alert: HighCardinality
+  expr: count(http_requests_total) &gt; 50000
+  for: 5m
+  labels:
+    severity: warning
+</code></pre>
+<p><strong>Итог:</strong>
+- Кардинальность = количество уникальных time series.
+- Высокая кардинальность → память, медленные запросы, раздувание WAL.
+- Решение: route template вместо path, не метить <code>user_id</code>/<code>order_id</code>.
+- Высокая кардинальность → логи (Loki), а не метрики.</p>
+<h3 id="141-micrometer-meterfilter">14.1. Как технически ограничить высокую кардинальность в Micrometer (MeterFilter)</h3>
+<p>Даже если договорились не использовать <code>user_id</code> в тегах, разработчики могут ошибиться. В Spring Boot это предотвращается глобально через <code>MeterFilter</code>:</p>
+<pre><code class="language-java">@Configuration
+public class MetricsConfig {
+
+    @Bean
+    public MeterFilter denyHighCardinalityTags() {
+        return new MeterFilter() {
+            @Override
+            public Meter.Id map(Meter.Id id) {
+                // Принудительно удаляем опасные теги из всех метрик
+                return id.replaceTags(id.getTags().stream()
+                    .filter(tag -&gt; !tag.getKey().equals(&quot;user_id&quot;))
+                    .filter(tag -&gt; !tag.getKey().equals(&quot;order_id&quot;))
+                    .toList());
+            }
+
+            @Override
+            public DistributionStatisticConfig configure(Meter.Id id, DistributionStatisticConfig config) {
+                // Ограничиваем количество перцентилей для экономии памяти
+                return DistributionStatisticConfig.builder()
+                    .percentiles(0.5, 0.95, 0.99)
+                    .build()
+                    .merge(config);
+            }
+        };
+    }
+}
+</code></pre>
+<p>Упоминание <code>MeterFilter.deny()</code> или <code>MeterFilter.maximumAllowableTags()</code> показывает, что ты:
+- Не просто знаешь теорию.
+- Умеешь защитить production-кластер от OOM из-за раздувания Prometheus TSDB.</p>
+<h3 id="15-prometheus-tsdb-chunks-compaction-retention">15. Как устроен Prometheus: TSDB, chunks, compaction, retention</h3>
+<p>Prometheus — pull-based TSDB (time-series database).</p>
+<ul>
+<li>Забирает метрики с эндпоинтов <code>/metrics</code> (scrape, pull).</li>
+<li>Хранит последние 2 часа в памяти (Head).</li>
+<li>На диске — chunks (2-минутные блоки) + index.</li>
+<li>Compaction объединяет chunks в более крупные.</li>
+<li>Retention удаляет старые (по умолчанию 15 дней).</li>
+</ul>
+<p>Структура TSDB:</p>
+<pre><code>tsdb/
+  head/            # in-memory (последние 2 ч)
+  0123456789/      # chunk 1 (2 мин)
+  0123456790/      # chunk 2 (2 мин)
+  0123456800/      # chunk 3 (2 мин)
+  index/           # inverted index (labels → series)
+  wal/             # write-ahead log
+</code></pre>
+<p>Каждый chunk:
+- Хранит 2 минуты данных (128 samples по 15-сек интервалу).
+- Кодирование — XOR (Gorilla): 1.5 бит на sample.
+- Сжатие — zstd, lz4.</p>
+<p>Index:
+- Inverted index (<code>label=value → series_ids</code>).
+- Postings для быстрых запросов.
+- Сжатие dictionary + postings.</p>
+<p>Compaction:
+- Объединяет 12 chunks (24 ч) в 1 крупный блок.
+- Работает в фоне (не блокирует scrape).
+- Результат: меньше файлов, быстрее чтение.</p>
+<p>Retention:</p>
+<pre><code class="language-yaml">storage:
+  tsdb:
+    retention.time: 15d      # 15 дней
+    retention.size: 50GB     # или 50 GB (whichever first)
+    max-block-time: 48h      # max block duration
+</code></pre>
+<p>WAL (write-ahead log):
+- Обеспечивает crash safety: если Prometheus упадёт, WAL восстанавливает head.
+- Truncate — после compaction (24 ч).</p>
+<p>Поток запроса:
+1. Парсинг PromQL.
+2. Inverted index (найти series).
+3. Чтение chunks (head + on-disk).
+4. Декодирование (Gorilla).
+5. Агрегация (sum, rate, etc).</p>
+<p>Настройка производительности:
+- <code>--storage.tsdb.retention.time</code> — период хранения.
+- <code>--web.enable-remote-write-receiver</code> — remote write для Thanos.
+- <code>--storage.tsdb.max-block-time</code> — период compaction.
+- <code>--storage.tsdb.wal-compression</code> — сжатие WAL.</p>
+<p><strong>Итог:</strong>
+- Prometheus — TSDB: 2-минутные chunks, Gorilla encoding, inverted index, compaction.
+- Head (in-memory, 2 ч) + on-disk (chunks) + WAL (crash safety).
+- Хранение — 15 дней по умолчанию.
+- Запрос: index → chunks → decode → aggregate.</p>
+<h3 id="16-jaeger-vs-tempo-vs-grafana-cloud">16. Как устроена Jaeger vs Tempo vs Grafana Cloud</h3>
+<p><strong>Jaeger</strong> (CNCF, graduate):
+- <strong>Состав trace-а</strong>: span-ы (операции), trace — цепочка span-ов одного запроса.
+- <strong>Хранилище</strong>: Cassandra, Elasticsearch, Kafka, Badger (embedded).
+- <strong>Sampling</strong>: head-based (client) + tail-based (collector).
+- <strong>UI</strong>: поиск по trace id, operation, tags.
+- <strong>Масштабируемость</strong>: Cassandra — горизонтально, Badger — single node.
+- <strong>Поиск</strong>: по tags, process (service), span (operation).</p>
+<p><strong>Tempo</strong> (Grafana Labs):
+- <strong>Хранилище</strong>: S3, GCS, Blob, local disk.
+- <strong>Модель данных</strong>: blocks (похоже на Prometheus TSDB).
+- <strong>Запросы</strong>: TraceQL (новый язык запросов, 2023).
+- <strong>Tail sampling</strong>: в OTel Collector (не в Tempo).
+- <strong>UI</strong>: Grafana Explore (интегрирован).
+- <strong>Масштабируемость</strong>: S3 — горизонтально (объектное хранилище).
+- <strong>Стоимость</strong>: S3 дёшево (penny per GB), хранение — месяцы.</p>
+<p><strong>Grafana Cloud</strong> (managed):
+- <strong>Состав</strong>: managed Prometheus + Loki (логи) + Tempo (trace-и) + Grafana.
+- <strong>UI</strong>: один интерфейс — Grafana Explore.
+- <strong>Корреляция</strong>: метрики ↔ trace-и ↔ логи.
+- <strong>Стоимость</strong>: per GB (ingested) — дорого при большом объёме.
+- <strong>Ограничения</strong>: нет self-hosting, vendor lock-in.</p>
+<p>Сравнение:
+| Фича | Jaeger | Tempo | Grafana Cloud |
+|------|--------|-------|---------------|
+| Хранилище | Cassandra/ES/Badger | S3/GCS/local | managed |
+| Масштабируемость | высокая (Cassandra) | высокая (S3) | высокая |
+| Стоимость | self-hosted | дёшево (S3) | дорого |
+| Tail sampling | collector | collector | collector |
+| UI | Jaeger UI | Grafana Explore | Grafana |
+| Корреляция | ограничена | метрики+логи+trace-и | метрики+логи+trace-и |
+| Запросы | trace ID | TraceQL | TraceQL + PromQL + LogQL |
+| Self-hosted | да | да | нет |</p>
+<p>Выбор:
+- <strong>On-premises с большим объёмом</strong> — Jaeger (Cassandra) или Tempo (S3).
+- <strong>Cloud с корреляцией</strong> — Grafana Cloud (managed).
+- <strong>Низкая стоимость с хранением</strong> — Tempo (S3).</p>
+<p>Tail Sampling в обоих случаях настраивается в <strong>OTel Collector</strong> (не во встроенных механизмах бэкенда) — это современный стандарт.</p>
+<p><strong>Итог:</strong>
+- Jaeger (Cassandra/ES, self-hosted), Tempo (S3, TraceQL, низкая стоимость), Grafana Cloud (managed, all-in-one).
+- Tail Sampling — в OTel Collector.
+- On-premises → Jaeger/Tempo, cloud → Grafana Cloud, низкая стоимость → Tempo (S3).</p>
+<h3 id="17-structured-logging-mdc-java">17. Что такое structured logging и как настроить MDC в Java</h3>
+<p>Structured logging = логи в структурированном формате (JSON) с полями (не просто строка).</p>
+<p>Пример:</p>
+<pre><code class="language-json">{
+  &quot;timestamp&quot;: &quot;2024-01-15T10:30:45.123Z&quot;,
+  &quot;level&quot;: &quot;INFO&quot;,
+  &quot;logger&quot;: &quot;com.example.OrderService&quot;,
+  &quot;thread&quot;: &quot;http-nio-8080-exec-1&quot;,
+  &quot;message&quot;: &quot;Заказ создан&quot;,
+  &quot;traceId&quot;: &quot;a1b2c3d4e5f6&quot;,
+  &quot;spanId&quot;: &quot;1234567890&quot;,
+  &quot;orderId&quot;: &quot;order_12345&quot;,
+  &quot;userId&quot;: &quot;user_42&quot;,
+  &quot;duration_ms&quot;: 125
+}
+</code></pre>
+<p>Преимущества structured:
+- Поиск по полю (<code>orderId = "order_12345"</code>, не regex по строке).
+- Агрегация (<code>avg(duration_ms) by status</code>).
+- Корреляция (traceId + spanId → distributed-трассировка).
+- Фильтрация по полю (не по message).</p>
+<p><strong>MDC (Mapped Diagnostic Context)</strong> — карта на ThreadLocal (key → value).</p>
+<ul>
+<li>Log4j2/Logback используют MDC в layout.</li>
+<li>Spring Boot — <code>MDC.put</code> в filter.</li>
+</ul>
+<p>Настройка (Logback + JSON):</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;net.logstash.logback&lt;/groupId&gt;
+  &lt;artifactId&gt;logstash-logback-encoder&lt;/artifactId&gt;
+  &lt;version&gt;7.4&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-xml">&lt;appender name=&quot;JSON&quot; class=&quot;net.logstash.logback.LogstashEncoder&quot;&gt;
+  &lt;encoder class=&quot;net.logstash.logback.encoder.LogstashEncoder&quot;&gt;
+    &lt;customFields&gt;{&quot;app&quot;:&quot;orders-service&quot;}&lt;/customFields&gt;
+  &lt;/encoder&gt;
+&lt;/appender&gt;
+</code></pre>
+<p>MDC + Spring Boot (filter):</p>
+<pre><code class="language-java">@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class TraceFilter extends OncePerRequestFilter {
+  @Override
+  protected void doFilterInternal(HttpServletRequest request,
+                                   HttpServletResponse response,
+                                   FilterChain chain) throws Exception {
+    String traceId = request.getHeader(&quot;X-Trace-Id&quot;);
+    if (traceId == null) {
+      traceId = UUID.randomUUID().toString();
+    }
+    MDC.put(&quot;traceId&quot;, traceId);
+    MDC.put(&quot;requestId&quot;, request.getRequestURI());
+    try {
+      chain.doFilter(request, response);
+    } finally {
+      MDC.clear();
+    }
+  }
+}
+</code></pre>
+<p>Корреляция с OTel:</p>
+<pre><code class="language-java">@Aspect
+@Component
+public class TraceAspect {
+  @Around(&quot;execution(* com.example..*.*(..))&quot;)
+  public Object trace(ProceedingJoinPoint pjp) throws Throwable {
+    Span span = Span.current();
+    MDC.put(&quot;traceId&quot;, span.getSpanContext().getTraceId());
+    MDC.put(&quot;spanId&quot;, span.getSpanContext().getSpanId());
+    try {
+      return pjp.proceed();
+    } finally {
+      MDC.remove(&quot;traceId&quot;);
+      MDC.remove(&quot;spanId&quot;);
+    }
+  }
+}
+</code></pre>
+<p>Thread-safety:
+- MDC — ThreadLocal, не передаётся между потоками (в CompletableFuture/ExecutorService/Virtual Threads).
+- Ручное управление MDC в фильтрах или аспектах ломается при <code>@Async</code>, <code>CompletableFuture</code> или Virtual Threads.</p>
+<p><strong>Современный подход в Spring Boot 3 (Observation API + Context Propagation):</strong></p>
+<ul>
+<li>Вместо ручных <code>MDC.put</code> используют <strong>Micrometer Context Propagation</strong>.</li>
+<li>Добавь зависимость <code>io.micrometer:context-propagation</code>.</li>
+<li>Включи auto-instrumentation OTel (<code>opentelemetry-javaagent.jar</code>).</li>
+<li>Spring автоматически пробрасывает <code>traceId</code>/<code>spanId</code> в логи через Logback/MDC — даже в виртуальных потоках и Reactor-цепочках.</li>
+</ul>
+<pre><code class="language-java">// Никаких ручных MDC.put! Просто используй Observation:
+@Observed(name = &quot;order.process&quot;)
+public void process(Order order) {
+    // Выполняется в Virtual Thread или Reactor Scheduler
+    log.info(&quot;Processing order {}&quot;, order.id());
+    // В JSON-логе АВТОМАТИЧЕСКИ появятся: &quot;trace_id&quot;: &quot;...&quot;, &quot;span_id&quot;: &quot;...&quot;
+}
+</code></pre>
+<p>Если нужна ручная передача контекста в <code>CompletableFuture</code>, используй <code>ContextSnapshot</code>:</p>
+<pre><code class="language-java">try (var scope = ContextSnapshot.setAllThreadLocalsFrom(ContextRegistry.getInstance().getCurrentContext())) {
+    CompletableFuture.runAsync(() -&gt; log.info(&quot;Trace ID сохранен!&quot;));
+}
+</code></pre>
+<h3 id="18-distributed-otel-sdk-propagation-context">18. Как настроить distributed-трассировку: OTel SDK, propagation, context</h3>
+<p>Distributed-трассировка = отслеживание запроса через микросервисы.</p>
+<ul>
+<li>1 trace = 1 запрос.</li>
+<li>N span-ов = N операций.</li>
+</ul>
+<p>OTel SDK (Java):</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
+  &lt;artifactId&gt;opentelemetry-sdk&lt;/artifactId&gt;
+  &lt;version&gt;1.24.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
+  &lt;artifactId&gt;opentelemetry-sdk-trace&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>Инициализация:</p>
+<pre><code class="language-java">OpenTelemetrySdk sdk = OpenTelemetrySdk.builder()
+  .setTracerProvider(
+    SdkTracerProvider.builder()
+      .addSpanProcessor(BatchSpanProcessor.builder(
+        OtlpGrpcSpanExporter.builder()
+          .setEndpoint(&quot;http://otel-collector:4317&quot;)
+          .build()).build())
+      .setSampler(Sampler.parentBasedRootSampler(
+        Sampler.traceIdRatioBased(0.1)  // 10% traces
+      ))
+      .build()
+  )
+  .buildAndRegisterGlobal();
+</code></pre>
+<ul>
+<li><strong>W3C TraceContext</strong> (стандарт): <code>traceparent: 00-&lt;trace_id&gt;-&lt;span_id&gt;-&lt;flags&gt;</code>.</li>
+<li><strong>B3</strong> (Zipkin): <code>X-B3-TraceId</code>, <code>X-B3-SpanId</code>, <code>X-B3-Sampled</code>.</li>
+<li><strong>OTel propagator</strong>: <code>TraceContextPropagator</code>.</li>
+</ul>
+<pre><code class="language-java">OpenTelemetry otel = OpenTelemetrySdk.builder()
+  .setPropagators(ContextPropagators.create(
+    W3CTraceContextPropagator.getInstance()
+  ))
+  .build();
+</code></pre>
+<p>Ручная instrumentация:</p>
+<pre><code class="language-java">Tracer tracer = GlobalOpenTelemetry.getTracer(&quot;my-app&quot;);
+Span span = tracer.spanBuilder(&quot;order.create&quot;)
+  .setAttribute(&quot;order.id&quot;, orderId)
+  .setAttribute(&quot;order.status&quot;, &quot;success&quot;)
+  .startSpan();
+try (Span span = tracer.spanBuilder(&quot;order.create&quot;)
+      .setAttribute(&quot;order.id&quot;, orderId)
+      .startSpan()) {
+  orderService.create(order);
+}
+</code></pre>
+<p>Auto-instrumentation (OTel Java agent) — авто-инструментируются:
+- Spring Boot.
+- Servlet.
+- JDBC.
+- gRPC.
+- Kafka.</p>
+<pre><code class="language-bash">java -javaagent:opentelemetry-javaagent.jar \
+     -Dotel.traces.exporter=otlp \
+     -Dotel.metrics.exporter=otlp \
+     -Dotel.logs.exporter=otlp \
+     -Dotel.service.name=orders-service \
+     -Dotel.traces.sampler=parentbased_traceidratio:0.1 \
+     -jar app.jar
+</code></pre>
+<p>OTel Collector:
+- Принимает OTLP (gRPC/HTTP).
+- Выполняет sampling и filtering.
+- Экспортирует в Jaeger/Tempo.
+- Батчинг: 5000 spans или 5 сек (whichever first).
+- Tail sampling: trace-и с ошибками/медленные — 100%, обычные — 10%.</p>
+<pre><code class="language-yaml">receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+    send_batch_size: 5000
+    timeout: 5s
+  tailsampling:
+    decision_wait: 1s
+    policies:
+      - name: errors
+        type: status_code
+        status_code: {codes: [ERROR]}
+      - name: slow
+        type: probabilistic
+        probabilistic: {sample_ratio: 0.1}
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch, tailsampling]
+      exporters: [otlp/tempo]
+</code></pre>
+<p>Корреляция:
+- MDC (логи).
+- Trace_id/span_id в Prometheus labels (через Micrometer/OTel bridge).</p>
+<p><strong>Итог:</strong>
+- OTel SDK (Tracer, Span, Sampler) + Propagation (W3C TraceContext).
+- OTel Java agent (auto-instrumentation) + OTel Collector (батчинг, tail sampling).
+- Tempo — хранилище.
+- Корреляция: MDC (логи) + trace_id (метрики).</p>
+<h3 id="19-dashboard-grafana-red-use-slo">19. Как построить dashboard в Grafana: RED, USE, SLO</h3>
+<p>Grafana-дашборд = визуализация:
+- Метрики (Prometheus).
+- Trace-и (Tempo).
+- Логи (Loki).</p>
+<p>RED (Rate, Errors, Duration) — для сервисов:</p>
+<pre><code>┌──────────────────────────────────────┐
+│  Rate (req/s)     │  Errors (%/s)    │
+├──────────────────────────────────────┤
+│  Duration (p50/p95/p99)              │
+└──────────────────────────────────────┘
+</code></pre>
+<ul>
+<li><strong>Rate</strong>: <code>sum(rate(http_requests_total[1m])) by (status)</code>.</li>
+<li><strong>Errors</strong>: <code>sum(rate(http_requests_total{status=~"5.."}[1m])) / sum(rate(http_requests_total[1m]))</code>.</li>
+<li>
+<p><strong>Duration</strong>: <code>histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))</code>.</p>
+</li>
+<li>
+<p><strong>CPU</strong>: загрузка (доля CPU, used %), насыщение (load average), ошибки (throttled).</p>
+</li>
+<li><strong>Память</strong>: загрузка (доля heap, used %), насыщение (паузы GC), ошибки (OOM).</li>
+<li><strong>Диск</strong>: загрузка (доля диска, used %), насыщение (IOPS), ошибки (I/O errors).</li>
+<li><strong>Сеть</strong>: загрузка (доля bandwidth, used %), насыщение (очередь), ошибки (retransmits).</li>
+</ul>
+<p>SLO-панель:
+- Доля успешных запросов (line chart).
+- Остаток бюджета ошибок (gauge).
+- Текущая скорость расходования (bar chart).
+- Статус SLO — достигнут ли 99.9% (gauge, зелёный/красный).</p>
+<p>Пример дашборда:</p>
+<pre><code>Ряд 1: Обзор SLO
+  - SLI (доля успешных запросов)
+  - Остаток бюджета ошибок
+  - Скорость расходования
+
+Ряд 2: RED
+  - Rate (stacked area: 2xx, 4xx, 5xx)
+  - Errors (line)
+  - Duration (p50, p95, p99)
+
+Ряд 3: Ресурсы (USE)
+  - CPU (загрузка, насыщение)
+  - Память (heap, GC)
+  - Диск (I/O)
+
+Ряд 4: Trace-и
+  - Топ-10 медленных trace-ов (Tempo)
+  - Trace-и с ошибками (Tempo)
+
+Ряд 5: Логи
+  - Недавние ошибки (Loki)
+</code></pre>
+<p>Grafana JSON (фрагмент):</p>
+<pre><code class="language-json">{
+  &quot;title&quot;: &quot;Rate (req/s)&quot;,
+  &quot;type&quot;: &quot;timeseries&quot;,
+  &quot;targets&quot;: [
+    {
+      &quot;expr&quot;: &quot;sum(rate(http_requests_total[1m])) by (status)&quot;,
+      &quot;legendFormat&quot;: &quot;{{status}}&quot;
+    }
+  ]
+}
+</code></pre>
+<p>Переменные:
+- <code>{{service}}</code> (dropdown).
+- <code>{{env}}</code> (prod/staging).
+- Период (1h, 6h, 24h).</p>
+<p>Корреляция:
+- Клик на метрику → trace-и (Tempo, по trace_id).
+- Клик на trace → логи (Loki, по trace_id).</p>
+<p><strong>Итог:</strong>
+- Grafana-дашборд = SLO (SLI, бюджет ошибок, скорость расходования) + RED (rate, errors, duration) + USE (загрузка, насыщение, ошибки).
+- Trace-и (Tempo) + логи (Loki) — на дашборде.
+- Корреляция: метрики → trace-и → логи (по trace_id).
+- Переменные: service, env, время.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кучи, top-K и потоковые выборки</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Кучи, top-K и потоковые выборки</h1>
+</header>
+<main>
+<h1 id="top-k">Кучи, top-K и потоковые выборки</h1>
+<blockquote>
+<p>Что проверяют: PriorityQueue как «максимум из потока», инвариант кучи размера k, выбор мин-кучи или макс-кучи.</p>
+</blockquote>
+<p><a id="r11-t1"></a>
+<strong>1. [Дизайн] K-й по величине в потоке добавлений</strong></p>
+<pre><code class="language-java">class KthLargest {
+    private final PriorityQueue&lt;Integer&gt; min = new PriorityQueue&lt;&gt;();  // мин-куча — корень = k-й максимум
+    private final int k;
+    public KthLargest(int k, int[] init) {
+        this.k = k;
+        for (int x : init) add(x);
+    }
+    public int add(int x) {
+        min.offer(x);
+        if (min.size() &gt; k) min.poll();      // вытесняем меньших
+        return min.peek();
+    }
+}
+</code></pre>
+<p>O(log k) на добавление. Почему мин-куча для «k-й максимум» — вопрос-фильтр: корень мин-кучи размера k и есть k-й по величине.</p>
+<p><a id="r11-t2"></a>
+<strong>2. [Классика] Слить k отсортированных списков</strong></p>
+<pre><code class="language-java">static ListNode mergeK(ListNode[] lists) {
+    PriorityQueue&lt;ListNode&gt; pq = new PriorityQueue&lt;&gt;(Comparator.comparingInt(n -&gt; n.val));
+    for (ListNode h : lists) if (h != null) pq.offer(h);   // по голове каждого списка
+    ListNode dummy = new ListNode(0), tail = dummy;
+    while (!pq.isEmpty()) {
+        ListNode n = pq.poll();              // минимальная голова
+        tail.next = n;
+        tail = n;
+        if (n.next != null) pq.offer(n.next);
+    }
+    return dummy.next;
+}
+</code></pre>
+<p>O(N log k), N — суммарное число узлов. Альтернатива — попарное слияние «внахлёст», O(N log k) тоже, но хуже по константе.</p>
+<p><a id="r11-t3"></a>
+<strong>3. [Классика] K ближайших точек к началу координат</strong></p>
+<pre><code class="language-java">static int[][] kClosest(int[][] points, int k) {
+    PriorityQueue&lt;int[]&gt; max = new PriorityQueue&lt;&gt;((p, q) -&gt; Long.compare(dist2(q), dist2(p))); // макс-куча!
+    for (int[] p : points) {
+        max.offer(p);
+        if (max.size() &gt; k) max.poll();
+    }
+    return max.toArray(new int[0][]);
+}
+static long dist2(int[] p) { return (long) p[0] * p[0] + (long) p[1] * p[1]; }
+</code></pre>
+<p>Дистанцию считаем без sqrt — она монотонна. Переполнение при больших координатах исключаем умножениями в long.</p>
+<p><a id="r11-t4"></a>
+<strong>4. [Классика|hard] Task Scheduler: минимум слотов при охлаждении n</strong></p>
+<pre><code class="language-java">static int leastInterval(char[] tasks, int n) {
+    int[] f = new int[26];
+    for (char t : tasks) f[t - 'A']++;
+    int maxFreq = 0, maxCount = 0;
+    for (int x : f) {
+        if (x &gt; maxFreq) { maxFreq = x; maxCount = 1; }
+        else if (x == maxFreq) maxCount++;
+    }
+    // каркас из самой частой задачи: (maxFreq-1) блоков по (n+1) + хвост из maxCount штук
+    return Math.max(tasks.length, (maxFreq - 1) * (n + 1) + maxCount);
+}
+</code></pre>
+<p>Формула + объяснение: длина ограничена либо количеством задач, либо каркасом самой частой. Уметь на примере A,A,A,B,B,B,n=2 показать 8.</p>
+<p><a id="r11-t5"></a>
+<strong>5. [Классика|hard] Медиана потока чисел</strong></p>
+<pre><code class="language-java">class MedianFinder {
+    private final PriorityQueue&lt;Integer&gt; low  = new PriorityQueue&lt;&gt;(Comparator.reverseOrder()); // меньшая половина (макс-куча)
+    private final PriorityQueue&lt;Integer&gt; high = new PriorityQueue&lt;&gt;();                          // большая половина (мин-куча)
+
+    public void add(int x) {
+        if (low.isEmpty() || x &lt;= low.peek()) low.offer(x); else high.offer(x);
+        if (low.size() &gt; high.size() + 1) high.offer(low.poll());   // ребаланс: |size| &lt;= 1
+        else if (high.size() &gt; low.size()) low.offer(high.poll());
+    }
+    public double median() {
+        return low.size() &gt; high.size() ? low.peek() : (low.peek() + high.peek()) / 2.0;
+    }
+}
+</code></pre>
+<p>O(log n) на добавление, O(1) медиана. Инвариант: всё в low ≤ всё в high, размеры отличаются максимум на 1. Объяснить наизусть — топ-вопрос собесов.</p>
+<p><a id="r11-t6"></a>
+<strong>6. [Классика] Last Stone Weight</strong>
+Берём два самых тяжёлых камня, разбиваем друг о друга.</p>
+<pre><code class="language-java">static int lastStone(int[] stones) {
+    PriorityQueue&lt;Integer&gt; pq = new PriorityQueue&lt;&gt;(Comparator.reverseOrder());
+    for (int s : stones) pq.offer(s);
+    while (pq.size() &gt; 1) {
+        int y = pq.poll(), x = pq.poll();
+        if (y != x) pq.offer(y - x);
+    }
+    return pq.isEmpty() ? 0 : pq.peek();
+}
+</code></pre>
+<p>Моделирование на макс-куче, O(n log n). Простая задача «насколько вы знаете PriorityQueue».</p>
+<p><a id="r11-t7"></a>
+<strong>7. [Классика] Top-K частых элементов</strong>
+<code>nums = [1,1,1,3,3,2,2,2,5]</code>, k = 2 → [2, 1] (по частоте).</p>
+<pre><code class="language-java">static int[] topKFrequent(int[] nums, int k) {
+    Map&lt;Integer, Integer&gt; freq = new HashMap&lt;&gt;();
+    for (int x : nums) freq.merge(x, 1, Integer::sum);
+
+    // Мин-куча размера k по частоте: корень = наименьшая частота
+    PriorityQueue&lt;Map.Entry&lt;Integer, Integer&gt;&gt; pq =
+        new PriorityQueue&lt;&gt;(Comparator.comparingInt(Map.Entry::getValue));
+    for (var e : freq.entrySet()) {
+        pq.offer(e);
+        if (pq.size() &gt; k) pq.poll();
+    }
+    int[] res = new int[k];
+    for (int i = k - 1; i &gt;= 0; i--) res[i] = pq.poll().getKey();
+    return res;
+}
+</code></pre>
+<p>O(n log k). Альтернатива: bucket sort по частоте (O(n)) — массив списков, bucket[i] = элементы с частотой i; обход с конца.</p>
+<p><a id="r11-t8"></a>
+<strong>8. [Классика|hard] Найти медийный элемент в матрице (N×N, строки отсортированы)</strong>
+Каждый элемент уникален. Найти N²/2-й по величине.</p>
+<pre><code class="language-java">static int median(int[][] m) {
+    int n = m.length, lo = m[0][0], hi = m[n-1][n-1];
+    while (lo &lt; hi) {
+        int mid = lo + (hi - lo) / 2;
+        int count = countLessOrEqual(m, mid); // сколько элементов ≤ mid
+        if (count &lt; (n * n + 1) / 2) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+// countLessOrEqual: для каждой строки — binary search (upper bound), O(N log N)
+static int countLessOrEqual(int[][] m, int val) {
+    int cnt = 0;
+    for (int[] row : m) {
+        int lo = 0, hi = row.length;
+        while (lo &lt; hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (row[mid] &lt;= val) lo = mid + 1; else hi = mid;
+        }
+        cnt += lo;
+    }
+    return cnt;
+}
+</code></pre>
+<p>Binary search по значению + O(N log N) подсчёт → O(N log N · log(range)). Ключевая идея: не «извлечь k-й» (O(N²)), а «угадать» его бинарным поиском по диапазону значений.</p>
+<hr />
+<p><a id="razdel-12"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

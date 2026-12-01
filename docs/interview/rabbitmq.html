@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RabbitMQ</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>RabbitMQ</h1>
+</header>
+<main>
+<h1 id="rabbitmq">RabbitMQ</h1>
+<h3 id="1-rabbitmq">1. Что такое RabbitMQ и как он работает</h3>
+<p>RabbitMQ — это брокер сообщений (message broker), реализующий стандарт <strong>AMQP</strong> (Advanced Message Queuing Protocol). В отличие от Kafka (которая работает с потоками событий, где сообщения накапливаются в партициях), RabbitMQ строит вокруг <strong>очередей (queues)</strong>: продюсер отправляет сообщение на <strong>обменник (exchange)</strong>, а обменник по заданным правилам распределяет его в очереди, из которых консьюмеры его забирают.</p>
+<p><strong>Ключевые понятия:</strong>
+- <strong>Exchange</strong> — точка, куда продюсер публикует сообщения. Не хранит сообщения, только маршрутизирует.
+- <strong>Queue</strong> — хранит сообщения, пока их не заберёт консьюмер.
+- <strong>Binding</strong> — правило, связывающее exchange с очередью (через binding key).
+- <strong>Producer / Consumer</strong> — отправитель и получатель сообщений.</p>
+<pre><code class="language-java">// Простой продюсер (Spring AMQP)
+@Service
+public class OrderProducer {
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    public void send(OrderEvent event) {
+        rabbitTemplate.convertAndSend(&quot;orders.exchange&quot;, &quot;order.created&quot;, event);
+    }
+}
+</code></pre>
+<p><strong>На собеседовании важно:</strong> объяснить разницу между обменником (маршрутизация) и очередью (хранение), и то, что одно сообщение может попасть в несколько очередей (fanout).</p>
+<h3 id="2-exchange-rabbitmq">2. Какие типы exchange существуют в RabbitMQ</h3>
+<p>В RabbitMQ есть четыре встроенных типа обменников, различающихся стратегией маршрутизации:</p>
+<ul>
+<li><strong>Direct</strong> — сообщение попадает в очередь, если binding key <strong>строго совпадает</strong> с routing key. Пример: exchange <code>orders</code>, binding key <code>created</code> → сообщения с routing key <code>created</code> уходят в эту очередь.</li>
+<li><strong>Fanout</strong> — сообщение дублируется во <strong>все</strong> очереди, привязанные к обменнику. Routing key игнорируется. Используется для broadcast-уведомлений.</li>
+<li><strong>Topic</strong> — routing key содержит несколько слов, разделённых точками (например, <code>order.eu.created</code>). Binding key поддерживает шаблоны: <code>*</code> (ровно одно слово), <code>#</code> (ноль и более слов). Гибкий topic-based роутинг.</li>
+<li><strong>Headers</strong> — маршрутизация по заголовкам сообщения, а не по routing key. Редко используется.</li>
+</ul>
+<pre><code class="language-java">// Конфигурация exchange и очередей (Spring Boot)
+@Configuration
+public class RabbitConfig {
+    @Bean
+    public TopicExchange ordersExchange() {
+        return new TopicExchange(&quot;orders.exchange&quot;, true, false);
+    }
+
+    @Bean
+    public Queue createdQueue() {
+        return new Queue(&quot;orders.created.queue&quot;, true);
+    }
+
+    @Bean
+    public Queue euCreatedQueue() {
+        return new Queue(&quot;orders.eu.created.queue&quot;, true);
+    }
+
+    @Bean
+    public Binding createdBinding() {
+        // '#' — любое кол-во слов до 'created'
+        return BindingBuilder.bind(createdQueue()).to(ordersExchange()).with(&quot;order.#.created&quot;);
+    }
+
+    @Bean
+    public Binding euCreatedBinding() {
+        return BindingBuilder.bind(euCreatedQueue()).to(ordersExchange()).with(&quot;order.eu.created&quot;);
+    }
+}
+</code></pre>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    P[Producer] --&gt; TX[(Topic Exchange)]
+    TX --&gt;|order.eu.created| Q1[Queue A]
+    TX --&gt;|order.eu.created| Q2[Queue B]
+    Q1 --&gt; C1[Consumer 1]
+    Q2 --&gt; C2[Consumer 2]
+    classDef n0 fill:#e5f7ed,stroke:#92c4ad,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    class P n0
+    class TX n1
+    class Q1 n2
+    class Q2 n2
+    class C1 n3
+    class C2 n3
+</pre>
+<h3 id="3-routing-key">3. Что такое routing key и как он работает</h3>
+<p><strong>Routing key</strong> — это строка, которую продюсер указывает при отправке сообщения. Именно по routing key (и типу обменника) брокер решает, в какую очередь положить сообщение.</p>
+<ul>
+<li>В <strong>direct</strong> exchange: routing key должен <strong>точно совпадать</strong> с binding key.</li>
+<li>В <strong>topic</strong> exchange: routing key — это набор слов через точку (<code>a.b.c</code>), а binding key — шаблон со <code>*</code> (одно слово) и <code>#</code> (ноль или более слов).</li>
+<li>В <strong>fanout</strong>: routing key игнорируется, сообщение уходит во все привязанные очереди.</li>
+</ul>
+<pre><code class="language-java">// Topic exchange: пример routing keys и шаблонов
+// routing key: &quot;order.eu.created&quot;
+// binding key &quot;order.#&quot;      -&gt; совпало (# = eu.created)
+// binding key &quot;order.*&quot;      -&gt; НЕ совпало (ожидалось ровно 2 слова)
+// binding key &quot;order.eu.*&quot;   -&gt; совпало
+// binding key &quot;order.#.created&quot; -&gt; совпало
+rabbitTemplate.convertAndSend(&quot;orders.exchange&quot;, &quot;order.eu.created&quot;, payload);
+</code></pre>
+<p><strong>Важный момент:</strong> если ни один binding key не совпал с routing key (и exchange не fanout), сообщение <strong>теряется</strong> (если не включён <code>mandatory</code> flag — тогда брокер вернёт его продюсеру как returned message).</p>
+<h3 id="4-queue-rabbitmq">4. Что такое очередь (queue) в RabbitMQ и её свойства</h3>
+<p><strong>Очередь</strong> — это именованное хранилище сообщений, которое «висит» на обменнике(ах) через binding. Консьюмеры подписываются на очередь и извлекают из неё сообщения.</p>
+<p>Ключевые свойства очереди:
+- <strong>Name</strong> — имя (если не указано, RabbitMQ создаёт anonymous-очередь и возвращает её имя в confirm-ответе).
+- <strong>Durable</strong> — переживает перезапуск брокера (сохраняется на диск).
+- <strong>Exclusive</strong> — доступна только одному подключению; удаляется при закрытии соединения.
+- <strong>Auto-delete</strong> — автоматически удаляется, когда последняя очередь/консьюмер отписывается.</p>
+<pre><code class="language-java">// Создание очереди с параметрами (JDK client)
+ConnectionFactory factory = new CachingConnectionFactory(&quot;localhost&quot;, 5672);
+factory.setUsername(&quot;guest&quot;);
+factory.setPassword(&quot;guest&quot;);
+
+try (Connection conn = factory.createConnection()) {
+    Channel channel = conn.createChannel();
+    // durable=true — очередь переживёт рестарт брокера
+    channel.queueDeclare(&quot;orders.queue&quot;, /*durable*/true, /*exclusive*/false, /*autoDelete*/false, null);
+}
+</code></pre>
+<p><strong>Почему это важно:</strong> неправильные свойства очереди — частый источник проблем (потеря сообщений при рестарте, конфликты при переиспользовании имени с разными параметрами — ошибка <code>PRECONDITION_FAILED</code>).</p>
+<h3 id="5-dead-letter-exchange-dlx">5. Что такое dead letter exchange (DLX) и зачем он нужен</h3>
+<p><strong>Dead Letter Exchange (DLX)</strong> — это «обменник для мёртвых» сообщений, в который попадают сообщения, которые:
+- просрочились по <strong>TTL</strong> (time-to-live) в очереди,
+- превысили <strong>max length</strong> очереди,
+- были <strong>отклонены</strong> консьюмером (<code>basic.nack</code> / <code>reject</code> с <code>requeue=false</code>).</p>
+<p>Это ключевой механизм, чтобы не терять «проблемные» сообщения, а перенаправить их в отдельную очередь для последующего анализа или ручной обработки.</p>
+<pre><code class="language-java">@Configuration
+public class DlxConfig {
+    // DLX и «мёртвая» очередь
+    @Bean
+    public DirectExchange deadExchange() {
+        return new DirectExchange(&quot;orders.dlx&quot;);
+    }
+
+    @Bean
+    public Queue deadQueue() {
+        return new Queue(&quot;orders.dead.queue&quot;, true);
+    }
+
+    @Bean
+    public Binding deadBinding() {
+        return BindingBuilder.bind(deadQueue()).to(deadExchange()).with(&quot;dead&quot;);
+    }
+
+    // Основная очередь, ссылающаяся на DLX
+    @Bean
+    public Queue mainQueue() {
+        Map&lt;String, Object&gt; args = new HashMap&lt;&gt;();
+        args.put(&quot;x-dead-letter-exchange&quot;, &quot;orders.dlx&quot;);
+        args.put(&quot;x-dead-letter-routing-key&quot;, &quot;dead&quot;);
+        args.put(&quot;x-message-ttl&quot;, 60000);      // 60 секунд
+        args.put(&quot;x-max-length&quot;, 10000);
+        return new Queue(&quot;orders.main.queue&quot;, true, false, false, args);
+    }
+
+    @Bean
+    public Binding mainBinding() {
+        return BindingBuilder.bind(mainQueue()).to(ordersExchange()).with(&quot;order.#&quot;);
+    }
+}
+</code></pre>
+<p><strong>На собеседовании важно:</strong> объяснить три случая попадания в DLX и то, что DLX — это не «очередь», а отдельный exchange, в который можно вешать сколько угодно очередей.</p>
+<h3 id="6-delivery-acknack">6. Как работает delivery и подтверждение (ack/nack) сообщения</h3>
+<p>Когда консьюмер получает сообщение, он может:
+- <strong>ack</strong> (<code>basic.ack</code>) — подтвердить, что сообщение обработано. Брокер удаляет его из очереди.
+- <strong>nack</strong> (<code>basic.nack</code>) — отклонить. Можно указать <code>requeue</code> (поставить обратно в очередь) или отправить в DLX.
+- <strong>reject</strong> (<code>basic.reject</code>) — отклонить одно сообщение.</p>
+<p>По умолчанию (если не включён manual ack) RabbitMQ считает сообщение доставленным сразу после <code>basic.get</code>/<code>push</code> — и при падении консьюмера сообщение <strong>не будет доставлено заново</strong>. Поэтому для гарантии используют <strong>manual acknowledgement</strong>.</p>
+<pre><code class="language-java">@Component
+public class OrderConsumer {
+
+    @RabbitListener(queues = &quot;orders.main.queue&quot;)
+    public void onMessage(Message message, Channel channel) throws IOException {
+        long deliveryTag = message.getMessageProperties().getDeliveryTag();
+        try {
+            // бизнес-обработка
+            processOrder(new String(message.getBody()));
+
+            channel.basicAck(deliveryTag, false);
+        } catch (Exception e) {
+            // requeue=false -&gt; сообщение уйдёт в DLX (если настроено)
+            channel.basicNack(deliveryTag, false, false);
+            log.error(&quot;Failed to process order&quot;, e);
+        }
+    }
+}
+</code></pre>
+<p><strong>prefetch</strong> — ограничивает число «неподтверждённых» сообщений, которые брокер выдает одному консьюмеру:</p>
+<pre><code class="language-java">@RabbitListener(queues = &quot;orders.main.queue&quot;, ackMode = &quot;MANUAL&quot;, prefetch = 10)
+</code></pre>
+<h3 id="7-publisher-confirm-publisher-return">7. Что такое publisher confirm и publisher return</h3>
+<p><strong>Publisher confirm</strong> — механизм, при котором брокер подтверждает продюсеру, что принял и поставил сообщение в очередь (или подтвердил доставку в DLX). Без confirm продюсер «выстрелил и забыл» — не знает, дошло ли сообщение.</p>
+<pre><code class="language-java">@Configuration
+public class ConfirmConfig {
+    @Bean
+    public CachingConnectionFactory connectionFactory() {
+        CachingConnectionFactory factory = new CachingConnectionFactory(&quot;localhost&quot;, 5672);
+        factory.setPublisherConfirms(true);   // брокер шлёт confirm
+        factory.setPublisherReturns(true);    // брокер возвращает unroutable сообщения
+        return factory;
+    }
+}
+
+@Service
+public class OrderProducer implements RabbitTemplate.ConfirmCallback, RabbitTemplate.ReturnsCallback {
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    public OrderProducer(RabbitTemplate rabbitTemplate) {
+        rabbitTemplate.setConfirmCallback(this);
+        rabbitTemplate.setReturnsCallback(this);
+    }
+
+    public void send(String message) {
+        rabbitTemplate.convertAndSend(&quot;orders.exchange&quot;, &quot;order.created&quot;, message);
+    }
+
+    @Override
+    public void confirm(CorrelationData data, boolean ack, String cause) {
+        if (!ack) log.error(&quot;Message not accepted: {}&quot;, cause);
+    }
+
+    @Override
+    public void setReturn(ReturnedMessage returned) {
+        log.error(&quot;Unroutable message: {}&quot;, returned.getReplyText());
+    }
+}
+</code></pre>
+<p><strong>Publisher return</strong> — работает в связке с confirm: если сообщение не нашло ни одну очередь (нет совпадения binding), брокер возвращает его продюсеру (а не тихо удаляет).</p>
+<h3 id="8-rabbitmq-kafka">8. В чём разница между RabbitMQ и Kafka</h3>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th><strong>RabbitMQ</strong></th>
+<th><strong>Kafka</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Модель</td>
+<td>Очереди + обменники (AMQP)</td>
+<td>Партиции топиков (лог-стрим)</td>
+</tr>
+<tr>
+<td>Маршрутизация</td>
+<td>Гибкая (direct/topic/fanout/headers)</td>
+<td>По ключу → партиция</td>
+</tr>
+<tr>
+<td>Повторное чтение</td>
+<td>Сообщение удаляется после ack</td>
+<td>Можно читать с любого offset (retention)</td>
+</tr>
+<tr>
+<td>Use case</td>
+<td>Task queues, RPC, low-latency routing</td>
+<td>Event streaming, log aggregation, CDC</td>
+</tr>
+<tr>
+<td>Order guarantee</td>
+<td>В пределах одной очереди</td>
+<td>В пределах одной партиции</td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>Нет (нужен DLX / separate queue)</td>
+<td>Да (consumer group с rewind offset)</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Низкая (millisecond)</td>
+<td>Выше (batching)</td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>Средний/высокий</td>
+<td>Очень высокий (streaming)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда RabbitMQ:</strong> когда нужны гибкая маршрутизация, низкая задержка, task-очереди (например, «взять задачу и обработать»), RPC.</p>
+<p><strong>Когда Kafka:</strong> когда нужен стрим событий, replay (много независимых потребителей читают один поток), высокая пропускная способность.</p>
+<p><strong>Можно ли вместе:</strong> да — часто Kafka для event stream, RabbitMQ для task-очередей. Или Kafka + Stream Processing + RabbitMQ для команд.</p>
+<h3 id="9-prefetch">9. Что такое prefetch и как он влияет на балансировку</h3>
+<p><strong>Prefetch</strong> (<code>basic.qos</code>) — ограничивает число сообщений, которые брокер выдаёт одному консьюмеру <strong>до подтверждения</strong> (ack).</p>
+<pre><code class="language-java">channel.basicQos(10);  // не более 10 неподтверждённых сообщений одному консьюмеру
+</code></pre>
+<p><strong>Зачем нужен:</strong>
+- Без prefetch (или с <code>prefetch=250</code> по умолчанию в Spring) брокер отдаёт все накопленные сообщения одному консьюмеру «одной волной» — другие консьюмеры сидят без работы, пока первый не обработает всё. Это <strong>нефэр-распределение</strong>.
+- С малым prefetch (например, 1–10) брокер выдаёт по одному-двум сообщениям на консьюмера и сразу отдаёт следующим. Нагрузка распределяется равномерно.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TB
+    subgraph &quot;Без prefetch (или prefetch=250)&quot;
+        Q[Queue: 100 msgs] --&gt;|100 сразу| C1[Consumer 1]
+        Q -.-&gt;|0 msgs| C2[Consumer 2]
+    end
+    subgraph &quot;С prefetch=1&quot;
+        Q2[Queue: 100 msgs] --&gt;|1 msg| C3[Consumer 1]
+        Q2 --&gt;|1 msg| C4[Consumer 2]
+        Q2 --&gt;|1 msg| C5[Consumer 3]
+    end
+    classDef n0 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    class Q n0
+    class Q2 n0
+    class C1 n1
+    class C2 n1
+    class C3 n1
+    class C4 n1
+    class C5 n1
+</pre>
+<p><strong>Типичная ошибка:</strong> <code>prefetch=0</code> или очень большое значение → один консьюмер «съедает» всю очередь, остальные простаивают. Для балансировки между консьюмерами одной очереди — маленький prefetch.</p>
+<h3 id="10-ttl-time-to-live-max-length">10. Что такое TTL (time-to-live) и max length очереди</h3>
+<p><strong>TTL</strong> (<code>x-message-ttl</code>) — время жизни сообщения в очереди (в миллисекундах). Если сообщение «прожило» дольше TTL и его так никто не забрал, оно считается «мёртвым» и уходит в DLX (если настроен).</p>
+<p><strong>Max length</strong> (<code>x-max-length</code>) — максимальное количество сообщений в очереди. Когда очередь полна, новые сообщения отбрасываются (старейшее уходит в DLX, если настроен).</p>
+<pre><code class="language-java">Map&lt;String, Object&gt; args = new HashMap&lt;&gt;();
+args.put(&quot;x-message-ttl&quot;, 30000);   // 30 секунд
+args.put(&quot;x-max-length&quot;, 1000);     // не более 1000 сообщений
+Queue queue = new Queue(&quot;temp.queue&quot;, true, false, false, args);
+</code></pre>
+<p><strong>Ситуации использования:</strong>
+- <strong>TTL</strong> — для временных сообщений (например, «ответ на запрос», который устареет, если его не заберут).
+- <strong>Max length</strong> — защита от переполнения, когда консьюмеры «застряли» и очередь растёт бесконечно.</p>
+<p><strong>Важно:</strong> TTL можно задать на уровне очереди (все сообщения) или на уровне конкретного сообщения (<code>MessageProperties.setExpire</code>). Max length — только на уровне очереди.</p>
+<h3 id="11-spring-amqp-rabbittemplate-rabbitlistener">11. Как настроить Spring AMQP (RabbitTemplate, RabbitListener)</h3>
+<p><strong>RabbitTemplate</strong> — клиент для отправки сообщений (аналог KafkaProducer). <strong>RabbitListener</strong> (аннотация <code>@RabbitListener</code>) — для обработки входящих сообщений.</p>
+<pre><code class="language-java">// Конфигурация
+@Configuration
+public class RabbitConfig {
+    @Bean
+    public TopicExchange ordersExchange() {
+        return new TopicExchange(&quot;orders.exchange&quot;, true, false);
+    }
+
+    @Bean
+    public Queue ordersQueue() {
+        return new Queue(&quot;orders.queue&quot;, true);
+    }
+
+    @Bean
+    public Binding binding() {
+        return BindingBuilder.bind(ordersQueue()).to(ordersExchange()).with(&quot;order.#&quot;);
+    }
+}
+
+// Продюсер
+@Service
+public class OrderProducer {
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    public void send(String orderId, String action, Object payload) {
+        rabbitTemplate.convertAndSend(&quot;orders.exchange&quot;, &quot;order.&quot; + action, payload);
+    }
+}
+
+// Консьюмер (auto ack по умолчанию)
+@Component
+public class OrderConsumer {
+    @RabbitListener(queues = &quot;orders.queue&quot;)
+    public void onMessage(Map&lt;String, Object&gt; payload) {
+        log.info(&quot;Received order: {}&quot;, payload.get(&quot;orderId&quot;));
+    }
+}
+</code></pre>
+<p><strong>Ключевые настройки connection factory:</strong></p>
+<pre><code class="language-java">@Configuration
+public class RabbitConfig {
+    @Bean
+    public CachingConnectionFactory connectionFactory() {
+        CachingConnectionFactory factory = new CachingConnectionFactory();
+        factory.setHost(&quot;localhost&quot;);
+        factory.setPort(5672);
+        factory.setUsername(&quot;guest&quot;);
+        factory.setPassword(&quot;guest&quot;);
+        factory.setPublisherConfirms(true);
+        factory.setPublisherReturns(true);
+        return factory;
+    }
+}
+</code></pre>
+<p><strong>Manual ack:</strong></p>
+<pre><code class="language-java">@RabbitListener(queues = &quot;orders.queue&quot;, ackMode = AckMode.MANUAL, prefetch = 5)
+public void onMessage(Message message, Channel channel) throws IOException {
+    try {
+        process(message);
+        channel.basicAck(message.getMessageProperties().getDeliveryTag(), false);
+    } catch (Exception e) {
+        channel.basicNack(message.getMessageProperties().getDeliveryTag(), false, false);
+    }
+}
+</code></pre>
+<h3 id="12">12. Как обеспечить надёжную доставку сообщений (не потерять)</h3>
+<p>Надёжная доставка в RabbitMQ — это три уровня:</p>
+<ol>
+<li><strong>Продюсер → брокер:</strong></li>
+<li><strong>Publisher confirm</strong> — брокер подтверждает приём (<code>ConfirmCallback</code>).</li>
+<li><strong>Durable exchange</strong> — exchange не теряется при рестарте.</li>
+<li>
+<p><strong>Transactional publish</strong> (редко) — транзакция на уровне AMQP.</p>
+</li>
+<li>
+<p><strong>Брокер (хранение):</strong></p>
+</li>
+<li><strong>Durable queue</strong> — очередь сохраняется на диск.</li>
+<li><strong>Persistent message</strong> (<code>MessageProperties.setDeliveryMode(DeliveryMode.PERSISTENT)</code>) — сообщение пишется на диск, переживает рестарт брокера.</li>
+<li>
+<p><strong>HA / Quorum queue</strong> — репликация очереди на несколько нод кластера.</p>
+</li>
+<li>
+<p><strong>Брокер → консьюмер:</strong></p>
+</li>
+<li><strong>Manual ack</strong> — сообщение удаляется только после подтверждения консьюмером.</li>
+<li><strong>Prefetch</strong> — равномерное распределение.</li>
+<li><strong>DLX</strong> — сообщения, которые не удалось обработать, не теряются.</li>
+</ol>
+<pre><code class="language-java">// Продюсер: persistent сообщение
+MessageProperties props = new MessageProperties();
+props.setDeliveryMode(MessageProperties.DeliveryMode.PERSISTENT);
+Message message = new Message(payload, props);
+rabbitTemplate.send(&quot;orders.exchange&quot;, &quot;order.created&quot;, message);
+</code></pre>
+<p><strong>Итог:</strong> для «at-least-once» (сообщение может быть доставлено повторно, но не потеряется) — publisher confirm + durable queue + persistent message + manual ack. Для «at-most-once» (сообщение теряется при сбое) — без confirm, auto ack.</p>
+<h3 id="13-quorum-queue-classic-queue">13. Что такое quorum queue и в чём разница от classic queue</h3>
+<p><strong>Classic queue</strong> — очередь хранится на одной ноде. Если нода падает, очередь недоступна (или сообщения теряются, если не durable).</p>
+<p><strong>Quorum queue</strong> — очередь реплицируется на несколько нод кластера (например, 3). Работает по алгоритму <strong>Raft</strong>:
+- Один лидер принимает сообщения, реплицирует на фолловеров.
+- Если лидер падает — выбирается новый (большинство = quorum).
+- Сообщения хранятся на всех репликах — <strong>отказоустойчивость к падению нод</strong>.</p>
+<pre><code class="language-java">// Создание quorum queue (JDK client)
+Map&lt;String, Object&gt; args = new HashMap&lt;&gt;();
+args.put(&quot;x-queue-type&quot;, &quot;quorum&quot;);
+args.put(&quot;x-queue-leader-locator&quot;, &quot;client-locality&quot;);  // опционально
+channel.queueDeclare(&quot;orders.quorum.queue&quot;, true, false, false, args);
+</code></pre>
+<p><strong>Когда quorum queue:</strong>
+- Критичные очереди, где потеря сообщений недопустима.
+- Кластер из 3+ нод.</p>
+<p><strong>Минусы quorum queue:</strong>
+- Большая нагрузка на диск и сеть (реплицирование).
+- Выше latency, чем у classic queue.
+- Требует 3+ ноды для полноценной отказоустойчивости.</p>
+<p><strong>Когда classic queue:</strong>
+- Низкая критичность, высокая нагрузка (огромный throughput), мало нод в кластере.
+- Очереди, где потеря нескольких сообщений при сбое допустима.</p>
+<h3 id="14-clustering-rabbitmq-mirrored-queues">14. Как работает clustering в RabbitMQ и что такое mirrored queues</h3>
+<p>RabbitMQ поддерживает кластеризацию: несколько нод работают как единый брокер.</p>
+<p><strong>Архитектура кластера:</strong></p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart TD
+    subgraph Cluster
+        N1[Node 1&lt;br/&gt;Leader]
+        N2[Node 2]
+        N3[Node 3]
+    end
+    P[Producer] --&gt; N1
+    P --&gt; N2
+    C[Consumer] --&gt; N1
+    C --&gt; N2
+    N1 &lt;--&gt;|replication| N2
+    N2 &lt;--&gt;|replication| N3
+    classDef n0 fill:#eef4ff,stroke:#93a8d4,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#e5f7ed,stroke:#92c4ad,stroke-width:2px,color:#1f2937
+    classDef n2 fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef n3 fill:#fdeef0,stroke:#d49a9c,stroke-width:2px,color:#1f2937
+    classDef n4 fill:#ffffff,stroke:#d1d5db,stroke-width:2px,color:#1f2937
+    class N1 n0
+    class N2 n0
+    class N3 n0
+    class P n1
+    class C n2
+    class Cluster n4
+</pre>
+<p><strong>Mirrored queue</strong> (устаревший механизм, deprecated в новых версиях):
+- Очередь реплицируется на несколько нод синхронно.
+- Лидер принимает сообщения, реплицирует на mirrors.
+- Если лидер падает — один из mirrors становится лидером.</p>
+<p><strong>Проблемы mirrored queue:</strong>
+- <strong>Расхождение реплик</strong> (replica drift) — при сетевых сбоях mirrors могут «отстать» и расконфигурироваться.
+- <strong>Двойной записи</strong> — при сбое, когда два лидера считают себя лидерами.
+- <strong>Высокая нагрузка</strong> на сеть и диск.</p>
+<p><strong>Почему quorum queue лучше:</strong>
+- Работает по <strong>Raft</strong> — строго одна копия-лидер, нет расхождения.
+- Более предсказуемое поведение при сбоях.
+- Репликация асинхронная (меньше overhead).</p>
+<p><strong>Рекомендация:</strong> в новых системах использовать <strong>quorum queues</strong> вместо mirrored. Mirrored — только для легаси.</p>
+<h3 id="15-federation-rabbitmq">15. Что такое federation в RabbitMQ и зачем она нужна</h3>
+<p><strong>Federation</strong> — механизм, который позволяет связать очереди <strong>разных</strong> кластеров (или разных брокеров) так, что сообщения из «upstream» очереди автоматически пересылаются в «downstream» очередь.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    subgraph &quot;Cluster A&quot;
+        QA[Upstream Queue]
+    end
+    subgraph &quot;Cluster B&quot;
+        QB[Downstream Queue]
+    end
+    QA --&gt;|federation link| QB
+    classDef n0 fill:#f0f9ef,stroke:#9dc49a,stroke-width:2px,color:#1f2937
+    classDef n1 fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    class QA n0
+    class QB n1
+</pre>
+<p><strong>Как работает:</strong>
+1. На каждом кластере включается <strong>federation plugin</strong>.
+2. Создаётся <strong>federation link</strong> — «мост» между двумя очередями.
+3. Консьюмер на upstream очереди забирает сообщения и пересылает их в downstream очередь.</p>
+<p><strong>Конфигурация:</strong></p>
+<pre><code class="language-yaml"># rabbitmq.conf (Cluster B — downstream)
+federation.upstream.cluster_a = amqp://guest:guest@cluster-a
+federation.upstream.cluster_a.exchange = orders.exchange
+federation.upstream.cluster_a.queues = orders.queue
+</code></pre>
+<p><strong>Когда federation:</strong>
+- <strong>DR (Disaster Recovery)</strong> — репликация очередей в гео-распределённых кластерах.
+- <strong>Геораспределённые системы</strong> — сообщения из региона A уходят в регион B.
+- <strong>Миграция</strong> — перенос трафика с одного кластера на другой.</p>
+<p><strong>Ограничения:</strong>
+- Federation <strong>не</strong> гарантирует at-least-once между кластерами (без publisher confirm на upstream + manual ack на downstream).
+- Задержка выше (дополнительный hop через upstream-консьюмер).
+- Сложнее отлаживать (сообщения проходят через 2 очереди).</p>
+<p><strong>Альтернатива:</strong> использовать Kafka MirrorMaker (для Kafka) или собственную репликацию через shared storage.</p>
+<h3 id="16-rabbitmq-management-ui-prometheus-grafana">16. Как мониторить RabbitMQ (management UI, Prometheus, Grafana)</h3>
+<p><strong>RabbitMQ Management</strong> — встроенный веб-интерфейс (порт 15672):
+- Очереди: размер, rate (in/out), consumers.
+- Connections, channels, exchanges.
+- Алerts: dead letter queues, memory/disk threshold.</p>
+<p><strong>Prometheus + Grafana</strong> (production monitoring):</p>
+<pre><code class="language-java">// Включаем metrics endpoint в Spring Boot
+spring.rabbitmq.metrics.enabled=true
+</code></pre>
+<pre><code class="language-yaml"># prometheus.yaml (scrape RabbitMQ)
+scrape_configs:
+  - job_name: rabbitmq
+    static_configs:
+      - targets: ['rabbitmq-node-1:15692', 'rabbitmq-node-2:15692']
+</code></pre>
+<p><strong>Ключевые метрики:</strong>
+- <code>rabbitmq_queue_messages</code> — кол-во сообщений в очереди.
+- <code>rabbitmq_queue_consumers</code> — кол-во активных консьюмеров.
+- <code>rabbitmq_channel_messages_published</code> / <code>delivered</code> — rate.
+- <code>rabbitmq_node_mem_used</code> — память ноды.
+- <code>rabbitmq_exchange_messages_delivered</code> — rate на уровне exchange.</p>
+<p><strong>Алерты (Grafana):</strong>
+- Очередь растёт быстрее, чем консьюмеры обрабатывают (backlog).
+- Dead letter queue не пустая (проблемные сообщения).
+- Нода близка к memory/disk threshold.</p>
+<h3 id="17-security-rabbitmq-vhost-permissions">17. Как работает security в RabbitMQ (VHost, пользователи, permissions)</h3>
+<p><strong>VHost</strong> (Virtual Host) — логическое изолированное пространство в одном брокере. Каждый vhost имеет свои exchanges, queues, users.</p>
+<pre><code class="language-java">ConnectionFactory factory = new CachingConnectionFactory();
+factory.setVirtualHost(&quot;/production&quot;);  // vhost
+factory.setUsername(&quot;service_account&quot;);
+factory.setPassword(&quot;secret&quot;);
+</code></pre>
+<p><strong>Пользователи и permissions:</strong>
+- Каждый пользователь имеет права на операции с exchanges и queues в vhost:
+  - <strong>Configure</strong> — создавать/удалять exchange/queue.
+  - <strong>Write</strong> — публиковать сообщения на exchange.
+  - <strong>Read</strong> — читать из queue.</p>
+<p><strong>CLI (rabbitmqctl):</strong></p>
+<pre><code class="language-bash"># Создать пользователя с правами
+rabbitmqctl add_user service_account 'secret'
+rabbitmqctl set_permissions -p /production service_account &quot;.*&quot; &quot;.*&quot; &quot;.*&quot;
+# (configure, write, read)
+</code></pre>
+<p><strong>Best practices:</strong>
+- <strong>Отдельный vhost на окружение</strong> (dev/staging/prod).
+- <strong>Отдельные пользователи для каждого сервиса</strong> (не один shared account).
+- <strong>Минимальные права</strong> (service получает только read на свою очередь).
+- <strong>TLS</strong> для соединения (порт 5671 вместо 5672).
+- <strong>Не использовать guest</strong> в production (по умолчанию guest только на localhost).</p>
+<h3 id="18-message-ordering">18. Что такое message ordering и как гарантировать порядок</h3>
+<p><strong>Message ordering</strong> в RabbitMQ — это гарантия того, что сообщения из одной очереди обрабатываются <strong>в том же порядке</strong>, в котором они были опубликованы.</p>
+<p><strong>Почему порядок может нарушиться:</strong>
+1. <strong>Множество консьюмеров</strong> на одной очереди — сообщения распределяются между ними, порядок между консьюмерами <strong>не гарантируется</strong> (каждый консьюмер обрабатывает свои сообщения по порядку, но глобально — нет).
+2. <strong>Prefetch</strong> — консьюмер получает несколько сообщений сразу и может обработать их не по порядку (если обработка асинхронная).</p>
+<p><strong>Как гарантировать порядок:</strong>
+- <strong>Один консьюмер на очередь</strong> (для критичных случаев) — тогда порядок сохраняется.
+- <strong>Prefetch=1 + manual ack</strong> — консьюмер обрабатывает по одному сообщению, ack'ит, потом берёт следующее.
+- <strong>Разделить на несколько очередей</strong> (по ключу) — как в Kafka партициях. Каждый «поток» (например, по orderId) идёт в свою очередь, где один консьюмер гарантированно сохраняет порядок.</p>
+<pre><code class="language-java">// Разделение на очереди по orderId (как партиции в Kafka)
+// order_1 -&gt; queue_1 -&gt; consumer_1 (по одному)
+// order_2 -&gt; queue_2 -&gt; consumer_2 (по одному)
+int partition = Math.abs(orderId.hashCode() % 10);
+String queueName = &quot;orders.queue.&quot; + partition;
+rabbitTemplate.convertAndSend(&quot;orders.exchange&quot;, &quot;order.&quot; + queueName, payload);
+</code></pre>
+<p><strong>Важно:</strong> если бизнес-логика допускает перестановку (например, «все уведомления для пользователя») — не нужно гарантировать глобальный порядок. Если критичен порядок <strong>в рамках сущности</strong> (например, команды по одной сессии) — разделяйте на очереди по ключу.</p>
+<h3 id="19-rpc-over-rabbitmq">19. Что такое RPC over RabbitMQ и как он работает</h3>
+<p><strong>RPC (Remote Procedure Call) over RabbitMQ</strong> — паттерн, когда клиент отправляет «запрос» в очередь, а сервер обрабатывает и возвращает «ответ» в reply-очередь.</p>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant Client as Client
+    participant ReqExch as Request Exchange
+    participant ReqQ as Request Queue
+    participant Server as Server
+    participant RplyExch as Reply Exchange
+    participant RplyQ as Reply Queue (exclusive, auto-delete)
+
+    rect rgb(245,248,255)
+    Note over Client,ReqQ: 1. Request
+    Client-&gt;&gt;ReqExch: publish (replyTo=RplyQ, correlationId)
+    ReqExch-&gt;&gt;ReqQ: route by binding key
+    ReqQ-&gt;&gt;Server: deliver message
+    end
+
+    rect rgb(255,252,240)
+    Note over Server,RplyExch: 2. Processing + Reply
+    Server-&gt;&gt;Server: process request
+    Server-&gt;&gt;RplyExch: publish response (correlationId)
+    RplyExch-&gt;&gt;RplyQ: route to reply queue
+    end
+
+    rect rgb(245,255,245)
+    Note over RplyQ,Client: 3. Client receives response
+    RplyQ-&gt;&gt;Client: deliver response
+    Client-&gt;&gt;Client: match by correlationId
+    end
+</pre>
+<p><strong>Как работает:</strong>
+1. Клиент создаёт <strong>exclusive, auto-delete reply-очередь</strong> (unique name).
+2. Клиент публикует сообщение в <strong>request exchange</strong> с <code>replyTo</code> = имя reply-очереди и <code>correlationId</code> (уникальный идентификатор запроса).
+3. Сервер читает из request-очереди, обрабатывает, публикует ответ в очередь из <code>replyTo</code> с тем же <code>correlationId</code>.
+4. Клиент слушает reply-очередь, находит ответ по <code>correlationId</code>.</p>
+<pre><code class="language-java">// Spring AMQP RPC-клиент (упрощённо)
+@Service
+public class RpcClient {
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    public String call(String payload) {
+        String replyQueueName = &quot;reply.&quot; + UUID.randomUUID();
+       rabbitTemplate.convertAndSend(&quot;rpc.exchange&quot;, &quot;rpc.request&quot;, payload,
+            message -&gt; {
+                message.getMessageProperties().setReplyTo(replyQueueName);
+                message.getMessageProperties().setCorrelationId(UUID.randomUUID().toString());
+                return message;
+            });
+        // Ожидание ответа
+        return (String) rabbitTemplate.receiveAndConvert(replyQueueName, 5000);
+    }
+}
+</code></pre>
+<p><strong>Проблемы RPC over RabbitMQ:</strong>
+- <strong>Высокая latency</strong> (2+ hops через брокер).
+- <strong>Трудно масштабировать</strong> (каждый запрос создаёт reply-очередь).
+- <strong>Timeouts</strong> — нужно обрабатывать случаи, когда сервер не ответил.</p>
+<p><strong>Когда RPC:</strong>
+- Легаси-интеграции.
+- Простые request/response с низкой нагрузкой.</p>
+<p><strong>Альтернатива:</strong> gRPC, REST, или Kafka Streams (если нужен stream processing).</p>
+<h3 id="20-rabbitmq-kafka">20. Как выбрать между RabbitMQ и Kafka для конкретной задачи</h3>
+<p>Выбор зависит от <strong>типа данных</strong> и <strong>паттерна потребления</strong>:</p>
+<p><strong>RabbitMQ лучше, когда:</strong>
+- <strong>Task queue</strong> — «взять задачу и обработать» (например, «отправить email», «сгенерировать PDF»).
+- <strong>Низкая latency</strong> нужна (millisecond).
+- <strong>Гибкая маршрутизация</strong> — одно сообщение в несколько очередей (fanout), или по сложным правилам (topic).
+- <strong>RPC</strong> — request/response паттерн.
+- <strong>Умеренный throughput</strong> (тысячи–сотни тысяч msg/s).
+- <strong>Множество независимых потребителей</strong> (каждый читает свою очередь).</p>
+<p><strong>Kafka лучше, когда:</strong>
+- <strong>Event streaming</strong> — поток событий, который нужно <strong>replay</strong> (много потребителей читают один поток).
+- <strong>Высокий throughput</strong> (миллионы msg/s).
+- <strong>Log aggregation</strong> — сбор логов из множества сервисов.
+- <strong>CDC (Change Data Capture)</strong> — изменение в БД → событие в Kafka → другие сервисы.
+- <strong>Stream processing</strong> — Kafka Streams / Flink.
+- <strong>Потребители могут «отставать»</strong> и потом «догнать» (retention позволяет).</p>
+<p><strong>Итог:</strong>
+- <strong>RabbitMQ</strong> = «очереди задач + гибкая маршрутизация + RPC».
+- <strong>Kafka</strong> = «стрим событий + replay + высокий throughput + stream processing».</p>
+<p><strong>Частая комбинация:</strong> Kafka для event stream (например, «order.created»), а RabbitMQ для task-очередей (например, «send_email», «send_sms»). Или Kafka → Stream Processing → RabbitMQ (команды).</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

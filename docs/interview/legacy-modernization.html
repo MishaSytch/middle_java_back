@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legacy Modernization</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Legacy Modernization</h1>
+</header>
+<main>
+<h1 id="legacy-modernization">Legacy Modernization</h1>
+<h3 id="1-strangler-fig-branch-by-abstraction">1. Переход с монолита на микросервисы: Strangler Fig, Branch by Abstraction</h3>
+<p><strong>Strangler Fig Pattern (паттерн «strangler fig» — strangler-фига, дерево, которое обвивает и постепенно заменяет host-дерево):</strong>
+- Постепенная замена монолита микросервисами.
+- Каждый новый сервис «выращивается» рядом с монолитом, перехватывая трафик (через API gateway).
+- Monolith (монолит) постепенно «умирает», когда все функции перенесены.</p>
+<pre><code>Фаза 1: Monolith + API Gateway
+  Gateway → Monolith (все запросы)
+
+Фаза 2: Monolith + Service 1
+  Gateway → Service 1 (новые фичи)
+  Gateway → Monolith (остальное)
+
+Фаза 3: Monolith + Service 1 + Service 2
+  Gateway → Service 1
+  Gateway → Service 2
+  Gateway → Monolith (остаток)
+
+Фаза N: Service 1 + Service 2 + ... (Monolith удалён)
+</code></pre>
+<p><strong>Branch by Abstraction (ветвление через абстракцию — введение интерфейса, чтобы заменить реализацию без изменения вызывающего кода):</strong>
+- Введение абстракции (interface, adapter) в монолит.
+- Замена реализации через абстракцию (feature toggle — переключатель, который определяет, какая реализация используется).
+- Удаление legacy (устаревшей) реализации.</p>
+<pre><code class="language-java">// 1. Ввести абстракцию
+public interface PaymentProcessor {
+    PaymentResult process(PaymentRequest request);
+}
+
+// 2. Legacy реализация (старый код)
+public class LegacyPaymentProcessor implements PaymentProcessor {
+    // old code
+}
+
+// 3. Новая реализация
+public class ModernPaymentProcessor implements PaymentProcessor {
+    // new code
+}
+
+// 4. Feature toggle (переключатель — конфигурация определяет, какую реализацию использовать)
+@Value(&quot;${payment.processor:legacy}&quot;)
+String processorType;
+
+PaymentProcessor processor = processorType.equals(&quot;legacy&quot;)
+    ? new LegacyPaymentProcessor()
+    : new ModernPaymentProcessor();
+</code></pre>
+<p><strong>Когда что:</strong>
+- <strong>Strangler Fig</strong>: большие монолиты, много независимых доменов (business domains — бизнес-доменов).
+- <strong>Branch by Abstraction</strong>: конкретные компоненты внутри монолита, а не весь монолит сразу.</p>
+<p><strong>Практика:</strong>
+1. Идентифицировать bounded contexts (ограниченные контексты — границы бизнес-доменов, DDD — Domain-Driven Design).
+2. Определить, что выносить первым (низкая сложность, high value — высокая ценность для бизнеса).
+3. Ввести API gateway (шлюз — единая точка входа, которая маршрутизирует запросы).
+4. Постепенно выносить сервисы.
+5. Monolith → «dumb» router (глупый роутер — просто перенаправляет, без логики) → удаление.</p>
+<h3 id="2-shared-db-database-per-service">2. Миграция базы данных: от shared DB (общей БД) к database-per-service (БД на сервис)</h3>
+<p><strong>Проблема:</strong> монолит = одна общая БД (shared database). Микросервисы = каждая должна иметь свою БД (data ownership — принцип, что сервис владеет своими данными и никто другой не может читать/писать его БД напрямую).</p>
+<p><strong>Стратегии:</strong></p>
+<ol>
+<li><strong>Database-per-service (БД на сервис — целевая архитектура):</strong></li>
+<li>Каждый сервис — своя БД (PostgreSQL, MongoDB, Redis).</li>
+<li>Сервисы не читают чужие БД напрямую (только через API или events — события).</li>
+<li>
+<p><strong>Data ownership</strong> (власть над данными): сервис владеет своими данными, сам определяет схему и индексы.</p>
+</li>
+<li>
+<p><strong>Shared database, separate schemas (общая БД, отдельные схемы):</strong></p>
+</li>
+<li>Один Postgres, разные schemas (схемы — пространства имён) per service.</li>
+<li>Проще миграция (данные уже в одном месте), но coupling (связанность) остаётся — если один сервис упадёт, другие тоже (общая БД — единая точка отказа).</li>
+<li>
+<p>Когда: промежуточный этап (когда пока не готовы на физическое разделение).</p>
+</li>
+<li>
+<p><strong>CQRS + Event Sourcing (Command Query Responsibility Segregation + Event Sourcing):</strong></p>
+</li>
+<li><strong>CQRS</strong> (разделение команд и запросов): write model (модель записи — event store — хранилище событий) + read models (модели чтения — materialized views — материализованные представления, которые пересчитываются из событий).</li>
+<li><strong>Event Sourcing</strong> (хранение событий): вместо хранения текущих состояний хранится последовательность событий; текущее состояние вычисляется из событий.</li>
+<li>Каждый сервис — свой read model.</li>
+<li>Когда: high consistency (высокая консистентность), audit trail (аудит — полная история изменений).</li>
+</ol>
+<p><strong>Миграция (поэтапно):</strong></p>
+<pre><code>Фаза 1: Shared DB, one schema (общая БД, одна схема)
+Фаза 2: Shared DB, separate schemas (общая БД, отдельные схемы per service)
+Фаза 3: Database-per-service (физическое разделение — отдельные инстансы БД)
+Фаза 4: CQRS (если нужно)
+</code></pre>
+<p><strong>Практика:</strong>
+- Не переносить весь монолит сразу.
+- Выносить домены (bounded contexts) по одному.
+- Для каждого домена: вынести код + данные.
+- <strong>Data sync</strong> (синхронизация данных): CDC (Debezium — инструмент для CDC), events (события), или dual-write (двойная запись — временно писать в обе БД).</p>
+<p><strong>Risks (риски):</strong>
+- <strong>Distributed transactions</strong> (распределённые транзакции): 2PC (Two-Phase Commit — двухфазное согласование — все участники подтверждают, потом все коммитят), saga (сaga — последовательность локальных транзакций с компенсацией).
+- <strong>Data consistency</strong> (консистентность данных): eventual consistency (конечная консистентность — данные «сходятся» через некоторое время).
+- <strong>Data ownership</strong> (власть над данными): кто владелец данных? (должен быть один сервис, а не все).</p>
+<h3 id="3-refactoring-big-ball-of-mud">3. Refactoring «Big Ball of Mud» (комок грязи): стратегии</h3>
+<p><strong>Big Ball of Mud (BoM — «комок грязи» — код без архитектуры):</strong>
+- Тесно связанные модули, дублирование, нет границ между компонентами.
+- Типичные симптомы:
+  - Классы на 1000+ строк.
+  - Глобальные state (состояния — static fields, singletons — одиночные объекты).
+  - Дублирование логики (одна и та же функция в разных местах).
+  - Нет тестов.</p>
+<p><strong>Стратегии:</strong></p>
+<ol>
+<li><strong>Characterization tests (характеризующие тесты — тесты, фиксирующие текущее поведение кода):</strong></li>
+<li>Написать тесты для existing behavior (текущего поведения — без изменения кода).</li>
+<li><strong>TDD</strong> (Test-Driven Development — тестирование с упреждением): cover (покрыть) → refactor (рефакторинг) → verify (верифицировать).</li>
+<li>
+<p><strong>Tools</strong> (инструменты): <code>jqwik</code> (property-based testing — тестирование на основе свойств), <code>Pitest</code> (mutation testing — мутационное тестирование).</p>
+</li>
+<li>
+<p><strong>Boundary identification (идентификация границ):</strong></p>
+</li>
+<li>Идентифицировать домены (DDD — Domain-Driven Design).</li>
+<li>Ввести interfaces (интерфейсы) между доменами.</li>
+<li>
+<p>Убрать прямые зависимости (direct dependencies — одна часть кода напрямую вызывает другую).</p>
+</li>
+<li>
+<p><strong>Dependency inversion (инверсия зависимостей):</strong></p>
+</li>
+<li><strong>High-level</strong> (высокоуровневые) modules не зависят от <strong>low-level</strong> (низкоуровневых) — наоборот.</li>
+<li>Ввести abstractions (абстракции — интерфейсы).</li>
+<li>
+<p>Invert dependencies (DI — Dependency Injection — внедрение зависимостей).</p>
+</li>
+<li>
+<p><strong>Extract methods/classes (выделение методов/классов):</strong></p>
+</li>
+<li>Разбивать большие методы на мелкие.</li>
+<li>Выделять классы по ответственности (Single Responsibility — одна ответственность на класс).</li>
+<li>
+<p>Использовать подсказки IDE (refactoring tools).</p>
+</li>
+<li>
+<p><strong>Strangler Fig (внутри BoM):</strong></p>
+</li>
+<li>Постепенная замена legacy кода.</li>
+<li><strong>Feature toggle</strong> (переключатель фич) для <strong>gradual rollout</strong> (постепенное развёртывание).</li>
+</ol>
+<p><strong>Практика:</strong>
+1. Написать characterization tests (покрыть текущее поведение).
+2. Идентифицировать boundaries (границы доменов, DDD).
+3. Ввести abstractions (интерфейсы).
+4. Refactor incrementally (рефакторинг инкрементально — небольшими PR).
+5. Verify (верифицировать — тесты, monitoring — мониторинг).</p>
+<p><strong>Anti-patterns (антипаттерны — что НЕ делать):</strong>
+- <strong>Big-bang rewrite</strong> (полная переписывание с нуля — слишком рискованно, долгий таймлайн, нет value до завершения).
+- Refactoring без тестов (high risk — высокий риск сломать).
+- «Clean code» (чистый код) без boundaries (границ) — косметика, не решает проблему связанности.</p>
+<h3 id="4-anti-corruption-layer-acl-legacy">4. Anti-Corruption Layer (ACL — слой антикоррупции) при интеграции с legacy</h3>
+<p><strong>Проблема:</strong> новый сервис должен общаться с legacy API (устаревший контракт, strange semantics — странные семантики — непонятные соглашения, например, сокращения полей, особые форматы).</p>
+<p><strong>Anti-Corruption Layer (ACL — слой антикоррупции):</strong>
+- Изоляция legacy модели от domain модели (доменной модели — бизнес-логики).
+- <strong>Адаптер</strong> (adapter — компонент, который конвертирует один интерфейс в другой), который конвертирует legacy API → domain API.</p>
+<pre><code class="language-java">// Legacy API (strange — странные имена полей, Map вместо типизированных объектов)
+public class LegacyBankingApi {
+    public Map&lt;String, Object&gt; getAccount(String accountId) {
+        // returns: { &quot;acc_no&quot;: &quot;123&quot;, &quot;bal&quot;: 100.50, &quot;cust_id&quot;: 42 }
+    }
+}
+
+// Domain model (clean — чистая доменная модель)
+public record Account(String id, BigDecimal balance, Customer customer) {}
+
+// ACL (adapter — адаптер)
+public class LegacyBankingAdapter implements BankingProvider {
+    private final LegacyBankingApi legacyApi;
+
+    @Override
+    public Account getAccount(AccountId id) {
+        Map&lt;String, Object&gt; raw = legacyApi.getAccount(id.value());
+        return new Account(
+            (String) raw.get(&quot;acc_no&quot;),
+            new BigDecimal(String.valueOf(raw.get(&quot;bal&quot;))),
+            new Customer((Integer) raw.get(&quot;cust_id&quot;))
+        );
+    }
+}
+</code></pre>
+<p><strong>Правила:</strong>
+- Legacy model не проникает в domain (доменную модель).
+- ACL — <strong>thin layer</strong> (тонкий слой — только conversion, no business logic — без бизнес-логики).
+- Если legacy API меняется → менять ACL (адаптер), а не domain (доменную модель).</p>
+<p><strong>Когда применять:</strong>
+- Интеграция с legacy системами (banking — банковские, ERP — enterprise resource planning, CRM — customer relationship management).
+- <strong>Third-party</strong> (сторонние) APIs (strange contracts — странные контракты).
+- Migration period (период миграции — dual system — две системы работают параллельно).</p>
+<h3 id="5-incremental-migration-vs-big-bang-rewrite">5. Incremental migration (инкрементальная миграция) vs big-bang rewrite (полная переписывание)</h3>
+<p><strong>Big-bang rewrite (полная переписывание с нуля):</strong>
+- Полная переписывание системы с нуля.
+- Все или ничего (all-or-nothing).
+- Риски: долгий таймлайн (timeline — сроки), нет value (ценности) до завершения, high risk (высокий риск).</p>
+<p><strong>Incremental migration (инкрементальная миграция — постепенная замена):</strong>
+- Постепенная замена, feature by feature (по фиче).
+- Value на каждом этапе (каждый шаг даёт результат).
+- Lower risk (меньший риск — rollback possible — откат возможен).</p>
+<p><strong>Сравнение:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Big-bang</th>
+<th>Incremental</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Timeline</strong> (сроки)</td>
+<td>Долгий (6-24 months)</td>
+<td>Короткие итерации (2-4 weeks)</td>
+</tr>
+<tr>
+<td><strong>Risk</strong> (риск)</td>
+<td>High (все или ничего)</td>
+<td>Low (rollback)</td>
+</tr>
+<tr>
+<td><strong>Value</strong> (ценность)</td>
+<td>Нет до завершения</td>
+<td>На каждом этапе</td>
+</tr>
+<tr>
+<td><strong>Complexity</strong> (сложность)</td>
+<td>High (parallel systems — параллельные системы)</td>
+<td>Medium (gradual — постепенное)</td>
+</tr>
+<tr>
+<td><strong>Team</strong> (команда)</td>
+<td>Large (rewrite team — команда переписывания)</td>
+<td>Small (feature teams — команды фич)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Когда big-bang:</strong>
+- Legacy code слишком тесно связан (невозможно разбить на части).
+- Technology change (смена технологии — COBOL → Java).
+- Business deadline (бизнес-дедлайн — запуск нового продукта).</p>
+<p><strong>Когда incremental:</strong>
+- Monolith с boundaries (границами — DDD).
+- Technology upgrade (апгрейд технологии — Java 8 → Java 21).
+- Architecture change (смена архитектуры — monolith → microservices).</p>
+<p><strong>Практика 2026:</strong>
+- <strong>Incremental preferred</strong> (инкрементальная предпочтительна — 90% случаев).
+- Big-bang только для extreme cases (экстремальных случаев).
+- <strong>Hybrid</strong> (гибрид): incremental + big-bang для отдельных компонентов.</p>
+<h3 id="6-characterization-tests-legacy-">6. Characterization tests (характеризующие тесты) для legacy-кода</h3>
+<p><strong>Цель:</strong> задокументировать existing behavior (текущее поведение — чтобы refactoring не сломал).</p>
+<p><strong>Подходы:</strong></p>
+<ol>
+<li><strong>Record-and-replay (запись и воспроизведение):</strong></li>
+<li>Записать input/output legacy кода.</li>
+<li>Play back (воспроизвести), compare (сравнить).</li>
+<li>
+<p><strong>Tools</strong> (инструменты): <code>JMockit</code>, <code>Mockito</code>.</p>
+</li>
+<li>
+<p><strong>Property-based testing (тестирование на основе свойств):</strong></p>
+</li>
+<li>Сгенерировать random inputs (случайные входные данные).</li>
+<li>Verify invariants (проверить инварианты — output valid, no exceptions — выход валиден, нет исключений).</li>
+<li>
+<p><strong>Tool</strong>: <code>jqwik</code>
+   <code>java
+   @Property
+   void legacyCalculationShouldBeConsistent(
+       @ForAll int a, @ForAll int b
+   ) {
+       int result = legacyCalculator.compute(a, b);
+       assertThat(result).isEqualTo(a * b); // known behavior (известное поведение)
+   }</code></p>
+</li>
+<li>
+<p><strong>Mutation testing (мутационное тестирование):</strong></p>
+</li>
+<li>Внести mutations (мутации — намеренные изменения кода) в legacy код.</li>
+<li>Проверить, что тесты ловят mutations (тесты обнаруживают изменения).</li>
+<li><strong>Tool</strong>: <code>Pitest</code></li>
+<li>
+<p><strong>Mutation score</strong> (мутационный счёт): % killed mutations (уничтоженных мутаций — тесты должны «убивать» мутации, чтобы быть эффективными).</p>
+</li>
+<li>
+<p><strong>Integration tests (интеграционные тесты):</strong></p>
+</li>
+<li>Тесты на уровне API (не unit — не на уровне отдельного класса).</li>
+<li>Verify end-to-end behavior (проверить сквозное поведение — от входа до выхода).</li>
+<li><strong>Tools</strong>: <code>RestAssured</code>, <code>Testcontainers</code>.</li>
+</ol>
+<p><strong>Практика:</strong>
+1. Идентифицировать critical paths (критические пути — high value, high risk).
+2. Написать characterization tests (покрыть текущее поведение).
+3. Refactor (рефакторинг — small changes — небольшие изменения).
+4. Verify (верифицировать — tests pass — тесты проходят).
+5. Add new tests (добавить новые тесты — TDD для new features — новых фич).</p>
+<p><strong>Metrics (метрики):</strong>
+- <strong>Coverage</strong> (покрытие): % legacy code covered by characterization tests (доля legacy-кода, покрытого тестами).
+- <strong>Mutation score</strong> (мутационный счёт): % mutations killed (доля уничтоженных мутаций).
+- <strong>Regression rate</strong> (скорость регрессии): % bugs caught by tests (доля багов, пойманных тестами).</p>
+<h3 id="7-domain-extraction">7. Domain extraction (выделение домена) из монолита</h3>
+<p><strong>Цель:</strong> вынести bounded context (ограниченный контекст) из монолита в отдельный сервис.</p>
+<p><strong>Процесс:</strong></p>
+<ol>
+<li><strong>Identify bounded context (идентификация ограниченного контекста, DDD):</strong></li>
+<li><strong>Domain model</strong> (доменная модель): entities (сущности), value objects (объекты значения), domain services (доменные сервисы).</li>
+<li><strong>Boundaries</strong> (границы): что входит, что не входит.</li>
+<li>
+<p><strong>Data ownership</strong> (власть над данными): какие таблицы/колонки.</p>
+</li>
+<li>
+<p><strong>Design API (проектирование API):</strong></p>
+</li>
+<li><strong>Public API</strong> (публичный API — REST/gRPC) для других сервисов.</li>
+<li><strong>Events</strong> (события — outbox pattern — паттерн «отправочное письмо»: события пишутся в таблицу outbox и асинхронно отправляются в очередь) для async communication (асинхронной коммуникации).</li>
+<li>
+<p><strong>Internal API</strong> (внутренний API — для monolith, temporarily — временно).</p>
+</li>
+<li>
+<p><strong>Extract code (выделение кода):</strong></p>
+</li>
+<li>Вынести domain model, services, repositories (доменную модель, сервисы, репозитории).</li>
+<li>Ввести adapter (адаптер) для legacy dependencies (устаревших зависимостей).</li>
+<li>
+<p><strong>Feature toggle</strong> (переключатель фич — dual-run — параллельный запуск, gradually shift traffic — постепенно перенаправить трафик).</p>
+</li>
+<li>
+<p><strong>Migrate data (миграция данных):</strong></p>
+</li>
+<li>Database-per-service (физическое разделение).</li>
+<li><strong>Data sync</strong> (синхронизация данных): CDC (Debezium), events (события), dual-write (двойная запись).</li>
+<li>
+<p>Verify data consistency (проверить консистентность данных — reconciliation — сверка).</p>
+</li>
+<li>
+<p><strong>Deploy (деплой):</strong></p>
+</li>
+<li><strong>Canary deployment</strong> (канареечный деплой — развёртывание на части трафика: 10% → 50% → 100%).</li>
+<li><strong>Monitoring</strong> (мониторинг): latency (задержка), error rate (доля ошибок), data consistency.</li>
+<li><strong>Rollback</strong> (откат): revert traffic to monolith (вернуть трафик на монолит).</li>
+</ol>
+<p><strong>Практика:</strong></p>
+<pre><code>Monolith: [Orders] [Payments] [Users] [Inventory]
+
+Выносим Payments (оплаты):
+1. Identify: Payment, Transaction, Refund (domain)
+2. API: POST /payments, GET /payments/{id}
+3. Events: payment.created, payment.refunded
+4. Extract: PaymentService, PaymentRepository
+5. Data: payments table → payments DB
+6. Deploy: canary 10% → 100%
+</code></pre>
+<p><strong>Risks (риски):</strong>
+- <strong>Distributed transactions</strong> (распределённые транзакции): 2PC (двухфазное согласование), saga (сaga — последовательность локальных транзакций с компенсацией).
+- <strong>Data consistency</strong> (консистентность данных): eventual consistency (конечная консистентность).
+- <strong>API design</strong> (проектирование API): breaking changes (ломающие изменения — изменения контракта, которые требуют обновления клиентов).
+- <strong>Team coordination</strong> (координация команд): monolith team (команда монолита) + new service team (команда нового сервиса).</p>
+<h3 id="8-monolith-microservices-incremental-vs-big-bang">8. Миграция с monolith на microservices: incremental vs big-bang</h3>
+<p><strong>Incremental (рекомендуется):</strong>
+1. <strong>Identify</strong> — найти границы доменов
+2. <strong>Extract</strong> — вынести один сервис
+3. <strong>Test</strong> — прогнать тесты
+4. <strong>Deploy</strong> — задеплоить сервис
+5. <strong>Migrate</strong> — переместить traffic</p>
+<p><strong>Big-bang (не рекомендуется):</strong>
+1. <strong>Rewrite</strong> — переписать всё
+2. <strong>Test</strong> — прогнать тесты
+3. <strong>Deploy</strong> — задеплоить</p>
+<p><strong>Почему incremental:</strong>
+- <strong>Lower risk</strong> — можно откатиться
+- <strong>Continuous value</strong> — каждый сервис = ценность
+- <strong>Parallel work</strong> — несколько команд</p>
+<h3 id="9-strangler-fig-pattern">9. Strangler Fig pattern: пошаговый процесс</h3>
+<p><strong>Strangler Fig</strong> = постепенное замещение монолита.</p>
+<pre><code>Stage 1:
+[Proxy] → [Monolith]
+
+Stage 2:
+[Proxy] → [Service A] + [Monolith]
+
+Stage 3:
+[Proxy] → [Service A] + [Service B] + [Monolith]
+
+Stage 4:
+[Proxy] → [Service A] + [Service B] + [Service C]
+</code></pre>
+<p><strong>Правила:</strong>
+- <strong>Proxy</strong> — единая точка входа
+- <strong>Service</strong> — новый сервис (выделен из монолита)
+- <strong>Monolith</strong> — старый код (постепенно уменьшается)</p>
+<h3 id="10-branch-by-abstraction-legacy-">10. Branch by Abstraction: как абстрагировать legacy-код</h3>
+<p><strong>Проблема:</strong> legacy-код тесно связан с инфраструктурой.</p>
+<p><strong>Решение:</strong>
+1. <strong>Create abstraction</strong> — создать интерфейс
+2. <strong>Implement legacy</strong> — реализовать через legacy
+3. <strong>Implement new</strong> — реализовать через new
+4. <strong>Switch</strong> — переключить на new</p>
+<pre><code class="language-java">// 1. Abstraction:
+public interface PaymentProcessor {
+    void processPayment(Order order);
+}
+
+// 2. Legacy implementation:
+public class LegacyPaymentProcessor implements PaymentProcessor {
+    public void processPayment(Order order) {
+        // Legacy code
+    }
+}
+
+// 3. New implementation:
+public class NewPaymentProcessor implements PaymentProcessor {
+    public void processPayment(Order order) {
+        // New code
+    }
+}
+
+// 4. Switch:
+@Configuration
+public class PaymentConfig {
+    @Bean
+    public PaymentProcessor paymentProcessor(@Value(&quot;${payment.type}&quot;) String type) {
+        return &quot;new&quot;.equals(type) ? new NewPaymentProcessor() : new LegacyPaymentProcessor();
+    }
+}
+</code></pre>
+<h3 id="11-database-per-service-shared-db">11. Database-per-service: как мигрировать от shared DB</h3>
+<p><strong>Проблема:</strong> shared DB = все сервисы читают/пишут в одну БД.</p>
+<p><strong>Решение:</strong>
+1. <strong>Identify</strong> — найти границы данных
+2. <strong>Create</strong> — создать новую БД для сервиса
+3. <strong>Migrate</strong> — переместить данные
+4. <strong>Sync</strong> — синхронизировать (если нужно)
+5. <strong>Switch</strong> — переключить сервис на новую БД</p>
+<p><strong>Инструменты:</strong>
+- <strong>CDC</strong> (Change Data Capture) — Debezium, Maxwell
+- <strong>Replication</strong> — PostgreSQL logical replication
+- <strong>Dual-write</strong> — писать в обе БД (временное решение)</p>
+<h3 id="12-refactoring-strategies-boy-scout-rule-strangler-fig-branch-by-abstraction">12. Refactoring strategies: Boy Scout Rule, Strangler Fig, Branch by Abstraction</h3>
+<p><strong>Boy Scout Rule:</strong>
+- <strong>Leave the code cleaner than you found it</strong>
+- <strong>Маленькие улучшения</strong> при каждом изменении</p>
+<p><strong>Strangler Fig:</strong>
+- <strong>Постепенное замещение</strong> монолита
+- <strong>Proxy</strong> + <strong>services</strong></p>
+<p><strong>Branch by Abstraction:</strong>
+- <strong>Абстракция</strong> + <strong>legacy</strong> + <strong>new</strong>
+- <strong>Switch</strong> на new</p>
+<p><strong>Когда использовать:</strong>
+- <strong>Boy Scout</strong> — легкое refactoring
+- <strong>Strangler</strong> — замещение монолита
+- <strong>Branch by Abstraction</strong> — миграция на new infrastructure</p>
+<h3 id="13-anti-corruption-layer-acl-legacy-">13. Anti-Corruption Layer (ACL): как изолировать legacy-логику</h3>
+<p><strong>Проблема:</strong> legacy-логика "загрязняет" new code.</p>
+<p><strong>Решение:</strong>
+- <strong>ACL</strong> — слой между new code и legacy code
+- <strong>Translate</strong> — преобразовать legacy-данные в new-формат</p>
+<pre><code class="language-java">// ACL:
+public class LegacyPaymentAdapter {
+    private final LegacyPaymentService legacyService;
+
+    public PaymentDto toNewFormat(LegacyPayment legacyPayment) {
+        return PaymentDto.builder()
+            .id(legacyPayment.getId())
+            .amount(legacyPayment.getAmount().multiply(BigDecimal.TEN))
+            .status(mapStatus(legacyPayment.getStatus()))
+            .build();
+    }
+
+    private PaymentStatus mapStatus(LegacyStatus legacyStatus) {
+        switch (legacyStatus) {
+            case APPROVED: return PaymentStatus.APPROVED;
+            case REJECTED: return PaymentStatus.REJECTED;
+            default: throw new IllegalArgumentException(&quot;Unknown status: &quot; + legacyStatus);
+        }
+    }
+}
+</code></pre>
+<h3 id="14-characterization-tests-legacy-">14. Characterization tests: как покрыть legacy-код тестами</h3>
+<p><strong>Проблема:</strong> legacy-код не имеет тестов.</p>
+<p><strong>Решение:</strong>
+1. <strong>Record</strong> — записать вход/выход legacy-функции
+2. <strong>Assert</strong> — проверить, что выход совпадает
+3. <strong>Refactor</strong> — refactoring с сохранением behavior</p>
+<pre><code class="language-java">// Characterization test:
+@Test
+public void testLegacyFunction() {
+    // Given:
+    Input input = new Input(&quot;data&quot;);
+
+    // When:
+    Output output = legacyFunction(input);
+
+    // Then:
+    assertThat(output.getValue()).isEqualTo(&quot;expected&quot;);
+    assertThat(output.getStatus()).isEqualTo(&quot;SUCCESS&quot;);
+}
+</code></pre>
+<p><strong>Инструменты:</strong>
+- <strong>Spring Boot Test</strong> — integration tests
+- <strong>Mockito</strong> — mock dependencies
+- <strong>Testcontainers</strong> — real DB</p>
+<h3 id="15-domain-extraction">15. Domain extraction: как выделить домен из монолита</h3>
+<p><strong>Проблема:</strong> монолит = все домены в одном коде.</p>
+<p><strong>Решение:</strong>
+1. <strong>Identify</strong> — найти границы доменов (DDD)
+2. <strong>Extract</strong> — вынести один домен
+3. <strong>Test</strong> — прогнать тесты
+4. <strong>Deploy</strong> — задеплоить домен</p>
+<p><strong>DDD (Domain-Driven Design):</strong>
+- <strong>Bounded Context</strong> — граница домена
+- <strong>Aggregate</strong> — сущность домена
+- <strong>Entity</strong> — объект с идентификатором
+- <strong>Value Object</strong> — объект без идентификатора</p>
+<h3 id="16-migration-testing">16. Migration testing: как проверить, что миграция не сломала систему</h3>
+<p><strong>План:</strong>
+1. <strong>Unit tests</strong> — проверка отдельных функций
+2. <strong>Integration tests</strong> — проверка интеграции
+3. <strong>E2E tests</strong> — проверка end-to-end
+4. <strong>Load tests</strong> — проверка нагрузки
+5. <strong>Chaos tests</strong> — проверка отказов</p>
+<p><strong>Инструменты:</strong>
+- <strong>JUnit 5</strong> — unit tests
+- <strong>Spring Boot Test</strong> — integration tests
+- <strong>Selenium</strong> — E2E tests
+- <strong>Gatling</strong> — load tests
+- <strong>Chaos Monkey</strong> — chaos tests</p>
+<h3 id="17-rollback-strategy">17. Rollback strategy: как откатиться, если миграция пошла не так</h3>
+<p><strong>План:</strong>
+1. <strong>Backup</strong> — сделать бэкап данных
+2. <strong>Deploy</strong> — задеплоить new version
+3. <strong>Test</strong> — прогнать smoke tests
+4. <strong>Rollback</strong> — откатиться на old version (если нужно)</p>
+<p><strong>Инструменты:</strong>
+- <strong>Kubernetes</strong> — rollback deployment
+- <strong>Database</strong> — restore from backup
+- <strong>Feature flags</strong> — отключить new features</p>
+<h3 id="18-modernization-metrics">18. Modernization metrics: как измерять прогресс модернизации</h3>
+<p><strong>Метрики:</strong>
+- <strong>Code coverage</strong> — покрытие тестами
+- <strong>Technical debt</strong> — количество технического долга
+- <strong>Deployment frequency</strong> — частота деплоев
+- <strong>Mean time to recovery</strong> — время до восстановления
+- <strong>Change failure rate</strong> — процент неудачных изменений</p>
+<p><strong>Dashboard:</strong></p>
+<pre><code>Code coverage: 85% (target: 90%)
+Technical debt: 50 items (target: &lt; 20)
+Deployment frequency: 5/week (target: 10/week)
+Mean time to recovery: 2 hours (target: &lt; 1 hour)
+Change failure rate: 10% (target: &lt; 5%)
+</code></pre>
+<h3 id="19-legacy-modernization-roadmap">19. Legacy modernization roadmap: как спланировать модернизацию</h3>
+<p><strong>Roadmap:</strong>
+1. <strong>Assess</strong> — оценить текущее состояние
+2. <strong>Plan</strong> — спланировать модернизацию
+3. <strong>Extract</strong> — вынести домены
+4. <strong>Modernize</strong> — модернизировать
+5. <strong>Test</strong> — прогнать тесты
+6. <strong>Deploy</strong> — задеплоить</p>
+<p><strong>Временные рамки:</strong>
+- <strong>Assess</strong> — 1-2 недели
+- <strong>Plan</strong> — 2-4 недели
+- <strong>Extract</strong> — 1-3 месяца
+- <strong>Modernize</strong> — 3-6 месяцев
+- <strong>Test</strong> — 1-2 недели
+- <strong>Deploy</strong> — 1 неделя</p>
+<h3 id="20-modernization-risks">20. Modernization risks: как управлять рисками модернизации</h3>
+<p><strong>Риски:</strong>
+- <strong>Data loss</strong> — потеря данных
+- <strong>Downtime</strong> — простой системы
+- <strong>Compatibility</strong> — несовместимость
+- <strong>Performance</strong> — деградация производительности
+- <strong>Security</strong> — уязвимости</p>
+<p><strong>Митигация:</strong>
+- <strong>Backup</strong> — бэкап данных
+- <strong>Staging</strong> — тестирование на staging
+- <strong>Feature flags</strong> — постепенное включение
+- <strong>Load tests</strong> — проверка нагрузки
+- <strong>Security review</strong> — проверка безопасности</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

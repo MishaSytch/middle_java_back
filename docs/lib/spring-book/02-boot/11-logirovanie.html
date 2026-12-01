@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 11. Логирование: от `System.out` до структурированных логов с корреляцией</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 11. Логирование: от `System.out` до структурированных логов с корреляцией</h1>
+</header>
+<main>
+<h1 id="11-systemout">Глава 11. Логирование: от <code>System.out</code> до структурированных логов с корреляцией</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 2.5–3 часа
+<strong>Цель:</strong> настроить логирование так, чтобы инцидент разбирался за минуты: правильный формат, корреляция запросов, безопасные данные, нулевые накладные расходы на «выключенных» уровнях.</p>
+</blockquote>
+<h2 id="111">11.1. Фасад и реализация</h2>
+<pre><code class="language-text">Ваш код → SLF4J API (org.slf4j.Logger)
+              ↓
+          Logback (по умолчанию в Boot) | Log4j2 | JUL
+</code></pre>
+<ul>
+<li>Пишите <strong>всегда</strong> через SLF4J (<code>LoggerFactory.getLogger</code>). Никогда — напрямую Logback/Log4j API в бизнес-коде.</li>
+<li><strong>[4.x]</strong> <code>spring-jcl</code> удалён: Spring перешёл на Apache Commons Logging 1.3. Для вас это прозрачно — мосты настроены Boot.</li>
+<li>Смена реализации:</li>
+</ul>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;
+  &lt;exclusions&gt;&lt;exclusion&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-logging&lt;/artifactId&gt;
+  &lt;/exclusion&gt;&lt;/exclusions&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-log4j2&lt;/artifactId&gt;&lt;/dependency&gt;
+</code></pre>
+<p>Gradle:</p>
+<pre><code class="language-kotlin">configurations.all { exclude(group = &quot;org.springframework.boot&quot;, module = &quot;spring-boot-starter-logging&quot;) }
+implementation(&quot;org.springframework.boot:spring-boot-starter-log4j2&quot;)
+</code></pre>
+<p>🪤 Никогда не держите два биндинга SLF4J в classpath — получите <code>SLF4J: Class path contains multiple SLF4J bindings</code> и непредсказуемый вывод.</p>
+<h2 id="112">11.2. Уровни: как выбирать</h2>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Смысл</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERROR</code></td>
+<td>что-то сломалось, требует реакции человека</td>
+<td>не удалось списать деньги после всех retry</td>
+</tr>
+<tr>
+<td><code>WARN</code></td>
+<td>аномалия, система справилась сама</td>
+<td>retry удался, деградация к fallback</td>
+</tr>
+<tr>
+<td><code>INFO</code></td>
+<td>значимые бизнес-события и границы</td>
+<td>задача создана, заказ оплачен, приложение стартовало</td>
+</tr>
+<tr>
+<td><code>DEBUG</code></td>
+<td>детали для разработчика</td>
+<td>параметры запроса к БД, промежуточные решения</td>
+</tr>
+<tr>
+<td><code>TRACE</code></td>
+<td>всё подряд</td>
+<td>тела запросов/ответов, пошаговый алгоритм</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:
+* <code>INFO</code> в проде — это <strong>бизнес-события</strong>, а не «вошли в метод».
+* Одна ошибка — <strong>один</strong> лог. Не «log and rethrow» на каждом уровне (иначе 5 стектрейсов на один сбой).
+* Ошибка логируется <strong>на границе</strong>, где принимается решение (обработчик исключений, консьюмер, контроллер-адвайс).</p>
+<pre><code class="language-java">private static final Logger log = LoggerFactory.getLogger(TaskService.class);
+
+log.info(&quot;Задача создана id={} owner={} priority={}&quot;, task.id(), task.owner(), task.priority());  // ✅ параметризация
+log.debug(&quot;Найдено {} кандидатов&quot;, candidates.size());
+if (log.isTraceEnabled()) log.trace(&quot;payload={}&quot;, expensiveSerialize(payload));                  // ✅ защита дорогой операции
+log.error(&quot;Не удалось отправить письмо taskId={}&quot;, id, ex);                                      // ✅ исключение последним аргументом
+</code></pre>
+<p>🪤 <code>log.info("id=" + id)</code> — конкатенация выполняется <strong>всегда</strong>, даже если уровень выключен. Параметризация <code>{}</code> — нет.</p>
+<h2 id="113-xml">11.3. Настройка через свойства (без XML)</h2>
+<pre><code class="language-yaml">logging:
+  level:
+    root: INFO
+    dev.book.taskflow: DEBUG
+    org.hibernate.SQL: DEBUG                      # SQL-запросы
+    org.hibernate.orm.jdbc.bind: TRACE            # значения параметров (Hibernate 6+/7)
+    org.springframework.web: INFO
+    com.zaxxer.hikari: INFO
+  file:
+    name: logs/app.log                            # писать в файл (в контейнере обычно не нужно)
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 14
+      total-size-cap: 2GB
+  pattern:
+    level: &quot;%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]&quot;
+  console:
+    enabled: true                                 # [4.x] новое свойство
+  structured:
+    format:
+      console: ecs                                # см. §11.5
+</code></pre>
+<p><strong>[4.x]</strong> Дефолтная кодировка файлов логов — UTF-8 (гармонизировано с Log4j2); для консоли используется <code>Console#charset()</code>, если доступен.</p>
+<p>Быстрая диагностика в рантайме через Actuator:</p>
+<pre><code class="language-bash">curl -X POST localhost:8080/actuator/loggers/dev.book.taskflow \
+  -H 'Content-Type: application/json' -d '{&quot;configuredLevel&quot;:&quot;DEBUG&quot;}'
+curl localhost:8080/actuator/loggers/dev.book.taskflow
+</code></pre>
+<p>🎯 Это must-have на проде: включаете DEBUG для одного пакета на 5 минут, находите проблему, выключаете. Без рестарта.</p>
+<h2 id="114-logback-springxml">11.4. <code>logback-spring.xml</code>: когда свойств не хватает</h2>
+<p>Используйте <strong><code>logback-spring.xml</code></strong> (не <code>logback.xml</code>) — тогда доступны расширения Boot.</p>
+<pre><code class="language-xml">&lt;configuration&gt;
+  &lt;include resource=&quot;org/springframework/boot/logging/logback/defaults.xml&quot;/&gt;
+  &lt;springProperty scope=&quot;context&quot; name=&quot;appName&quot; source=&quot;spring.application.name&quot; defaultValue=&quot;app&quot;/&gt;
+
+  &lt;appender name=&quot;CONSOLE&quot; class=&quot;ch.qos.logback.core.ConsoleAppender&quot;&gt;
+    &lt;encoder&gt;&lt;pattern&gt;${CONSOLE_LOG_PATTERN}&lt;/pattern&gt;&lt;/encoder&gt;
+  &lt;/appender&gt;
+
+  &lt;appender name=&quot;FILE&quot; class=&quot;ch.qos.logback.core.rolling.RollingFileAppender&quot;&gt;
+    &lt;file&gt;logs/${appName}.log&lt;/file&gt;
+    &lt;rollingPolicy class=&quot;ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy&quot;&gt;
+      &lt;fileNamePattern&gt;logs/${appName}.%d{yyyy-MM-dd}.%i.log.gz&lt;/fileNamePattern&gt;
+      &lt;maxFileSize&gt;50MB&lt;/maxFileSize&gt;&lt;maxHistory&gt;14&lt;/maxHistory&gt;&lt;totalSizeCap&gt;2GB&lt;/totalSizeCap&gt;
+    &lt;/rollingPolicy&gt;
+    &lt;encoder&gt;&lt;pattern&gt;${FILE_LOG_PATTERN}&lt;/pattern&gt;&lt;/encoder&gt;
+  &lt;/appender&gt;
+
+  &lt;appender name=&quot;ASYNC&quot; class=&quot;ch.qos.logback.classic.AsyncAppender&quot;&gt;
+    &lt;queueSize&gt;8192&lt;/queueSize&gt;
+    &lt;discardingThreshold&gt;0&lt;/discardingThreshold&gt;       &lt;!-- не выбрасывать WARN/INFO при заполнении --&gt;
+    &lt;neverBlock&gt;true&lt;/neverBlock&gt;                      &lt;!-- лучше потерять лог, чем заблокировать запрос --&gt;
+    &lt;appender-ref ref=&quot;FILE&quot;/&gt;
+  &lt;/appender&gt;
+
+  &lt;springProfile name=&quot;local&quot;&gt;
+    &lt;root level=&quot;INFO&quot;&gt;&lt;appender-ref ref=&quot;CONSOLE&quot;/&gt;&lt;/root&gt;
+    &lt;logger name=&quot;dev.book&quot; level=&quot;DEBUG&quot;/&gt;
+  &lt;/springProfile&gt;
+
+  &lt;springProfile name=&quot;prod&quot;&gt;
+    &lt;root level=&quot;INFO&quot;&gt;&lt;appender-ref ref=&quot;ASYNC&quot;/&gt;&lt;/root&gt;
+  &lt;/springProfile&gt;
+&lt;/configuration&gt;
+</code></pre>
+<p>🪤 <strong>AsyncAppender и MDC:</strong> MDC копируется в поток аппендера, но <code>neverBlock=true</code> означает потерю логов под нагрузкой. Это осознанный trade-off: latency важнее полноты. Для аудита используйте отдельный синхронный аппендер.</p>
+<h2 id="115">11.5. Структурированные логи — стандарт для прода</h2>
+<p>Человекочитаемый текст плохо ищется. Машиночитаемый JSON — хорошо. Boot умеет это <strong>из коробки</strong>:</p>
+<pre><code class="language-yaml">logging:
+  structured:
+    format:
+      console: ecs        # Elastic Common Schema
+      # file: logstash    # или gelf
+    ecs:
+      service:
+        name: taskflow
+        version: 1.4.2
+</code></pre>
+<p>Поддерживаемые форматы: <code>ecs</code>, <code>gelf</code>, <code>logstash</code>. Свой формат — бин <code>StructuredLogFormatter</code>:</p>
+<pre><code class="language-java">@Bean
+StructuredLogFormatter&lt;ILoggingEvent&gt; customFormatter() {
+    return event -&gt; &quot;&quot;&quot;
+        {&quot;ts&quot;:&quot;%s&quot;,&quot;level&quot;:&quot;%s&quot;,&quot;msg&quot;:&quot;%s&quot;,&quot;trace&quot;:&quot;%s&quot;}&quot;&quot;&quot;
+        .formatted(event.getInstant(), event.getLevel(), escape(event.getFormattedMessage()),
+                   event.getMDCPropertyMap().get(&quot;traceId&quot;));
+}
+</code></pre>
+<p>Дополнительные поля:</p>
+<pre><code class="language-java">log.atInfo().addKeyValue(&quot;taskId&quot;, id).addKeyValue(&quot;owner&quot;, owner).log(&quot;Задача создана&quot;);
+</code></pre>
+<pre><code class="language-yaml">logging.structured.json.add.app.name: ${spring.application.name}
+</code></pre>
+<p>Преимущества: фильтры по <code>taskId</code>, агрегации по <code>owner</code>, корреляция с трейсами, дешёвый поиск в Loki/ELK/OpenSearch.</p>
+<h2 id="116-mdc-traceid">11.6. Корреляция: MDC, traceId и передача между потоками</h2>
+<p><strong>MDC (Mapped Diagnostic Context)</strong> — <code>ThreadLocal</code>-карта, которую логгер добавляет к каждой записи.</p>
+<pre><code class="language-java">@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class CorrelationIdFilter extends OncePerRequestFilter {
+    public static final String HEADER = &quot;X-Request-Id&quot;;
+    @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String id = Optional.ofNullable(req.getHeader(HEADER)).orElseGet(() -&gt; UUID.randomUUID().toString());
+        MDC.put(&quot;requestId&quot;, id);
+        res.setHeader(HEADER, id);
+        try { chain.doFilter(req, res); }
+        finally { MDC.remove(&quot;requestId&quot;); }      // ← ОБЯЗАТЕЛЬНО: пул потоков переиспользуется
+    }
+}
+</code></pre>
+<p>Передача в <code>@Async</code>/пулы — <code>TaskDecorator</code>:</p>
+<pre><code class="language-java">@Bean
+TaskDecorator mdcTaskDecorator() {
+    return runnable -&gt; {
+        Map&lt;String, String&gt; context = MDC.getCopyOfContextMap();
+        return () -&gt; {
+            if (context != null) MDC.setContextMap(context);
+            try { runnable.run(); } finally { MDC.clear(); }
+        };
+    };
+}
+</code></pre>
+<pre><code class="language-yaml">spring.task.execution.thread-name-prefix: app-
+</code></pre>
+<p><strong>[4.x]</strong> поддерживается <strong>несколько</strong> <code>TaskDecorator</code>-бинов: Boot собирает <code>CompositeTaskDecorator</code> в порядке <code>@Order</code>. <strong>[3.5]</strong> — только один.</p>
+<p>Передача наружу (чтобы соседний сервис логировал тот же id):</p>
+<pre><code class="language-java">@Bean
+RestClient restClient(RestClient.Builder builder) {
+    return builder.requestInterceptor((request, body, execution) -&gt; {
+        String id = MDC.get(&quot;requestId&quot;);
+        if (id != null) request.getHeaders().add(CorrelationIdFilter.HEADER, id);
+        return execution.execute(request, body);
+    }).build();
+}
+</code></pre>
+<p>🎯 <strong>Лучший вариант — не изобретать</strong>: подключите Micrometer Tracing (глава 25), и <code>traceId</code>/<code>spanId</code> будут автоматически в MDC, в HTTP-заголовках (W3C <code>traceparent</code>) и в логах. Свой <code>requestId</code> тогда нужен только как бизнес-идентификатор.</p>
+<h2 id="117">11.7. Что нельзя логировать</h2>
+<ul>
+<li>Пароли, токены, ключи, полные номера карт, CVV, персональные данные (152-ФЗ/GDPR).</li>
+<li>Полные тела запросов на INFO в проде (объём + PII).</li>
+<li>Секреты в URL (query-параметры с токенами).</li>
+</ul>
+<p>Маскирование:</p>
+<pre><code class="language-java">public final class Masking {
+    public static String card(String pan) { return pan == null ? null : &quot;******&quot; + pan.substring(pan.length()-4); }
+    public static String email(String e) { return e == null ? null : e.replaceAll(&quot;(^.).*(@.*$)&quot;, &quot;$1***$2&quot;); }
+}
+</code></pre>
+<p>Плюс: санитизация в actuator (<code>show-values: never</code>), запрет логирования заголовка <code>Authorization</code> на уровне фильтра, ревью логов на code review.</p>
+<h2 id="118">11.8. Логи в контейнере</h2>
+<ul>
+<li>Пишите <strong>в stdout/stderr</strong>, не в файлы. Ротацию и сбор делает платформа.</li>
+<li>Никаких <code>RollingFileAppender</code> в k8s — иначе диск ноды закончится.</li>
+<li>Формат — JSON (<code>logging.structured.format.console: ecs</code>).</li>
+<li>Сбор: Loki/Promtail, Fluent Bit → Elasticsearch/OpenSearch, CloudWatch.</li>
+<li>Стектрейсы: JSON-формат корректно экранирует многострочность (в текстовом формате нужны правила multiline в сборщике).</li>
+</ul>
+<h2 id="119">11.9. Диагностика производительности логирования</h2>
+<table>
+<thead>
+<tr>
+<th>Проблема</th>
+<th>Симптом</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Синхронный файловый аппендер</td>
+<td>latency растёт под нагрузкой</td>
+<td><code>AsyncAppender</code>, stdout</td>
+</tr>
+<tr>
+<td>Конкатенация строк</td>
+<td>CPU тратится на выключенных уровнях</td>
+<td>параметризация <code>{}</code></td>
+</tr>
+<tr>
+<td>Логирование в цикле</td>
+<td>миллионы строк, забитый диск</td>
+<td>агрегировать, sampling</td>
+</tr>
+<tr>
+<td><code>TRACE</code> на <code>org.hibernate</code> в проде</td>
+<td>логи растут гигабайтами</td>
+<td>только по инциденту через actuator</td>
+</tr>
+<tr>
+<td>Дорогая сериализация в аргументе</td>
+<td>тормозит даже при DEBUG off</td>
+<td><code>isTraceEnabled()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="1110">11.10. 🧪 Практика</h2>
+<ol>
+<li>Настройте <code>logging.pattern.level</code> с <code>traceId</code> и убедитесь, что при отсутствии трейса вывод не ломается (<code>%X{traceId:-}</code>).</li>
+<li>Включите структурированный вывод <code>ecs</code> и найдите в JSON поля <code>service.name</code>, <code>log.level</code>.</li>
+<li>Сделайте <code>CorrelationIdFilter</code> + <code>TaskDecorator</code>, вызовите <code>@Async</code>-метод и проверьте, что <code>requestId</code> тот же.</li>
+<li>Через actuator поднимите уровень своего пакета до DEBUG и верните обратно.</li>
+<li>Намеренно залогируйте пароль — затем исправьте и добавьте маскирование.</li>
+</ol>
+<h2 id="1111-">11.11. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Логи через SLF4J, параметризованные, без конкатенации.</li>
+<li>[ ] В проде — JSON в stdout, уровень INFO, ERROR только для реальных сбоев.</li>
+<li>[ ] Есть корреляция запросов (свой id или traceId) и она переживает <code>@Async</code>.</li>
+<li>[ ] MDC всегда чистится в <code>finally</code>.</li>
+<li>[ ] Секреты и PII не попадают в логи; actuator санитизирован.</li>
+<li>[ ] Уровни меняются в рантайме через actuator.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Почему <code>logback-spring.xml</code>, а не <code>logback.xml</code>? 2) Что делает <code>discardingThreshold=0</code>? 3) Почему MDC «протекает» между запросами? 4) Как передать контекст в <code>@Async</code>? 5) Чем ECS-формат лучше текстового? 6) Где правильно логировать исключение — в сервисе или в <code>@RestControllerAdvice</code>?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="10-konfiguraciya-i-profili.html">Глава 10</a> · <strong>Дальше:</strong> <a href="../03-data/12-jdbc-i-pul-soedinenij.html">Глава 12. JDBC и пул соединений →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 12. JDBC, `DataSource` и пул соединений</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 12. JDBC, `DataSource` и пул соединений</h1>
+</header>
+<main>
+<h1 id="12-jdbc-datasource">Глава 12. JDBC, <code>DataSource</code> и пул соединений</h1>
+<blockquote>
+<p><strong>Уровень:</strong> junior → middle+
+<strong>Время:</strong> 3–4 часа
+<strong>Цель:</strong> уметь работать с БД без ORM (это нужно чаще, чем думают), правильно настроить HikariCP и понимать, откуда берутся «connection is not available» и утечки.</p>
+</blockquote>
+<h2 id="121-jdbc-jpa">12.1. Когда JDBC, а когда JPA</h2>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Инструмент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CRUD по доменной модели, связи, кэш первого уровня</td>
+<td>JPA/Hibernate</td>
+</tr>
+<tr>
+<td>Отчёты, агрегации, оконные функции, CTE</td>
+<td><code>JdbcClient</code>/<code>JdbcTemplate</code></td>
+</tr>
+<tr>
+<td>Массовые вставки/обновления (100k+ строк)</td>
+<td>JDBC batch / <code>COPY</code></td>
+</tr>
+<tr>
+<td>Легаси-схема без нормальных ключей</td>
+<td>JDBC</td>
+</tr>
+<tr>
+<td>Полный контроль над SQL и планом запроса</td>
+<td>JDBC / jOOQ</td>
+</tr>
+<tr>
+<td>Быстрый прототип</td>
+<td>Spring Data JDBC/JPA</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Смешивать можно и нужно</strong>: JPA для домена, JDBC для отчётов — в одном приложении, на одном <code>DataSource</code>, в одной транзакции (при <code>JpaTransactionManager</code> JDBC-код видит то же соединение).</p>
+<h2 id="122-datasource-hikaricp">12.2. <code>DataSource</code> и HikariCP</h2>
+<p>Boot автоматически поднимает HikariCP (в Boot 4 — HikariCP 7).</p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/taskflow
+    username: taskflow
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: taskflow-pool
+      maximum-pool-size: 20
+      minimum-idle: 20                 # = maximum для стабильной latency
+      connection-timeout: 3000         # сколько ждём соединение из пула, мс
+      validation-timeout: 1000
+      idle-timeout: 600000             # 10 мин (не применяется при minIdle == maxPoolSize)
+      max-lifetime: 1200000            # 20 мин, должно быть &lt; таймаута БД/файрвола
+      keepalive-time: 120000           # пинг простаивающих соединений
+      leak-detection-threshold: 20000  # логировать «подозрительно долгое» удержание
+      auto-commit: false               # явные транзакции; для JPA Boot ставит сам
+      connection-init-sql: &quot;SET TIME ZONE 'UTC'&quot;
+      data-source-properties:
+        reWriteBatchedInserts: true    # PostgreSQL: склейка INSERT в мульти-VALUES
+        prepareThreshold: 5
+</code></pre>
+<h3 id="_1">🎯 Как считать размер пула (главный вопрос про пулы)</h3>
+<p>Формула Литтла: <code>пул ≈ TPS × среднее_время_занятости_соединения(сек)</code>.
+Пример: 500 запросов/с, каждый держит соединение 20 мс → 500 × 0.02 = <strong>10 соединений</strong>. Плюс запас 20–50 % → 12–15.</p>
+<p>Контринтуитивный факт: <strong>большой пул вреден</strong>. БД имеет ограниченное число ядер и дисков; 200 соединений на 8-ядерной БД дают переключение контекста, блокировки и рост latency. Классическая рекомендация HikariCP: <code>connections = (core_count * 2) + effective_spindle_count</code> — как отправная точка.</p>
+<p>Ещё правила:
+* <code>max-lifetime</code> <strong>меньше</strong> любого таймаута на пути (БД <code>idle_in_transaction_session_timeout</code>, PgBouncer, NAT/файрвол), иначе получите «connection reset» на живом, казалось бы, соединении.
+* <code>connection-timeout</code> должен быть <strong>меньше</strong> таймаута HTTP-клиента, иначе клиент отвалится раньше, чем вы отдадите 503.
+* <code>minimum-idle = maximum-pool-size</code> для сервисов с постоянной нагрузкой (нет «пилы» на создание соединений).
+* Несколько пулов (основной + отчётный) изолируют тяжёлые запросы от OLTP.</p>
+<h3 id="_2">Метрики пула (обязательны в проде)</h3>
+<pre><code class="language-text">hikaricp.connections.active     — занятые
+hikaricp.connections.idle       — свободные
+hikaricp.connections.pending    — очередь ожидающих  ← главный алерт
+hikaricp.connections.acquire    — время получения
+hikaricp.connections.usage      — время удержания
+hikaricp.connections.timeout    — отказы
+</code></pre>
+<p>Алерт: <code>pending &gt; 0</code> устойчиво + <code>acquire p99 &gt; 100 мс</code> = пул исчерпан. Причина обычно не «мало соединений», а <strong>долгие транзакции</strong> или <strong>утечка</strong>.</p>
+<h2 id="123-jdbctemplate">12.3. <code>JdbcTemplate</code>: базовый инструментарий</h2>
+<pre><code class="language-java">@Repository
+@RequiredArgsConstructor
+class JdbcTaskRepository {
+    private final JdbcTemplate jdbc;
+
+    Optional&lt;TaskRow&gt; findById(long id) {
+        return jdbc.query(&quot;SELECT id, title, status FROM tasks WHERE id = ?&quot;,
+                          new TaskRowMapper(), id)
+                   .stream().findFirst();
+    }
+
+    List&lt;TaskRow&gt; findByStatus(Status status, int limit) {
+        return jdbc.query(&quot;&quot;&quot;
+                SELECT id, title, status FROM tasks
+                WHERE status = ? ORDER BY created_at DESC LIMIT ?
+                &quot;&quot;&quot;, new TaskRowMapper(), status.name(), limit);
+    }
+
+    int updateStatus(long id, Status status) {
+        return jdbc.update(&quot;UPDATE tasks SET status = ?, updated_at = now() WHERE id = ?&quot;, status.name(), id);
+    }
+
+    long count() {
+        return jdbc.queryForObject(&quot;SELECT count(*) FROM tasks&quot;, Long.class);
+    }
+}
+
+class TaskRowMapper implements RowMapper&lt;TaskRow&gt; {
+    @Override public TaskRow mapRow(ResultSet rs, int rowNum) throws SQLException {
+        return new TaskRow(rs.getLong(&quot;id&quot;), rs.getString(&quot;title&quot;), Status.valueOf(rs.getString(&quot;status&quot;)));
+    }
+}
+</code></pre>
+<p>Три коллбэка и когда какой:</p>
+<table>
+<thead>
+<tr>
+<th>Коллбэк</th>
+<th>Для чего</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RowMapper&lt;T&gt;</code></td>
+<td>одна строка → один объект (99 % случаев)</td>
+</tr>
+<tr>
+<td><code>ResultSetExtractor&lt;T&gt;</code></td>
+<td>весь <code>ResultSet</code> → один объект (агрегация, иерархии, «шапка+строки»)</td>
+</tr>
+<tr>
+<td><code>RowCallbackHandler</code></td>
+<td>обработка «на месте» без накопления (стриминг миллиона строк)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// ResultSetExtractor: заказ + позиции одним запросом (борьба с N+1 руками)
+Map&lt;Long, OrderView&gt; orders = jdbc.query(&quot;&quot;&quot;
+        SELECT o.id, o.total, i.id AS item_id, i.name
+        FROM orders o LEFT JOIN order_items i ON i.order_id = o.id
+        WHERE o.created_at &gt; ?
+        &quot;&quot;&quot;, rs -&gt; {
+    Map&lt;Long, OrderView&gt; result = new LinkedHashMap&lt;&gt;();
+    while (rs.next()) {
+        var order = result.computeIfAbsent(rs.getLong(&quot;id&quot;),
+                id -&gt; new OrderView(id, new ArrayList&lt;&gt;()));
+        long itemId = rs.getLong(&quot;item_id&quot;);
+        if (!rs.wasNull()) order.items().add(new ItemView(itemId, rs.getString(&quot;name&quot;)));
+    }
+    return result;
+}, since);
+</code></pre>
+<p>Вставка с генерируемым ключом:</p>
+<pre><code class="language-java">var keyHolder = new GeneratedKeyHolder();
+jdbc.update(con -&gt; {
+    PreparedStatement ps = con.prepareStatement(
+        &quot;INSERT INTO tasks(title, status) VALUES (?, ?)&quot;, new String[]{&quot;id&quot;});
+    ps.setString(1, title); ps.setString(2, &quot;NEW&quot;);
+    return ps;
+}, keyHolder);
+long id = keyHolder.getKey().longValue();
+</code></pre>
+<p>Batch:</p>
+<pre><code class="language-java">jdbc.batchUpdate(&quot;INSERT INTO tasks(title, status) VALUES (?, ?)&quot;,
+        tasks, 500,                                   // размер батча
+        (ps, task) -&gt; { ps.setString(1, task.title()); ps.setString(2, task.status()); });
+</code></pre>
+<p>🎯 Без <code>reWriteBatchedInserts=true</code> (PG) батч — это просто N round-trip-ов в одном вызове. С ним — один мульти-VALUES INSERT, разница в разы. В MySQL аналог — <code>rewriteBatchedStatements=true</code>.</p>
+<p>Стриминг больших выборок (не грузим всё в память):</p>
+<pre><code class="language-java">jdbc.setFetchSize(1000);     // для PG работает только при autoCommit=false!
+jdbc.query(&quot;SELECT * FROM events&quot;, rs -&gt; { export(rs.getString(&quot;payload&quot;)); });
+</code></pre>
+<h2 id="124-namedparameterjdbctemplate-jdbcclient">12.4. <code>NamedParameterJdbcTemplate</code> и <code>JdbcClient</code></h2>
+<pre><code class="language-java">// Именованные параметры — читаемо и безопасно
+var params = new MapSqlParameterSource(&quot;status&quot;, &quot;NEW&quot;).addValue(&quot;limit&quot;, 50);
+namedJdbc.query(&quot;SELECT * FROM tasks WHERE status = :status LIMIT :limit&quot;, params, mapper);
+</code></pre>
+<p><strong><code>JdbcClient</code></strong> — fluent-фасад (Spring 6.1+, в 7.0 расширен настройками statement):</p>
+<pre><code class="language-java">@Repository
+@RequiredArgsConstructor
+class TaskQueries {
+    private final JdbcClient client;
+
+    List&lt;TaskSummary&gt; search(String q, Status status, int limit) {
+        return client.sql(&quot;&quot;&quot;
+                SELECT id, title, status FROM tasks
+                WHERE (:q IS NULL OR title ILIKE :q) AND status = :status
+                ORDER BY created_at DESC
+                &quot;&quot;&quot;)
+                .param(&quot;q&quot;, q == null ? null : &quot;%&quot; + q + &quot;%&quot;)
+                .param(&quot;status&quot;, status.name())
+                .fetchSize(200)                  // [7.0] настройки уровня statement
+                .queryTimeout(5)                 // [7.0]
+                .query(TaskSummary.class);       // маппинг в record по именам колонок!
+    }
+
+    Optional&lt;TaskSummary&gt; byId(long id) {
+        return client.sql(&quot;SELECT id, title, status FROM tasks WHERE id = :id&quot;)
+                .param(&quot;id&quot;, id).query(TaskSummary.class).optional();
+    }
+
+    int deactivate(long id) {
+        return client.sql(&quot;UPDATE tasks SET status = 'ARCHIVED' WHERE id = :id&quot;).param(&quot;id&quot;, id).update();
+    }
+}
+</code></pre>
+<p>🎯 <code>query(SomeRecord.class)</code> маппит по именам компонентов — это делает <code>JdbcClient</code> почти «мини-ORM» и лучшей заменой <code>JdbcTemplate</code> для нового кода.</p>
+<h2 id="125">12.5. Трансляция исключений</h2>
+<pre><code class="language-text">SQLException (vendor code) → SQLExceptionTranslator → DataAccessException
+   23505 (PG unique_violation)  → DuplicateKeyException
+   23503 (FK)                   → DataIntegrityViolationException
+   40001 (serialization)        → ConcurrencyFailureException / CannotAcquireLockException
+   08xxx (connection)           → DataAccessResourceFailureException
+</code></pre>
+<p>Зачем: бизнес-код не зависит от вендора и не обязан ловить checked <code>SQLException</code>.</p>
+<pre><code class="language-java">try { repo.insert(task); }
+catch (DuplicateKeyException e) { throw new TaskAlreadyExistsException(task.slug()); }
+</code></pre>
+<p><strong>[4.x]</strong> свойство <code>spring.dao.exceptiontranslation.enabled</code> переименовано в <code>spring.persistence.exceptiontranslation.enabled</code>.</p>
+<h2 id="126-datasource">12.6. Несколько <code>DataSource</code> и роутинг</h2>
+<pre><code class="language-java">@Configuration
+class DataSourcesConfig {
+    @Bean @Primary @ConfigurationProperties(&quot;app.ds.primary&quot;)
+    DataSourceProperties primaryProps() { return new DataSourceProperties(); }
+
+    @Bean @Primary
+    DataSource primary(@Qualifier(&quot;primaryProps&quot;) DataSourceProperties p) {
+        return p.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+    @Bean @ConfigurationProperties(&quot;app.ds.reports&quot;)
+    DataSourceProperties reportProps() { return new DataSourceProperties(); }
+
+    @Bean DataSource reports(@Qualifier(&quot;reportsProps&quot;) DataSourceProperties p) {
+        return p.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+    @Bean JdbcClient reportClient(@Qualifier(&quot;reports&quot;) DataSource ds) { return JdbcClient.create(ds); }
+}
+</code></pre>
+<p>🪤 При двух <code>DataSource</code> <strong>обязательно</strong> помечайте один <code>@Primary</code>, иначе автоконфигурация JPA/транзакций сломается. И помните: транзакция привязана к <strong>одному</strong> менеджеру/источнику; «одна транзакция на две БД» без XA не работает (и XA вам не нужен — см. главу 13, outbox/saga).</p>
+<p>Read/write splitting через <code>AbstractRoutingDataSource</code>:</p>
+<pre><code class="language-java">class ReadWriteRouting extends AbstractRoutingDataSource {
+    @Override protected Object determineCurrentLookupKey() {
+        return TransactionSynchronizationManager.isCurrentTransactionReadOnly() ? &quot;replica&quot; : &quot;primary&quot;;
+    }
+}
+</code></pre>
+<p>🪤 Работает только если решение принимается <strong>до</strong> получения соединения, то есть на входе в транзакцию. <code>readOnly=true</code> внутри уже открытой транзакции не переключит источник. Плюс лаг репликации: после записи читать с реплики может быть нельзя.</p>
+<h2 id="127-jdbc-">12.7. Тестирование JDBC-слоя</h2>
+<pre><code class="language-java">@JdbcTest                                       // только JDBC-инфраструктура + откат транзакций
+@AutoConfigureTestDatabase(replace = NONE)      // используем реальную БД из Testcontainers
+@Testcontainers
+class TaskQueriesTest {
+    @Container @ServiceConnection
+    static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:18-alpine&quot;);
+
+    @Autowired JdbcClient client;
+    @Autowired TaskQueries queries;
+
+    @Test void findsByStatus() { /* ... */ }
+}
+</code></pre>
+<p>🎯 <strong>Никогда не тестируйте SQL на H2, если прод на PostgreSQL.</strong> Диалекты, <code>ILIKE</code>, оконные функции, JSONB, поведение <code>LIMIT</code>/<code>NULLS</code> — всё разное. Testcontainers — стандарт индустрии (глава 23).</p>
+<h2 id="128-10-jdbc">12.8. 🪤 Топ-10 граблей JDBC/пула</h2>
+<ol>
+<li>Утечка соединения: взяли <code>Connection</code> вручную и не закрыли → пул исчерпан через час. Всегда try-with-resources или шаблон Spring.</li>
+<li>Долгая транзакция с внешним HTTP-вызовом внутри → соединение занято на секунды → <code>pending</code> растёт.
+3ate. <code>max-lifetime</code> больше таймаута БД/прокси → случайные <code>connection reset</code>.</li>
+<li>Огромный пул «чтобы точно хватило» → деградация БД.</li>
+<li><code>fetchSize</code> без <code>autoCommit=false</code> в PG → драйвер всё равно тянет всё в память.</li>
+<li>Batch без <code>reWriteBatchedInserts</code> → «батч не ускорил».</li>
+<li><code>queryForObject</code> при 0 строк → <code>EmptyResultDataAccessException</code> (не <code>null</code>!). Используйте <code>.query(...).stream().findFirst()</code>.</li>
+<li>Конкатенация параметров в SQL → SQL-инъекция. Только <code>?</code>/<code>:name</code>.</li>
+<li><code>IN (?)</code> со списком → не работает; нужен <code>NamedParameterJdbcTemplate</code> с <code>List</code> или генерация плейсхолдеров.</li>
+<li>Два <code>DataSource</code> без <code>@Primary</code> → контекст не поднимается.</li>
+</ol>
+<h2 id="129">12.9. 🧪 Практика</h2>
+<ol>
+<li>Реализуйте репозиторий на <code>JdbcClient</code> с маппингом в record.</li>
+<li>Сделайте отчёт «заказ + позиции» одним запросом через <code>ResultSetExtractor</code>.</li>
+<li>Вставьте 100 000 строк батчем с <code>reWriteBatchedInserts</code> и без — сравните время.</li>
+<li>Настройте <code>leak-detection-threshold: 2000</code>, специально «забудьте» закрыть соединение и найдите предупреждение в логах.</li>
+<li>Выведите метрики Hikari в <code>/actuator/metrics</code> и объясните каждый показатель.</li>
+<li>Сымитируйте исчерпание пула: <code>maximum-pool-size: 2</code>, 10 параллельных запросов со <code>pg_sleep(2)</code>.</li>
+</ol>
+<h2 id="1210-">12.10. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Размер пула обоснован формулой, а не «на глаз».</li>
+<li>[ ] <code>max-lifetime</code> меньше внешних таймаутов; есть <code>keepalive</code>.</li>
+<li>[ ] Метрики пула в мониторинге, алерт на <code>pending</code>.</li>
+<li>[ ] Никаких внешних вызовов внутри транзакции.</li>
+<li>[ ] SQL-тесты идут на том же движке, что прод.</li>
+</ul>
+<p><strong>Вопросы:</strong> 1) Как посчитать размер пула? 2) Почему большой пул вреден? 3) Что делает <code>leak-detection-threshold</code>? 4) Чем <code>RowMapper</code> отличается от <code>ResultSetExtractor</code>? 5) Почему <code>fetchSize</code> не работает при <code>autoCommit=true</code> в PG? 6) Что вернёт <code>queryForObject</code>, если строк нет? 7) Как одна транзакция объединяет JPA и JDBC?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="../02-boot/11-logirovanie.html">Глава 11</a> · <strong>Дальше:</strong> <a href="13-tranzakcii.html">Глава 13. Транзакции →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

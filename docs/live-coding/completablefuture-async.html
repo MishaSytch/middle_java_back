@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CompletableFuture и асинхронность</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>CompletableFuture и асинхронность</h1>
+</header>
+<main>
+<h1 id="completablefuture">CompletableFuture и асинхронность</h1>
+<blockquote>
+<p>Что проверяют: thenApply/thenCompose/thenCombine — какую операцию когда брать, обработку ошибок в цепочке, свой пул под блокирующий IO.</p>
+</blockquote>
+<p><a id="r17-t1"></a>
+<strong>1. [Потоки] Цепочка зависимых вызовов: пользователь → карта → заказ</strong></p>
+<pre><code class="language-java">ExecutorService ioPool = Executors.newFixedThreadPool(50);   // свой пул под блокирующие вызовы
+
+CompletableFuture&lt;Order&gt; order = CompletableFuture
+    .supplyAsync(() -&gt; api.fetchUser(userId), ioPool)   // User
+    .thenApply(User::primaryCard)                       // Card        — синхронное преобразование
+    .thenCompose(card -&gt; CompletableFuture.supplyAsync( // Order       — ЗАВИСИМЫЙ асинхронный вызов
+        () -&gt; api.fetchOrder(card.orderId()), ioPool));
+</code></pre>
+<p>Ключевой вопрос: <code>thenApply</code> — преобразование готового значения; <code>thenCompose</code> — когда следующий шаг сам асинхронный (аналог flatMap). <code>thenApply</code> с CF внутри даст CF<CF\<T>>.</p>
+<p><a id="r17-t2"></a>
+<strong>2. [Потоки] Два независимых вызова — объединить результат</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;Price&gt; price = CompletableFuture.supplyAsync(() -&gt; api.price(id), ioPool);
+CompletableFuture&lt;Double&gt; rate  = CompletableFuture.supplyAsync(() -&gt; api.rate(cur), ioPool);
+
+CompletableFuture&lt;Price&gt; adjusted = price.thenCombine(rate, Price::multiply);   // оба готовы — объединяем
+</code></pre>
+<p>thenCombine запускает задачи параллельно, не последовательно. Фоллоу-ап: «а если второй нужен и для логики, и для результата» — thenCombine с BiFunction уже это даёт; последовательно — только тогда, когда есть реальная зависимость.</p>
+<p><a id="r17-t3"></a>
+<strong>3. [Потоки] Обработка ошибок: exceptionally / handle / whenComplete</strong></p>
+<pre><code class="language-java">CompletableFuture&lt;Result&gt; safe = CompletableFuture
+    .supplyAsync(() -&gt; risky(), ioPool)
+    .handle((res, err) -&gt; {            // вызывается ВСЕГДА; может подменить результат
+        if (err != null) {
+            log.warn(&quot;fallback&quot;, err);
+            return Result.fallback();
+        }
+        return res;
+    });
+
+// exceptionally — только при ошибке, успех проходит насквозь
+// whenComplete — «наблюдатель»: получает (res, err), но НЕ меняет результат (логирование, метрики)
+</code></pre>
+<p>Уметь расставить: fallback → exceptionally/handle; сайд-эффект → whenComplete; исключение «внутри» thenApply летит дальше по цепочке до обработчика.</p>
+<p><a id="r17-t4"></a>
+<strong>4. [Потоки|hard] Дождаться N параллельных запросов с таймаутом каждого</strong></p>
+<pre><code class="language-java">List&lt;CompletableFuture&lt;Stat&gt;&gt; futures = ids.stream()
+    .map(id -&gt; fetchStat(id)
+        .orTimeout(2, TimeUnit.SECONDS)              // Java 9+: по истечении — TimeoutException
+        .exceptionally(e -&gt; Stat.empty()))           // сбой одного не рушит весь список
+    .collect(Collectors.toList());
+
+CompletableFuture&lt;List&lt;Stat&gt;&gt; all = CompletableFuture
+    .allOf(futures.toArray(CompletableFuture[]::new))   // CompletableFuture&lt;Void&gt; — дождаться всех
+    .thenApply(v -&gt; futures.stream()
+        .map(CompletableFuture::join)                  // здесь уже всё готово — не бросит
+        .collect(Collectors.toList()));
+</code></pre>
+<p>Почему join, а не get: checked-исключение не нужно — все ошибки уже обработаны exceptionally. <code>completeOnTimeout(value, timeout, unit)</code> — таймаут с дефолтным значением вместо исключения (Java 9+).</p>
+<p><a id="r17-t5"></a>
+<strong>5. [Баг-хантинг] supplyAsync с блокирующим IO на общем пуле</strong></p>
+<pre><code class="language-java">// ПЛОХО: commonPool рассчитан на CPU-задачи, размер = ядра - 1
+CompletableFuture.supplyAsync(() -&gt; httpClient.call(url))    // блокирует воркер общего пула
+// 10 таких задач на 8 ядрах → весь параллелизм приложения (и parallelStream!) замерзает:
+// ForkJoinPool.commonPool() занят блокирующими вызовами и голодает
+
+// ПРАВИЛЬНО: свой пул под блокирующие вызовы
+ExecutorService ioPool = Executors.newFixedThreadPool(50);
+CompletableFuture.supplyAsync(() -&gt; httpClient.call(url), ioPool);
+</code></pre>
+<p>Правило: CPU-задачи — commonPool (или ForkJoinPool), блокирующий IO — выделенный FixedThreadPool примерно по числу одновременных внешних вызовов. Пул обязан останавливаться при завершении приложения — регистрируем остановку в shutdown-хуке.</p>
+<p><a id="r17-t6"></a>
+<strong>6. [Потоки|hard] Ретрай с бэкоффом на CompletableFuture</strong></p>
+<pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;T&gt; retry(int attempts, Supplier&lt;CompletableFuture&lt;T&gt;&gt; op) {
+    return op.get().handle((res, err) -&gt; {
+        if (err == null) return CompletableFuture.completedFuture(res);
+        if (attempts &lt;= 1) return CompletableFuture.&lt;T&gt;failedFuture(err);   // Java 9+
+        return retry(attempts - 1, op);                                     // хвостовая композиция
+    }).thenCompose(cf -&gt; cf);   // разворачиваем CF&lt;CF&lt;T&gt;&gt; в CF&lt;T&gt;
+}
+</code></pre>
+<p>handle возвращает CF<CF\<T>>, поэтому thenCompose flattens. Фоллоу-апы: пауза между попытками — <code>CompletableFuture.delayedExecutor(delay, unit)</code> (Java 9+); ретраить только retryable-ошибки; максимальная глубина. Библиотеки: resilience4j-retry.</p>
+<hr />
+<p><a id="razdel-18"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тестирование</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Тестирование</h1>
+</header>
+<main>
+<h1 id="_1">Тестирование</h1>
+<blockquote>
+<p>Проверяют: структуру теста (given/when/then), охват краёв, параметризацию, поведение моков (а не «какую кнопку нажать в Mockito»).</p>
+</blockquote>
+<p><a id="r24-t1"></a>
+<strong>1. [Тесты] Юнит-тесты для FizzBuzz-подобной функции</strong>
+Требование: <code>fb(n)</code>: кратно 3 → "Fizz", кратно 5 → "Buzz", 15 → "FizzBuzz", иначе число; n &lt; 1 → IllegalArgumentException.</p>
+<pre><code class="language-java">@Test
+void fizzBuzzCoversAllBranches() {
+    assertAll(
+        () -&gt; assertEquals(&quot;1&quot;, fb(1)),
+        () -&gt; assertEquals(&quot;2&quot;, fb(2)),
+        () -&gt; assertEquals(&quot;Fizz&quot;, fb(3)),
+        () -&gt; assertEquals(&quot;Buzz&quot;, fb(5)),
+        () -&gt; assertEquals(&quot;FizzBuzz&quot;, fb(15)),
+        () -&gt; assertEquals(&quot;FizzBuzz&quot;, fb(30)),
+        () -&gt; assertEquals(&quot;7&quot;, fb(7)),
+        () -&gt; assertThrows(IllegalArgumentException.class, () -&gt; fb(0)),
+        () -&gt; assertThrows(IllegalArgumentException.class, () -&gt; fb(-15))
+    );
+}
+</code></pre>
+<p>Проговорить структуру: каждая ветка кода покрыта + обе границы ошибки. Отдельный happy-path и отдельный edge-case — тоже нормальная альтернатива вместо assertAll.</p>
+<p><a id="r24-t2"></a>
+<strong>2. [Тесты] Параметризованные тесты</strong></p>
+<pre><code class="language-java">@ParameterizedTest
+@ValueSource(ints = {3, 6, 9, 99})
+void fizz(int n) { assertEquals(&quot;Fizz&quot;, fb(n)); }
+
+@ParameterizedTest(name = &quot;{0} -&gt; {1}&quot;)
+@CsvSource({ &quot;1, 1&quot;, &quot;3, Fizz&quot;, &quot;5, Buzz&quot;, &quot;15, FizzBuzz&quot; })
+void table(int input, String expected) { assertEquals(expected, fb(input)); }
+</code></pre>
+<p>CsvSource-таблица = table-driven подход: один прогон на строку, имя теста подставляет параметры — падение сразу показывает ввод. Упомянуть <code>@MethodSource</code> для сложных объектов.</p>
+<p><a id="r24-t3"></a>
+<strong>3. [Тесты] Проверка исключений</strong></p>
+<pre><code class="language-java">@Test
+void withdrawMoreThanBalanceThrows() {
+    Account acc = new Account(100);
+    InsufficientFundsException e = assertThrows(InsufficientFundsException.class,
+        () -&gt; acc.withdraw(500));
+    assertEquals(100, e.available());     // assertThrows ВОЗВРАЩАЕТ исключение — проверяем детали
+    assertEquals(500, e.requested());
+}
+
+@Test
+void balanceUnchangedAfterFailedWithdraw() {
+    Account acc = new Account(100);
+    assertThrows(InsufficientFundsException.class, () -&gt; acc.withdraw(500));
+    assertEquals(100, acc.balance());     // инвариант состояния после ошибки
+}
+</code></pre>
+<p>Уровни проверки: тип исключения → сообщение/поля → состояние системы после сбоя (часто забывают).</p>
+<p><a id="r24-t4"></a>
+<strong>4. [Тесты] Мок зависимости и верификация взаимодействий</strong></p>
+<pre><code class="language-java">@Test
+void secondLoadHitsCacheNotRepo() {
+    UserRepo repo = mock(UserRepo.class);                       // Mockito
+    when(repo.findById(42L)).thenReturn(Optional.of(new User(42L, &quot;ann&quot;)));
+    UserService service = new UserService(repo);
+
+    service.load(42L);
+    service.load(42L);
+
+    verify(repo, times(1)).findById(42L);      // в БД сходили ровно один раз
+    // ненужные взаимодействия тоже проверяем:
+    verifyNoMoreInteractions(repo);
+}
+</code></pre>
+<p>Проговорить границы моков: мокаем только владение-границей (репозиторий, шлюз), НЕ мокаем value-объекты и утилиты; состояние сервиса проверяем на реальном объекте. <code>verify</code> — про взаимодействие, <code>assertEquals</code> — про результат: тест должен проверять хоть что-то без verify.</p>
+<p><a id="r24-t5"></a>
+<strong>5. [Тесты] @Spy и частичное мокирование</strong></p>
+<pre><code class="language-java">@Test
+void spyCallsRealMethodUnlessStubbed() {
+    List&lt;Integer&gt; list = new ArrayList&lt;&gt;(List.of(1, 2, 3));
+    List&lt;Integer&gt; spy = spy(list);
+
+    // Реальный вызов:
+    assertEquals(3, spy.size());
+
+    // Подменяем только один метод:
+    doReturn(99).when(spy).get(0);
+    assertEquals(99, spy.get(0));
+    assertEquals(2, spy.get(1)); // остальные — реальные
+
+    // Проверка: add вызвался 1 раз
+    spy.add(4);
+    verify(spy).add(4);
+    assertEquals(4, spy.size());
+}
+</code></pre>
+<p><code>spy</code> vs <code>mock</code>: mock — всё заглушено, spy — реальные методы + точечная подмена. Подмена через <code>doReturn().when()</code> (не <code>when().thenReturn()</code>), иначе реальный метод вызывается. Ограничение: spy не работает с final-методами и final-классами.</p>
+<p><a id="r24-t6"></a>
+<strong>6. [Тесты] Integration test с Testcontainers</strong></p>
+<pre><code class="language-java">@SpringBootTest
+@ServiceConnection  // Spring Boot 3.1+: авто-настройка datasource из контейнера
+@Testcontainers
+class OrderRepositoryIT {
+    @Container
+    static PostgreSQLContainer&lt;?&gt; pg = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;)
+        .withDatabaseName(&quot;testdb&quot;)
+        .withUsername(&quot;test&quot;)
+        .withPassword(&quot;test&quot;);
+
+    @Autowired
+    OrderRepository repo;
+
+    @Test
+    void saveAndFind() {
+        var order = repo.save(new Order(&quot;ORD-1&quot;, BigDecimal.TEN));
+        Optional&lt;Order&gt; found = repo.findById(order.getId());
+        assertTrue(found.isPresent());
+        assertEquals(&quot;ORD-1&quot;, found.get().getOrderNumber());
+    }
+
+    @Test
+    void findByStatusUsesIndex() {
+        // 1000 записей → find by status за &lt; 10ms (индекс работает)
+        for (int i = 0; i &lt; 1000; i++)
+            repo.save(new Order(&quot;ORD-&quot; + i, BigDecimal.ONE));
+        List&lt;Order&gt; paid = repo.findByStatus(&quot;PAID&quot;);
+        assertNotNull(paid);
+    }
+}
+</code></pre>
+<p><code>@ServiceConnection</code> — Spring Boot 3.1: автоматически подставляет JDBC URL, user, password из контейнера в <code>DataSource</code>. Без аннотации — <code>@DynamicPropertySource</code>. Контейнер живёт на время класса (static <code>@Container</code>), а не теста.</p>
+<p><a id="r24-t7"></a>
+<strong>7. [Тесты] Property-based: инвариант для пары операций</strong></p>
+<pre><code class="language-java">// jqwik
+@Property(tries = 1000)
+void depositThenWithdrawReturnsToInitial(
+        @ForAll @IntRange(min = 0, max = 100_000) int initial,
+        @ForAll @IntRange(min = 0, max = 50_000)  int deposit) {
+    Account acc = new Account(initial);
+    acc.deposit(deposit);
+    acc.withdraw(deposit);
+    assertEquals(initial, acc.balance()); // инвариант: баланс вернулся
+}
+
+@Property(tries = 500)
+void withdrawCannotExceedBalance(
+        @ForAll @IntRange(min = 0, max = 100_000) int initial,
+        @ForAll @IntRange(min = 0, max = 200_000) int amount) {
+    Account acc = new Account(initial);
+    if (amount &gt; initial) {
+        assertThrows(InsufficientFundsException.class, () -&gt; acc.withdraw(amount));
+        assertEquals(initial, acc.balance()); // баланс не изменился
+    } else {
+        acc.withdraw(amount);
+        assertEquals(initial - amount, acc.balance());
+    }
+}
+</code></pre>
+<p>Property-based: генератор создаёт тысячи комбинаций, инвариант проверяется на каждой. <code>@IntRange</code> — диапазон, <code>tries</code> — сколько прогонов. Сильнее unit-тестов: находит краевые случаи, которые человек не придумал.</p>
+<hr />
+<p><a id="razdel-25"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 2. Окружение, сборка и первый работающий проект</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 2. Окружение, сборка и первый работающий проект</h1>
+</header>
+<main>
+<h1 id="2">Глава 2. Окружение, сборка и первый работающий проект</h1>
+<blockquote>
+<p><strong>Уровень:</strong> zero → junior
+<strong>Время:</strong> 2–3 часа
+<strong>Цель:</strong> к концу главы у вас запущенное приложение, два рабочих билда (Maven и Gradle), горячая перезагрузка, отладчик и первый тест.</p>
+</blockquote>
+<h2 id="21-jdk">2.1. JDK</h2>
+<p>Ставим <strong>Java 25 LTS</strong> (рекомендация Spring Framework 7). Держим рядом Java 21 — под «прод-минимум».</p>
+<pre><code class="language-bash"># Linux/macOS: SDKMAN
+curl -s &quot;https://get.sdkman.io&quot; | bash
+sdk install java 25-tem          # Temurin 25
+sdk install java 21-tem
+sdk use java 25-tem
+java -version                    # openjdk version &quot;25&quot; ...
+
+# Windows: winget
+winget install EclipseAdoptium.Temurin.25.JDK
+</code></pre>
+<p>Проверьте три вещи: <code>java -version</code>, <code>javac -version</code>, <code>echo $JAVA_HOME</code>. IDE должна использовать <strong>тот же</strong> JDK, что и сборка, иначе получите классику «в IDE работает, в CI — нет».</p>
+<blockquote>
+<p><strong>Грабли:</strong> <code>UnsupportedClassVersionError: ... class file version 69.0</code> — код собран более новым JDK, чем запускается. Лечится <code>--release</code> (Maven: <code>&lt;maven.compiler.release&gt;</code>) и явным toolchain в Gradle.</p>
+</blockquote>
+<h2 id="22-maven-gradle">2.2. Maven и Gradle: что выбрать</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Maven</th>
+<th>Gradle (Kotlin DSL)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Модель</td>
+<td>декларативный XML, жёсткий lifecycle</td>
+<td>граф задач, инкрементальность, кэш</td>
+</tr>
+<tr>
+<td>Порог входа</td>
+<td>ниже</td>
+<td>выше</td>
+</tr>
+<tr>
+<td>Скорость повторных сборок</td>
+<td>средняя</td>
+<td>высокая (build cache, configuration cache)</td>
+</tr>
+<tr>
+<td>Типично в enterprise</td>
+<td>✅ доминирует</td>
+<td>✅ в продуктовых командах</td>
+</tr>
+<tr>
+<td>Плагины Boot</td>
+<td><code>spring-boot-maven-plugin</code></td>
+<td><code>org.springframework.boot</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>В книге оба.</strong> Основной листинг — Maven, рядом — Gradle KTS. Полные параллельные конфиги и шпаргалка команд — <a href="../appendix/C-maven-gradle.md">Приложение C</a>.</p>
+<p>Всегда используйте <strong>wrapper</strong> (<code>mvnw</code>/<code>gradlew</code>): версия сборки фиксируется в репозитории.</p>
+<pre><code class="language-bash">mvn wrapper:wrapper -Dmaven=3.9.11        # Maven Wrapper
+gradle wrapper --gradle-version 9.1.0     # Gradle Wrapper (Boot 4 поддерживает Gradle 9 и 8.14+)
+</code></pre>
+<blockquote>
+<p><strong>[4.x]</strong> Spring Boot 4 поддерживает <strong>Gradle 9</strong> (и 8.14+). <strong>[3.5]</strong> — Gradle 7.6.4+/8.4+ (9 не поддерживается). Это первая причина «почему у меня не собирается проект из книги на старой версии».</p>
+</blockquote>
+<h2 id="23">2.3. Генерируем проект</h2>
+<p>Через UI: <a href="https://start.spring.io">https://start.spring.io</a>. Через API:</p>
+<pre><code class="language-bash"># Трек 4.x (актуальный)
+curl -s https://start.spring.io/starter.zip \
+  -d type=maven-project -d language=java -d bootVersion=4.1.2 \
+  -d javaVersion=25 -d groupId=dev.book -d artifactId=taskflow \
+  -d name=taskflow -d packageName=dev.book.taskflow \
+  -d dependencies=webmvc,data-jpa,validation,security,actuator,flyway,postgresql,devtools \
+  -o taskflow.zip &amp;&amp; unzip taskflow.zip -d taskflow
+
+# Трек 3.5.x (мейнстрим)
+curl -s https://start.spring.io/starter.zip \
+  -d type=gradle-project-kotlin -d language=java -d bootVersion=3.5.14 \
+  -d javaVersion=21 -d groupId=dev.book -d artifactId=taskflow35 \
+  -d dependencies=web,data-jpa,validation,security,actuator,flyway,postgresql,devtools \
+  -o taskflow35.zip
+</code></pre>
+<blockquote>
+<p><strong>Обратите внимание на <code>webmvc</code> vs <code>web</code>.</strong> <strong>[4.x]</strong> стартер называется <code>spring-boot-starter-webmvc</code>; старое имя <code>spring-boot-starter-web</code> оставлено как <strong>deprecated-алиас</strong>. <strong>[3.5]</strong> — только <code>spring-boot-starter-web</code>. Это часть большой модуляризации Boot 4 (глава 9 и глава 29).</p>
+</blockquote>
+<h2 id="24-pomxml-4x">2.4. Полный <code>pom.xml</code> — трек 4.x</h2>
+<pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;
+         xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;
+         xsi:schemaLocation=&quot;http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd&quot;&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+
+  &lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;4.1.2&lt;/version&gt;
+    &lt;relativePath/&gt;
+  &lt;/parent&gt;
+
+  &lt;groupId&gt;dev.book&lt;/groupId&gt;
+  &lt;artifactId&gt;taskflow&lt;/artifactId&gt;
+  &lt;version&gt;0.0.1-SNAPSHOT&lt;/version&gt;
+  &lt;name&gt;taskflow&lt;/name&gt;
+
+  &lt;properties&gt;
+    &lt;java.version&gt;25&lt;/java.version&gt;          &lt;!-- parent транслирует в maven.compiler.release --&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+
+  &lt;dependencies&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-data-jpa&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-validation&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-security&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-flyway&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-database-postgresql&lt;/artifactId&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.postgresql&lt;/groupId&gt;&lt;artifactId&gt;postgresql&lt;/artifactId&gt;&lt;scope&gt;runtime&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-devtools&lt;/artifactId&gt;&lt;scope&gt;runtime&lt;/scope&gt;&lt;optional&gt;true&lt;/optional&gt;&lt;/dependency&gt;
+
+    &lt;!-- Тесты: в 4.x указываем стартеры тестируемых технологий, spring-boot-starter-test придёт транзитивно --&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-webmvc-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-data-jpa-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-security-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-testcontainers&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.testcontainers&lt;/groupId&gt;&lt;artifactId&gt;testcontainers-postgresql&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+    &lt;dependency&gt;&lt;groupId&gt;org.testcontainers&lt;/groupId&gt;&lt;artifactId&gt;testcontainers-junit-jupiter&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+  &lt;/dependencies&gt;
+
+  &lt;build&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+        &lt;configuration&gt;
+          &lt;excludes&gt;
+            &lt;exclude&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-devtools&lt;/artifactId&gt;&lt;/exclude&gt;
+          &lt;/excludes&gt;
+        &lt;/configuration&gt;
+      &lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+<p><strong>Что здесь важно понять (а не скопировать):</strong>
+* <code>spring-boot-starter-parent</code> даёт dependency management (BOM), кодировку, <code>--release</code>, разумные конфиги плагинов и <code>&lt;delimiter&gt;</code> для ресурсов. Версии зависимостей <strong>не пишем</strong> — ими управляет BOM.
+* Альтернатива parent — импорт BOM (<code>dependencyManagement</code> + <code>spring-boot-dependencies</code> с <code>&lt;scope&gt;import&lt;/scope&gt;</code>). Нужна, когда у вас корпоративный parent.
+* <strong>[4.x]</strong> <code>spring-boot-starter-flyway</code> — <strong>новый обязательный стартер</strong>. В 3.5 хватало зависимости <code>org.flywaydb:flyway-core</code>.
+* <strong>[4.x]</strong> Testcontainers 2.0: артефакты переименованы в <code>testcontainers-postgresql</code>, <code>testcontainers-junit-jupiter</code> (в 1.x было <code>postgresql</code>, <code>junit-jupiter</code>).
+* <strong>[4.x]</strong> Тестовые стартеры по технологиям. Если оставить только <code>spring-boot-starter-test</code>, то <code>@WithMockUser</code> и MockMvc-инфраструктура могут не подняться.</p>
+<h2 id="25-gradle-kts-4x">2.5. Тот же проект на Gradle KTS — трек 4.x</h2>
+<p><code>settings.gradle.kts</code>:</p>
+<pre><code class="language-kotlin">rootProject.name = &quot;taskflow&quot;
+</code></pre>
+<p><code>build.gradle.kts</code>:</p>
+<pre><code class="language-kotlin">plugins {
+    java
+    id(&quot;org.springframework.boot&quot;) version &quot;4.1.2&quot;
+    id(&quot;io.spring.dependency-management&quot;) version &quot;1.1.7&quot;
+}
+
+group = &quot;dev.book&quot;
+version = &quot;0.0.1-SNAPSHOT&quot;
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation(&quot;org.springframework.boot:spring-boot-starter-webmvc&quot;)
+    implementation(&quot;org.springframework.boot:spring-boot-starter-data-jpa&quot;)
+    implementation(&quot;org.springframework.boot:spring-boot-starter-validation&quot;)
+    implementation(&quot;org.springframework.boot:spring-boot-starter-security&quot;)
+    implementation(&quot;org.springframework.boot:spring-boot-starter-actuator&quot;)
+    implementation(&quot;org.springframework.boot:spring-boot-starter-flyway&quot;)
+    implementation(&quot;org.flywaydb:flyway-database-postgresql&quot;)
+    runtimeOnly(&quot;org.postgresql:postgresql&quot;)
+    developmentOnly(&quot;org.springframework.boot:spring-boot-devtools&quot;)
+
+    testImplementation(&quot;org.springframework.boot:spring-boot-starter-webmvc-test&quot;)
+    testImplementation(&quot;org.springframework.boot:spring-boot-starter-data-jpa-test&quot;)
+    testImplementation(&quot;org.springframework.boot:spring-boot-starter-security-test&quot;)
+    testImplementation(&quot;org.springframework.boot:spring-boot-testcontainers&quot;)
+    testImplementation(&quot;org.testcontainers:testcontainers-postgresql&quot;)
+    testImplementation(&quot;org.testcontainers:testcontainers-junit-jupiter&quot;)
+    testRuntimeOnly(&quot;org.junit.platform:junit-platform-launcher&quot;)
+}
+
+tasks.withType&lt;Test&gt; { useJUnitPlatform() }
+</code></pre>
+<blockquote>
+<p><strong>Нюанс Gradle + Boot 4:</strong> плагин <code>io.spring.dependency-management</code> не обязателен — можно использовать нативный <code>implementation(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))</code>. Нативный <code>platform()</code> честнее ведёт себя при конфликтах версий и лучше дружит с configuration cache.</p>
+</blockquote>
+<h2 id="26-35x">2.6. Трек 3.5.x: минимальный диф</h2>
+<pre><code class="language-xml">&lt;parent&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+  &lt;version&gt;3.5.14&lt;/version&gt;   &lt;!-- подставьте актуальный патч 3.5.x --&gt;
+&lt;/parent&gt;
+&lt;properties&gt;&lt;java.version&gt;21&lt;/java.version&gt;&lt;/properties&gt;
+</code></pre>
+<pre><code class="language-xml">&lt;!-- вместо webmvc / *-test / flyway-стартера --&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-core&lt;/artifactId&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.springframework.security&lt;/groupId&gt;&lt;artifactId&gt;spring-security-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+&lt;dependency&gt;&lt;groupId&gt;org.testcontainers&lt;/groupId&gt;&lt;artifactId&gt;postgresql&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+</code></pre>
+<p>Держите этот диф под рукой: он объясняет 80 % расхождений между примерами из интернета и вашим проектом.</p>
+<h2 id="27">2.7. Структура проекта и первый код</h2>
+<pre><code class="language-text">taskflow/
+├── pom.xml / build.gradle.kts
+├── src/main/java/dev/book/taskflow/
+│   ├── TaskflowApplication.java
+│   ├── config/            # @Configuration, свойства
+│   ├── task/              # вертикальный срез: api + domain + persistence
+│   │   ├── TaskController.java
+│   │   ├── TaskService.java
+│   │   ├── Task.java
+│   │   └── TaskRepository.java
+│   └── shared/            # ошибки, утилиты, общие абстракции
+├── src/main/resources/
+│   ├── application.yml
+│   ├── application-local.yml
+│   └── db/migration/V1__init.sql
+└── src/test/java/...
+</code></pre>
+<pre><code class="language-java">package dev.book.taskflow;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class TaskflowApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(TaskflowApplication.class, args);
+    }
+}
+</code></pre>
+<pre><code class="language-java">package dev.book.taskflow.task;
+
+import org.springframework.web.bind.annotation.*;
+import java.time.Instant;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api/tasks&quot;)
+class TaskController {
+
+    @GetMapping(&quot;/ping&quot;)
+    Map&lt;String, Object&gt; ping() {
+        return Map.of(&quot;status&quot;, &quot;ok&quot;, &quot;time&quot;, Instant.now());
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>Почему <code>@SpringBootApplication</code> должен быть в корне пакета:</strong> он включает <code>@ComponentScan</code> <strong>от своего пакета вниз</strong>. Положите его в <code>dev.book.taskflow.config</code> — и <code>dev.book.taskflow.task</code> не будет просканирован. Это ошибка №1 у новичков.</p>
+</blockquote>
+<h2 id="28">2.8. Запуск</h2>
+<pre><code class="language-bash">./mvnw spring-boot:run                       # Maven, dev-режим
+./gradlew bootRun                            # Gradle, dev-режим
+
+./mvnw -DskipTests clean package             # собрать uber-jar
+java -jar target/taskflow-0.0.1-SNAPSHOT.jar
+
+java -Dspring.profiles.active=local -jar app.jar
+java -jar app.jar --server.port=8081         # аргументы командной строки сильнее конфигов
+
+./mvnw spring-boot:build-image               # OCI-образ без Dockerfile (Cloud Native Buildpacks)
+./gradlew bootBuildImage
+</code></pre>
+<p>Полезные флаги JVM для локальной разработки:</p>
+<pre><code class="language-bash">java -XX:TieredStopAtLevel=1 -Xshare:auto -jar app.jar   # быстрее старт, медленнее пик
+</code></pre>
+<p>Отладка:</p>
+<pre><code class="language-bash">java -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -jar app.jar
+./mvnw spring-boot:run -Dspring-boot.run.jvmArguments=&quot;-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005&quot;
+</code></pre>
+<h2 id="29-devtools">2.9. DevTools: как ускорить цикл разработки</h2>
+<p><code>spring-boot-devtools</code> даёт:
+* <strong>restart</strong> — при изменении classpath перезапускается только «ваш» загрузчик классов (библиотеки живут в base-загрузчике). Это не hot-swap, а быстрый рестарт контекста;
+* <strong>свойства по умолчанию для разработки</strong> (например, отключённые кэши шаблонов);
+* <strong>LiveReload-сервер</strong> — <strong>[4.x] по умолчанию выключен</strong>, включается <code>spring.devtools.livereload.enabled=true</code> (в 3.5 был включён);
+* удалённый рестарт (крайне редко нужен, требует явного включения и секрета).</p>
+<p>Тонкая настройка:</p>
+<pre><code class="language-yaml">spring:
+  devtools:
+    restart:
+      enabled: true
+      additional-paths: src/main/java
+      exclude: static/**,public/**,templates/**
+      poll-interval: 2s
+      quiet-period: 1s
+    livereload:
+      enabled: false
+</code></pre>
+<blockquote>
+<p><strong>Важно:</strong> DevTools автоматически отключается в «полностью упакованном» jar (<code>java -jar</code>) — он считается прод-запуском. И его исключают из uber-jar (см. <code>&lt;excludes&gt;</code> в pom).</p>
+</blockquote>
+<p>Альтернативы/дополнения: JRebel (платный), IDEA «HotSwap» (ограничен телом метода), <code>spring-boot-docker-compose</code> и <code>spring-boot-testcontainers</code> для поднятия инфраструктуры на dev-старте (глава 23).</p>
+<h2 id="210">2.10. Что смотреть в логах старта</h2>
+<pre><code class="language-text">Starting TaskflowApplication using Java 25 with PID 1234
+The following 1 profile is active: &quot;local&quot;
+Tomcat initialized with port 8080 (http)
+Root WebApplicationContext: initialization completed in 1102 ms
+HikariPool-1 - Start completed.
+Exposing 13 endpoints beneath base path '/actuator'
+Tomcat started on port 8080 (http) with context path '/'
+Started TaskflowApplication in 2.418 seconds
+</code></pre>
+<p>Читайте построчно: профиль, порт, пул, время старта. Полезные приёмы диагностики:</p>
+<pre><code class="language-bash">java -jar app.jar --debug                   # отчёт CONDITIONS EVALUATION REPORT
+java -jar app.jar --trace
+</code></pre>
+<pre><code class="language-yaml">logging.level.org.springframework.boot.autoconfigure: DEBUG
+</code></pre>
+<p>Первый «runner» для проверки окружения:</p>
+<pre><code class="language-java">@Bean
+ApplicationRunner smoke(TaskRepository repo) {
+    return args -&gt; log.info(&quot;Задач в БД: {}&quot;, repo.count());
+}
+</code></pre>
+<h2 id="211">2.11. Первый тест</h2>
+<pre><code class="language-java">@SpringBootTest
+@AutoConfigureMockMvc                      // [4.x] обязателен: @SpringBootTest больше не даёт MockMvc сам
+class TaskControllerTest {
+
+    @Autowired MockMvc mvc;
+
+    @Test
+    void pingReturnsOk() throws Exception {
+        mvc.perform(get(&quot;/api/tasks/ping&quot;))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath(&quot;$.status&quot;).value(&quot;ok&quot;));
+    }
+}
+</code></pre>
+<p><strong>[3.5]</strong> <code>@SpringBootTest</code> + <code>@AutoConfigureMockMvc</code> тоже работает (аннотация просто была необязательной для MockMvc). Так что этот стиль — «правильный по умолчанию» для обоих треков.</p>
+<p>Запуск: <code>./mvnw test</code> / <code>./gradlew test</code>. Отчёт: <code>target/surefire-reports</code>, <code>build/reports/tests/test</code>.</p>
+<h2 id="212">2.12. Типовые ошибки старта и мгновенные диагнозы</h2>
+<table>
+<thead>
+<tr>
+<th>Симптом</th>
+<th>Причина</th>
+<th>Лечение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Web server failed to start. Port 8080 was already in use</code></td>
+<td>занят порт</td>
+<td><code>--server.port=8081</code>, найти процесс: <code>lsof -i:8080</code></td>
+</tr>
+<tr>
+<td><code>Cannot find a @SpringBootConfiguration</code> в тестах</td>
+<td>тест вне пакета приложения</td>
+<td>положить тест в тот же/дочерний пакет или указать <code>@ContextConfiguration(classes=...)</code></td>
+</tr>
+<tr>
+<td><code>Failed to configure a DataSource</code></td>
+<td>нет URL и нет embedded БД</td>
+<td>добавить <code>spring.datasource.url</code> или драйвер H2</td>
+</tr>
+<tr>
+<td>Бин не найден (<code>NoSuchBeanDefinitionException</code>)</td>
+<td>класс вне <code>@ComponentScan</code> / нет аннотации</td>
+<td>проверить пакет, <code>@Component</code>, <code>@Bean</code></td>
+</tr>
+<tr>
+<td><code>no main manifest attribute</code></td>
+<td>jar собран без Boot-плагина</td>
+<td>подключить <code>spring-boot-maven-plugin</code> / плагин Boot</td>
+</tr>
+<tr>
+<td><code>ClassNotFoundException: javax.servlet.*</code></td>
+<td>старая библиотека на javax</td>
+<td>Jakarta EE: <code>jakarta.servlet.*</code>, обновить зависимость</td>
+</tr>
+<tr>
+<td>Приложение стартует и сразу завершается</td>
+<td>нет web-стартера</td>
+<td>добавить <code>spring-boot-starter-webmvc</code> (или это осознанный CLI-runner)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="213">2.13. Практика</h2>
+<ol>
+<li>Сгенерируйте два проекта: Boot 4.1.x/Maven/Java 25 и Boot 3.5.x/Gradle/Java 21. Запустите оба на разных портах.</li>
+<li>Сделайте <code>/api/tasks/ping</code>, верните record вместо <code>Map</code>.</li>
+<li>Включите <code>--debug</code>, найдите в отчёте, почему <code>DataSourceAutoConfiguration</code> «matched», а <code>MongoAutoConfiguration</code> — «did not match».</li>
+<li>Сломайте проект специально: перенесите <code>TaskflowApplication</code> в подпакет, получите <code>NoSuchBeanDefinitionException</code>, верните обратно.</li>
+<li>Настройте remote debug и поставьте breakpoint в контроллере.</li>
+</ol>
+<h2 id="214-">2.14. Чек-лист</h2>
+<ul>
+<li>[ ] JDK 25 и 21 стоят, IDE и сборка используют один и тот же JDK.</li>
+<li>[ ] Проект собирается и Maven, и Gradle (wrapper в репозитории).</li>
+<li>[ ] Понимаю, зачем <code>parent</code>/BOM и почему не пишу версии зависимостей руками.</li>
+<li>[ ] Знаю разницу имён стартеров 4.x vs 3.5 (<code>webmvc</code>/<code>web</code>, тестовые стартеры, Flyway).</li>
+<li>[ ] DevTools работает, LiveReload осознанно включён/выключен.</li>
+<li>[ ] Есть первый зелёный тест и я умею читать condition report.</li>
+</ul>
+<hr />
+<p><strong>Назад:</strong> <a href="01-java-dlya-spring.html">Глава 1</a> · <strong>Дальше:</strong> <a href="03-ekosistema-versii-bom.html">Глава 3. Экосистема, версии и BOM →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

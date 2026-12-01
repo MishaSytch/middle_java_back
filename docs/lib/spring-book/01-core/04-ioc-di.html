@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глава 4. IoC и DI: контейнер, бины, инъекция, скоупы</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
+.toc a{text-decoration:none;color:var(--fg)}
+.toc ul{margin:.2em 0;padding-left:1.3em}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+
+/* highlight.js theme overrides (light) */
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Глава 4. IoC и DI: контейнер, бины, инъекция, скоупы</h1>
+</header>
+<main>
+<h1 id="4-ioc-di">Глава 4. IoC и DI: контейнер, бины, инъекция, скоупы</h1>
+<blockquote>
+<p><strong>Уровень:</strong> zero → middle
+<strong>Время:</strong> 4–6 часов
+<strong>Цель:</strong> свободно собирать приложение из бинов, понимать, <em>какой</em> объект вам приехал (прокси или нет), и осознанно выбирать скоуп и способ инъекции.</p>
+</blockquote>
+<h2 id="41-di">4.1. Проблема, которую решает DI</h2>
+<p>Наивный код:</p>
+<pre><code class="language-java">class TaskService {
+    private final TaskRepository repo = new JdbcTaskRepository(new HikariDataSource(/* ... */));
+    private final MailSender mail = new SmtpMailSender(&quot;smtp.corp.local&quot;, 25);
+}
+</code></pre>
+<p>Что здесь плохо:
+1. <code>TaskService</code> <strong>знает конкретные реализации</strong> и способ их создания → замена реализации = правка класса.
+2. <strong>Невозможно протестировать</strong> без реальной БД и SMTP.
+3. Жизненный цикл (пулы, закрытие ресурсов) размазан по коду.
+4. Конфигурация зашита в код → разные среды требуют перекомпиляции.</p>
+<p>Инверсия управления (IoC) переворачивает зависимость: не сервис создаёт зависимости, а <strong>внешний контейнер</strong> создаёт сервис и передаёт зависимости. DI (Dependency Injection) — конкретный приём реализации IoC.</p>
+<pre><code class="language-java">@Service
+class TaskService {
+    private final TaskRepository repo;
+    private final MailSender mail;
+    TaskService(TaskRepository repo, MailSender mail) {   // контейнер передаст реализации
+        this.repo = repo; this.mail = mail;
+    }
+}
+</code></pre>
+<blockquote>
+<p><strong>🎯 Middle+:</strong> DI — не про аннотации. Это про то, что <strong>граф объектов приложения собирается в одном месте</strong>, а бизнес-код зависит от абстракций. Аннотации — лишь способ описать этот граф.</p>
+</blockquote>
+<h2 id="42-beanfactory-vs-applicationcontext">4.2. Контейнер: <code>BeanFactory</code> vs <code>ApplicationContext</code></h2>
+<ul>
+<li><code>BeanFactory</code> — минимальный контракт: получить бин, проверить наличие, узнать тип/скоуп. Ленивая инициализация.</li>
+<li><code>ApplicationContext</code> — «enterprise»-надстройка: события, <code>MessageSource</code>, <code>ResourceLoader</code>, <code>Environment</code>, автоматическая регистрация <code>BeanPostProcessor</code>/<code>BeanFactoryPostProcessor</code>, <strong>eager</strong>-создание синглтонов при старте.</li>
+</ul>
+<p>Иерархия, которую полезно знать:</p>
+<pre><code class="language-text">BeanFactory
+ └── ListableBeanFactory ──┐
+     AutowireCapableBeanFactory
+                           ▼
+              DefaultListableBeanFactory   ← рабочая лошадка (реестр BeanDefinition + синглтонов)
+ApplicationContext = BeanFactory + Environment + события + ресурсы
+ ├── AnnotationConfigApplicationContext
+ ├── GenericApplicationContext
+ └── (Boot) AnnotationConfigServletWebServerApplicationContext / ReactiveWebServerApplicationContext
+</code></pre>
+<p><strong>Практически:</strong> вы всегда работаете с <code>ApplicationContext</code>, а внутри него — <code>DefaultListableBeanFactory</code>. Понимание этого разделения объясняет, почему <code>BeanFactoryPostProcessor</code> может менять определения бинов <strong>до</strong> их создания (глава 5).</p>
+<p>Минимальный контейнер без Boot (полезно для понимания):</p>
+<pre><code class="language-java">var ctx = new AnnotationConfigApplicationContext();
+ctx.register(AppConfig.class);
+ctx.refresh();                       // ← здесь происходит вся магия
+var service = ctx.getBean(TaskService.class);
+ctx.close();
+</code></pre>
+<h2 id="43">4.3. Как объявить бин: пять способов</h2>
+<pre><code class="language-java">// 1. Стерильные аннотации + сканирование
+@Component class Foo {}
+@Service   class TaskService {}       // семантика: бизнес-логика
+@Repository class JdbcTaskRepo {}     // + трансляция исключений в DataAccessException
+@Controller / @RestController         // web-слой
+@Configuration class AppConfig {}     // источник @Bean
+
+// 2. @Bean в @Configuration — для чужих классов и сложной сборки
+@Configuration(proxyBeanMethods = false)
+class ClientsConfig {
+    @Bean
+    RestClient paymentsClient(RestClient.Builder builder) {
+        return builder.baseUrl(&quot;https://pay.local&quot;).defaultHeader(&quot;X-App&quot;, &quot;taskflow&quot;).build();
+    }
+}
+
+// 3. @Import — явный импорт конфигурации
+@Import({ClientsConfig.class, MetricsConfig.class})
+
+// 4. FactoryBean — когда создание сложное (см. 5.9)
+
+// 5. Программно: BeanRegistrar (Framework 7) / BeanDefinitionRegistry (см. главу 6)
+</code></pre>
+<p><strong>Когда <code>@Component</code>, а когда <code>@Bean</code>?</strong></p>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Выбор</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ваш класс, простая сборка</td>
+<td><code>@Component</code>/<code>@Service</code></td>
+</tr>
+<tr>
+<td>Класс из библиотеки</td>
+<td><code>@Bean</code></td>
+</tr>
+<tr>
+<td>Нужно выбрать реализацию по условию/конфигу</td>
+<td><code>@Bean</code> + <code>@ConditionalOn*</code></td>
+</tr>
+<tr>
+<td>Несколько бинов одного типа с разной настройкой</td>
+<td><code>@Bean</code> (методы с разными именами)</td>
+</tr>
+<tr>
+<td>Нужен билдер, таймауты, retry-обвязка</td>
+<td><code>@Bean</code></td>
+</tr>
+</tbody>
+</table>
+<p>🪤 <strong>Грабли:</strong> <code>@Component</code> на классе, который вы <strong>ещё и</strong> объявляете через <code>@Bean</code>, даёт <strong>два</strong> бина. Классический источник <code>NoUniqueBeanDefinitionException</code>.</p>
+<h2 id="44">4.4. Виды инъекции и почему конструктор — правильный</h2>
+<pre><code class="language-java">// ✅ Конструктор: обязательные зависимости, final-поля, impossibility of partially-constructed object
+@Service
+class TaskService {
+    private final TaskRepository repo;
+    private final Clock clock;
+    TaskService(TaskRepository repo, Clock clock) { this.repo = repo; this.clock = clock; }
+}
+
+// ⚠️ Сеттер: для опциональных/перенастраиваемых зависимостей
+@Autowired void setAuditSink(AuditSink sink) { this.sink = sink; }
+
+// ❌ Поле: скрывает зависимости, ломает тестируемость без контейнера, поощряет «божественные» классы
+@Autowired private TaskRepository repo;
+</code></pre>
+<p>Почему конструктор:
+* зависимость нельзя забыть → объект всегда валиден;
+* поля <code>final</code> → иммутабельность и потокобезопасность;
+* юнит-тест создаёт объект обычным <code>new TaskService(mockRepo, fixedClock)</code>;
+* <strong>циклические зависимости падают на старте</strong>, а не «работают как-то» — это фича, а не баг.</p>
+<p>С Spring 4.3 <code>@Autowired</code> на единственном конструкторе <strong>не нужен</strong>. Если конструкторов несколько — пометьте нужный.</p>
+<p><strong>Lombok-вариант</strong>, который вы увидите в 90 % проектов:</p>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor      // генерирует конструктор по final-полям
+public class TaskService {
+    private final TaskRepository repo;
+}
+</code></pre>
+<p>Работает, но помните: аннотации Lombok не видны в исходниках — при отладке DI смотрите сгенерированный конструктор.</p>
+<h3 id="441">4.4.1. Опциональные зависимости</h3>
+<pre><code class="language-java">TaskService(TaskRepository repo, Optional&lt;AuditSink&gt; audit) { ... }
+TaskService(TaskRepository repo, ObjectProvider&lt;AuditSink&gt; auditProvider) {
+    AuditSink sink = auditProvider.getIfAvailable(() -&gt; AuditSink.NOOP);
+}
+TaskService(TaskRepository repo, @Nullable AuditSink sink) { ... }   // org.jspecify.annotations.Nullable [4.x]
+</code></pre>
+<p><code>ObjectProvider</code> — самый гибкий вариант: ленивость (<code>getIfAvailable</code>), множественность (<code>orderedStream()</code>), отсутствие ошибки при отсутствии бина. <strong>Он же — лекарство от части циклов</strong> и от «слишком ранней» инициализации.</p>
+<h3 id="442">4.4.2. Коллекции и порядок</h3>
+<pre><code class="language-java">@Service
+class NotificationDispatcher {
+    private final List&lt;NotificationChannel&gt; channels;      // все бины типа, отсортированные @Order
+    private final Map&lt;String, NotificationChannel&gt; byName; // ключ = имя бина
+
+    NotificationDispatcher(List&lt;NotificationChannel&gt; channels, Map&lt;String, NotificationChannel&gt; byName) { ... }
+}
+
+@Component @Order(10) class EmailChannel implements NotificationChannel {}
+@Component @Order(20) class SmsChannel   implements NotificationChannel {}
+</code></pre>
+<p>Нюансы:
+* <code>@Order</code>/<code>Ordered</code> управляет порядком <strong>в коллекции</strong>, но <strong>не</strong> выбирает бин при одиночной инъекции (для этого <code>@Primary</code>).
+* Пустая коллекция: Spring по умолчанию считает зависимость неудовлетворённой → используйте <code>ObjectProvider&lt;List&lt;T&gt;&gt;</code> или <code>@Autowired(required=false)</code>.
+* <code>List&lt;T&gt;</code> в порядке <code>@Order</code> — базовый паттерн «цепочка обработчиков» (strategy/chain of responsibility). В главе 19 так устроены <code>HandlerMethodArgumentResolver</code> и конвертеры.</p>
+<h3 id="443-primary-qualifier">4.4.3. Выбор среди нескольких: <code>@Primary</code>, <code>@Qualifier</code>, кастомные квалификаторы</h3>
+<pre><code class="language-java">@Bean @Primary RestClient defaultClient() { ... }
+@Bean(&quot;payments&quot;) RestClient paymentsClient() { ... }
+
+@Service
+class BillingService {
+    BillingService(@Qualifier(&quot;payments&quot;) RestClient client) { ... }
+}
+</code></pre>
+<p>Своя аннотация-квалификатор (лучше строки — типобезопасно и переживает рефакторинг):</p>
+<pre><code class="language-java">@Qualifier @Retention(RUNTIME) @Target({FIELD, METHOD, PARAMETER, TYPE})
+public @interface Payments {}
+
+@Bean @Payments RestClient paymentsClient() { ... }
+// инъекция:
+BillingService(@Payments RestClient client) { ... }
+</code></pre>
+<p><strong>Дженерики как квалификаторы:</strong> <code>Handler&lt;TaskCreated&gt;</code> и <code>Handler&lt;TaskDeleted&gt;</code> — разные типы для контейнера. Это позволяет вообще обойтись без строк и <code>@Primary</code>.</p>
+<p>🎯 <strong>Порядок разрешения зависимости</strong> (упрощённо, <code>DefaultListableBeanFactory#doResolveDependency</code>):
+1. <code>@Qualifier</code>/кастомный квалификатор → фильтр кандидатов;
+2. <code>@Primary</code>;
+3. <code>@Priority</code> (<code>jakarta.annotation.Priority</code>, меньшее значение — выше);
+4. совпадение имени параметра/поля с именем бина (fallback);
+5. иначе <code>NoUniqueBeanDefinitionException</code>.</p>
+<h2 id="45">4.5. Скоупы</h2>
+<table>
+<thead>
+<tr>
+<th>Скоуп</th>
+<th>Сколько экземпляров</th>
+<th>Когда применять</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>singleton</code> (по умолчанию)</td>
+<td>один на контекст</td>
+<td>99 % бинов: сервисы, репозитории, клиенты</td>
+</tr>
+<tr>
+<td><code>prototype</code></td>
+<td>новый на каждое обращение</td>
+<td>состояния-на-операцию, «билдеры»</td>
+</tr>
+<tr>
+<td><code>request</code></td>
+<td>один на HTTP-запрос</td>
+<td>контекст запроса, аудит</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td>один на HTTP-сессию</td>
+<td>корзина, пользовательские настройки</td>
+</tr>
+<tr>
+<td><code>application</code></td>
+<td>один на <code>ServletContext</code></td>
+<td>редко (не путать с singleton)</td>
+</tr>
+<tr>
+<td><code>websocket</code></td>
+<td>один на WS-сессию</td>
+<td>WS-состояние</td>
+</tr>
+<tr>
+<td>свой</td>
+<td>по вашей логике</td>
+<td>tenant-scope, job-scope</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">@Component
+@Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
+class RequestContext { /* ... */ }
+</code></pre>
+<p><strong>Зачем <code>proxyMode</code>:</strong> синглтон создаётся один раз — если в него инжектить request-бин напрямую, он «залипнет» на первом запросе. Scoped proxy подставляет прокси, который на каждом вызове достаёт актуальный экземпляр из текущего запроса.</p>
+<p>🪤 <strong>Три главные грабли скоупов:</strong>
+1. <code>prototype</code> в синглтоне <strong>не</strong> даёт новый экземпляр на каждый вызов метода — инъекция происходит один раз. Решения: <code>ObjectProvider&lt;T&gt;</code>, <code>@Lookup</code>, scoped proxy.
+2. Для <code>prototype</code> Spring <strong>не вызывает destroy</strong> — контейнер не отслеживает жизненный цикл после выдачи. Ресурсы закрываете вы.
+3. Request/session-скоуп вне запроса (например, в <code>@Scheduled</code> или <code>@Async</code>) → <code>BeanCreationException: Scope 'request' is not active</code>.</p>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+class ReportService {
+    private final ObjectProvider&lt;ReportBuilder&gt; builders;   // ✅ каждый вызов — новый
+    void run() { ReportBuilder b = builders.getObject(); }
+}
+</code></pre>
+<p>Глобальная ленивость (иногда ускоряет старт, но прячет ошибки конфигурации до первого обращения):</p>
+<pre><code class="language-yaml">spring.main.lazy-initialization: true
+</code></pre>
+<p><code>@Lazy</code> на поле/параметре инжектит ленивый прокси; <code>@Lazy</code> на <code>@Bean</code>/<code>@Component</code> откладывает создание.</p>
+<h2 id="46">4.6. Жизненный цикл бина: практическая сторона</h2>
+<pre><code class="language-java">@Component
+class WarmupCache implements InitializingBean, DisposableBean {
+
+    @PostConstruct void init() { /* после инъекции всех зависимостей */ }
+    @Override public void afterPropertiesSet() { /* то же, но интерфейс Spring */ }
+
+    @PreDestroy void shutdown() { /* перед закрытием контекста */ }
+    @Override public void destroy() { /* то же */ }
+}
+</code></pre>
+<p>Порядок: <code>@PostConstruct</code> → <code>InitializingBean.afterPropertiesSet()</code> → <code>initMethod</code>. Обратно при уничтожении: <code>@PreDestroy</code> → <code>DisposableBean.destroy()</code> → <code>destroyMethod</code>.</p>
+<p><strong>Что где делать:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Правильное место</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Проверить/нормализовать конфигурацию</td>
+<td>конструктор или <code>@PostConstruct</code></td>
+</tr>
+<tr>
+<td>Прогреть кэш, открыть соединение</td>
+<td><code>@PostConstruct</code> / <code>SmartInitializingSingleton</code></td>
+</tr>
+<tr>
+<td>Действие «когда всё готово» (в т.ч. web-сервер)</td>
+<td><code>ApplicationRunner</code>/<code>CommandLineRunner</code> или <code>@EventListener(ApplicationReadyEvent.class)</code></td>
+</tr>
+<tr>
+<td>Корректно остановить пул/консьюмер</td>
+<td><code>@PreDestroy</code> / <code>SmartLifecycle.stop()</code></td>
+</tr>
+</tbody>
+</table>
+<p>🪤 Не делайте тяжёлую работу в конструкторе: часть инфраструктуры (прокси, AOP, транзакции) ещё не готова, а исключение в конструкторе даёт невнятный стектрейс.</p>
+<p>🪤 <code>@PostConstruct</code> <strong>не вызывается</strong> для бина, созданного через <code>new</code> в вашем коде, и для prototype-бинов, полученных вручную.</p>
+<p><strong>[4.x]/[3.5]</strong> аннотации — <code>jakarta.annotation.PostConstruct</code>/<code>PreDestroy</code> (не <code>javax.*</code>: поддержка <code>javax.annotation</code> <strong>удалена</strong> в Framework 7).</p>
+<h2 id="47">4.7. Циклические зависимости</h2>
+<pre><code class="language-java">@Service class A { A(B b) {} }
+@Service class B { B(A a) {} }      // ❌ BeanCurrentlyInCreationException
+</code></pre>
+<p>Boot по умолчанию <strong>запрещает</strong> циклы (<code>spring.main.allow-circular-references=false</code>). Это правильно: цикл — почти всегда признак неверного разделения ответственности.</p>
+<p>Как лечить (в порядке предпочтения):
+1. <strong>Выделить третью сущность</strong>, содержащую общую логику (чаще всего это и есть настоящее решение).
+2. <strong>События</strong> (<code>ApplicationEventPublisher</code>) вместо прямого вызова — разворачивает зависимость.
+3. <code>ObjectProvider&lt;B&gt;</code> — откладывает разрешение до первого использования.
+4. <code>@Lazy</code> на одном из параметров — инжектит прокси.
+5. Сеттерная инъекция — работает, но маскирует дизайн-проблему.
+6. <code>allow-circular-references=true</code> — <strong>последнее средство</strong>, техдолг с комментарием и тикетом.</p>
+<p>🎯 Почему сеттерный цикл разрешим, а конструкторный — нет, и почему <code>@Async</code>-бин в цикле может всё сломать — разбираем в главе 5 (три уровня кэша синглтонов).</p>
+<h2 id="48">4.8. Профили и условия (кратко)</h2>
+<pre><code class="language-java">@Bean @Profile(&quot;local&quot;)  DataSource h2() { ... }
+@Bean @Profile(&quot;!local&quot;) DataSource pg() { ... }
+@Bean @ConditionalOnProperty(name = &quot;app.audit.enabled&quot;, havingValue = &quot;true&quot;)
+AuditSink auditSink() { ... }
+</code></pre>
+<p>Полный разбор условий и их порядка — глава 9; профили и конфигурация — глава 10. Здесь важно запомнить: <strong>профиль — это условие на этапе определения бина</strong>, а не «переключатель во время работы».</p>
+<h2 id="49-null-safety-jspecify-4x">4.9. Null-safety: JSpecify <strong>[4.x]</strong></h2>
+<pre><code class="language-java">import org.jspecify.annotations.Nullable;
+
+@Service
+class TaskService {
+    private final @Nullable AuditSink audit;      // может отсутствовать
+    TaskService(@Nullable AuditSink audit) { this.audit = audit; }
+}
+</code></pre>
+<p>Framework 7 и Boot 4 размечены JSpecify; IDE и Kotlin теперь видят nullability дженериков и массивов. Практический эффект: Kotlin-код, который раньше компилировался с «platform types», может начать требовать <code>?.</code> или <code>!!</code>. Это не регресс — это найденные потенциальные NPE. <strong>[3.5]</strong> используются <code>org.springframework.lang.Nullable/NonNull</code> (в 7 они deprecated).</p>
+<h2 id="410-di">4.10. 🧪 Практика: рефакторинг в DI</h2>
+<p>Возьмите класс с <code>new</code> внутри (например, сервис, создающий <code>HttpClient</code> и <code>ObjectMapper</code>) и:
+1. Вынесите обе зависимости в <code>@Bean</code>-методы конфигурации.
+2. Переведите сервис на конструкторную инъекцию с <code>final</code>-полями.
+3. Напишите юнит-тест <strong>без</strong> Spring: подставьте фейки.
+4. Добавьте второй <code>NotificationChannel</code> и убедитесь, что <code>List&lt;NotificationChannel&gt;</code> приходит в порядке <code>@Order</code>.
+5. Сделайте намеренный цикл A↔B, получите ошибку, исправьте через событие.
+6. Сделайте request-scoped бин и убедитесь, что без <code>proxyMode</code> он «залипает».</p>
+<h2 id="411-10-di">4.11. 🪤 Топ-10 граблей DI</h2>
+<ol>
+<li>Класс вне пакета сканирования → бин не найден.</li>
+<li><code>@Component</code> + <code>@Bean</code> для одного класса → два бина.</li>
+<li>Полевая инъекция → NPE в юнит-тестах и скрытые зависимости.</li>
+<li><code>prototype</code> в синглтоне → «не создаётся новый».</li>
+<li><code>@Order</code> вместо <code>@Primary</code> при одиночной инъекции.</li>
+<li>Тяжёлая логика в конструкторе.</li>
+<li><code>static</code>-метод <code>@Bean</code> (нужен для <code>BeanFactoryPostProcessor</code>, но лишает CGLIB-семантики — см. главу 6).</li>
+<li>Ожидание <code>@PreDestroy</code> для prototype.</li>
+<li>Request-скоуп в <code>@Async</code>/<code>@Scheduled</code>.</li>
+<li><code>@Autowired</code> поле в классе, который создаётся через <code>new</code> (частая ошибка в <code>Filter</code>, <code>Converter</code>, <code>Validator</code>, созданных вручную).</li>
+</ol>
+<h2 id="412-">4.12. Чек-лист и вопросы</h2>
+<ul>
+<li>[ ] Все зависимости — через конструктор, поля <code>final</code>.</li>
+<li>[ ] Я знаю, какой бин приедет при нескольких кандидатах, и почему.</li>
+<li>[ ] Я осознанно выбираю скоуп и понимаю роль <code>proxyMode</code>.</li>
+<li>[ ] Циклов нет; если есть — есть тикет и план устранения.</li>
+<li>[ ] Тяжёлая инициализация — в правильном хуке.</li>
+</ul>
+<p><strong>Вопросы:</strong>
+1. Чем <code>ApplicationContext</code> отличается от <code>BeanFactory</code> (три отличия)?
+2. Почему конструкторная инъекция лучше полевой (четыре аргумента)?
+3. Что делает <code>@Primary</code>, а что <code>@Order</code>?
+4. Как получить новый prototype-экземпляр на каждый вызов метода синглтона?
+5. Почему <code>@PostConstruct</code> не подходит для «приложение полностью готово»?
+6. Как ведёт себя <code>Optional&lt;T&gt;</code> при отсутствии бина, а как <code>ObjectProvider&lt;T&gt;</code>?</p>
+<hr />
+<p><strong>Назад:</strong> <a href="../00-fundament/03-ekosistema-versii-bom.html">Глава 3</a> · <strong>Дальше:</strong> <a href="05-kontejner-vnutri.html">Глава 5. Контейнер изнутри →</a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>
