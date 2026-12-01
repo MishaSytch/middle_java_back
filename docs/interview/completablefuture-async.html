@@ -79,17 +79,15 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="completablefuture">CompletableFuture и асинхронность</h1>
 <h3 id="1-completablefuture-future">1. Что такое CompletableFuture и чем он отличается от Future?</h3>
 <p><code>CompletableFuture</code> (комплеtable-фьючер — «наполняемый в будущем» асинхронный результат) — это класс, представленный в Java 8, который реализует интерфейсы <code>Future</code> (фьючер — объект-обещание будущего результата) и <code>CompletionStage</code> (стадия завершения — промежуточный узел в цепочке асинхронных операций). Он представляет собой контейнер для значения, которое будет вычислено асинхронно (asynchronous — без блокировки вызвающего потока), но в отличие от <code>Future</code>, предоставляет мощные возможности для композиции (composition — построение цепочек из простых этапов), обработки ошибок и неблокирующей работы.</p>
-<p>Ключевые отличия от <code>Future</code> (появившегося в Java 5):
-- <strong>Композиция:</strong> <code>Future</code> не поддерживает создание цепочек асинхронных вызовов. <code>CompletableFuture</code> позволяет строить конвейеры (pipeline — последовательность связанных этапов обработки) с помощью методов вроде <code>thenApply</code>, <code>thenCompose</code> и других.
-- <strong>Неблокирующая обработка (non-blocking):</strong> <code>Future</code> предоставляет только блокирующий метод <code>get()</code> (блокирующий — поток «зависает» до готовности результата) для получения результата. <code>CompletableFuture</code> позволяет зарегистрировать колбэк (callback — функция, вызываемая при событии), который будет вызван по завершении задачи, без блокировки потока.
-- <strong>Обработка ошибок:</strong> <code>Future</code> не имеет встроенных механизмов для элегантной обработки исключений, кроме как через <code>try-catch</code> вокруг <code>get()</code>. <code>CompletableFuture</code> предлагает методы <code>exceptionally()</code> (обработка только ошибки), <code>handle()</code> (обработка и успеха и ошибки) и <code>whenComplete()</code> (побочный эффект без изменения результата).
-- <strong>Ручное завершение:</strong> <code>CompletableFuture</code> можно завершить вручную с помощью методов <code>complete()</code> (завершить со значением) или <code>completeExceptionally()</code> (завершить исключением).</p>
+Ключевые отличия от <code>Future</code> (появившегося в Java 5):
+<ul>
+<li><strong>Композиция:</strong> <code>Future</code> не поддерживает создание цепочек асинхронных вызовов. <code>CompletableFuture</code> позволяет строить конвейеры (pipeline — последовательность связанных этапов обработки) с помощью методов вроде <code>thenApply</code>, <code>thenCompose</code> и других.</li><li><strong>Неблокирующая обработка (non-blocking):</strong> <code>Future</code> предоставляет только блокирующий метод <code>get()</code> (блокирующий — поток «зависает» до готовности результата) для получения результата. <code>CompletableFuture</code> позволяет зарегистрировать колбэк (callback — функция, вызываемая при событии), который будет вызван по завершении задачи, без блокировки потока.</li><li><strong>Обработка ошибок:</strong> <code>Future</code> не имеет встроенных механизмов для элегантной обработки исключений, кроме как через <code>try-catch</code> вокруг <code>get()</code>. <code>CompletableFuture</code> предлагает методы <code>exceptionally()</code> (обработка только ошибки), <code>handle()</code> (обработка и успеха и ошибки) и <code>whenComplete()</code> (побочный эффект без изменения результата).</li><li><strong>Ручное завершение:</strong> <code>CompletableFuture</code> можно завершить вручную с помощью методов <code>complete()</code> (завершить со значением) или <code>completeExceptionally()</code> (завершить исключением).</li>
+</ul>
 <h3 id="2-completablefuture-future">2. Какие основные преимущества CompletableFuture перед Future?</h3>
-<p>Основные преимущества:
-- <strong>Декларативность и композиция:</strong> Позволяет описывать сложные асинхронные рабочие процессы в виде цепочек вызовов, что делает код более читаемым и поддерживаемым.
-- <strong>Неблокирующая модель (push-based):</strong> Вы получаете уведомление, когда результат готов, вместо того чтобы блокировать поток в ожидании.
-- <strong>Гибкое управление потоками:</strong> Поддерживает асинхронное выполнение на разных пулах потоков (с суффиксом <code>Async</code>) и позволяет указывать собственный <code>Executor</code>.
-- <strong>Богатая функциональность:</strong> Включает методы для комбинирования нескольких фьючерсов (<code>thenCombine</code>, <code>allOf</code>, <code>anyOf</code>), обработки исключений и управления таймаутами.</p>
+Основные преимущества:
+<ul>
+<li><strong>Декларативность и композиция:</strong> Позволяет описывать сложные асинхронные рабочие процессы в виде цепочек вызовов, что делает код более читаемым и поддерживаемым.</li><li><strong>Неблокирующая модель (push-based):</strong> Вы получаете уведомление, когда результат готов, вместо того чтобы блокировать поток в ожидании.</li><li><strong>Гибкое управление потоками:</strong> Поддерживает асинхронное выполнение на разных пулах потоков (с суффиксом <code>Async</code>) и позволяет указывать собственный <code>Executor</code>.</li><li><strong>Богатая функциональность:</strong> Включает методы для комбинирования нескольких фьючерсов (<code>thenCombine</code>, <code>allOf</code>, <code>anyOf</code>), обработки исключений и управления таймаутами.</li>
+</ul>
 <h3 id="3-completablefuture">3. Как создать CompletableFuture, который уже завершён с результатом?</h3>
 <p>Для этого используется статический метод <code>completedFuture()</code>:</p>
 <pre><code class="language-java">CompletableFuture&lt;String&gt; future = CompletableFuture.completedFuture(&quot;готовый результат&quot;);
@@ -128,14 +126,15 @@ CompletableFuture&lt;Integer&gt; orderCount =
         .thenApply(List::size);                          // List → int
 </code></pre>
 <h3 id="5-thenaccept-thenrun">5. Что делают методы thenAccept() и thenRun()?</h3>
-<p>Оба метода используются для выполнения действий после завершения предыдущего этапа, но не возвращают нового значения:
-- <strong><code>thenAccept(Consumer)</code></strong>: принимает результат предыдущего этапа и выполняет над ним некоторое действие (потребляет его). Возвращает <code>CompletableFuture&lt;Void&gt;</code>.
-- <strong><code>thenRun(Runnable)</code></strong>: не принимает никаких аргументов и просто выполняет заданное действие после завершения предыдущего этапа. Также возвращает <code>CompletableFuture&lt;Void&gt;</code>.</p>
+Оба метода используются для выполнения действий после завершения предыдущего этапа, но не возвращают нового значения:
+<ul>
+<li><strong><code>thenAccept(Consumer)</code></strong>: принимает результат предыдущего этапа и выполняет над ним некоторое действие (потребляет его). Возвращает <code>CompletableFuture&lt;Void&gt;</code>.</li><li><strong><code>thenRun(Runnable)</code></strong>: не принимает никаких аргументов и просто выполняет заданное действие после завершения предыдущего этапа. Также возвращает <code>CompletableFuture&lt;Void&gt;</code>.</li>
+</ul>
 <h3 id="6-completablefuture">6. Как обрабатывать исключения в цепочке CompletableFuture?</h3>
-<p>В <code>CompletableFuture</code> есть несколько способов обработки исключений:
-- <strong><code>exceptionally(Function&lt;Throwable, T&gt;)</code></strong>: Выполняется только в случае исключительного завершения. Позволяет вернуть запасное значение (fallback).
-- <strong><code>handle(BiFunction&lt;T, Throwable, U&gt;)</code></strong>: Выполняется <strong>всегда</strong>, независимо от того, завершился ли этап нормально или с исключением. Позволяет обработать и результат, и ошибку, и вернуть новое значение.
-- <strong><code>whenComplete(BiConsumer&lt;T, Throwable&gt;)</code></strong>: Выполняется <strong>всегда</strong>, но, в отличие от <code>handle</code>, не изменяет результат. Он предназначен для побочных эффектов (например, логирования) и сохраняет исходный результат или исключение.</p>
+В <code>CompletableFuture</code> есть несколько способов обработки исключений:
+<ul>
+<li><strong><code>exceptionally(Function&lt;Throwable, T&gt;)</code></strong>: Выполняется только в случае исключительного завершения. Позволяет вернуть запасное значение (fallback).</li><li><strong><code>handle(BiFunction&lt;T, Throwable, U&gt;)</code></strong>: Выполняется <strong>всегда</strong>, независимо от того, завершился ли этап нормально или с исключением. Позволяет обработать и результат, и ошибку, и вернуть новое значение.</li><li><strong><code>whenComplete(BiConsumer&lt;T, Throwable&gt;)</code></strong>: Выполняется <strong>всегда</strong>, но, в отличие от <code>handle</code>, не изменяет результат. Он предназначен для побочных эффектов (например, логирования) и сохраняет исходный результат или исключение.</li>
+</ul>
 <h3 id="7-handle-exceptionally-whencomplete">7. В чём разница между handle(), exceptionally() и whenComplete()?</h3>
 <ul>
 <li><strong><code>exceptionally()</code></strong>: Срабатывает <strong>только при ошибке</strong>. Возвращает новое значение (восстановление).</li>
@@ -149,9 +148,10 @@ CompletableFuture&lt;Integer&gt; orderCount =
 <h3 id="10-anyof">10. Что делает метод anyOf() и в каких случаях он полезен?</h3>
 <p><code>CompletableFuture.anyOf(CompletableFuture&lt;?&gt;... cfs)</code> возвращает новый <code>CompletableFuture&lt;Object&gt;</code>, который завершается, как только <strong>любой</strong> из переданных фьючерсов завершится (нормально или с исключением). Полезен в сценариях, где нужно получить самый быстрый ответ, например, при запросе к нескольким репликам сервиса, и использовать первый пришедший результат. Поскольку тип возвращаемого значения — <code>Object</code>, может потребоваться приведение типа.</p>
 <h3 id="11-thenapply-thenapplyasync">11. В чём разница между thenApply() и thenApplyAsync()?</h3>
-<p>Разница заключается в потоке, в котором выполняется функция:
-- <strong><code>thenApply()</code></strong>: выполняется в потоке, который завершил предыдущий этап, или в текущем потоке, если предыдущий этап уже завершен.
-- <strong><code>thenApplyAsync()</code></strong>: выполняется асинхронно в потоке из <code>ForkJoinPool.commonPool()</code> (по умолчанию) или из указанного <code>Executor</code>.</p>
+Разница заключается в потоке, в котором выполняется функция:
+<ul>
+<li><strong><code>thenApply()</code></strong>: выполняется в потоке, который завершил предыдущий этап, или в текущем потоке, если предыдущий этап уже завершен.</li><li><strong><code>thenApplyAsync()</code></strong>: выполняется асинхронно в потоке из <code>ForkJoinPool.commonPool()</code> (по умолчанию) или из указанного <code>Executor</code>.</li>
+</ul>
 <h3 id="12-async">12. Какой пул потоков используется по умолчанию для async методов?</h3>
 <p>По умолчанию методы с суффиксом <code>Async</code> (например, <code>thenApplyAsync</code>, <code>supplyAsync</code>) используют общий пул <code>ForkJoinPool.commonPool()</code>. Его размер по умолчанию равен количеству доступных процессоров минус один, и он оптимизирован для коротких задач, интенсивно использующих CPU.</p>
 <p><strong>Критическая опасность:</strong></p>
@@ -217,9 +217,10 @@ allFutures.thenRun(() -&gt; {
 <h3 id="20-completablefuture">20. Можно ли повторно использовать один CompletableFuture в нескольких цепочках?</h3>
 <p>Да, <code>CompletableFuture</code> можно использовать в нескольких цепочках. Однако важно понимать, что <code>CompletableFuture</code> <strong>одноразовый</strong>: после завершения его состояние (результат или исключение) фиксируется. Все цепочки, присоединенные к нему, получат это итоговое состояние. Вы не можете "перезапустить" один и тот же <code>CompletableFuture</code> с новым вычислением. Для каждой новой асинхронной операции создается новый <code>CompletableFuture</code>.</p>
 <h3 id="21-timeout-completablefuture">21. Как реализовать timeout для CompletableFuture?</h3>
-<p>Начиная с Java 9, есть встроенные методы:
-- <strong><code>orTimeout(long timeout, TimeUnit unit)</code></strong>: Если <code>CompletableFuture</code> не завершится за указанное время, он завершится исключительно с <code>TimeoutException</code>.
-- <strong><code>completeOnTimeout(T value, long timeout, TimeUnit unit)</code></strong>: Если <code>CompletableFuture</code> не завершится за указанное время, он завершится с заданным значением <code>value</code>.</p>
+Начиная с Java 9, есть встроенные методы:
+<ul>
+<li><strong><code>orTimeout(long timeout, TimeUnit unit)</code></strong>: Если <code>CompletableFuture</code> не завершится за указанное время, он завершится исключительно с <code>TimeoutException</code>.</li><li><strong><code>completeOnTimeout(T value, long timeout, TimeUnit unit)</code></strong>: Если <code>CompletableFuture</code> не завершится за указанное время, он завершится с заданным значением <code>value</code>.</li>
+</ul>
 <p>Пример:</p>
 <pre><code class="language-java">CompletableFuture&lt;String&gt; future = CompletableFuture.supplyAsync(() -&gt; longRunningTask())
     .orTimeout(5, TimeUnit.SECONDS);
@@ -232,20 +233,20 @@ allFutures.thenRun(() -&gt; {
 <li><strong><code>thenCompose()</code></strong>: используется для <strong>последовательного</strong> выполнения асинхронных операций, где результат первой операции используется для запуска второй, которая возвращает новый <code>CompletableFuture</code>. Это позволяет избежать вложенности.</li>
 </ul>
 <h3 id="24-completablefuture">24. Как тестировать код с CompletableFuture?</h3>
-<p>Тестирование асинхронного кода имеет свои особенности:
-- <strong>Избегайте <code>Thread.sleep()</code></strong>: Это ненадежный и медленный способ ожидания.
-- <strong>Используйте библиотеки, такие как Awaitility</strong>: Они позволяют элегантно ждать выполнения условия (например, <code>future.isDone()</code> или получения определенного результата) с заданным таймаутом, опрашивая состояние через определенные интервалы.
-- <strong>Проверяйте, что метод не блокируется</strong>: Если вы тестируете метод, который должен возвращать <code>CompletableFuture</code> без блокировки, убедитесь, что он не вызывает внутри <code>join()</code> или <code>get()</code>.
-- <strong>Тестируйте обработку ошибок</strong>: Убедитесь, что ваши цепочки корректно обрабатывают исключения.</p>
+Тестирование асинхронного кода имеет свои особенности:
+<ul>
+<li><strong>Избегайте <code>Thread.sleep()</code></strong>: Это ненадежный и медленный способ ожидания.</li><li><strong>Используйте библиотеки, такие как Awaitility</strong>: Они позволяют элегантно ждать выполнения условия (например, <code>future.isDone()</code> или получения определенного результата) с заданным таймаутом, опрашивая состояние через определенные интервалы.</li><li><strong>Проверяйте, что метод не блокируется</strong>: Если вы тестируете метод, который должен возвращать <code>CompletableFuture</code> без блокировки, убедитесь, что он не вызывает внутри <code>join()</code> или <code>get()</code>.</li><li><strong>Тестируйте обработку ошибок</strong>: Убедитесь, что ваши цепочки корректно обрабатывают исключения.</li>
+</ul>
 <h3 id="25-completablefuture-">25. В каких случаях лучше использовать CompletableFuture, а в каких - реактивное программирование?</h3>
 <ul>
 <li><strong><code>CompletableFuture</code></strong>: Идеально подходит для моделирования <strong>однократных</strong> асинхронных операций, которые возвращают <strong>один</strong> результат (или <code>Void</code>). Он хорошо ложится на задачи, где нужно выполнить запрос, скомбинировать пару ответов и вернуть итог. Это более простой и легковесный инструмент, встроенный в JDK.</li>
 <li><strong>Реактивное программирование (Reactive Streams, Project Reactor, RxJava)</strong>: Лучше подходит для работы с <strong>потоками</strong> данных (0, 1 или N элементов), которые могут генерироваться с течением времени. Оно предлагает богатый набор операторов для фильтрации, преобразования, буферизации и управления backpressure (обратным давлением). Это более мощный, но и более сложный инструмент, который часто используется в высоконагруженных системах и при работе с потоковыми данными.</li>
 </ul>
 <h3 id="26-join-get">26. Что делает метод join() и чем он отличается от get()?</h3>
-<p>Оба метода блокируют вызывающий поток до завершения <code>CompletableFuture</code> и возвращают результат.
-- <strong><code>get()</code></strong>: Объявлен в интерфейсе <code>Future</code> и может выбрасывать проверяемые исключения <code>InterruptedException</code> и <code>ExecutionException</code>.
-- <strong><code>join()</code></strong>: Объявлен в <code>CompletableFuture</code> и не выбрасывает проверяемых исключений. Если <code>CompletableFuture</code> завершился исключительно, <code>join()</code> выбрасывает непроверяемое исключение <code>CompletionException</code>.</p>
+Оба метода блокируют вызывающий поток до завершения <code>CompletableFuture</code> и возвращают результат.
+<ul>
+<li><strong><code>get()</code></strong>: Объявлен в интерфейсе <code>Future</code> и может выбрасывать проверяемые исключения <code>InterruptedException</code> и <code>ExecutionException</code>.</li><li><strong><code>join()</code></strong>: Объявлен в <code>CompletableFuture</code> и не выбрасывает проверяемых исключений. Если <code>CompletableFuture</code> завершился исключительно, <code>join()</code> выбрасывает непроверяемое исключение <code>CompletionException</code>.</li>
+</ul>
 <p><strong>Важный нюанс:</strong> <code>join()</code> (и <code>get()</code>) заворачивают исходное исключение в <code>CompletionException</code> (или <code>ExecutionException</code>). При обработке ошибок нужно извлекать реальную причину через <code>getCause()</code>:</p>
 <pre><code class="language-java">try {
     future.join();
@@ -293,13 +294,14 @@ CompletableFuture&lt;String&gt; future = Retry.decorateCompletionStage(
 );
 </code></pre>
 <p>Это даёт гарантированный exponential backoff, jitter и автоматическую интеграцию с метриками (Micrometer), что критично для предотвращения каскадных сбоев.</p>
-<p><strong>Компромиссы:</strong>
-- Самописный retry (рекурсия) — просто, без зависимостей, но нет backoff, нет метрик, риск StackOverflow.
-- Resilience4j <code>@Retry</code> / <code>decorateCompletionStage</code> — exponential backoff, jitter, метрики, circuit breaker, но зависимость.</p>
-<p><strong>Лучшая практика:</strong>
-- Для high-load систем — всегда Resilience4j (или аналог) для retry.
-- Настроить <code>maxAttempts</code>, <code>waitDuration</code>, <code>exponentialBackoff</code>, <code>jitter</code>.
-- Интегрировать с Micrometer для мониторинга (счётчик retry, длительность ожидания).</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Самописный retry (рекурсия) — просто, без зависимостей, но нет backoff, нет метрик, риск StackOverflow.</li><li>Resilience4j <code>@Retry</code> / <code>decorateCompletionStage</code> — exponential backoff, jitter, метрики, circuit breaker, но зависимость.</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li>Для high-load систем — всегда Resilience4j (или аналог) для retry.</li><li>Настроить <code>maxAttempts</code>, <code>waitDuration</code>, <code>exponentialBackoff</code>, <code>jitter</code>.</li><li>Интегрировать с Micrometer для мониторинга (счётчик retry, длительность ожидания).</li>
+</ul>
 <h3 id="29-api-completionstage-completablefuture">29. Почему в публичных API лучше возвращать CompletionStage, а не CompletableFuture?</h3>
 <p>При проектировании методов, которые возвращают асинхронный результат, хорошей практикой считается указание в сигнатуре интерфейса <strong><code>CompletionStage&lt;T&gt;</code></strong>, а не его реализации <code>CompletableFuture&lt;T&gt;</code>.</p>
 <pre><code class="language-java">// Хорошо: инкапсуляция, вызывающий код не может вручную завершить или отменить фьючерс
@@ -311,16 +313,18 @@ public CompletionStage&lt;UserData&gt; fetchUserDataAsync(String userId) {
 public CompletableFuture&lt;UserData&gt; fetchUserDataAsync(String userId) { ... }
 </code></pre>
 <p><strong>Почему это важно:</strong> <code>CompletionStage</code> — это интерфейс только для чтения и композиции (цепочки <code>thenApply</code> и т.д.). Он не содержит методов <code>complete()</code>, <code>completeExceptionally()</code> или <code>cancel()</code>. Это защищает внутреннюю логику сервиса от некорректного вмешательства извне и соответствует принципу инкапсуляции.</p>
-<p><strong>Компромиссы:</strong>
-- <code>CompletionStage</code> — инкапсуляция, безопасность, но нет доступа к специфичным методам <code>CompletableFuture</code> (<code>orTimeout</code>, <code>completeOnTimeout</code>).
-- <code>CompletableFuture</code> — полный доступ ко всем методам, но вызывающий код может испортить состояние фьючерса.</p>
-<p><strong>Лучшая практика:</strong>
-- Публичные API — всегда <code>CompletionStage&lt;T&gt;</code>.
-- Внутренние методы (private/package) — можно <code>CompletableFuture&lt;T&gt;</code>.
-- Если нужен <code>orTimeout</code> — применять его внутри метода, до возврата <code>CompletionStage</code>.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «А если вызывающему коду нужен <code>orTimeout</code>?» — применять таймаут на стороне вызывающего: <code>stage.toCompletableFuture().orTimeout(...)</code>.
-- «А если нужен <code>cancel()</code>?» — проектировать метод так, чтобы отмена была невозможна или использовать отдельный <code>CancellationToken</code>.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><code>CompletionStage</code> — инкапсуляция, безопасность, но нет доступа к специфичным методам <code>CompletableFuture</code> (<code>orTimeout</code>, <code>completeOnTimeout</code>).</li><li><code>CompletableFuture</code> — полный доступ ко всем методам, но вызывающий код может испортить состояние фьючерса.</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li>Публичные API — всегда <code>CompletionStage&lt;T&gt;</code>.</li><li>Внутренние методы (private/package) — можно <code>CompletableFuture&lt;T&gt;</code>.</li><li>Если нужен <code>orTimeout</code> — применять его внутри метода, до возврата <code>CompletionStage</code>.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«А если вызывающему коду нужен <code>orTimeout</code>?» — применять таймаут на стороне вызывающего: <code>stage.toCompletableFuture().orTimeout(...)</code>.</li><li>«А если нужен <code>cancel()</code>?» — проектировать метод так, чтобы отмена была невозможна или использовать отдельный <code>CancellationToken</code>.</li>
+</ul>
 </main>
 </div>
 

@@ -79,23 +79,21 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="api-design-documentation">API Design &amp; Documentation</h1>
 <h3 id="1-openapi-31">1. OpenAPI 3.1: структура спецификации, основные возможности</h3>
 <p>OpenAPI Specification (OAS) — стандартизированный формат описания REST API. Версия 3.1 (вышла в 2021) основана на JSON Schema draft 2020-12, в отличие от 3.0, которая использовала модификацию JSON Schema draft-04.</p>
-<p>Ключевые компоненты спецификации:
-- <code>openapi: 3.1.0</code> — версия спецификации
-- <code>info</code> — метаданные (title, version, description, contact)
-- <code>servers</code> — список базовых URL (dev, staging, prod)
-- <code>paths</code> — маршруты с операциями (get, post, put, patch, delete)
-- <code>components</code> — переиспользуемые схемы (schemas, parameters, responses, securitySchemes)
-- <code>security</code> — глобальные security requirements</p>
+Ключевые компоненты спецификации:
+<ul>
+<li><code>openapi: 3.1.0</code> — версия спецификации</li><li><code>info</code> — метаданные (title, version, description, contact)</li><li><code>servers</code> — список базовых URL (dev, staging, prod)</li><li><code>paths</code> — маршруты с операциями (get, post, put, patch, delete)</li><li><code>components</code> — переиспользуемые схемы (schemas, parameters, responses, securitySchemes)</li><li><code>security</code> — глобальные security requirements</li>
+</ul>
 <p>В 3.1 появились: поддержка JSON Schema 2020-12 (anyOf, not, $ref с $defs), <code>webhooks</code> для event-driven, <code>content-type</code> в параметрах, несколько body через oneOf.</p>
 <p>Практическое применение: спецификация является источником правды для генерации клиентского кода, серверных stubs, документации (Swagger UI, Redoc, Stoplight), mock-серверов и contract tests.</p>
 <h3 id="2-openapi">2. Генерация кода из OpenAPI: инструменты и стратегии</h3>
-<p><strong>Серверные stubs (Java):</strong>
-- <code>openapi-generator</code> (OpenAPITools) — генерирует Spring controllers, DTO, exception handlers, config. Поддерживает 50+ target languages.
-- <code>springdoc-openapi</code> — reverse direction: генерирует спецификацию из Spring-кода (annotations + reflection).
-- <code>swagger-codegen</code> (legacy) — заменён openapi-generator.</p>
-<p><strong>Клиентский код:</strong>
-- <code>openapi-generator</code> с target <code>java</code>, <code>typescript-axios</code>, <code>kotlin</code>, <code>go</code> и др.
-- В Spring Cloud: <code>spring-cloud-openfeign</code> + генерация Feign clients.</p>
+<strong>Серверные stubs (Java):</strong>
+<ul>
+<li><code>openapi-generator</code> (OpenAPITools) — генерирует Spring controllers, DTO, exception handlers, config. Поддерживает 50+ target languages.</li><li><code>springdoc-openapi</code> — reverse direction: генерирует спецификацию из Spring-кода (annotations + reflection).</li><li><code>swagger-codegen</code> (legacy) — заменён openapi-generator.</li>
+</ul>
+<strong>Клиентский код:</strong>
+<ul>
+<li><code>openapi-generator</code> с target <code>java</code>, <code>typescript-axios</code>, <code>kotlin</code>, <code>go</code> и др.</li><li>В Spring Cloud: <code>spring-cloud-openfeign</code> + генерация Feign clients.</li>
+</ul>
 <strong>Стратегии:</strong>
 
 <ol>
@@ -104,12 +102,10 @@ pre code.hljs{background:transparent;padding:0}
 <p><strong>CI/CD интеграция:</strong> <code>openapi-generator-cli</code> в pipeline, diff спецификаций между версиями (oasdiff, oas-diff) для детекции ломающих изменений.</p>
 <h3 id="3-asyncapi-event-driven-api">3. AsyncAPI: спецификация для event-driven API</h3>
 <p>AsyncAPI — «OpenAPI для асинхронных систем». Описывает каналы (канал = topic/queue), сообщения (message format), протоколы (Kafka, AMQP, MQTT, WebSocket, SSE).</p>
-<p>Структура:
-- <code>asyncapi: 3.0.0</code>
-- <code>channels</code> — имена каналов (например, <code>order.created</code>)
-- <code>operations</code> — publish/subscribe с привязкой к channel
-- <code>message</code> — payload (JSON Schema), headers, correlation id
-- <code>components</code> — переиспользуемые schemas, message traits, operation traits</p>
+Структура:
+<ul>
+<li><code>asyncapi: 3.0.0</code></li><li><code>channels</code> — имена каналов (например, <code>order.created</code>)</li><li><code>operations</code> — publish/subscribe с привязкой к channel</li><li><code>message</code> — payload (JSON Schema), headers, correlation id</li><li><code>components</code> — переиспользуемые schemas, message traits, operation traits</li>
+</ul>
 <p>Пример:</p>
 <pre><code class="language-yaml">channels:
   order.created:
@@ -146,51 +142,54 @@ message Order {
   Status status = 4;
 }
 </code></pre>
-<p><strong>Code generation:</strong>
-- <code>protoc</code> + <code>protoc-gen-grpc-java</code> → Java interfaces + stubs
-- В Maven: <code>protobuf-maven-plugin</code>, в Gradle: <code>com.google.protobuf</code> plugin
-- Runtime: <code>grpc-netty-shaded</code> (server), <code>grpc-protobuf</code> (serialization)</p>
+<strong>Code generation:</strong>
+<ul>
+<li><code>protoc</code> + <code>protoc-gen-grpc-java</code> → Java interfaces + stubs</li><li>В Maven: <code>protobuf-maven-plugin</code>, в Gradle: <code>com.google.protobuf</code> plugin</li><li>Runtime: <code>grpc-netty-shaded</code> (server), <code>grpc-protobuf</code> (serialization)</li>
+</ul>
 <strong>4 вида вызовов:</strong>
 
 <ol>
 <li>Unary (request → response)</li><li>Server streaming (request → stream of responses)</li><li>Client streaming (stream of requests → response)</li><li>Bidirectional streaming (stream ↔ stream)</li>
 </ol>
-<p><strong>gRPC vs REST:</strong>
-- gRPC: HTTP/2, бинарная сериализация (protobuf), сильная типизация, генерация кода, мультиплексирование
-- REST: HTTP/1.1 (или 2), JSON, читаемый человеком, tooling, нативный для браузера</p>
-<p><strong>Ограничения gRPC:</strong>
-- Нет CORS из коробки (нужен gRPC-Web proxy)
-- Браузеры не поддерживают напрямую
-- Debugging сложнее (не читаемый человеком)
-- Нет нативного HATEOAS
-- Versioning: package name или gRPC metadata</p>
+<strong>gRPC vs REST:</strong>
+<ul>
+<li>gRPC: HTTP/2, бинарная сериализация (protobuf), сильная типизация, генерация кода, мультиплексирование</li><li>REST: HTTP/1.1 (или 2), JSON, читаемый человеком, tooling, нативный для браузера</li>
+</ul>
+<strong>Ограничения gRPC:</strong>
+<ul>
+<li>Нет CORS из коробки (нужен gRPC-Web proxy)</li><li>Браузеры не поддерживают напрямую</li><li>Debugging сложнее (не читаемый человеком)</li><li>Нет нативного HATEOAS</li><li>Versioning: package name или gRPC metadata</li>
+</ul>
 <p><strong>Практика:</strong> gRPC для внутренние межсервисные вызовы, REST для внешний API. Gateway (Envoy, Istio) конвертирует REST → gRPC.</p>
 <blockquote>
 <p>🔗 Сравнение производительности и сценарии использования gRPC vs REST — см. <code>rest-http.md</code> § "gRPC vs REST".</p>
 </blockquote>
 <h3 id="5-graphql-vs-rest-vs-grpc-trade-offs">5. GraphQL vs REST vs gRPC: trade-offs</h3>
-<p><strong>REST:</strong>
-- Преимущества: простой, кэшируемый (HTTP GET), широко поддерживаемый, читаемый человеком, tooling
-- Недостатки: избыточное/недостаточное извлечение данных, N+1 при составных данных, versioning через URI
-- Когда: публичные API, с преобладанием CRUD, когда клиенты разнообразны</p>
-<p><strong>GraphQL:</strong>
-- Преимущества: точный запрос (нет избыточное/недостаточное извлечение данных), один эндпоинт, схема-сначала, интроспекция
-- Недостатки: кэширование сложнее (POST), N+1 резолвинг (нужен DataLoader), сложность безопасности (ограничение глубины/сложности запросов), нет нативного пагинации
-- Когда: BFF (бэкенд для фронтенда), клиенты с разными потребностями в данных (mobile, web, IoT)
-- Стек: Spring for GraphQL (<code>spring-graphql</code>), DGS Framework (Netflix)</p>
-<p><strong>gRPC:</strong>
-- Преимущества: производительность (binary, HTTP/2), сильная типизация, streaming, генерация кода
-- Недостатки: нет поддержка в браузере, сложность debugging, ограниченные инструменты
-- Когда: внутреннее общение микросервисов, с высокой пропускной способностью, streaming</p>
-<p><strong>Критерии выбора:</strong>
-| Критерий | REST | GraphQL | gRPC |
-|----------|------|---------|------|
-| Производительность | Средн. | Средн. | Высокая |
-| Кэширование | Native | Сложно | Н/Д |
-| Браузер | Да | Да | Нет (нужен proxy) |
-| Streaming | SSE/WebSocket | Subscriptions | Native |
-| Versioning | URI/Header | Schema | Package |
-| Tooling | Отличное | Хорошее | Среднее |</p>
+<strong>REST:</strong>
+<ul>
+<li>Преимущества: простой, кэшируемый (HTTP GET), широко поддерживаемый, читаемый человеком, tooling</li><li>Недостатки: избыточное/недостаточное извлечение данных, N+1 при составных данных, versioning через URI</li><li>Когда: публичные API, с преобладанием CRUD, когда клиенты разнообразны</li>
+</ul>
+<strong>GraphQL:</strong>
+<ul>
+<li>Преимущества: точный запрос (нет избыточное/недостаточное извлечение данных), один эндпоинт, схема-сначала, интроспекция</li><li>Недостатки: кэширование сложнее (POST), N+1 резолвинг (нужен DataLoader), сложность безопасности (ограничение глубины/сложности запросов), нет нативного пагинации</li><li>Когда: BFF (бэкенд для фронтенда), клиенты с разными потребностями в данных (mobile, web, IoT)</li><li>Стек: Spring for GraphQL (<code>spring-graphql</code>), DGS Framework (Netflix)</li>
+</ul>
+<strong>gRPC:</strong>
+<ul>
+<li>Преимущества: производительность (binary, HTTP/2), сильная типизация, streaming, генерация кода</li><li>Недостатки: нет поддержка в браузере, сложность debugging, ограниченные инструменты</li><li>Когда: внутреннее общение микросервисов, с высокой пропускной способностью, streaming</li>
+</ul>
+<strong>Критерии выбора:</strong>
+<table>
+<thead>
+<tr><th>Критерий</th><th>REST</th><th>GraphQL</th><th>gRPC</th></tr>
+</thead>
+<tbody>
+<tr><td>Производительность</td><td>Средн.</td><td>Средн.</td><td>Высокая</td></tr>
+<tr><td>Кэширование</td><td>Native</td><td>Сложно</td><td>Н/Д</td></tr>
+<tr><td>Браузер</td><td>Да</td><td>Да</td><td>Нет (нужен proxy)</td></tr>
+<tr><td>Streaming</td><td>SSE/WebSocket</td><td>Subscriptions</td><td>Native</td></tr>
+<tr><td>Versioning</td><td>URI/Header</td><td>Schema</td><td>Package</td></tr>
+<tr><td>Tooling</td><td>Отличное</td><td>Хорошее</td><td>Среднее</td></tr>
+</tbody>
+</table>
 <p><strong>Реализация в Spring (Spring for GraphQL):</strong>
 Главная проблема GraphQL — N+1 при резолвинге вложенных сущностей. В Java это решается через <strong>DataLoader</strong> (отложенная загрузка и батчинг).</p>
 <pre><code class="language-java">@Controller
@@ -234,36 +233,29 @@ public ResponseEntity&lt;RepresentationModel&lt;?&gt;&gt; getOrder(@PathVariable
   }
 }
 </code></pre>
-<p><strong>Принципы:</strong>
-- Self-link (<code>rel=self</code>)
-- Named relationships (<code>rel=items</code>, <code>rel=pay</code>)
-- Клиент stateless: навигация только через гиперссылки
-- Алгоритмы: HAL (Hypertext Application Language) — JSON с <code>_links</code></p>
+<strong>Принципы:</strong>
+<ul>
+<li>Self-link (<code>rel=self</code>)</li><li>Named relationships (<code>rel=items</code>, <code>rel=pay</code>)</li><li>Клиент stateless: навигация только через гиперссылки</li><li>Алгоритмы: HAL (Hypertext Application Language) — JSON с <code>_links</code></li>
+</ul>
 <p><strong>Реальность 2026:</strong> HATEOAS редко применяется в production. Причины: сложность, низкая привязка (link generation на каждый запрос), большинство клиентов знают URL. Применяется в публичных API с высокой степенью автономности (Twitter API v1.1 использовал частично). В Spring: <code>spring-hateoas</code> + <code>hal</code>. Для BFF и внутренних API — обычный REST.</p>
 <h3 id="7-api">7. Шлюз API: маршрутизация, ограничение частоты, трансформация</h3>
 <p><strong>API Gateway</strong> — единая точка входа для всех API запросов. Паттерны:</p>
-<p><strong>Routing:</strong>
-- По пути: <code>/orders/*</code> → order-service, <code>/users/*</code> → user-service
-- По заголовку: <code>X-Service: billing</code> → billing-service
-- По методу: <code>POST /search</code> → search-service
-- Взвешенная маршрутизация (канареечный): 90% → v1, 10% → v2</p>
-<p><strong>Rate Limiting:</strong>
-- На потребителя (API key / аренд)
-- На эндпоинт
-- Algorithms: корзина с токенами, скользящее окно, фиксированное окно
-- Response: <code>429 Too Many Requests</code> + <code>Retry-After</code> header</p>
-<p><strong>Transformation:</strong>
-- JSON → gRPC (Envoy, Istio)
-- Versioning: strip <code>/v1/</code> из path перед forward
-- Обогащение: добавлять заголовки (токен авторизации, ID аренда)
-- Агрегация: объединять несколько вызовов бэкенда в один ответ (паттерн BFF)</p>
-<p><strong>Дополнительные функции gateway:</strong>
-- Аутентификация/авторизация (проверка JWT, OAuth2)
-- Кэширование (кэширование ответов для GET)
-- Логирование запросов/ответов
-- Предохранитель (не переадресовать в перегруженный сервис)
-- Завершение SSL
-- Белый список IP</p>
+<strong>Routing:</strong>
+<ul>
+<li>По пути: <code>/orders/*</code> → order-service, <code>/users/*</code> → user-service</li><li>По заголовку: <code>X-Service: billing</code> → billing-service</li><li>По методу: <code>POST /search</code> → search-service</li><li>Взвешенная маршрутизация (канареечный): 90% → v1, 10% → v2</li>
+</ul>
+<strong>Rate Limiting:</strong>
+<ul>
+<li>На потребителя (API key / аренд)</li><li>На эндпоинт</li><li>Algorithms: корзина с токенами, скользящее окно, фиксированное окно</li><li>Response: <code>429 Too Many Requests</code> + <code>Retry-After</code> header</li>
+</ul>
+<strong>Transformation:</strong>
+<ul>
+<li>JSON → gRPC (Envoy, Istio)</li><li>Versioning: strip <code>/v1/</code> из path перед forward</li><li>Обогащение: добавлять заголовки (токен авторизации, ID аренда)</li><li>Агрегация: объединять несколько вызовов бэкенда в один ответ (паттерн BFF)</li>
+</ul>
+<strong>Дополнительные функции gateway:</strong>
+<ul>
+<li>Аутентификация/авторизация (проверка JWT, OAuth2)</li><li>Кэширование (кэширование ответов для GET)</li><li>Логирование запросов/ответов</li><li>Предохранитель (не переадресовать в перегруженный сервис)</li><li>Завершение SSL</li><li>Белый список IP</li>
+</ul>
 <p><strong>Технологии:</strong> Kong, APISIX, Envoy, AWS API Gateway, Azure API Management, Istio (Service Mesh как gateway), Spring Cloud Gateway (lightweight, в JVM).</p>
 <p><strong>Spring Cloud Gateway:</strong></p>
 <pre><code class="language-java">@Bean
@@ -299,17 +291,22 @@ class BillingPactTest {
     }
 }
 </code></pre>
-<p><strong>Spring Cloud Contract (Верификация):</strong>
-- Producer определяет contract (GROOVY DSL или YAML)
-- Генерируется: stub для consumer, test для provider
-- Интеграция с Spring Cloud Contract Stub Runner (consumer поднимает stubs provider'ов)</p>
-<p><strong>Сравнение:</strong>
-| | Pact | Spring Cloud Contract |
-|---|---|---|
-| Direction | Со стороны потребителя | Со стороны провайдера |
-| DSL | Java/Kotlin/JS | Groovy/YAML |
-| Broker | Pact Broker (отдельный) | Нет встроенного |
-| Ecosystem | Многоплатформенный | Spring-only |</p>
+<strong>Spring Cloud Contract (Верификация):</strong>
+<ul>
+<li>Producer определяет contract (GROOVY DSL или YAML)</li><li>Генерируется: stub для consumer, test для provider</li><li>Интеграция с Spring Cloud Contract Stub Runner (consumer поднимает stubs provider'ов)</li>
+</ul>
+<strong>Сравнение:</strong>
+<table>
+<thead>
+<tr><th></th><th>Pact</th><th>Spring Cloud Contract</th></tr>
+</thead>
+<tbody>
+<tr><td>Direction</td><td>Со стороны потребителя</td><td>Со стороны провайдера</td></tr>
+<tr><td>DSL</td><td>Java/Kotlin/JS</td><td>Groovy/YAML</td></tr>
+<tr><td>Broker</td><td>Pact Broker (отдельный)</td><td>Нет встроенного</td></tr>
+<tr><td>Ecosystem</td><td>Многоплатформенный</td><td>Spring-only</td></tr>
+</tbody>
+</table>
 <p><strong>Визуализация Consumer-Driven Contract Testing (Pact):</strong></p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 sequenceDiagram
@@ -332,97 +329,73 @@ sequenceDiagram
 <p>🔗 Подробнее про тестирование микросервисов — см. <code>testing.md</code> § "Тестирование микросервисов".</p>
 </blockquote>
 <h3 id="9-api-versioning-trade-offs">9. API versioning: стратегии и trade-offs</h3>
-<p><strong>Версионирование в URI:</strong> <code>/api/v1/orders</code>, <code>/api/v2/orders</code>
-- Плюсы: видимое, легко кэшировать, простой routing
-- Минусы: «version in URL» против REST purism, много URL, HATEOAS-несовместимо</p>
-<p><strong>Версионирование в заголовке:</strong> <code>Accept: application/vnd.company.api.v1+json</code>
-- Плюсы: чистый URI, один endpoint
-- Минусы: скрытое, сложно debug, кэширование сложнее</p>
+<strong>Версионирование в URI:</strong> <code>/api/v1/orders</code>, <code>/api/v2/orders</code>
+<ul>
+<li>Плюсы: видимое, легко кэшировать, простой routing</li><li>Минусы: «version in URL» против REST purism, много URL, HATEOAS-несовместимо</li>
+</ul>
+<strong>Версионирование в заголовке:</strong> <code>Accept: application/vnd.company.api.v1+json</code>
+<ul>
+<li>Плюсы: чистый URI, один endpoint</li><li>Минусы: скрытое, сложно debug, кэширование сложнее</li>
+</ul>
 <p><strong>Параметр запроса:</strong> <code>?version=1</code>
 - Минусы: самый слабый вариант, не кэшируется отдельно</p>
-<p><strong>Переговоры о формате (совместимый с RFC):</strong>
-- <code>Accept: application/vnd.company.orders.v2+json</code>
-- Корректный HTTP-способ, но complex</p>
-<p><strong>Со стороны потребителя versioning (рекомендуемый подход 2026):</strong>
-- Не versioning через URI, а:
-  - Аддитивные изменения (новые поля) — не ломающие
-  - Deprecation: <code>@Deprecated</code> header в ответах, sunset header (RFC 3298)
-  - Ломающие изменения → новая major-версия
-- Практика: большинство публичных API (Stripe, Twitter) — аддитивные сначала, ломающие только с v2+</p>
+<strong>Переговоры о формате (совместимый с RFC):</strong>
+<ul>
+<li><code>Accept: application/vnd.company.orders.v2+json</code></li><li>Корректный HTTP-способ, но complex</li>
+</ul>
+<strong>Со стороны потребителя versioning (рекомендуемый подход 2026):</strong>
+<ul>
+<li>Не versioning через URI, а:</li><li>Аддитивные изменения (новые поля) — не ломающие</li><li>Deprecation: <code>@Deprecated</code> header в ответах, sunset header (RFC 3298)</li><li>Ломающие изменения → новая major-версия</li><li>Практика: большинство публичных API (Stripe, Twitter) — аддитивные сначала, ломающие только с v2+</li>
+</ul>
 <p><strong>Sunset (RFC 3298):</strong></p>
 <pre><code>HTTP/1.1 200 OK
 Sunset: Sat, 01 Jan 2028 00:00:00 GMT
 Deprecation: /api/deprecation-policy
 </code></pre>
-<p><strong>Стратегия для микросервисов:</strong>
-- Internal: без versioning (сервисы деплоятся вместе)
-- External: URI v1/v2, additive changes, sunset для deprecated</p>
+<strong>Стратегия для микросервисов:</strong>
+<ul>
+<li>Internal: без versioning (сервисы деплоятся вместе)</li><li>External: URI v1/v2, additive changes, sunset для deprecated</li>
+</ul>
 <h3 id="10-api-evolution-deprecation">10. API evolution: обратная совместимость, deprecation</h3>
-<p><strong>Правила обратная совместимость:</strong>
-- Добавление полей в response — OK (consumer игнорирует неизвестные)
-- Добавление необязательных параметров — OK
-- Удаление/переименование полей — ЛОМАЮЩЕЕ
-- Изменение типа поля — ЛОМАЮЩЕЕ
-- Изменение кодов состояния — ЛОМАЮЩЕЕ
-- Добавление обязательного параметра — ЛОМАЮЩЕЕ</p>
+<strong>Правила обратная совместимость:</strong>
+<ul>
+<li>Добавление полей в response — OK (consumer игнорирует неизвестные)</li><li>Добавление необязательных параметров — OK</li><li>Удаление/переименование полей — ЛОМАЮЩЕЕ</li><li>Изменение типа поля — ЛОМАЮЩЕЕ</li><li>Изменение кодов состояния — ЛОМАЮЩЕЕ</li><li>Добавление обязательного параметра — ЛОМАЮЩЕЕ</li>
+</ul>
 <strong>Процесс deprecation:</strong>
 
 <ol>
 <li><strong>Announce</strong>: <code>Deprecation</code> header, документация</li><li><strong>Dual-run</strong>: старая и новая версия работают параллельно</li><li><strong>Warn</strong>: логирование, alerting на использование deprecated</li><li><strong>Sunset</strong>: RFC 3298 <code>Sunset</code> header с датой</li><li><strong>Remove</strong>: удаление устаревший эндпоинт</li>
 </ol>
-<p><strong>Практические инструменты:</strong>
-- <code>oasdiff</code> — diff OpenAPI спецификаций, детекция ломающие изменения
-- <code>spectral</code> — lint API specs, custom rules
-- Pact Broker — проверка совместимости при каждом деплое
-- API analytics — мониторинг использования устаревший эндпоинтs</p>
-<p><strong>Стратегия для микросервисов:</strong>
-- Контракт-сначала: изменения в спецификации проходят ревью
-- CI: oasdiff между spec в main и PR — блокирует ломающие изменения
-- Окно депрекации: минимум 6-12 месяцев для публичных API</p>
+<strong>Практические инструменты:</strong>
+<ul>
+<li><code>oasdiff</code> — diff OpenAPI спецификаций, детекция ломающие изменения</li><li><code>spectral</code> — lint API specs, custom rules</li><li>Pact Broker — проверка совместимости при каждом деплое</li><li>API analytics — мониторинг использования устаревший эндпоинтs</li>
+</ul>
+<strong>Стратегия для микросервисов:</strong>
+<ul>
+<li>Контракт-сначала: изменения в спецификации проходят ревью</li><li>CI: oasdiff между spec в main и PR — блокирует ломающие изменения</li><li>Окно депрекации: минимум 6-12 месяцев для публичных API</li>
+</ul>
 <h3 id="11-rest-best-practices-url-http-methods-status-codes">11. REST best practices: Проектирование URL, HTTP methods, status codes</h3>
-<p><strong>Проектирование URL:</strong>
-- Ресурсно-ориентированное: <code>/orders</code>, <code>/orders/{id}</code>, <code>/orders/{id}/items</code>
-- Множественное число: <code>/orders</code> (не <code>/order</code>)
-- Без глаголов в URL: <code>POST /orders</code> (не <code>POST /createOrder</code>)
-- Nesting: максимум 2 уровня (<code>/orders/{id}/items</code>), глубже — flat (<code>/items?orderId=123</code>)
-- Pagination: <code>/orders?page=2&amp;size=20</code> или cursor-based <code>?cursor=xxx&amp;limit=20</code>
-- Filtering: <code>?status=PAID&amp;minAmount=100</code>
-- Sorting: <code>?sort=-createdAt</code> (minus = desc)</p>
-<p><strong>HTTP methods:</strong>
-- <code>GET</code> — идемпотентный, безопасный, кэшируемый
-- <code>POST</code> — creation (не idempotent), или non-CRUD operations
-- <code>PUT</code> — idempotent, полная замена
-- <code>PATCH</code> — частичное обновление (JSON Patch RFC 6902, JSON Merge Patch RFC 7386)
-- <code>DELETE</code> — idempotent
-- <code>HEAD</code> — same as GET, без тела
-- <code>OPTIONS</code> — CORS, поддерживаемые методы</p>
-<p><strong>Status codes:</strong>
-- <code>200 OK</code> — success
-- <code>201 Created</code> — resource created + <code>Location</code> header
-- <code>202 Accepted</code> — асинхронная операция
-- <code>204 No Content</code> — успешный DELETE, PATCH без тела
-- <code>400 Bad Request</code> — некорректный запрос
-- <code>401 Unauthorized</code> — не авторизован
-- <code>403 Forbidden</code> — авторизован, но нет прав
-- <code>404 Not Found</code>
-- <code>409 Conflict</code> — конфликт ресурсов (дубликат)
-- <code>422 Unprocessable Entity</code> — семантическая ошибка (корректный формат, неверное значение)
-- <code>429 Too Many Requests</code> — rate limit + <code>Retry-After</code>
-- <code>500 Внутренняя ошибка сервера</code>
-- <code>503 Service Unavailable</code> — maintenance, overload + <code>Retry-After</code></p>
-<p><strong>Headers:</strong>
-- <code>ETag</code> / <code>If-None-Match</code> — условный GET, кэширование
-- <code>Idempotency-Key</code> — идемпотентный POST
-- <code>X-Request-Id</code> — корреляция
-- <code>Retry-After</code> — rate limiting, 503
-- <code>Sunset</code> — deprecation</p>
+<strong>Проектирование URL:</strong>
+<ul>
+<li>Ресурсно-ориентированное: <code>/orders</code>, <code>/orders/{id}</code>, <code>/orders/{id}/items</code></li><li>Множественное число: <code>/orders</code> (не <code>/order</code>)</li><li>Без глаголов в URL: <code>POST /orders</code> (не <code>POST /createOrder</code>)</li><li>Nesting: максимум 2 уровня (<code>/orders/{id}/items</code>), глубже — flat (<code>/items?orderId=123</code>)</li><li>Pagination: <code>/orders?page=2&amp;size=20</code> или cursor-based <code>?cursor=xxx&amp;limit=20</code></li><li>Filtering: <code>?status=PAID&amp;minAmount=100</code></li><li>Sorting: <code>?sort=-createdAt</code> (minus = desc)</li>
+</ul>
+<strong>HTTP methods:</strong>
+<ul>
+<li><code>GET</code> — идемпотентный, безопасный, кэшируемый</li><li><code>POST</code> — creation (не idempotent), или non-CRUD operations</li><li><code>PUT</code> — idempotent, полная замена</li><li><code>PATCH</code> — частичное обновление (JSON Patch RFC 6902, JSON Merge Patch RFC 7386)</li><li><code>DELETE</code> — idempotent</li><li><code>HEAD</code> — same as GET, без тела</li><li><code>OPTIONS</code> — CORS, поддерживаемые методы</li>
+</ul>
+<strong>Status codes:</strong>
+<ul>
+<li><code>200 OK</code> — success</li><li><code>201 Created</code> — resource created + <code>Location</code> header</li><li><code>202 Accepted</code> — асинхронная операция</li><li><code>204 No Content</code> — успешный DELETE, PATCH без тела</li><li><code>400 Bad Request</code> — некорректный запрос</li><li><code>401 Unauthorized</code> — не авторизован</li><li><code>403 Forbidden</code> — авторизован, но нет прав</li><li><code>404 Not Found</code></li><li><code>409 Conflict</code> — конфликт ресурсов (дубликат)</li><li><code>422 Unprocessable Entity</code> — семантическая ошибка (корректный формат, неверное значение)</li><li><code>429 Too Many Requests</code> — rate limit + <code>Retry-After</code></li><li><code>500 Внутренняя ошибка сервера</code></li><li><code>503 Service Unavailable</code> — maintenance, overload + <code>Retry-After</code></li>
+</ul>
+<strong>Headers:</strong>
+<ul>
+<li><code>ETag</code> / <code>If-None-Match</code> — условный GET, кэширование</li><li><code>Idempotency-Key</code> — идемпотентный POST</li><li><code>X-Request-Id</code> — корреляция</li><li><code>Retry-After</code> — rate limiting, 503</li><li><code>Sunset</code> — deprecation</li>
+</ul>
 <h3 id="12-api-documentation">12. API documentation: инструменты и стратегии</h3>
-<p><strong>Инструменты:</strong>
-- <strong>Swagger UI</strong> — интерактивная документация из OpenAPI (try-it-out)
-- <strong>Redoc</strong> — красивая статическая документация (3-column layout)
-- <strong>Stoplight Studio</strong> — дизайн-сначала, совместная работа, проверка, mock-серверы
-- <strong>Scalar</strong> — современная альтернатива Swagger UI
-- <strong>GitBook / Confluence</strong> — нарративная документация (туториалы, руководства)</p>
+<strong>Инструменты:</strong>
+<ul>
+<li><strong>Swagger UI</strong> — интерактивная документация из OpenAPI (try-it-out)</li><li><strong>Redoc</strong> — красивая статическая документация (3-column layout)</li><li><strong>Stoplight Studio</strong> — дизайн-сначала, совместная работа, проверка, mock-серверы</li><li><strong>Scalar</strong> — современная альтернатива Swagger UI</li><li><strong>GitBook / Confluence</strong> — нарративная документация (туториалы, руководства)</li>
+</ul>
 <strong>Стратегии:</strong>
 
 <ol>
@@ -430,20 +403,14 @@ Deprecation: /api/deprecation-policy
    - CI: build → generate docs → publish (GitHub Pages, S3, internal portal)</li><li><strong>Код-сначала</strong>: springdoc генерирует spec из кода, doc из spec
    - Минус: нет контроля качества спецификации</li><li><strong>Hybrid</strong>: спецификация вручную (источник правды), код проверяется lint против спецификации</li>
 </ol>
-<p><strong>Контент документации:</strong>
-- Getting started (auth, first request)
-- API reference (endpoints, params, responses, examples)
-- Error reference (все error codes с examples)
-- Rate limits и quotas
-- Changelog (что изменилось между версиями)
-- SDK/CLI reference
-- Examples (cURL, Java, Python, JS)
-- FAQ</p>
-<p><strong>CI/CD для документации:</strong>
-- <code>redocly build-docs openapi.yaml -o docs.html</code>
-- <code>openapi-generator</code> для SDK
-- Публикация: GitHub Pages, internal portal (ReadMe, Stoplight)
-- Diff спецификаций между release-ветками</p>
+<strong>Контент документации:</strong>
+<ul>
+<li>Getting started (auth, first request)</li><li>API reference (endpoints, params, responses, examples)</li><li>Error reference (все error codes с examples)</li><li>Rate limits и quotas</li><li>Changelog (что изменилось между версиями)</li><li>SDK/CLI reference</li><li>Examples (cURL, Java, Python, JS)</li><li>FAQ</li>
+</ul>
+<strong>CI/CD для документации:</strong>
+<ul>
+<li><code>redocly build-docs openapi.yaml -o docs.html</code></li><li><code>openapi-generator</code> для SDK</li><li>Публикация: GitHub Pages, internal portal (ReadMe, Stoplight)</li><li>Diff спецификаций между release-ветками</li>
+</ul>
 <h3 id="13-grpc-metadata-interceptors-error-handling">13. gRPC metadata, interceptors и error handling</h3>
 <p><strong>gRPC Metadata (аналог HTTP headers):</strong></p>
 <pre><code class="language-java">// Клиент: настройка метаданных
@@ -458,9 +425,10 @@ OrderGrpc.OrderBlockingStub stub = OrderGrpc.newBlockingStub(channel)
         return next.newClientCall(call.getDescriptor(), call.getDefaultCallOptions().withMetadata(newMeta));
     });
 </code></pre>
-<p><strong>Interceptors (аналог Spring interceptors / AOP):</strong>
-- Клиентский интерцептор: аутентификация, логирование, повтор
-- Серверный интерцептор: проверка аутентификации, определение аренда, метрики</p>
+<strong>Interceptors (аналог Spring interceptors / AOP):</strong>
+<ul>
+<li>Клиентский интерцептор: аутентификация, логирование, повтор</li><li>Серверный интерцептор: проверка аутентификации, определение аренда, метрики</li>
+</ul>
 <pre><code class="language-java">ServerInterceptors.intercept(serverBuilder,
     new MetadataUtils.newCaptureServerInterceptor(),
     new ServerInterceptor() {
@@ -475,17 +443,10 @@ OrderGrpc.OrderBlockingStub stub = OrderGrpc.newBlockingStub(channel)
     }
 ).build();
 </code></pre>
-<p><strong>Обработка ошибок (коды состояния gRPC):</strong>
-- <code>Status.OK</code> — success
-- <code>Status.CANCELLED</code> — client cancelled
-- <code>Status.NOT_FOUND</code> — resource not found
-- <code>Status.ALREADY_EXISTS</code> — duplicate
-- <code>Status.PERMISSION_DENIED</code> — 403
-- <code>Status.UNAUTHENTICATED</code> — 401
-- <code>Status.DEADLINE_EXCEEDED</code> — timeout
-- <code>Status.RESOURCE_EXHAUSTED</code> — 429
-- <code>Status.INTERNAL</code> — 500
-- <code>Status.UNAVAILABLE</code> — 503</p>
+<strong>Обработка ошибок (коды состояния gRPC):</strong>
+<ul>
+<li><code>Status.OK</code> — success</li><li><code>Status.CANCELLED</code> — client cancelled</li><li><code>Status.NOT_FOUND</code> — resource not found</li><li><code>Status.ALREADY_EXISTS</code> — duplicate</li><li><code>Status.PERMISSION_DENIED</code> — 403</li><li><code>Status.UNAUTHENTICATED</code> — 401</li><li><code>Status.DEADLINE_EXCEEDED</code> — timeout</li><li><code>Status.RESOURCE_EXHAUSTED</code> — 429</li><li><code>Status.INTERNAL</code> — 500</li><li><code>Status.UNAVAILABLE</code> — 503</li>
+</ul>
 <p><strong>Детали ошибок (расширение gRPC):</strong></p>
 <pre><code class="language-java">ErrorInfo errorInfo = ErrorInfo.newBuilder()
     .setReason(&quot;ORDER_NOT_FOUND&quot;)
@@ -548,35 +509,18 @@ public class GlobalExceptionHandler {
 <ol>
 <li><strong>API Key</strong> — header <code>X-API-Key: xxx</code>, simple, для service-to-service</li><li><strong>OAuth2 Client Credentials</strong> — service-to-service, <code>client_id</code> + <code>client_secret</code> → <code>access_token</code></li><li><strong>OAuth2 Authorization Code + PKCE</strong> — user-facing (SPA, mobile)</li><li><strong>JWT Bearer</strong> — безсостоянная аутентификация, token в <code>Authorization: Bearer &lt;jwt&gt;</code></li><li><strong>mTLS</strong> — mutual TLS для service-to-service (Istio, Linkerd)</li>
 </ol>
-<p><strong>Паттерны авторизации:</strong>
-- <strong>RBAC</strong> (Role-Based Access Control) — роли: admin, operator, viewer
-- <strong>ABAC</strong> (Attribute-Based) — правила: <code>tenant == request.tenant &amp;&amp; role in [admin, operator]</code>
-- <strong>OWASP API Security Top 10 2023:</strong>
-  - API1: Broken Object Level Authorization (BOLA)
-  - API2: Broken Authentication
-  - API3: Broken User Privacy
-  - API4: Unrestricted Resource Consumption
-  - API5: Broken Function Level Authorization
-  - API6: Unrestricted Access to Sensitive HTTP Methods
-  - API7: SSRF
-  - API8: Security Misconfiguration
-  - API9: Unsafe Consumption of APIs
-  - API10: Information Exposure</p>
-<p><strong>Модель угроз для API:</strong>
-- <strong>Injection</strong>: SQL, NoSQL, LDAP, command injection через параметры
-- <strong>BOLA</strong>: user A получает resource user B через перебор ID
-  - Защита: ownership check, scope token
-- <strong>Rate limiting bypass</strong>: distributed attack
-- <strong>Data exposure</strong>: verbose error messages, verbose logging
-- <strong>Supply chain</strong>: compromised dependency, unpatched CVE
-- <strong>Replay attacks</strong>: idempotency keys, timestamp validation</p>
-<p><strong>Практические меры:</strong>
-- JWT: short TTL (15min), refresh tokens, <code>aud</code> claim validation
-- Валидация ввода: белый список, ограничения размера, проверка схемы
-- CORS: strict <code>Access-Control-Allow-Origin</code>
-- HSTS, CSP, X-Content-Type-Options: nosniff
-- Шлюз API: ограничение частоты, аутентификация, белый список IP
-- Secrets: не в headers client-side, не в logs</p>
+<strong>Паттерны авторизации:</strong>
+<ul>
+<li><strong>RBAC</strong> (Role-Based Access Control) — роли: admin, operator, viewer</li><li><strong>ABAC</strong> (Attribute-Based) — правила: <code>tenant == request.tenant &amp;&amp; role in [admin, operator]</code></li><li><strong>OWASP API Security Top 10 2023:</strong></li><li>API1: Broken Object Level Authorization (BOLA)</li><li>API2: Broken Authentication</li><li>API3: Broken User Privacy</li><li>API4: Unrestricted Resource Consumption</li><li>API5: Broken Function Level Authorization</li><li>API6: Unrestricted Access to Sensitive HTTP Methods</li><li>API7: SSRF</li><li>API8: Security Misconfiguration</li><li>API9: Unsafe Consumption of APIs</li><li>API10: Information Exposure</li>
+</ul>
+<strong>Модель угроз для API:</strong>
+<ul>
+<li><strong>Injection</strong>: SQL, NoSQL, LDAP, command injection через параметры</li><li><strong>BOLA</strong>: user A получает resource user B через перебор ID</li><li>Защита: ownership check, scope token</li><li><strong>Rate limiting bypass</strong>: distributed attack</li><li><strong>Data exposure</strong>: verbose error messages, verbose logging</li><li><strong>Supply chain</strong>: compromised dependency, unpatched CVE</li><li><strong>Replay attacks</strong>: idempotency keys, timestamp validation</li>
+</ul>
+<strong>Практические меры:</strong>
+<ul>
+<li>JWT: short TTL (15min), refresh tokens, <code>aud</code> claim validation</li><li>Валидация ввода: белый список, ограничения размера, проверка схемы</li><li>CORS: strict <code>Access-Control-Allow-Origin</code></li><li>HSTS, CSP, X-Content-Type-Options: nosniff</li><li>Шлюз API: ограничение частоты, аутентификация, белый список IP</li><li>Secrets: не в headers client-side, не в logs</li>
+</ul>
 <blockquote>
 <p>🔗 Подробно про OAuth2, JWT и Resource Server в Spring — см. <code>spring-security.md</code> § "OAuth2/OIDC и Resource Server".</p>
 </blockquote>
@@ -592,13 +536,14 @@ public class GlobalExceptionHandler {
 <ol>
 <li><strong>Design</strong> — разработчик/архитектор пишет API-спецификацию (OpenAPI YAML).</li><li><strong>Review</strong> — команда (2–3 ревьюера) оценивает по checklist. Ревью длится 30–60 мин.</li><li><strong>Iterate</strong> — автор вносит правки по замечаниям.</li><li><strong>Approve</strong> — архитектурный комитет / tech lead одобряет.</li><li><strong>Implement</strong> — реализация + генерация кода из спецификации.</li>
 </ol>
-<p><strong>Компромиссы:</strong>
-- Строгий ревью (5+ ревьюеров) — высокое качество, но медленно (1–2 недели до approval).
-- Лёгкий ревью (1–2 ревьюера) — быстро (1–2 дня), но риск пропустить несогласованность.
-- <strong>Без ревью</strong> — API становится «кашей» через 3–6 месяцев, миграция дороже.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Что делать, если ревьюеры не согласны?» — архитектурный комитет решает; если нет — tech lead принимает решение.
-- «Как часто ревью?» — перед каждым major release (v1, v2), при добавлении нового ресурса.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Строгий ревью (5+ ревьюеров) — высокое качество, но медленно (1–2 недели до approval).</li><li>Лёгкий ревью (1–2 ревьюера) — быстро (1–2 дня), но риск пропустить несогласованность.</li><li><strong>Без ревью</strong> — API становится «кашей» через 3–6 месяцев, миграция дороже.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Что делать, если ревьюеры не согласны?» — архитектурный комитет решает; если нет — tech lead принимает решение.</li><li>«Как часто ревью?» — перед каждым major release (v1, v2), при добавлении нового ресурса.</li>
+</ul>
 <h3 id="17-api-style-guide-api">17. API style guide: как написать стиль-гайд для API</h3>
 <p>Style guide — документ, который фиксирует правила проектирования API для всей команды. Без style guide каждый разработчик пишет API «по-своему» — и через полгода в системе 5 разных способов пагинации, 3 формата ошибок и 2 стиля именования.</p>
 <p><strong>Структура style guide:</strong></p>
@@ -666,13 +611,14 @@ public class GlobalExceptionHandler {
 - Публикация: Swagger UI, Redoc
 - Примеры запросов/ответов в каждой операции
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- Детальный style guide (100+ страниц) — полный контроль, но долго поддерживать (обновлять при каждом изменении).
-- Лёгкий style guide (5–10 страниц) — быстро, но меньше контроля.
-- <strong>Без style guide</strong> — API становится «кашей» через 3–6 месяцев.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Кто обновляет style guide?» — API architect / tech lead, при каждом major release.
-- «Что делать, если style guide конфликтует с бизнес-требованием?» — exception с документацией (почему отклонение, на какой период).</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Детальный style guide (100+ страниц) — полный контроль, но долго поддерживать (обновлять при каждом изменении).</li><li>Лёгкий style guide (5–10 страниц) — быстро, но меньше контроля.</li><li><strong>Без style guide</strong> — API становится «кашей» через 3–6 месяцев.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Кто обновляет style guide?» — API architect / tech lead, при каждом major release.</li><li>«Что делать, если style guide конфликтует с бизнес-требованием?» — exception с документацией (почему отклонение, на какой период).</li>
+</ul>
 <h3 id="18-api-governance-api">18. API governance: как управлять API в организации</h3>
 <p>API governance — система управления API на уровне организации: кто владелец, какой lifecycle, какие стандарты, как мониторить. Без governance API «размножаются» — каждая команда создаёт свой API без учёта других, дублируются функциональности, нет единого каталога.</p>
 <p><strong>Компоненты governance:</strong></p>
@@ -704,18 +650,18 @@ public class GlobalExceptionHandler {
 <p><strong>API monitoring</strong> — мониторинг: metrics (QPS, latency p95/p99, error rate), logs (structured, корреляция с trace_id), alerts (Prometheus → PagerDuty).</p>
 </li>
 </ol>
-<p><strong>Инструменты:</strong>
-- <strong>API catalog</strong> — Swagger Hub, ReadMe, Azure API Management.
-- <strong>API gateway</strong> — Kong, AWS API Gateway, Apigee (routing, auth, rate limiting, logging).
-- <strong>API testing</strong> — Pact, Spring Cloud Contract, Postman/Newman.
-- <strong>API monitoring</strong> — Prometheus, Grafana, Jaeger (tracing).</p>
-<p><strong>Компромиссы:</strong>
-- Строгий governance (все API в каталоге, все соответствуют style guide) — полный контроль, но медленно (approval 1–2 недели).
-- Лёгкий governance (только каталог + owner) — быстро, но меньше контроля.
-- <strong>Без governance</strong> — API «размножаются», дублируются функциональности, нет единого каталога.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Как заставить команды соблюдать style guide?» — API review (Q16) + автоматическая проверка (OpenAPI lint, Spectral).
-- «Что делать с legacy API?» — deprecated → sunset (Q20) → retire. Не удалять «в лоб».</p>
+<strong>Инструменты:</strong>
+<ul>
+<li><strong>API catalog</strong> — Swagger Hub, ReadMe, Azure API Management.</li><li><strong>API gateway</strong> — Kong, AWS API Gateway, Apigee (routing, auth, rate limiting, logging).</li><li><strong>API testing</strong> — Pact, Spring Cloud Contract, Postman/Newman.</li><li><strong>API monitoring</strong> — Prometheus, Grafana, Jaeger (tracing).</li>
+</ul>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Строгий governance (все API в каталоге, все соответствуют style guide) — полный контроль, но медленно (approval 1–2 недели).</li><li>Лёгкий governance (только каталог + owner) — быстро, но меньше контроля.</li><li><strong>Без governance</strong> — API «размножаются», дублируются функциональности, нет единого каталога.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Как заставить команды соблюдать style guide?» — API review (Q16) + автоматическая проверка (OpenAPI lint, Spectral).</li><li>«Что делать с legacy API?» — deprecated → sunset (Q20) → retire. Не удалять «в лоб».</li>
+</ul>
 <h3 id="19-api-monetization-api">19. API monetization: как монетизировать API</h3>
 <p>API monetization — модели оплаты за использование API. Важно для публичных API (Stripe, Twilio, Google Maps) и B2B-платформ.</p>
 <p><strong>Модели:</strong></p>
@@ -745,20 +691,18 @@ public class GlobalExceptionHandler {
 <li>Пример: $50K+/year за unlimited + 99.99% SLA + dedicated support.</li>
 <li>Плюс: высокий revenue, long-term контракт. Минус: долгий sales cycle (3–6 месяцев).</li>
 </ol>
-<p><strong>Инструменты:</strong>
-- <strong>Rate limiting</strong> — ограничение запросов по тарифу (Bucket4j + Redis, см. Q9 system-design).
-- <strong>Quota management</strong> — управление квотами (per-plan limits: requests/day, data/month).
-- <strong>Billing</strong> — биллинг (Stripe, AWS, custom).
-- <strong>Usage tracking</strong> — трекинг использования (metrics per-tenant: requests, data, compute).
-- <strong>Metering</strong> — сбор данных об использовании (Kafka → ClickHouse → billing report).</p>
-<p><strong>Компромиссы:</strong>
-- Freemium — низкий порог входа, но free-пользователи грузят инфраструктуру.
-- Usage-based — справедливо, но bill shock (клиент получает неожиданный счёт).
-- Subscription — предсказуемо, но клиент может не использовать лимит.
-- Enterprise — высокий revenue, но долгий sales cycle.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Как отследить использование?» — metrics per-tenant (requests, data, compute) → Kafka → ClickHouse → billing report.
-- «Что делать при превышении лимита?» — 429 + <code>Retry-After</code> + notification клиенту. Для enterprise — мягкий exceed (grace period 24ч).</p>
+<strong>Инструменты:</strong>
+<ul>
+<li><strong>Rate limiting</strong> — ограничение запросов по тарифу (Bucket4j + Redis, см. Q9 system-design).</li><li><strong>Quota management</strong> — управление квотами (per-plan limits: requests/day, data/month).</li><li><strong>Billing</strong> — биллинг (Stripe, AWS, custom).</li><li><strong>Usage tracking</strong> — трекинг использования (metrics per-tenant: requests, data, compute).</li><li><strong>Metering</strong> — сбор данных об использовании (Kafka → ClickHouse → billing report).</li>
+</ul>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Freemium — низкий порог входа, но free-пользователи грузят инфраструктуру.</li><li>Usage-based — справедливо, но bill shock (клиент получает неожиданный счёт).</li><li>Subscription — предсказуемо, но клиент может не использовать лимит.</li><li>Enterprise — высокий revenue, но долгий sales cycle.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Как отследить использование?» — metrics per-tenant (requests, data, compute) → Kafka → ClickHouse → billing report.</li><li>«Что делать при превышении лимита?» — 429 + <code>Retry-After</code> + notification клиенту. Для enterprise — мягкий exceed (grace period 24ч).</li>
+</ul>
 <h3 id="20-api-deprecation-api">20. API deprecation: как корректно депрекатить API</h3>
 <p>Удаление API «в лоб» ломает клиентские приложения. Корректный процесс депрекации занимает месяцы и состоит из чётких этапов.</p>
 <p><strong>Процесс (4 этапа):</strong></p>
@@ -803,19 +747,21 @@ public class GlobalExceptionHandler {
      "successor": "https://api.example.com/v2/orders"
    }
    ```</p>
-<p><strong>Компромиссы:</strong>
-- <strong>Длинный sunset period</strong> (12+ месяцев): даёт клиентам время на миграцию, но увеличивает стоимость поддержки (нужно поддерживать две версии кода и тестов).
-- <strong>Короткий sunset period</strong> (1–3 месяца): быстро очищает кодовую базу, но гарантирует поломку сторонних интеграций и репутационные риски.</p>
-<p><strong>Лучшая практика:</strong>
-- Sunset = 6–12 месяцев для публичных API, 3–6 месяцев для internal.
-- Всегда <code>Link: rel="successor-version"</code> — чтобы клиент знал, на что мигрировать.
-- Мониторить QPS на устаревший эндпоинт — если не падает, активно связываться с клиентами.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><strong>Длинный sunset period</strong> (12+ месяцев): даёт клиентам время на миграцию, но увеличивает стоимость поддержки (нужно поддерживать две версии кода и тестов).</li><li><strong>Короткий sunset period</strong> (1–3 месяца): быстро очищает кодовую базу, но гарантирует поломку сторонних интеграций и репутационные риски.</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li>Sunset = 6–12 месяцев для публичных API, 3–6 месяцев для internal.</li><li>Всегда <code>Link: rel="successor-version"</code> — чтобы клиент знал, на что мигрировать.</li><li>Мониторить QPS на устаревший эндпоинт — если не падает, активно связываться с клиентами.</li>
+</ul>
 <blockquote>
 <p>🔗 Про версионирование и additive changes — см. Q9 "API versioning".</p>
 </blockquote>
-<p><strong>Вопросы интервьюера:</strong>
-- «Что делать, если клиент не мигрирует?» — персональное письмо + call + (для enterprise) коммерческое давление (повышение тарифа на deprecated).
-- «Как проверить, что все смигрировали?» — metrics: QPS на устаревший эндпоинт = 0 в течение 2 недель после sunset.</p>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Что делать, если клиент не мигрирует?» — персональное письмо + call + (для enterprise) коммерческое давление (повышение тарифа на deprecated).</li><li>«Как проверить, что все смигрировали?» — metrics: QPS на устаревший эндпоинт = 0 в течение 2 недель после sunset.</li>
+</ul>
 </main>
 </div>
 

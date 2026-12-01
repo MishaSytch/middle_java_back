@@ -113,16 +113,14 @@ val updated = order.copy(total = order.total * 1.1)
 val short = &quot;Very long string...&quot;.truncateTo(20)
 </code></pre>
 <p>В Java: utility classes (StringUtils), или Kotlin extension вызывается статически.</p>
-<p><strong>Other Kotlin features:</strong>
-- <strong>Type inference</strong>: <code>val x = 42</code> (int), <code>val s = "hello"</code> (String)
-- <strong>Operators overloading</strong>: <code>+</code>, <code>-</code>, <code>*</code>, <code>in</code>, <code>is</code>
-- <strong>Destructuring</strong>: <code>val (id, name) = pair</code>
-- <strong>Scope functions</strong>: <code>let</code>, <code>run</code>, <code>with</code>, <code>apply</code>, <code>also</code>
-- <strong>Sealed classes</strong> (подробнее в вопросе 6)</p>
-<p><strong>Когда Java-разработчику переходить на Kotlin:</strong>
-- Новые проекты (Android, microservices, scripts)
-- Legacy Java → Kotlin (incremental)
-- Data-heavy code (data classes, immutability)</p>
+<strong>Other Kotlin features:</strong>
+<ul>
+<li><strong>Type inference</strong>: <code>val x = 42</code> (int), <code>val s = "hello"</code> (String)</li><li><strong>Operators overloading</strong>: <code>+</code>, <code>-</code>, <code>*</code>, <code>in</code>, <code>is</code></li><li><strong>Destructuring</strong>: <code>val (id, name) = pair</code></li><li><strong>Scope functions</strong>: <code>let</code>, <code>run</code>, <code>with</code>, <code>apply</code>, <code>also</code></li><li><strong>Sealed classes</strong> (подробнее в вопросе 6)</li>
+</ul>
+<strong>Когда Java-разработчику переходить на Kotlin:</strong>
+<ul>
+<li>Новые проекты (Android, microservices, scripts)</li><li>Legacy Java → Kotlin (incremental)</li><li>Data-heavy code (data classes, immutability)</li>
+</ul>
 <h3 id="2-interop-java-kotlin">2. Interop: вызов Java из Kotlin и наоборот</h3>
 <p><strong>Kotlin → Java:</strong></p>
 <pre><code class="language-kotlin">// Java class
@@ -166,11 +164,10 @@ truncateTo(&quot;long string&quot;, 20);
 // компилируются в class с именем файла (FileKt)
 GreetingKt.greet(&quot;World&quot;);
 </code></pre>
-<p><strong>Pitfalls:</strong>
-- Kotlin <code>val</code> / <code>var</code> → Java getter/setter (если не <code>@JvmField</code>)
-- Kotlin <code>suspend</code> functions → Java: <code>CompletableFuture</code> или callback
-- Kotlin <code>sealed</code> → Java: interface + implementations
-- Kotlin <code>enum</code> → Java: enum (совместимо)</p>
+<strong>Pitfalls:</strong>
+<ul>
+<li>Kotlin <code>val</code> / <code>var</code> → Java getter/setter (если не <code>@JvmField</code>)</li><li>Kotlin <code>suspend</code> functions → Java: <code>CompletableFuture</code> или callback</li><li>Kotlin <code>sealed</code> → Java: interface + implementations</li><li>Kotlin <code>enum</code> → Java: enum (совместимо)</li>
+</ul>
 <h3 id="3-jvmoverloads-jvmstatic-jvmfield">3. @JvmOverloads, @JvmStatic, @JvmField</h3>
 <p><strong>@JvmOverloads:</strong></p>
 <pre><code class="language-kotlin">@JvmOverloads
@@ -206,14 +203,14 @@ fun connect(
 
 // Java: config.maxRetries (field, не getter/setter)
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- <code>@JvmOverloads</code>: API с default params, используемое из Java
-- <code>@JvmStatic</code>: utility functions в companion object
-- <code>@JvmField</code>: public fields (исключительно для interop, лучше избегать)</p>
-<p><strong>Другие interop annotations:</strong>
-- <code>@JvmName("customName")</code> — переименовать function в bytecode
-- <code>@JvmMultifunctionClass</code> — для functional interface
-- <code>@JvmDefault</code> / <code>@JvmDefaultWithCompatibility</code> — default methods в interface</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li><code>@JvmOverloads</code>: API с default params, используемое из Java</li><li><code>@JvmStatic</code>: utility functions в companion object</li><li><code>@JvmField</code>: public fields (исключительно для interop, лучше избегать)</li>
+</ul>
+<strong>Другие interop annotations:</strong>
+<ul>
+<li><code>@JvmName("customName")</code> — переименовать function в bytecode</li><li><code>@JvmMultifunctionClass</code> — для functional interface</li><li><code>@JvmDefault</code> / <code>@JvmDefaultWithCompatibility</code> — default methods в interface</li>
+</ul>
 <h3 id="4-kotlin-coroutines-vs-java-virtual-threads">4. Kotlin coroutines vs Java Virtual Threads</h3>
 <p><strong>Coroutines (Kotlin):</strong></p>
 <pre><code class="language-kotlin">suspend fun fetchOrder(id: String): Order {
@@ -248,20 +245,25 @@ try (var scope = StructuredTaskScope.open()) {
     scope.join();
 }
 </code></pre>
-<p><strong>Сравнение:</strong>
-| | Coroutines | Virtual Threads |
-|---|---|---|
-| Language | Kotlin only | Java 21+ |
-| Syntax | <code>suspend</code>, <code>async</code>, <code>await</code> | Threads, <code>fork</code>, <code>join</code> |
-| Cancellation | Cooperative (checkpoints) | Thread interrupt |
-| Context | CoroutineContext (scope, dispatcher) | ThreadLocal, StructuredTaskScope |
-| Interop | Java: callback, CompletableFuture | Kotlin: Thread, ExecutorService |
-| Ecosystem | kotlinx.coroutines, Spring | Spring, JDK |
-| Learning curve | Высокая (concepts: scope, dispatcher, context) | Низкая (threads, как в Java 8+) |</p>
-<p><strong>Когда что:</strong>
-- <strong>Kotlin + coroutines</strong>: новый Kotlin-проект, Android
-- <strong>Java + virtual threads</strong>: Java 21+, минимальные изменения, Spring Boot 3.2+
-- <strong>Mixed</strong>: Kotlin coroutines + Java virtual threads (через <code>ExecutorService</code>)</p>
+<strong>Сравнение:</strong>
+<table>
+<thead>
+<tr><th></th><th>Coroutines</th><th>Virtual Threads</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Kotlin only</td><td>Java 21+</td></tr>
+<tr><td>Syntax</td><td><code>suspend</code>, <code>async</code>, <code>await</code></td><td>Threads, <code>fork</code>, <code>join</code></td></tr>
+<tr><td>Cancellation</td><td>Cooperative (checkpoints)</td><td>Thread interrupt</td></tr>
+<tr><td>Context</td><td>CoroutineContext (scope, dispatcher)</td><td>ThreadLocal, StructuredTaskScope</td></tr>
+<tr><td>Interop</td><td>Java: callback, CompletableFuture</td><td>Kotlin: Thread, ExecutorService</td></tr>
+<tr><td>Ecosystem</td><td>kotlinx.coroutines, Spring</td><td>Spring, JDK</td></tr>
+<tr><td>Learning curve</td><td>Высокая (concepts: scope, dispatcher, context)</td><td>Низкая (threads, как в Java 8+)</td></tr>
+</tbody>
+</table>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>Kotlin + coroutines</strong>: новый Kotlin-проект, Android</li><li><strong>Java + virtual threads</strong>: Java 21+, минимальные изменения, Spring Boot 3.2+</li><li><strong>Mixed</strong>: Kotlin coroutines + Java virtual threads (через <code>ExecutorService</code>)</li>
+</ul>
 <p><strong>Практика 2026:</strong> Virtual threads — стандарт для Java. Coroutines — стандарт для Kotlin. Interop через <code>ExecutorService</code>.</p>
 <h3 id="5-kotlin-spring-kotlin-spring-plugin-coroutine-support">5. Kotlin + Spring: kotlin-spring plugin, coroutine support</h3>
 <p><strong>kotlin-spring plugin:</strong></p>
@@ -316,11 +318,10 @@ class OrderController(private val service: OrderService) {
     &lt;version&gt;1.7.3&lt;/version&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p><strong>Best practices:</strong>
-- <code>suspend</code> functions в service layer
-- <code>@Transactional</code> + <code>suspend</code> (Spring 6+ support)
-- Structured concurrency: <code>coroutineScope</code> для parallel
-- Error handling: <code>try/catch</code> или <code>CoroutineExceptionHandler</code></p>
+<strong>Best practices:</strong>
+<ul>
+<li><code>suspend</code> functions в service layer</li><li><code>@Transactional</code> + <code>suspend</code> (Spring 6+ support)</li><li>Structured concurrency: <code>coroutineScope</code> для parallel</li><li>Error handling: <code>try/catch</code> или <code>CoroutineExceptionHandler</code></li>
+</ul>
 <h3 id="6-sealed-classes-kotlin-vs-java">6. Sealed classes в Kotlin vs Java</h3>
 <p><strong>Kotlin sealed classes:</strong></p>
 <pre><code class="language-kotlin">sealed interface Result&lt;out T&gt; {
@@ -353,37 +354,37 @@ String handle(Result&lt;String&gt; result) {
     };
 }
 </code></pre>
-<p><strong>Сравнение:</strong>
-| | Kotlin sealed | Java sealed (17+) |
-|---|---|---|
-| Syntax | <code>sealed interface</code> / <code>sealed class</code> | <code>sealed interface</code> / <code>sealed class</code> |
-| Exhaustive when/switch | Да (без default) | Да (Java 21+, без default) |
-| Nesting | Subtypes must be nested (Kotlin 1.5+) | Subtypes in same package (Java) |
-| Data class | <code>data class</code> | <code>record</code> |
-| Companion object | Да | No (static methods) |</p>
+<strong>Сравнение:</strong>
+<table>
+<thead>
+<tr><th></th><th>Kotlin sealed</th><th>Java sealed (17+)</th></tr>
+</thead>
+<tbody>
+<tr><td>Syntax</td><td><code>sealed interface</code> / <code>sealed class</code></td><td><code>sealed interface</code> / <code>sealed class</code></td></tr>
+<tr><td>Exhaustive when/switch</td><td>Да (без default)</td><td>Да (Java 21+, без default)</td></tr>
+<tr><td>Nesting</td><td>Subtypes must be nested (Kotlin 1.5+)</td><td>Subtypes in same package (Java)</td></tr>
+<tr><td>Data class</td><td><code>data class</code></td><td><code>record</code></td></tr>
+<tr><td>Companion object</td><td>Да</td><td>No (static methods)</td></tr>
+</tbody>
+</table>
 <p><strong>Практика:</strong> Java 21+ sealed + records = эквивалент Kotlin sealed + data classes. В Java-проектах предпочитайте Java syntax.</p>
 <h3 id="7-when-to-choose-kotlin-vs-java-in-2026">7. When to choose Kotlin vs Java in 2026</h3>
-<p><strong>Kotlin preferred:</strong>
-- Новые проекты (особенно Android, mobile)
-- Data-heavy code (data classes, immutability)
-- Functional style (extension functions, higher-order functions)
-- Team comfortable with Kotlin
-- Spring projects (excellent support)</p>
-<p><strong>Java preferred:</strong>
-- Legacy codebase (Java 8/11, migration cost)
-- Performance-critical (JVM tuning, AOT)
-- Team only knows Java
-- GraalVM Native Image (Java 21+ better support)
-- Enterprise with strict Java-only policy</p>
-<p><strong>Mixed approach:</strong>
-- New modules in Kotlin, legacy in Java
-- Interop: <code>@JvmOverloads</code>, <code>@JvmStatic</code> для Java callers
-- Build: Gradle Kotlin DSL, Maven kotlin-maven-plugin</p>
-<p><strong>2026 reality:</strong>
-- Java 21+ (virtual threads, sealed, records, pattern matching) закрывает 80% Kotlin advantages
-- Kotlin остаётся preferred для Android
-- Для Spring: оба языка excellent, выбор по team preference
-- Trend: новые проекты — Kotlin, legacy — Java, mixed — common</p>
+<strong>Kotlin preferred:</strong>
+<ul>
+<li>Новые проекты (особенно Android, mobile)</li><li>Data-heavy code (data classes, immutability)</li><li>Functional style (extension functions, higher-order functions)</li><li>Team comfortable with Kotlin</li><li>Spring projects (excellent support)</li>
+</ul>
+<strong>Java preferred:</strong>
+<ul>
+<li>Legacy codebase (Java 8/11, migration cost)</li><li>Performance-critical (JVM tuning, AOT)</li><li>Team only knows Java</li><li>GraalVM Native Image (Java 21+ better support)</li><li>Enterprise with strict Java-only policy</li>
+</ul>
+<strong>Mixed approach:</strong>
+<ul>
+<li>New modules in Kotlin, legacy in Java</li><li>Interop: <code>@JvmOverloads</code>, <code>@JvmStatic</code> для Java callers</li><li>Build: Gradle Kotlin DSL, Maven kotlin-maven-plugin</li>
+</ul>
+<strong>2026 reality:</strong>
+<ul>
+<li>Java 21+ (virtual threads, sealed, records, pattern matching) закрывает 80% Kotlin advantages</li><li>Kotlin остаётся preferred для Android</li><li>Для Spring: оба языка excellent, выбор по team preference</li><li>Trend: новые проекты — Kotlin, legacy — Java, mixed — common</li>
+</ul>
 <strong>Decision framework:</strong>
 
 <ol>
@@ -494,12 +495,10 @@ public class User {
     public void setName(String name) { this.name = name; }
 }
 </code></pre>
-<p><strong>Различия:</strong>
-- <strong>Kotlin property</strong> = backing field + getter + setter (автоматически).
-- <strong>Java field</strong> = только поле (getter/setter вручную).
-- <strong>@JvmField</strong> = только поле (без getter/setter).
-- <strong>@JvmStatic</strong> = static method (в Java).
-- <strong>@JvmOverloads</strong> = перегрузки по default-параметрам.</p>
+<strong>Различия:</strong>
+<ul>
+<li><strong>Kotlin property</strong> = backing field + getter + setter (автоматически).</li><li><strong>Java field</strong> = только поле (getter/setter вручную).</li><li><strong>@JvmField</strong> = только поле (без getter/setter).</li><li><strong>@JvmStatic</strong> = static method (в Java).</li><li><strong>@JvmOverloads</strong> = перегрузки по default-параметрам.</li>
+</ul>
 <pre><code class="language-kotlin">class User {
     @JvmField
     var name: String = &quot;Anonymous&quot;
@@ -558,12 +557,10 @@ val list = mutableListOf&lt;String&gt;().also {
     it.add(&quot;b&quot;)
 }  // list = [&quot;a&quot;, &quot;b&quot;]
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- <strong>let</strong> — null-check + действие: <code>if (obj != null) obj.let { ... }</code>
-- <strong>run</strong> — блок с <code>this</code>
-- <strong>with</strong> — блок с <code>this</code> (для существующего объекта)
-- <strong>apply</strong> — инициализация объекта
-- <strong>also</strong> — побочное действие (logging)</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li><strong>let</strong> — null-check + действие: <code>if (obj != null) obj.let { ... }</code></li><li><strong>run</strong> — блок с <code>this</code></li><li><strong>with</strong> — блок с <code>this</code> (для существующего объекта)</li><li><strong>apply</strong> — инициализация объекта</li><li><strong>also</strong> — побочное действие (logging)</li>
+</ul>
 <h3 id="13-kotlin-extension-functions-vs-java-static-methods">13. Kotlin extension functions vs Java static methods</h3>
 <pre><code class="language-kotlin">// Kotlin extension function:
 fun String.truncateTo(maxLen: Int): String {
@@ -583,11 +580,10 @@ public class StringUtils {
 // Use:
 String short = StringUtils.truncateTo(&quot;Very long string...&quot;, 20);
 </code></pre>
-<p><strong>Различия:</strong>
-- <strong>Kotlin extension</strong> = вызов на объекте (<code>str.truncateTo(20)</code>)
-- <strong>Java static</strong> = вызов на классе (<code>StringUtils.truncateTo(str, 20)</code>)
-- <strong>Kotlin extension</strong> не имеет доступа к private-полям (это просто синтаксический сахар)
-- <strong>Kotlin extension</strong> можно вызывать на объекте, Java static — только на классе</p>
+<strong>Различия:</strong>
+<ul>
+<li><strong>Kotlin extension</strong> = вызов на объекте (<code>str.truncateTo(20)</code>)</li><li><strong>Java static</strong> = вызов на классе (<code>StringUtils.truncateTo(str, 20)</code>)</li><li><strong>Kotlin extension</strong> не имеет доступа к private-полям (это просто синтаксический сахар)</li><li><strong>Kotlin extension</strong> можно вызывать на объекте, Java static — только на классе</li>
+</ul>
 <h3 id="14-kotlin-suspend-functions-java">14. Kotlin suspend functions и как они выглядят из Java</h3>
 <pre><code class="language-kotlin">// Kotlin:
 suspend fun fetchUser(id: Long): User {
@@ -628,10 +624,10 @@ fun printList(list: List&lt;*&gt;): String {
     return list.toString()
 }
 </code></pre>
-<p><strong>Variance:</strong>
-- <strong>out</strong> (covariant) — только чтение (List<out T> = можно читать T, но не писать)
-- <strong>in</strong> (contravariant) — только запись (List<in T> = можно писать T, но не читать)
-- <strong>star</strong> — неизвестный тип (List&lt;*&gt; = List<out Any?>)</p>
+<strong>Variance:</strong>
+<ul>
+<li><strong>out</strong> (covariant) — только чтение (List<out T> = можно читать T, но не писать)</li><li><strong>in</strong> (contravariant) — только запись (List<in T> = можно писать T, но не читать)</li><li><strong>star</strong> — неизвестный тип (List&lt;*&gt; = List<out Any?>)</li>
+</ul>
 <h3 id="16-kotlin-operator-overloading">16. Kotlin operator overloading</h3>
 <pre><code class="language-kotlin">// Kotlin: оператор +
 class Vector(val x: Double, val y: Double) {
@@ -686,10 +682,10 @@ inline fun &lt;T, R&gt; Array&lt;T&gt;.mapInline(transform: (T) -&gt; R): Array&
 val arr = intArrayOf(1, 2, 3)
 val result = arr.mapInline { it * 2 }  // inlined (no lambda overhead)
 </code></pre>
-<p><strong>Нюансы:</strong>
-- <strong>inline</strong> = тело функции копируется в место вызова (no lambda overhead)
-- <strong>noinline</strong> = lambda не инлайнится (для capture в замыкание)
-- <strong>crossinline</strong> = lambda инлайнится, но может быть вызвана из другого контекста</p>
+<strong>Нюансы:</strong>
+<ul>
+<li><strong>inline</strong> = тело функции копируется в место вызова (no lambda overhead)</li><li><strong>noinline</strong> = lambda не инлайнится (для capture в замыкание)</li><li><strong>crossinline</strong> = lambda инлайнится, но может быть вызвана из другого контекста</li>
+</ul>
 <pre><code class="language-kotlin">// crossinline:
 inline fun runCrossinline(block: crossinline () -&gt; Unit) {
     Thread {
@@ -748,11 +744,10 @@ switch (result) {
     case Result.Loading l -&gt; System.out.println(&quot;Loading...&quot;);
 }  // exhaustive (no default needed, Java 21)
 </code></pre>
-<p><strong>Различия:</strong>
-- <strong>Kotlin sealed class</strong> = наследование (extends)
-- <strong>Java sealed interface</strong> = реализация (implements)
-- <strong>Kotlin</strong>: exhaustive when (без default)
-- <strong>Java 17</strong>: exhaustive switch (Java 21, без default)</p>
+<strong>Различия:</strong>
+<ul>
+<li><strong>Kotlin sealed class</strong> = наследование (extends)</li><li><strong>Java sealed interface</strong> = реализация (implements)</li><li><strong>Kotlin</strong>: exhaustive when (без default)</li><li><strong>Java 17</strong>: exhaustive switch (Java 21, без default)</li>
+</ul>
 <p><strong>Правило:</strong> sealed (Kotlin и Java 17+) = ограниченное множество наследников. Exhaustive matching (без default).</p>
 </main>
 </div>

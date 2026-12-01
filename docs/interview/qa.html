@@ -84,29 +84,23 @@ pre code.hljs{background:transparent;padding:0}
 <li><strong>Разработчик</strong> — пишет код, который QA проверяет.</li>
 <li>Middle/Middle+ QA — понимает архитектуру, пишет автотесты, работает с CI/CD, может читать код (Java/Python), знает БД, сети, API.</li>
 </ul>
-<p>Ключевые навыки Middle QA:
-- Функциональное тестирование (API, UI, интеграционное).
-- Автотестирование (Pytest, JUnit, Selenium, Playwright).
-- Работа с БД (SQL-запросы, проверка данных).
-- Понимание архитектуры (микросервисы, очереди, кэш).
-- Нагрузочное тестирование (JMeter, Gatling, k6).
-- CI/CD (Git, Jenkins, GitHub Actions).</p>
+Ключевые навыки Middle QA:
+<ul>
+<li>Функциональное тестирование (API, UI, интеграционное).</li><li>Автотестирование (Pytest, JUnit, Selenium, Playwright).</li><li>Работа с БД (SQL-запросы, проверка данных).</li><li>Понимание архитектуры (микросервисы, очереди, кэш).</li><li>Нагрузочное тестирование (JMeter, Gatling, k6).</li><li>CI/CD (Git, Jenkins, GitHub Actions).</li>
+</ul>
 <h3 id="2">2. Какие виды тестирования существуют</h3>
-<p>По уровню:
-- <strong>Юнит-тесты</strong> — проверка отдельных функций/методов (разработчик).
-- <strong>Интеграционные тесты</strong> — проверка взаимодействия компонентов (API + БД, сервис + брокер).
-- <strong>E2E-тесты</strong> — проверка полного сценария (UI → API → БД).
-- <strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</p>
-<p>По типу:
-- <strong>Функциональное</strong> — проверка бизнес-логики (что делает).
-- <strong>Нефункциональное</strong> — производительность, надёжность, безопасность (как делает).
-- <strong>Регрессионное</strong> — проверка, что старые функции не сломались.
-- <strong>Smoke-тесты</strong> — быстрая проверка ключевых функций после деплоя.
-- <strong>Sanity-тесты</strong> — точечная проверка конкретной функции после фикса.</p>
-<p>По уровню абстракции:
-- <strong>Black-box</strong> — тестируем без знания кода (требования, API).
-- <strong>White-box</strong> — тестируем зная код (покрытие, ветвления).
-- <strong>Gray-box</strong> — частичное знание (API + логика).</p>
+По уровню:
+<ul>
+<li><strong>Юнит-тесты</strong> — проверка отдельных функций/методов (разработчик).</li><li><strong>Интеграционные тесты</strong> — проверка взаимодействия компонентов (API + БД, сервис + брокер).</li><li><strong>E2E-тесты</strong> — проверка полного сценария (UI → API → БД).</li><li><strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</li>
+</ul>
+По типу:
+<ul>
+<li><strong>Функциональное</strong> — проверка бизнес-логики (что делает).</li><li><strong>Нефункциональное</strong> — производительность, надёжность, безопасность (как делает).</li><li><strong>Регрессионное</strong> — проверка, что старые функции не сломались.</li><li><strong>Smoke-тесты</strong> — быстрая проверка ключевых функций после деплоя.</li><li><strong>Sanity-тесты</strong> — точечная проверка конкретной функции после фикса.</li>
+</ul>
+По уровню абстракции:
+<ul>
+<li><strong>Black-box</strong> — тестируем без знания кода (требования, API).</li><li><strong>White-box</strong> — тестируем зная код (покрытие, ветвления).</li><li><strong>Gray-box</strong> — частичное знание (API + логика).</li>
+</ul>
 <h3 id="3">3. Что такое пирамида тестирования и почему она важна</h3>
 <p>Пирамида тестирования — распределение тестов по уровням:</p>
 <ul>
@@ -114,36 +108,27 @@ pre code.hljs{background:transparent;padding:0}
 <li><strong>Средина (интеграционные)</strong> — 20%: средние по скорости, проверяют взаимодействия.</li>
 <li><strong>Вершина (E2E)</strong> — 10%: медленные, дорогие, мало.</li>
 </ul>
-<p>Почему важна:
-- <strong>Экономика</strong> — юнит-тесты дешевле и быстрее.
-- <strong>Надёжность</strong> — много юнит-тестов = высокий уровень покрытия.
-- <strong>Баланс</strong> — не только юниты, но и интеграционные/E2E для проверки сценариев.</p>
-<p>Антипаттерн "айсберг":
-- Мало юнит-тестов, много E2E.
-- Дорого, медленно, хрупко.
-- QA Middle+ должен указывать на это и предлагать баланс.</p>
+Почему важна:
+<ul>
+<li><strong>Экономика</strong> — юнит-тесты дешевле и быстрее.</li><li><strong>Надёжность</strong> — много юнит-тестов = высокий уровень покрытия.</li><li><strong>Баланс</strong> — не только юниты, но и интеграционные/E2E для проверки сценариев.</li>
+</ul>
+Антипаттерн "айсберг":
+<ul>
+<li>Мало юнит-тестов, много E2E.</li><li>Дорого, медленно, хрупко.</li><li>QA Middle+ должен указывать на это и предлагать баланс.</li>
+</ul>
 <h3 id="4">4. Какие инструменты автотестирования ты знаешь</h3>
-<p>Java:
-- <strong>JUnit 5</strong> — фреймворк для юнит-тестов.
-- <strong>Mockito</strong> — мок-объекты.
-- <strong>AssertJ</strong> — флюент-ассерты.
-- <strong>Testcontainers</strong> — интеграционные тесты с реальными контейнерами (Postgres, Kafka).
-- <strong>RestAssured</strong> — тестирование REST API.
-- <strong>WireMock</strong> — мок внешние API.
-- <strong>Gatling</strong> — нагрузочное тестирование.
-- <strong>JMeter</strong> — нагрузочное тестирование (графический UI).</p>
-<p>Python:
-- <strong>Pytest</strong> — фреймворк для тестов.
-- <strong>Requests</strong> — HTTP-клиент.
-- <strong>Selenium</strong> — UI-тесты (браузер).
-- <strong>Playwright</strong> — UI-тесты (современный, быстрее Selenium).
-- <strong>Faker</strong> — генерация тестовых данных.
-- <strong>Locust</strong> — нагрузочное тестирование.</p>
-<p>Кросс-платформенные:
-- <strong>Postman / Insomnia</strong> — ручное тестирование API.
-- <strong>JIRA / Trello</strong> — трекинг дефектов.
-- <strong>Allure</strong> — отчёты по тестам.
-- <strong>Sentry / Grafana</strong> — мониторинг в production.</p>
+Java:
+<ul>
+<li><strong>JUnit 5</strong> — фреймворк для юнит-тестов.</li><li><strong>Mockito</strong> — мок-объекты.</li><li><strong>AssertJ</strong> — флюент-ассерты.</li><li><strong>Testcontainers</strong> — интеграционные тесты с реальными контейнерами (Postgres, Kafka).</li><li><strong>RestAssured</strong> — тестирование REST API.</li><li><strong>WireMock</strong> — мок внешние API.</li><li><strong>Gatling</strong> — нагрузочное тестирование.</li><li><strong>JMeter</strong> — нагрузочное тестирование (графический UI).</li>
+</ul>
+Python:
+<ul>
+<li><strong>Pytest</strong> — фреймворк для тестов.</li><li><strong>Requests</strong> — HTTP-клиент.</li><li><strong>Selenium</strong> — UI-тесты (браузер).</li><li><strong>Playwright</strong> — UI-тесты (современный, быстрее Selenium).</li><li><strong>Faker</strong> — генерация тестовых данных.</li><li><strong>Locust</strong> — нагрузочное тестирование.</li>
+</ul>
+Кросс-платформенные:
+<ul>
+<li><strong>Postman / Insomnia</strong> — ручное тестирование API.</li><li><strong>JIRA / Trello</strong> — трекинг дефектов.</li><li><strong>Allure</strong> — отчёты по тестам.</li><li><strong>Sentry / Grafana</strong> — мониторинг в production.</li>
+</ul>
 <h3 id="5-">5. Как написать хороший тест-кейс</h3>
 Структура тест-кейса:
 - <strong>ID</strong> — уникальный идентификатор (TC-1234).
@@ -172,41 +157,33 @@ pre code.hljs{background:transparent;padding:0}
 Фактический результат: (заполняется)
 Статус: (Pass/Fail)
 </code></pre>
-<p>Критерии хорошего тест-кейса:
-- <strong>Понятный</strong> — любой QA может выполнить.
-- <strong>Детерминированный</strong> — одинаковый результат при повторном выполнении.
-- <strong>Покрытые краевые случаи</strong> — не только happy path.
-- <strong>Связан с требованиями</strong> — каждый кейс отражает требование.</p>
+Критерии хорошего тест-кейса:
+<ul>
+<li><strong>Понятный</strong> — любой QA может выполнить.</li><li><strong>Детерминированный</strong> — одинаковый результат при повторном выполнении.</li><li><strong>Покрытые краевые случаи</strong> — не только happy path.</li><li><strong>Связан с требованиями</strong> — каждый кейс отражает требование.</li>
+</ul>
 <h3 id="6">6. Что такое автотестирование и когда оно оправдано</h3>
 <p>Автотестирование — написание скриптов, которые автоматически проверяют продукт.</p>
-<p>Когда оправдано:
-- <strong>Регрессия</strong> — после каждого изменения нужно проверять старые функции.
-- <strong>Повторяемые сценарии</strong> — если сценарий выполняется часто (например, smoke-тесты перед деплоем).
-- <strong>Критичные сценарии</strong> — если ошибка в сценарии = большой ущерб (оплата, авторизация).
-- <strong>Нагрузка</strong> — ручное нагрузочное тестирование невозможно.</p>
-<p>Когда не оправдано:
-- <strong>Одноразовые проверки</strong> — если сценарий выполняется один раз.
-- <strong>Сложный UI</strong> — если UI часто меняется, автотесты будут хрупкими.
-- <strong>Креативные сценарии</strong> — эвристическое тестирование (исследование) сложно автоматизировать.</p>
-<p>Middle+ QA должен уметь:
-- Определить, какие сценарии автоматизировать.
-- Написать автотесты (Python/Java).
-- Поддерживать их (обновлять при изменениях).
-- Интегрировать в CI/CD.</p>
+Когда оправдано:
+<ul>
+<li><strong>Регрессия</strong> — после каждого изменения нужно проверять старые функции.</li><li><strong>Повторяемые сценарии</strong> — если сценарий выполняется часто (например, smoke-тесты перед деплоем).</li><li><strong>Критичные сценарии</strong> — если ошибка в сценарии = большой ущерб (оплата, авторизация).</li><li><strong>Нагрузка</strong> — ручное нагрузочное тестирование невозможно.</li>
+</ul>
+Когда не оправдано:
+<ul>
+<li><strong>Одноразовые проверки</strong> — если сценарий выполняется один раз.</li><li><strong>Сложный UI</strong> — если UI часто меняется, автотесты будут хрупкими.</li><li><strong>Креативные сценарии</strong> — эвристическое тестирование (исследование) сложно автоматизировать.</li>
+</ul>
+Middle+ QA должен уметь:
+<ul>
+<li>Определить, какие сценарии автоматизировать.</li><li>Написать автотесты (Python/Java).</li><li>Поддерживать их (обновлять при изменениях).</li><li>Интегрировать в CI/CD.</li>
+</ul>
 <h3 id="7-rest-api">7. Как тестировать REST API</h3>
-<p>Ключевые аспекты:
-- <strong>Статус коды</strong> — 200, 201, 204, 400, 401, 403, 404, 409, 422, 500.
-- <strong>Тело ответа</strong> — структура JSON, обязательные поля.
-- <strong>Заголовки</strong> — Content-Type, Authorization, CORS.
-- <strong>Идемпотентность</strong> — PUT/DELETE должны быть идемпотентны.
-- <strong>Валидация</strong> — невалидные данные → 400/422.
-- <strong>Автентификация</strong> — токен, JWT, OAuth2.
-- <strong>Авторизация</strong> — роли, права доступа.</p>
-<p>Инструменты:
-- <strong>Postman / Insomnia</strong> — ручное тестирование.
-- <strong>RestAssured (Java)</strong> — автотесты API.
-- <strong>Requests (Python)</strong> — автотесты API.
-- <strong>WireMock</strong> — мок внешние API.</p>
+Ключевые аспекты:
+<ul>
+<li><strong>Статус коды</strong> — 200, 201, 204, 400, 401, 403, 404, 409, 422, 500.</li><li><strong>Тело ответа</strong> — структура JSON, обязательные поля.</li><li><strong>Заголовки</strong> — Content-Type, Authorization, CORS.</li><li><strong>Идемпотентность</strong> — PUT/DELETE должны быть идемпотентны.</li><li><strong>Валидация</strong> — невалидные данные → 400/422.</li><li><strong>Автентификация</strong> — токен, JWT, OAuth2.</li><li><strong>Авторизация</strong> — роли, права доступа.</li>
+</ul>
+Инструменты:
+<ul>
+<li><strong>Postman / Insomnia</strong> — ручное тестирование.</li><li><strong>RestAssured (Java)</strong> — автотесты API.</li><li><strong>Requests (Python)</strong> — автотесты API.</li><li><strong>WireMock</strong> — мок внешние API.</li>
+</ul>
 <p>Пример (Python, Pytest):</p>
 <pre><code class="language-python">import requests
 
@@ -222,42 +199,35 @@ def test_create_order():
     assert data[&quot;total_price&quot;] == 2 * 100
 </code></pre>
 <h3 id="8">8. Как тестировать микросервисную архитектуру</h3>
-<p>Особенности:
-- <strong>Множество сервисов</strong> — нужно тестировать взаимодействия.
-- <strong>Асинхронность</strong> — сообщения в очередях (Kafka, RabbitMQ).
-- <strong>Распределённые транзакции</strong> — Saga, eventual consistency.
-- <strong>Наблюдаемость</strong> — trace-id для отладки.</p>
-<p>Подходы:
-- <strong>Contract Testing</strong> — проверка контрактов между сервисами (Pact).
-- <strong>Чёрный ящик</strong> — тестируем публичный API (не внутренние детали).
-- <strong>Интеграционные тесты</strong> — сервис + реальная БД/очередь (Testcontainers).
-- <strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</p>
-<p>Инструменты:
-- <strong>Testcontainers</strong> — реальная БД/брокер в Docker.
-- <strong>WireMock</strong> — мок соседние сервисы.
-- <strong>Gatling / k6</strong> — нагрузочное тестирование.
-- <strong>Jaeger / Zipkin</strong> — трассировка.</p>
+Особенности:
+<ul>
+<li><strong>Множество сервисов</strong> — нужно тестировать взаимодействия.</li><li><strong>Асинхронность</strong> — сообщения в очередях (Kafka, RabbitMQ).</li><li><strong>Распределённые транзакции</strong> — Saga, eventual consistency.</li><li><strong>Наблюдаемость</strong> — trace-id для отладки.</li>
+</ul>
+Подходы:
+<ul>
+<li><strong>Contract Testing</strong> — проверка контрактов между сервисами (Pact).</li><li><strong>Чёрный ящик</strong> — тестируем публичный API (не внутренние детали).</li><li><strong>Интеграционные тесты</strong> — сервис + реальная БД/очередь (Testcontainers).</li><li><strong>Нагрузочные тесты</strong> — проверка производительности под нагрузкой.</li>
+</ul>
+Инструменты:
+<ul>
+<li><strong>Testcontainers</strong> — реальная БД/брокер в Docker.</li><li><strong>WireMock</strong> — мок соседние сервисы.</li><li><strong>Gatling / k6</strong> — нагрузочное тестирование.</li><li><strong>Jaeger / Zipkin</strong> — трассировка.</li>
+</ul>
 <h3 id="9">9. Что такое нагрузочное тестирование и как его проводить</h3>
-<p>Цели:
-- <strong>Производительность</strong> — сколько запросов/сек выдерживает система.
-- <strong>Пропускная способность</strong> — максимальная нагрузка.
-- <strong>Надёжность</strong> — как система ведёт себя под нагрузкой.
-- <strong>Масштабируемость</strong> — как растёт производительность при увеличении ресурсов.</p>
-<p>Типы:
-- <strong>Load test</strong> — штатная нагрузка (нормальный трафик).
-- <strong>Stress test</strong> — превышение штатной нагрузки (поиск предела).
-- <strong>Spike test</strong> — резкий всплеск нагрузки.
-- <strong>Soak test</strong> — длительная нагрузка (поиск memory leak).</p>
-<p>Метрики:
-- <strong>Throughput</strong> — запросы/сек.
-- <strong>Latency</strong> — p50, p95, p99 (время отклика).
-- <strong>Error rate</strong> — доля ошибок.
-- <strong>CPU / Memory / Disk I/O</strong> — загрузка ресурсов.</p>
-<p>Инструменты:
-- <strong>JMeter</strong> — графический UI, Java.
-- <strong>Gatling</strong> — код на Scala, высокопроизводительный.
-- <strong>k6</strong> — код на JavaScript, современный.
-- <strong>Locust</strong> — код на Python.</p>
+Цели:
+<ul>
+<li><strong>Производительность</strong> — сколько запросов/сек выдерживает система.</li><li><strong>Пропускная способность</strong> — максимальная нагрузка.</li><li><strong>Надёжность</strong> — как система ведёт себя под нагрузкой.</li><li><strong>Масштабируемость</strong> — как растёт производительность при увеличении ресурсов.</li>
+</ul>
+Типы:
+<ul>
+<li><strong>Load test</strong> — штатная нагрузка (нормальный трафик).</li><li><strong>Stress test</strong> — превышение штатной нагрузки (поиск предела).</li><li><strong>Spike test</strong> — резкий всплеск нагрузки.</li><li><strong>Soak test</strong> — длительная нагрузка (поиск memory leak).</li>
+</ul>
+Метрики:
+<ul>
+<li><strong>Throughput</strong> — запросы/сек.</li><li><strong>Latency</strong> — p50, p95, p99 (время отклика).</li><li><strong>Error rate</strong> — доля ошибок.</li><li><strong>CPU / Memory / Disk I/O</strong> — загрузка ресурсов.</li>
+</ul>
+Инструменты:
+<ul>
+<li><strong>JMeter</strong> — графический UI, Java.</li><li><strong>Gatling</strong> — код на Scala, высокопроизводительный.</li><li><strong>k6</strong> — код на JavaScript, современный.</li><li><strong>Locust</strong> — код на Python.</li>
+</ul>
 <p>Пример (k6):</p>
 <pre><code class="language-javascript">import http from 'k6/http';
 import { check } from 'k6';
@@ -276,16 +246,14 @@ export default function () {
 }
 </code></pre>
 <h3 id="10">10. Как тестировать БД и данные</h3>
-<p>Задачи:
-- <strong>Проверка данных</strong> — корректность записей.
-- <strong>Связи</strong> — FK, целостность.
-- <strong>Транзакции</strong> — ACID (атомарность, консистентность, изоляция, долговечность).
-- <strong>Производительность</strong> — время запросов, индексы.</p>
-<p>Подходы:
-- <strong>SQL-запросы</strong> — проверка данных после операций.
-- <strong>Тестирование миграций</strong> — Flyway/Liquibase.
-- <strong>Проверка целостности</strong> — FK, constraints.
-- <strong>Нагрузочные тесты</strong> — производительность БД.</p>
+Задачи:
+<ul>
+<li><strong>Проверка данных</strong> — корректность записей.</li><li><strong>Связи</strong> — FK, целостность.</li><li><strong>Транзакции</strong> — ACID (атомарность, консистентность, изоляция, долговечность).</li><li><strong>Производительность</strong> — время запросов, индексы.</li>
+</ul>
+Подходы:
+<ul>
+<li><strong>SQL-запросы</strong> — проверка данных после операций.</li><li><strong>Тестирование миграций</strong> — Flyway/Liquibase.</li><li><strong>Проверка целостности</strong> — FK, constraints.</li><li><strong>Нагрузочные тесты</strong> — производительность БД.</li>
+</ul>
 <p>Пример (Python, Testcontainers):</p>
 <pre><code class="language-python">import pytest
 from testcontainers.postgres import PostgresContainer
@@ -306,12 +274,10 @@ def test_create_user(db):
 <h3 id="11-cicd-qa">11. Что такое CI/CD и как QA в нём участвует</h3>
 <p>CI (Continuous Integration) — автоматическая сборка и тестирование при каждом изменении кода.</p>
 <p>CD (Continuous Delivery/Deployment) — автоматический деплой в production.</p>
-<p>Роль QA:
-- <strong>Написать автотесты</strong> — которые будут запускаться в CI.
-- <strong>Настроить pipeline</strong> — Jenkins, GitHub Actions, GitLab CI.
-- <strong>Smoke-тесты</strong> — быстрые проверки перед деплоем.
-- <strong>Регрессионные тесты</strong> — полный прогон перед релизом.
-- <strong>Мониторинг</strong> — Sentry, Grafana после деплоя.</p>
+Роль QA:
+<ul>
+<li><strong>Написать автотесты</strong> — которые будут запускаться в CI.</li><li><strong>Настроить pipeline</strong> — Jenkins, GitHub Actions, GitLab CI.</li><li><strong>Smoke-тесты</strong> — быстрые проверки перед деплоем.</li><li><strong>Регрессионные тесты</strong> — полный прогон перед релизом.</li><li><strong>Мониторинг</strong> — Sentry, Grafana после деплоя.</li>
+</ul>
 <p>Пример (GitHub Actions):</p>
 <pre><code class="language-yaml">name: CI Pipeline
 on: [push]
@@ -357,33 +323,27 @@ Severity: Blocker
 </code></pre>
 <h3 id="13">13. Что такое регрессионное тестирование и как его оптимизировать</h3>
 <p>Регрессионное тестирование — проверка, что старые функции не сломались после изменений.</p>
-<p>Оптимизация:
-- <strong>Автотесты</strong> — автоматизация регрессии (Pytest, JUnit).
-- <strong>Smoke-тесты</strong> — быстрая проверка ключевых функций.
-- <strong>Тест-отбор</strong> — выборка тестов на основе рисков (risk-based testing).
-- <strong>Параллельное выполнение</strong> — запуск тестов параллельно (pytest-xdist).
-- <strong>CI/CD</strong> — автоматический запуск при каждом изменении.</p>
-<p>Middle+ QA должен уметь:
-- Определить, какие сценарии критичны для регрессии.
-- Автоматизировать их.
-- Интегрировать в CI/CD.
-- Анализировать результаты и отчёты.</p>
+Оптимизация:
+<ul>
+<li><strong>Автотесты</strong> — автоматизация регрессии (Pytest, JUnit).</li><li><strong>Smoke-тесты</strong> — быстрая проверка ключевых функций.</li><li><strong>Тест-отбор</strong> — выборка тестов на основе рисков (risk-based testing).</li><li><strong>Параллельное выполнение</strong> — запуск тестов параллельно (pytest-xdist).</li><li><strong>CI/CD</strong> — автоматический запуск при каждом изменении.</li>
+</ul>
+Middle+ QA должен уметь:
+<ul>
+<li>Определить, какие сценарии критичны для регрессии.</li><li>Автоматизировать их.</li><li>Интегрировать в CI/CD.</li><li>Анализировать результаты и отчёты.</li>
+</ul>
 <h3 id="14-security-testing">14. Как тестировать безопасность (Security Testing)</h3>
-<p>Аспекты:
-- <strong>Инъекции</strong> — SQL, XSS, CSRF.
-- <strong>Аутентификация</strong> — weak passwords, brute force.
-- <strong>Авторизация</strong> — IDOR (Insecure Direct Object Reference).
-- <strong>Данные</strong> — шифрование, хранение.
-- <strong>API</strong> — rate limiting, validation.</p>
-<p>Инструменты:
-- <strong>OWASP ZAP</strong> — сканер уязвимостей.
-- <strong>Burp Suite</strong> — ручное тестирование.
-- <strong>Nmap</strong> — сканирование портов.
-- <strong>SQLMap</strong> — SQL-инъекции.</p>
-<p>Middle+ QA должен знать:
-- OWASP Top 10.
-- Базовые уязвимости.
-- Как проводить пентест (или приглашать специалиста).</p>
+Аспекты:
+<ul>
+<li><strong>Инъекции</strong> — SQL, XSS, CSRF.</li><li><strong>Аутентификация</strong> — weak passwords, brute force.</li><li><strong>Авторизация</strong> — IDOR (Insecure Direct Object Reference).</li><li><strong>Данные</strong> — шифрование, хранение.</li><li><strong>API</strong> — rate limiting, validation.</li>
+</ul>
+Инструменты:
+<ul>
+<li><strong>OWASP ZAP</strong> — сканер уязвимостей.</li><li><strong>Burp Suite</strong> — ручное тестирование.</li><li><strong>Nmap</strong> — сканирование портов.</li><li><strong>SQLMap</strong> — SQL-инъекции.</li>
+</ul>
+Middle+ QA должен знать:
+<ul>
+<li>OWASP Top 10.</li><li>Базовые уязвимости.</li><li>Как проводить пентест (или приглашать специалиста).</li>
+</ul>
 <h3 id="15">15. Какие метрики качества ты используешь</h3>
 <ul>
 <li><strong>Покрытие тестами</strong> — процент кода, покрытого тестами (JaCoCo, Coverage.py).</li>
@@ -393,31 +353,23 @@ Severity: Blocker
 <li><strong>MTTR (Mean Time To Recovery)</strong> — среднее время восстановления после сбоя.</li>
 <li><strong>Error rate</strong> — доля ошибок в production.</li>
 </ul>
-<p>Middle+ QA должен уметь:
-- Собирать эти метрики.
-- Анализировать тренды.
-- Предлагать улучшения (например, больше автотестов).</p>
+Middle+ QA должен уметь:
+<ul>
+<li>Собирать эти метрики.</li><li>Анализировать тренды.</li><li>Предлагать улучшения (например, больше автотестов).</li>
+</ul>
 <h3 id="16-middle-qa">16. Как подготовиться к собеседованию на Middle QA</h3>
-<p>Ключевые темы:
-- <strong>Функциональное тестирование</strong> — виды, уровни, подходы.
-- <strong>Автотестирование</strong> — Python/Java, фреймворки.
-- <strong>API-тестирование</strong> — REST, GraphQL, гRPC.
-- <strong>Базы данных</strong> — SQL, Testcontainers.
-- <strong>Архитектура</strong> — микросервисы, очереди, кэш.
-- <strong>CI/CD</strong> — pipeline, автотесты.
-- <strong>Нагрузочное тестирование</strong> — JMeter, Gatling, k6.
-- <strong>Безопасность</strong> — OWASP, базовые уязвимости.</p>
-<p>Что проверить:
-- Понимание архитектуры (как работает система).
-- Умение читать код (Java/Python).
-- Опыт с инструментами (Pytest, JUnit, Testcontainers).
-- Понимание CI/CD.
-- Умение писать баг-репорты.</p>
-<p><strong>Итог:</strong>
-- Middle QA — не только находит баги, но и предотвращает их.
-- Умеет писать автотесты, работает с CI/CD.
-- Понимает архитектуру, БД, сети.
-- Готовится к собеседованию по всем аспектам (функциональное, автотестирование, API, БД, архитектура, CI/CD, нагрузочное, безопасность).</p>
+Ключевые темы:
+<ul>
+<li><strong>Функциональное тестирование</strong> — виды, уровни, подходы.</li><li><strong>Автотестирование</strong> — Python/Java, фреймворки.</li><li><strong>API-тестирование</strong> — REST, GraphQL, гRPC.</li><li><strong>Базы данных</strong> — SQL, Testcontainers.</li><li><strong>Архитектура</strong> — микросервисы, очереди, кэш.</li><li><strong>CI/CD</strong> — pipeline, автотесты.</li><li><strong>Нагрузочное тестирование</strong> — JMeter, Gatling, k6.</li><li><strong>Безопасность</strong> — OWASP, базовые уязвимости.</li>
+</ul>
+Что проверить:
+<ul>
+<li>Понимание архитектуры (как работает система).</li><li>Умение читать код (Java/Python).</li><li>Опыт с инструментами (Pytest, JUnit, Testcontainers).</li><li>Понимание CI/CD.</li><li>Умение писать баг-репорты.</li>
+</ul>
+<strong>Итог:</strong>
+<ul>
+<li>Middle QA — не только находит баги, но и предотвращает их.</li><li>Умеет писать автотесты, работает с CI/CD.</li><li>Понимает архитектуру, БД, сети.</li><li>Готовится к собеседованию по всем аспектам (функциональное, автотестирование, API, БД, архитектура, CI/CD, нагрузочное, безопасность).</li>
+</ul>
 </main>
 </div>
 

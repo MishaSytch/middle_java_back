@@ -78,13 +78,10 @@ pre code.hljs{background:transparent;padding:0}
 <main>
 <h1 id="stream-api">Stream API</h1>
 <h3 id="1-stream-api">1. Какие преимущества даёт использование Stream API</h3>
-<p>Stream API (Java 8+) предоставляет декларативный (declarative — описывающий «что», а не «как»), функциональный стиль обработки коллекций и других источников данных. Основные преимущества:
-- <strong>Декларативность и читаемость</strong>: вы описываете <em>что</em> нужно сделать (<code>filter</code>, <code>map</code>, <code>collect</code>), а не <em>как</em> это делать через циклы и временные переменные.
-- <strong>Композиция</strong> (composition — соединение простых операций в сложную цепочку): операции легко объединяются в цепочки (pipeline — конвейер последовательных этапов обработки), образуя выразительный конвейер обработки.
-- <strong>Ленивость</strong> (lazy evaluation — вычисление откладывается до момента необходимости): промежуточные операции не выполняются до вызова терминальной, что позволяет оптимизировать вычисления и избегать лишней работы.
-- <strong>Параллелизм «из коробки»</strong>: достаточно заменить <code>stream()</code> на <code>parallelStream()</code>, чтобы задействовать несколько ядер (при корректном использовании).
-- <strong>Меньше побочных эффектов и ошибок</strong>: функциональный стиль поощряет иммутабельность (immutability — неизменяемость данных) и чистые функции (pure functions — функция без побочных эффектов, результат зависит только от аргументов).
-- <strong>Внутренняя итерация</strong> (internal iteration — библиотека сама управляет обходом): JVM/библиотека сама решает, как обходить данные, что открывает возможности для оптимизаций.</p>
+Stream API (Java 8+) предоставляет декларативный (declarative — описывающий «что», а не «как»), функциональный стиль обработки коллекций и других источников данных. Основные преимущества:
+<ul>
+<li><strong>Декларативность и читаемость</strong>: вы описываете <em>что</em> нужно сделать (<code>filter</code>, <code>map</code>, <code>collect</code>), а не <em>как</em> это делать через циклы и временные переменные.</li><li><strong>Композиция</strong> (composition — соединение простых операций в сложную цепочку): операции легко объединяются в цепочки (pipeline — конвейер последовательных этапов обработки), образуя выразительный конвейер обработки.</li><li><strong>Ленивость</strong> (lazy evaluation — вычисление откладывается до момента необходимости): промежуточные операции не выполняются до вызова терминальной, что позволяет оптимизировать вычисления и избегать лишней работы.</li><li><strong>Параллелизм «из коробки»</strong>: достаточно заменить <code>stream()</code> на <code>parallelStream()</code>, чтобы задействовать несколько ядер (при корректном использовании).</li><li><strong>Меньше побочных эффектов и ошибок</strong>: функциональный стиль поощряет иммутабельность (immutability — неизменяемость данных) и чистые функции (pure functions — функция без побочных эффектов, результат зависит только от аргументов).</li><li><strong>Внутренняя итерация</strong> (internal iteration — библиотека сама управляет обходом): JVM/библиотека сама решает, как обходить данные, что открывает возможности для оптимизаций.</li>
+</ul>
 <h3 id="2-intermediate-terminal">2. В чём разница между intermediate и terminal операциями</h3>
 <ul>
 <li><strong>Intermediate (промежуточные) операции</strong> — возвращают новый <code>Stream</code> и являются <strong>ленивыми</strong>: они не выполняются сразу, а лишь добавляют шаг в конвейер. Примеры: <code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>distinct</code>, <code>sorted</code>, <code>limit</code>, <code>skip</code>, <code>peek</code>.</li>
@@ -132,15 +129,10 @@ List&lt;String&gt; result = names.stream()
 <p><code>collect(Collector&lt;T, A, R&gt;)</code> — терминальная операция, которая <strong>собирает</strong> элементы стрима в итоговую структуру (список, множество, мапу, строку и т.д.) с помощью <code>Collector</code>. Это одна из самых мощных и часто используемых терминальных операций. Пример: <code>stream.collect(Collectors.toList())</code>.</p>
 <h3 id="6-collector-collectors">6. Что такое Collector и какие есть встроенные Collectors</h3>
 <p><strong>Collector</strong> — это интерфейс, описывающий стратегию сведения потока элементов в итоговый результат. Он определяет четыре компонента: supplier (создание контейнера), accumulator (добавление элемента), combiner (объединение частичных результатов, важно для параллельных стримов) и finisher (финальное преобразование).</p>
-<p>Встроенные коллекторы в <code>Collectors</code>:
-- <strong><code>toList()</code>, <code>toSet()</code>, <code>toMap()</code></strong> — сбор в стандартные коллекции.
-- <strong><code>toCollection()</code></strong> — сбор в конкретную реализацию коллекции.
-- <strong><code>joining()</code></strong> — объединение строк (с разделителем, префиксом, суффиксом).
-- <strong><code>groupingBy()</code></strong> — группировка по ключу (возвращает <code>Map</code>).
-- <strong><code>partitioningBy()</code></strong> — разделение на две группы по булеву предикату.
-- <strong><code>counting()</code>, <code>summingInt()</code>, <code>averagingDouble()</code></strong> — агрегатные функции.
-- <strong><code>mapping()</code>, <code>filtering()</code></strong> — вложенные преобразования.
-- <strong><code>reducing()</code></strong> — обобщённая редукция.</p>
+Встроенные коллекторы в <code>Collectors</code>:
+<ul>
+<li><strong><code>toList()</code>, <code>toSet()</code>, <code>toMap()</code></strong> — сбор в стандартные коллекции.</li><li><strong><code>toCollection()</code></strong> — сбор в конкретную реализацию коллекции.</li><li><strong><code>joining()</code></strong> — объединение строк (с разделителем, префиксом, суффиксом).</li><li><strong><code>groupingBy()</code></strong> — группировка по ключу (возвращает <code>Map</code>).</li><li><strong><code>partitioningBy()</code></strong> — разделение на две группы по булеву предикату.</li><li><strong><code>counting()</code>, <code>summingInt()</code>, <code>averagingDouble()</code></strong> — агрегатные функции.</li><li><strong><code>mapping()</code>, <code>filtering()</code></strong> — вложенные преобразования.</li><li><strong><code>reducing()</code></strong> — обобщённая редукция.</li>
+</ul>
 <p><strong>Downstream-коллекторы (вложенные коллекторы):</strong></p>
 <p>Методы <code>groupingBy</code> и <code>partitioningBy</code> становятся по-настоящему мощными при использовании вложенных коллекторов, которые обрабатывают элементы внутри каждой группы.</p>
 <pre><code class="language-java">List&lt;Employee&gt; employees = ...;
@@ -227,19 +219,16 @@ List&lt;OrderItem&gt; allItems = orders.stream()
 <h3 id="9">9. Что такое параллельные стримы</h3>
 <p><strong>Параллельный стрим</strong> — это стрим, операции которого могут выполняться <strong>одновременно на нескольких потоках</strong>. Он разбивает источник данных на части (splitting), обрабатывает их параллельно и затем объединяет результаты (combining). Параллельные стримы используют общий <code>ForkJoinPool.commonPool()</code> по умолчанию.</p>
 <h3 id="10-parallel-streams">10. Когда использовать parallel streams</h3>
-<p>Параллельные стримы стоит использовать, когда <strong>все</strong> следующие условия выполнены:
-- Задача <strong>CPU-bound</strong> (вычисления, а не ожидание I/O).
-- Данных <strong>достаточно много</strong>, чтобы накладные расходы на разбиение и объединение окупились (обычно десятки тысяч элементов и больше).
-- Источник данных <strong>легко разбивается</strong> на независимые части (массивы, <code>ArrayList</code>, <code>IntStream.range</code> — хорошо; <code>LinkedList</code>, <code>Stream.iterate</code> — плохо).
-- Операции <strong>не имеют состояния</strong> и <strong>не зависят от порядка</strong> (stateless, associative).
-- Нет общего изменяемого состояния (иначе нужна синхронизация, которая убьёт выигрыш).</p>
+Параллельные стримы стоит использовать, когда <strong>все</strong> следующие условия выполнены:
+<ul>
+<li>Задача <strong>CPU-bound</strong> (вычисления, а не ожидание I/O).</li><li>Данных <strong>достаточно много</strong>, чтобы накладные расходы на разбиение и объединение окупились (обычно десятки тысяч элементов и больше).</li><li>Источник данных <strong>легко разбивается</strong> на независимые части (массивы, <code>ArrayList</code>, <code>IntStream.range</code> — хорошо; <code>LinkedList</code>, <code>Stream.iterate</code> — плохо).</li><li>Операции <strong>не имеют состояния</strong> и <strong>не зависят от порядка</strong> (stateless, associative).</li><li>Нет общего изменяемого состояния (иначе нужна синхронизация, которая убьёт выигрыш).</li>
+</ul>
 <p>В остальных случаях последовательный стрим проще, предсказуемее и часто быстрее.</p>
 <h3 id="11-parallel-stream">11. Как создать parallel stream</h3>
-<p>Несколько способов:
-- Из коллекции: <code>collection.parallelStream()</code>.
-- Из существующего стрима: <code>stream.parallel()</code> (преобразует последовательный стрим в параллельный).
-- Из массива: <code>Arrays.stream(array).parallel()</code>.
-- Из диапазона: <code>IntStream.range(0, n).parallel()</code>.</p>
+Несколько способов:
+<ul>
+<li>Из коллекции: <code>collection.parallelStream()</code>.</li><li>Из существующего стрима: <code>stream.parallel()</code> (преобразует последовательный стрим в параллельный).</li><li>Из массива: <code>Arrays.stream(array).parallel()</code>.</li><li>Из диапазона: <code>IntStream.range(0, n).parallel()</code>.</li>
+</ul>
 <pre><code class="language-java">List&lt;Integer&gt; numbers = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 
 // из коллекции
@@ -321,10 +310,10 @@ long result = pool.invoke(new SumTask(array, 0, array.length));
 </ul>
 <p>Правильный подход — собирать результат в терминальной операции (<code>collect</code>, <code>reduce</code>) и уже потом выполнять действия с побочными эффектами.</p>
 <h3 id="17-reduce">17. Что делает операция reduce()</h3>
-<p><code>reduce()</code> — терминальная операция, которая <strong>сводит</strong> все элементы стрима к одному значению с помощью бинарной функции (аккумулятора). Есть три формы:
-- <strong><code>reduce(BinaryOperator&lt;T&gt;)</code></strong>: без начального значения, возвращает <code>Optional&lt;T&gt;</code> (пустой, если стрим пуст).
-- <strong><code>reduce(T identity, BinaryOperator&lt;T&gt;)</code></strong>: с начальным значением (identity), возвращает <code>T</code>.
-- <strong><code>reduce(U identity, BiFunction&lt;U,T,U&gt; accumulator, BinaryOperator&lt;U&gt; combiner)</code></strong>: трёхаргументная форма для параллельных стримов и смены типа.</p>
+<code>reduce()</code> — терминальная операция, которая <strong>сводит</strong> все элементы стрима к одному значению с помощью бинарной функции (аккумулятора). Есть три формы:
+<ul>
+<li><strong><code>reduce(BinaryOperator&lt;T&gt;)</code></strong>: без начального значения, возвращает <code>Optional&lt;T&gt;</code> (пустой, если стрим пуст).</li><li><strong><code>reduce(T identity, BinaryOperator&lt;T&gt;)</code></strong>: с начальным значением (identity), возвращает <code>T</code>.</li><li><strong><code>reduce(U identity, BiFunction&lt;U,T,U&gt; accumulator, BinaryOperator&lt;U&gt; combiner)</code></strong>: трёхаргументная форма для параллельных стримов и смены типа.</li>
+</ul>
 <p>Пример: <code>stream.reduce(0, Integer::sum)</code> — сумма элементов.</p>
 <h3 id="18-reduce-collect">18. В чём разница между reduce() и collect()</h3>
 <ul>
@@ -350,19 +339,21 @@ long result = pool.invoke(new SumTask(array, 0, array.length));
 </ul>
 <h3 id="24-short-circuiting-stream">24. Как работает короткое замыкание (short-circuiting) в Stream</h3>
 <p><strong>Short-circuiting</strong> — это свойство некоторых операций <strong>прекращать обработку</strong> досрочно, как только результат становится известен, не дожидаясь обработки всех элементов. Это возможно благодаря ленивости: элементы обрабатываются по одному, и как только условие выполнено, конвейер останавливается.</p>
-<p>Примеры short-circuiting операций:
-- <strong>Терминальные</strong>: <code>anyMatch</code>, <code>allMatch</code>, <code>noneMatch</code>, <code>findFirst</code>, <code>findAny</code>.
-- <strong>Промежуточные</strong>: <code>limit</code> (может остановить бесконечный стрим), <code>takeWhile</code> (Java 9+).</p>
+Примеры short-circuiting операций:
+<ul>
+<li><strong>Терминальные</strong>: <code>anyMatch</code>, <code>allMatch</code>, <code>noneMatch</code>, <code>findFirst</code>, <code>findAny</code>.</li><li><strong>Промежуточные</strong>: <code>limit</code> (может остановить бесконечный стрим), <code>takeWhile</code> (Java 9+).</li>
+</ul>
 <p>Пример: <code>Stream.iterate(1, i -&gt; i + 1).anyMatch(i -&gt; i &gt; 100)</code> завершится быстро, хотя стрим бесконечный.</p>
 <h3 id="25-anymatch-allmatch-nonematch">25. Что такое операции anyMatch(), allMatch(), noneMatch()</h3>
-<p>Это терминальные операции, проверяющие предикат над элементами и возвращающие <code>boolean</code>. Все они поддерживают <strong>short-circuiting</strong>:
-- <strong><code>anyMatch(Predicate)</code></strong> — <code>true</code>, если <strong>хотя бы один</strong> элемент удовлетворяет предикату. Останавливается на первом совпадении.
-- <strong><code>allMatch(Predicate)</code></strong> — <code>true</code>, если <strong>все</strong> элементы удовлетворяют предикату. Останавливается на первом несовпадении.
-- <strong><code>noneMatch(Predicate)</code></strong> — <code>true</code>, если <strong>ни один</strong> элемент не удовлетворяет предикату. Останавливается на первом совпадении.</p>
+Это терминальные операции, проверяющие предикат над элементами и возвращающие <code>boolean</code>. Все они поддерживают <strong>short-circuiting</strong>:
+<ul>
+<li><strong><code>anyMatch(Predicate)</code></strong> — <code>true</code>, если <strong>хотя бы один</strong> элемент удовлетворяет предикату. Останавливается на первом совпадении.</li><li><strong><code>allMatch(Predicate)</code></strong> — <code>true</code>, если <strong>все</strong> элементы удовлетворяют предикату. Останавливается на первом несовпадении.</li><li><strong><code>noneMatch(Predicate)</code></strong> — <code>true</code>, если <strong>ни один</strong> элемент не удовлетворяет предикату. Останавливается на первом совпадении.</li>
+</ul>
 <h3 id="26-findfirst-findany">26. Что делают операции findFirst() и findAny()</h3>
-<p>Обе — терминальные операции, возвращающие <code>Optional&lt;T&gt;</code> с элементом стрима (или пустой <code>Optional</code>, если стрим пуст):
-- <strong><code>findFirst()</code></strong> — возвращает <strong>первый</strong> элемент стрима (в порядке encounter order). В параллельном стриме требует координации и может быть медленнее, но гарантирует детерминированный результат.
-- <strong><code>findAny()</code></strong> — возвращает <strong>любой</strong> элемент стрима. В параллельном стриме может вернуть любой из обработанных элементов, что позволяет избежать координации и работать быстрее. В последовательном стриме обычно возвращает первый.</p>
+Обе — терминальные операции, возвращающие <code>Optional&lt;T&gt;</code> с элементом стрима (или пустой <code>Optional</code>, если стрим пуст):
+<ul>
+<li><strong><code>findFirst()</code></strong> — возвращает <strong>первый</strong> элемент стрима (в порядке encounter order). В параллельном стриме требует координации и может быть медленнее, но гарантирует детерминированный результат.</li><li><strong><code>findAny()</code></strong> — возвращает <strong>любой</strong> элемент стрима. В параллельном стриме может вернуть любой из обработанных элементов, что позволяет избежать координации и работать быстрее. В последовательном стриме обычно возвращает первый.</li>
+</ul>
 <p>Обе поддерживают short-circuiting.</p>
 <h3 id="27-stream-map">27. Как собрать Stream в Map</h3>
 <p>Через <code>Collectors.toMap(keyMapper, valueMapper)</code>:</p>
@@ -386,23 +377,21 @@ long result = pool.invoke(new SumTask(array, 0, array.length));
     Collectors.groupingBy(Person::getName, Collectors.mapping(Person::getAge, Collectors.toList()))</code></li><li><strong>Указать supplier</strong> — четвёртым аргументом, чтобы выбрать реализацию <code>Map</code> (например, <code>LinkedHashMap::new</code> для сохранения порядка).</li>
 </ol>
 <h3 id="29-optional-stream">29. Как работать с Optional в Stream</h3>
-<p><code>Optional</code> и Stream хорошо сочетаются:
-- <strong><code>findFirst()</code>/<code>findAny()</code>/<code>max()</code>/<code>min()</code>/<code>reduce()</code> без identity</strong> возвращают <code>Optional&lt;T&gt;</code> — это безопасный способ представить «возможно, отсутствующий» результат.
-- <strong><code>Optional.stream()</code></strong> (Java 9+) — превращает <code>Optional</code> в стрим из 0 или 1 элемента, что удобно для <code>flatMap</code>:
+<code>Optional</code> и Stream хорошо сочетаются:
+<ul>
+<li><strong><code>findFirst()</code>/<code>findAny()</code>/<code>max()</code>/<code>min()</code>/<code>reduce()</code> без identity</strong> возвращают <code>Optional&lt;T&gt;</code> — это безопасный способ представить «возможно, отсутствующий» результат.</li><li><strong><code>Optional.stream()</code></strong> (Java 9+) — превращает <code>Optional</code> в стрим из 0 или 1 элемента, что удобно для <code>flatMap</code>:
     <code>java
-    stream.flatMap(opt -&gt; opt.stream())</code>
-- <strong><code>Optional.map()</code>/<code>filter()</code></strong> — для цепочек преобразований внутри <code>Optional</code>.
-- <strong><code>orElse()</code>/<code>orElseGet()</code>/<code>orElseThrow()</code></strong> — для извлечения значения с fallback.</p>
+    stream.flatMap(opt -&gt; opt.stream())</code></li><li><strong><code>Optional.map()</code>/<code>filter()</code></strong> — для цепочек преобразований внутри <code>Optional</code>.</li><li><strong><code>orElse()</code>/<code>orElseGet()</code>/<code>orElseThrow()</code></strong> — для извлечения значения с fallback.</li>
+</ul>
 <p>Пример: <code>stream.max(Comparator.naturalOrder()).orElse(0)</code> — безопасное получение максимума или значения по умолчанию.</p>
 <h3 id="30-primitive-streams">30. Что такое примитивные стримы (Primitive Streams) и зачем они нужны</h3>
 <p>Java предоставляет специализированные интерфейсы для работы с примитивами: <code>IntStream</code>, <code>LongStream</code>, <code>DoubleStream</code>.</p>
 <p><strong>Зачем они нужны:</strong></p>
 <p>Главная причина — <strong>производительность</strong>. Использование обычного <code>Stream&lt;Integer&gt;</code> приводит к постоянной упаковке (boxing) и распаковке (unboxing) примитивов в объекты-обёртки, что создаёт лишнюю нагрузку на GC и тратит память.</p>
-<p><strong>Основные операции:</strong>
-- <code>mapToInt()</code>, <code>mapToLong()</code>, <code>mapToDouble()</code> — преобразование объект-стрима в примитивный.
-- <code>boxed()</code> — обратное преобразование примитивного стрима в объект-стрим (<code>Stream&lt;Integer&gt;</code>).
-- <code>sum()</code>, <code>average()</code>, <code>max()</code>, <code>min()</code> — специфичные терминальные операции (возвращают примитив, не <code>Optional</code>).
-- <code>range(int startInclusive, int endExclusive)</code> и <code>rangeClosed()</code> — генерация последовательностей.</p>
+<strong>Основные операции:</strong>
+<ul>
+<li><code>mapToInt()</code>, <code>mapToLong()</code>, <code>mapToDouble()</code> — преобразование объект-стрима в примитивный.</li><li><code>boxed()</code> — обратное преобразование примитивного стрима в объект-стрим (<code>Stream&lt;Integer&gt;</code>).</li><li><code>sum()</code>, <code>average()</code>, <code>max()</code>, <code>min()</code> — специфичные терминальные операции (возвращают примитив, не <code>Optional</code>).</li><li><code>range(int startInclusive, int endExclusive)</code> и <code>rangeClosed()</code> — генерация последовательностей.</li>
+</ul>
 <pre><code class="language-java">List&lt;User&gt; users = List.of(new User(25), new User(30), new User(35));
 
 // Плохо: Stream&lt;Integer&gt; с boxing/unboxing на каждом элементе
@@ -426,17 +415,18 @@ double avg = users.stream()
     .average()
     .orElse(0.0);
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- <code>Stream&lt;Integer&gt;</code> — универсально (можно миксовать с объектами), но boxing/unboxing на каждом элементе.
-- <code>IntStream</code> — быстро (без boxing), но менее гибок (не все операции есть, например нет <code>distinct</code> до Java 8, <code>sorted</code> ограничен).
-- Для больших коллекций примитивов (миллионы элементов) <code>IntStream</code> даёт измеримый выигрыш по памяти и скорости.</p>
-<p><strong>Лучшая практика:</strong>
-- Для арифметических операций по примитивам — всегда <code>mapToInt</code>/<code>mapToLong</code> + <code>sum</code>/<code>average</code>.
-- Для генерации последовательностей — <code>IntStream.range</code>/<code>rangeClosed</code>.
-- Для смешанных операций (объекты + примитивы) — <code>Stream</code> + <code>boxed</code> только где нужно.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Зачем <code>boxed()</code>?» — чтобы вернуть в объектный стрим для операций, которые есть только в <code>Stream</code> (например, <code>map</code> на объект).
-- «В чём разница <code>sum()</code> в <code>IntStream</code> и <code>reduce(0, Integer::sum)</code> в <code>Stream&lt;Integer&gt;</code>?» — <code>IntStream.sum()</code> возвращает <code>int</code> (примитив), <code>reduce</code> возвращает <code>Integer</code> (объект, boxing).</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><code>Stream&lt;Integer&gt;</code> — универсально (можно миксовать с объектами), но boxing/unboxing на каждом элементе.</li><li><code>IntStream</code> — быстро (без boxing), но менее гибок (не все операции есть, например нет <code>distinct</code> до Java 8, <code>sorted</code> ограничен).</li><li>Для больших коллекций примитивов (миллионы элементов) <code>IntStream</code> даёт измеримый выигрыш по памяти и скорости.</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li>Для арифметических операций по примитивам — всегда <code>mapToInt</code>/<code>mapToLong</code> + <code>sum</code>/<code>average</code>.</li><li>Для генерации последовательностей — <code>IntStream.range</code>/<code>rangeClosed</code>.</li><li>Для смешанных операций (объекты + примитивы) — <code>Stream</code> + <code>boxed</code> только где нужно.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Зачем <code>boxed()</code>?» — чтобы вернуть в объектный стрим для операций, которые есть только в <code>Stream</code> (например, <code>map</code> на объект).</li><li>«В чём разница <code>sum()</code> в <code>IntStream</code> и <code>reduce(0, Integer::sum)</code> в <code>Stream&lt;Integer&gt;</code>?» — <code>IntStream.sum()</code> возвращает <code>int</code> (примитив), <code>reduce</code> возвращает <code>Integer</code> (объект, boxing).</li>
+</ul>
 <h3 id="31-collector">31. Как реализовать собственный Collector</h3>
 <p>Интерфейс <code>Collector&lt;T, A, R&gt;</code> состоит из 4-х основных компонентов (и опционального 5-го — <code>characteristics</code>):</p>
 <ol>
@@ -481,17 +471,18 @@ List&lt;String&gt; result = stream.collect(toImmutableList());
 }
 </code></pre>
 <p>Знание этого механизма показывает глубокое понимание того, как работают <code>collect</code>, <code>reduce</code> и параллельная обработка под капотом.</p>
-<p><strong>Компромиссы:</strong>
-- Встроенные коллекторы (<code>Collectors.toList()</code>, <code>groupingBy</code>) — проще, но менее гибки.
-- Кастомный коллектор — полная гибкость, но сложнее писать и отлаживать.
-- Для параллельных стримов <code>combiner</code> — критичен: без него результат будет неверным.</p>
-<p><strong>Лучшая практика:</strong>
-- Сначала проверить, покрывает ли задача встроенные коллекторы.
-- Если нет — использовать <code>Collector.of()</code> с 4 компонентами.
-- Для параллельных стримов обязательно проверять, что <code>combiner</code> корректно объединяет частичные результаты.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «Почему <code>combiner</code> важен только для параллельных стримов?» — в последовательном стриме один контейнер обрабатывает все элементы, а в параллельном — каждый поток имеет свой контейнер, и их нужно объединить.
-- «Можно ли пропустить <code>finisher</code>?» — да, если контейнер уже является итоговым результатом (например, <code>ArrayList</code> без <code>unmodifiableList</code>).</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li>Встроенные коллекторы (<code>Collectors.toList()</code>, <code>groupingBy</code>) — проще, но менее гибки.</li><li>Кастомный коллектор — полная гибкость, но сложнее писать и отлаживать.</li><li>Для параллельных стримов <code>combiner</code> — критичен: без него результат будет неверным.</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li>Сначала проверить, покрывает ли задача встроенные коллекторы.</li><li>Если нет — использовать <code>Collector.of()</code> с 4 компонентами.</li><li>Для параллельных стримов обязательно проверять, что <code>combiner</code> корректно объединяет частичные результаты.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«Почему <code>combiner</code> важен только для параллельных стримов?» — в последовательном стриме один контейнер обрабатывает все элементы, а в параллельном — каждый поток имеет свой контейнер, и их нужно объединить.</li><li>«Можно ли пропустить <code>finisher</code>?» — да, если контейнер уже является итоговым результатом (например, <code>ArrayList</code> без <code>unmodifiableList</code>).</li>
+</ul>
 <h3 id="32-stream-api-java-9">32. Новые возможности Stream API в Java 9 и новее</h3>
 <ul>
 <li><strong><code>Stream.ofNullable(T t)</code></strong> (Java 9): создаёт стрим из одного элемента, если он не <code>null</code>, или пустой стрим, если <code>null</code>. Идеально заменяет громоздкие <code>if (obj != null) obj.stream() : Stream.empty()</code>.</li>
@@ -523,17 +514,18 @@ List&lt;Integer&gt; powers = Stream.iterate(
         n -&gt; n * 2
     ).collect(Collectors.toList());  // [1, 2, 4, 8, ..., 1024]
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- <code>takeWhile</code> против <code>filter</code>: <code>takeWhile</code> останавливает стрим на первом несовпадении (short-circuit), <code>filter</code> проходит все элементы. Для упорядоченных стримов <code>takeWhile</code> быстрее.
-- <code>dropWhile</code> против <code>filter</code>: <code>dropWhile</code> отбрасывает только «преамбулу» (пока предикат истинен), затем возвращает всё. <code>filter</code> отбрасывает все несовпадения.
-- <code>iterate</code> с условием (Java 9) против <code>iterate</code> + <code>limit</code>: первый безопаснее (не нужно считать длину заранее).</p>
-<p><strong>Лучшая практика:</strong>
-- <code>ofNullable</code> вместо <code>if (x != null)</code> перед <code>.stream()</code>.
-- <code>takeWhile</code> для упорядоченных стримов вместо <code>filter</code> (short-circuit).
-- <code>iterate</code> с условием остановки для конечных последовательностей.</p>
-<p><strong>Вопросы интервьюера:</strong>
-- «В чём разница <code>takeWhile</code> и <code>filter</code>?» — <code>takeWhile</code> останавливается на первом <code>false</code>, <code>filter</code> проходит все элементы. <code>takeWhile</code> — short-circuit.
-- «Зачем <code>ofNullable</code>?» — чтобы не писать <code>if (obj != null) obj.stream() : Stream.empty()</code>.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><code>takeWhile</code> против <code>filter</code>: <code>takeWhile</code> останавливает стрим на первом несовпадении (short-circuit), <code>filter</code> проходит все элементы. Для упорядоченных стримов <code>takeWhile</code> быстрее.</li><li><code>dropWhile</code> против <code>filter</code>: <code>dropWhile</code> отбрасывает только «преамбулу» (пока предикат истинен), затем возвращает всё. <code>filter</code> отбрасывает все несовпадения.</li><li><code>iterate</code> с условием (Java 9) против <code>iterate</code> + <code>limit</code>: первый безопаснее (не нужно считать длину заранее).</li>
+</ul>
+<strong>Лучшая практика:</strong>
+<ul>
+<li><code>ofNullable</code> вместо <code>if (x != null)</code> перед <code>.stream()</code>.</li><li><code>takeWhile</code> для упорядоченных стримов вместо <code>filter</code> (short-circuit).</li><li><code>iterate</code> с условием остановки для конечных последовательностей.</li>
+</ul>
+<strong>Вопросы интервьюера:</strong>
+<ul>
+<li>«В чём разница <code>takeWhile</code> и <code>filter</code>?» — <code>takeWhile</code> останавливается на первом <code>false</code>, <code>filter</code> проходит все элементы. <code>takeWhile</code> — short-circuit.</li><li>«Зачем <code>ofNullable</code>?» — чтобы не писать <code>if (obj != null) obj.stream() : Stream.empty()</code>.</li>
+</ul>
 </main>
 </div>
 

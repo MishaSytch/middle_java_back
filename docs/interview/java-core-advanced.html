@@ -112,10 +112,10 @@ enum Color implements Colorable {
 }
 </code></pre>
 <h3 id="3-enum-final">3. Почему все значения enum final</h3>
-<p>Каждое значение enum — это <strong>singleton</strong> (одиночка). Это гарантирует:
-- <strong>Идентичность</strong>: <code>Color.RED == Color.RED</code> всегда <code>true</code>.
-- <strong>Безопасность в concurrency</strong>: значения enum не меняются после создания.
-- <strong>Hashable</strong>: <code>hashCode()</code> и <code>equals()</code> работают на основе <code>ordinal()</code> (порядкового номера) — быстро и предсказуемо.</p>
+Каждое значение enum — это <strong>singleton</strong> (одиночка). Это гарантирует:
+<ul>
+<li><strong>Идентичность</strong>: <code>Color.RED == Color.RED</code> всегда <code>true</code>.</li><li><strong>Безопасность в concurrency</strong>: значения enum не меняются после создания.</li><li><strong>Hashable</strong>: <code>hashCode()</code> и <code>equals()</code> работают на основе <code>ordinal()</code> (порядкового номера) — быстро и предсказуемо.</li>
+</ul>
 <pre><code class="language-java">Color c1 = Color.RED;
 Color c2 = Color.RED;
 System.out.println(c1 == c2);       // true (одинаковый объект)
@@ -123,9 +123,10 @@ System.out.println(c1.equals(c2));  // true
 System.out.println(c1.hashCode());  // 0 (ordinal)
 </code></pre>
 <h3 id="4-ordinal">4. Что такое ordinal() и когда его НЕ использовать</h3>
-<p><code>ordinal()</code> возвращает порядковый номер значения в enum (начиная с 0). <strong>Не рекомендуется</strong> использовать <code>ordinal()</code> как:
-- <strong>Ключ для хранения</strong> (в БД, в конфигурации) — если порядок значений изменится, данные «сдвинутся».
-- <strong>Идентификатор</strong> в API — клиент не должен знать про внутреннюю нумерацию.</p>
+<code>ordinal()</code> возвращает порядковый номер значения в enum (начиная с 0). <strong>Не рекомендуется</strong> использовать <code>ordinal()</code> как:
+<ul>
+<li><strong>Ключ для хранения</strong> (в БД, в конфигурации) — если порядок значений изменится, данные «сдвинутся».</li><li><strong>Идентификатор</strong> в API — клиент не должен знать про внутреннюю нумерацию.</li>
+</ul>
 <pre><code class="language-java">enum Status {
     NEW,       // ordinal = 0
     ACTIVE,    // ordinal = 1
@@ -207,14 +208,15 @@ enum Singleton {
     // ... поля и методы
 }
 </code></pre>
-<p>Это <strong>лучше</strong>, чем классический singleton (<code>private static final</code> + <code>private</code> конструктор + <code>getInstance()</code>), потому что:
-- <strong>Serializing</strong>: enum автоматически корректно сериализуется (не создаёт дубликат).
-- <strong>Reflection</strong>: enum защищён от создания дополнительных экземпляров через reflection.
-- <strong>Simplicity</strong>: нет boilerplate-кода.</p>
+Это <strong>лучше</strong>, чем классический singleton (<code>private static final</code> + <code>private</code> конструктор + <code>getInstance()</code>), потому что:
+<ul>
+<li><strong>Serializing</strong>: enum автоматически корректно сериализуется (не создаёт дубликат).</li><li><strong>Reflection</strong>: enum защищён от создания дополнительных экземпляров через reflection.</li><li><strong>Simplicity</strong>: нет boilerplate-кода.</li>
+</ul>
 <h3 id="9-hashcode-equals-enum">9. Можно ли переопределить hashCode() и equals() в enum</h3>
-<p><strong>Нельзя</strong> — и не нужно. Enum уже имеет корректные реализации:
-- <strong><code>equals()</code></strong>: сравнивает по идентичности (<code>==</code>) — быстро, O(1).
-- <strong><code>hashCode()</code></strong>: возвращает <code>ordinal()</code> — предсказуемо, O(1).</p>
+<strong>Нельзя</strong> — и не нужно. Enum уже имеет корректные реализации:
+<ul>
+<li><strong><code>equals()</code></strong>: сравнивает по идентичности (<code>==</code>) — быстро, O(1).</li><li><strong><code>hashCode()</code></strong>: возвращает <code>ordinal()</code> — предсказуемо, O(1).</li>
+</ul>
 <pre><code class="language-java">// Enum уже корректен для Map/Set
 Map&lt;Color, String&gt; colorNames = new HashMap&lt;&gt;();
 colorNames.put(Color.RED, &quot;Red&quot;);
@@ -337,9 +339,10 @@ public final class Square extends Shape {
 // Только Circle, Square, Triangle могут наследоваться от Shape
 // Любой другой класс — compile error
 </code></pre>
-<p>Sealed class похож на enum, но:
-- <strong>Enum</strong>: фиксированный набор значений (singleton).
-- <strong>Sealed class</strong>: фиксированный набор подклассов (каждый подкласс может иметь свои экземпляры).</p>
+Sealed class похож на enum, но:
+<ul>
+<li><strong>Enum</strong>: фиксированный набор значений (singleton).</li><li><strong>Sealed class</strong>: фиксированный набор подклассов (каждый подкласс может иметь свои экземпляры).</li>
+</ul>
 <h3 id="17-record-java-16-enum">17. Что такое record (Java 16+) и чем отличается от enum</h3>
 <p>Record — <strong>неизменяемый</strong> контейнер для данных:</p>
 <pre><code class="language-java">public record Point(int x, int y) {
@@ -354,9 +357,10 @@ Point p1 = new Point(1, 2);
 Point p2 = new Point(1, 2);
 System.out.println(p1.equals(p2)); // true (сравнение по полям)
 </code></pre>
-<p><strong>Разница:</strong>
-- <strong>Enum</strong>: фиксированный набор singleton'ов.
-- <strong>Record</strong>: неизменяемый контейнер для произвольных данных (может быть множество экземпляров).</p>
+<strong>Разница:</strong>
+<ul>
+<li><strong>Enum</strong>: фиксированный набор singleton'ов.</li><li><strong>Record</strong>: неизменяемый контейнер для произвольных данных (может быть множество экземпляров).</li>
+</ul>
 <h3 id="18-sealed-interface-java-17">18. Что такое sealed interface (Java 17+)</h3>
 <p>Sealed interface — интерфейс с ограниченным набором реализаций:</p>
 <pre><code class="language-java">public sealed interface Expression permits Number, Sum { }

@@ -79,11 +79,10 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="redis">Redis и кэширование</h1>
 <h3 id="1-redis">1. Что такое Redis и почему он быстрый</h3>
 <p><strong>Redis</strong> (REmote DIctionary Server) — in-memory хранилище данных типа «ключ-значение» с расширенными структурами данных. Основные типы: <code>String</code> (строки, счётчики, бинарные данные), <code>Hash</code> (объекты — поля-значения), <code>List</code> (связные списки — очереди, ленты), <code>Set</code> (множества), <code>Sorted Set / ZSet</code> (множество с баллом — рейтинги, лидерборды), <code>Stream</code> (журнал событий), плюс Bitmap, HyperLogLog, Geo.</p>
-<p>Почему быстрый:
-- <strong>Данные в памяти</strong> — нет обращения к диску на каждый запрос (диск используется только для персистентности).
-- <strong>Однопоточное ядро</strong> обработки команд — нет блокировок и переключений контекста на путь запроса (I/O в новых версиях частично многопоточен).
-- <strong>Мультиплексирование I/O</strong> (epoll) — один поток обслуживает десятки тысяч соединений.
-- <strong>Экономичные структуры данных</strong> (SDS-строки, зиплисты/listpack для маленьких коллекций).</p>
+Почему быстрый:
+<ul>
+<li><strong>Данные в памяти</strong> — нет обращения к диску на каждый запрос (диск используется только для персистентности).</li><li><strong>Однопоточное ядро</strong> обработки команд — нет блокировок и переключений контекста на путь запроса (I/O в новых версиях частично многопоточен).</li><li><strong>Мультиплексирование I/O</strong> (epoll) — один поток обслуживает десятки тысяч соединений.</li><li><strong>Экономичные структуры данных</strong> (SDS-строки, зиплисты/listpack для маленьких коллекций).</li>
+</ul>
 <p>Типичная производительность — 100К+ операций в секунду на инстанс. Применение: кэш, сессии, счётчики/лимитеры (rate limiting), распределённые локи, pub/sub, лидерборды. Клиент в Java — <strong>Lettuce</strong> (по умолчанию в Spring Boot, netty-based, потокобезопасен) или <strong>Jedis</strong>.</p>
 <pre><code class="language-java">try (Jedis jedis = pool.getResource()) {
     jedis.setex(&quot;user:42:session&quot;, 3600, json);  // ключ с TTL 1 час
@@ -357,13 +356,11 @@ public void unlock(String key, String owner) {
 }
 </code></pre>
 <p>Тонкости: разблокировка должна проверять <strong>владельца</strong> (Lua-скрипт, как выше) — иначе поток A снимет лок потока B, если тот протух; для долгих операций нужен «продлевающий» поток (watchdog).</p>
-<p><strong>Готовое решение — Redisson:</strong>
+<strong>Готовое решение — Redisson:</strong>
 В продакшене Java-разработчики обычно используют <strong>Redisson</strong> вместо ручного Lua-скрипта. Основные возможности:
-- <strong><code>RLock</code></strong> — простой распределённый лок.
-- <strong>Watchdog</strong> — автоматически продлевает TTL блокировки, пока поток жив. Это предотвращает deadlock, если обработка заняла больше времени, чем TTL.
-- <strong>Reentrant-локи</strong> — тот же поток может заблокировать лок повторно (без deadlock).
-- <strong><code>RReadWriteLock</code></strong> — разделяемая блокировка (чтение) и эксклюзивная (запись).
-- <strong>RedLock</strong> — вариант для кворума (несколько Redis-инстансов).</p>
+<ul>
+<li><strong><code>RLock</code></strong> — простой распределённый лок.</li><li><strong>Watchdog</strong> — автоматически продлевает TTL блокировки, пока поток жив. Это предотвращает deadlock, если обработка заняла больше времени, чем TTL.</li><li><strong>Reentrant-локи</strong> — тот же поток может заблокировать лок повторно (без deadlock).</li><li><strong><code>RReadWriteLock</code></strong> — разделяемая блокировка (чтение) и эксклюзивная (запись).</li><li><strong>RedLock</strong> — вариант для кворума (несколько Redis-инстансов).</li>
+</ul>
 <pre><code class="language-java">// Пример использования Redisson:
 RLock lock = redissonClient.getLock(&quot;order:12345&quot;);
 if (lock.tryLock()) {
@@ -432,18 +429,24 @@ public Product getProduct(Long id) {
     return productRepo.findById(id);  // первый вызов → БД, далее → кэш
 }
 </code></pre>
-<p><strong>Выбор стратегии:</strong>
-| Метод | Когда использовать | Плюсы | Минусы |
-|-------|-------------------|-------|--------|
-| <strong>Eager</strong> | Горячие ключи (известны заранее) | Нет cold start | Потребляет память (все горячие ключи) |
-| <strong>Background</strong> | Периодическое обновление | Данные свежие | Потребляет память, нагрузка на БД |
-| <strong>Lazy</strong> | Неизвестные ключи | Память только для доступных | Cold start на первый запрос |</p>
+<strong>Выбор стратегии:</strong>
+<table>
+<thead>
+<tr><th>Метод</th><th>Когда использовать</th><th>Плюсы</th><th>Минусы</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Eager</strong></td><td>Горячие ключи (известны заранее)</td><td>Нет cold start</td><td>Потребляет память (все горячие ключи)</td></tr>
+<tr><td><strong>Background</strong></td><td>Периодическое обновление</td><td>Данные свежие</td><td>Потребляет память, нагрузка на БД</td></tr>
+<tr><td><strong>Lazy</strong></td><td>Неизвестные ключи</td><td>Память только для доступных</td><td>Cold start на первый запрос</td></tr>
+</tbody>
+</table>
 <p><strong>Вывод:</strong> Cache Warming — это Eager (горячие ключи при старте), Background (периодическое обновление) или Lazy (первый запрос). Eager устраняет cold start, но потребляет память. Background сохраняет свежесть данных. Lazy экономит память (только доступные ключи), но не решает проблему cold start.</p>
 <h3 id="16-ttl-trade-off-freshness-hit-rate">16. Как выбрать TTL для кэша: trade-off между freshness и hit rate</h3>
 <p><strong>TTL (Time-To-Live)</strong> — это время, в течение которого ключ живёт в кэше. Выбор TTL — баланс между <strong>актуальностью данных (freshness)</strong> и <strong>нагрузкой на БД (hit rate)</strong>.</p>
-<p><strong>Trade-off:</strong>
-- <strong>Короткий TTL</strong> (например, 1 минута): данные свежие, но hit rate низкий, нагрузка на БД высокая.
-- <strong>Длинный TTL</strong> (например, 1 час): hit rate высокий, но данные могут быть устаревшими.</p>
+<strong>Trade-off:</strong>
+<ul>
+<li><strong>Короткий TTL</strong> (например, 1 минута): данные свежие, но hit rate низкий, нагрузка на БД высокая.</li><li><strong>Длинный TTL</strong> (например, 1 час): hit rate высокий, но данные могут быть устаревшими.</li>
+</ul>
 <strong>Как выбрать TTL:</strong>
 
 <ol>
@@ -455,14 +458,19 @@ public Product getProduct(Long id) {
    - Низкая (read-heavy) → длинный TTL (1 час).
    - Высокая (write-heavy) → короткий TTL (1 минута).</li>
 </ol>
-<p><strong>Примеры:</strong>
-| Ключ | TTL | Почему |
-|------|-----|--------|
-| Описание товара | 1 час | Редко меняется, низкая критичность |
-| Цена / остаток | 1 минута | Часто меняется, высокая критичность |
-| Профиль пользователя | 30 минут | Иногда меняется, средняя критичность |
-| Сессия | 30 минут | Неактивность пользователя |
-| Справочные данные (страны) | 24 часа | Почти никогда не меняются |</p>
+<strong>Примеры:</strong>
+<table>
+<thead>
+<tr><th>Ключ</th><th>TTL</th><th>Почему</th></tr>
+</thead>
+<tbody>
+<tr><td>Описание товара</td><td>1 час</td><td>Редко меняется, низкая критичность</td></tr>
+<tr><td>Цена / остаток</td><td>1 минута</td><td>Часто меняется, высокая критичность</td></tr>
+<tr><td>Профиль пользователя</td><td>30 минут</td><td>Иногда меняется, средняя критичность</td></tr>
+<tr><td>Сессия</td><td>30 минут</td><td>Неактивность пользователя</td></tr>
+<tr><td>Справочные данные (страны)</td><td>24 часа</td><td>Почти никогда не меняются</td></tr>
+</tbody>
+</table>
 <p><strong>Jitter (дрожание):</strong>
 Если 10 000 ключей созданы одновременно с TTL = 1 час, они все истекут одновременно, вызвав лавину запросов к БД (Cache Stampede). Решение — добавить случайную величину к TTL при записи.</p>
 <pre><code class="language-java">// Без jitter: все ключи истекают одновременно → stampede.
@@ -475,21 +483,26 @@ int ttl = 3600 + ThreadLocalRandom.current().nextInt(600);  // 1 час + 0–10
 <p><strong>Вывод:</strong> TTL зависит от волатильности данных, бизнес-требований и нагрузки на БД. Короткий TTL = свежие данные (но низкий hit rate). Длинный TTL = высокий hit rate (но устаревшие данные). Jitter предотвращает синхронное истечение ключей.</p>
 <h3 id="17-redis-memory-pressure-eviction-policies">17. Как Redis справляется с memory pressure: eviction policies</h3>
 <p><strong>Memory pressure</strong> — ситуация, когда память Redis заполнена, и нужно освободить место, выбросив часть ключей.</p>
-<p><strong>Eviction policies (политики выброса):</strong>
-| Политика | Описание |
-|-----------|----------|
-| <code>noeviction</code> | Не выбрасывать (новые записи → ошибка) |
-| <code>allkeys-lru</code> | Выбросить LRU (least recently used) из всех ключей |
-| <code>allkeys-lfu</code> | Выбросить LFU (least frequently used) из всех ключей |
-| <code>allkeys-random</code> | Выбросить случайный ключ из всех ключей |
-| <code>volatile-lru</code> | Выбросить LRU из ключей с TTL |
-| <code>volatile-lfu</code> | Выбросить LFU из ключей с TTL |
-| <code>volatile-random</code> | Выбросить случайный ключ из ключей с TTL |
-| <code>volatile-ttl</code> | Выбросить ключ с минимальным TTL из ключей с TTL |</p>
-<p><strong>Как выбрать политику:</strong>
-- <strong>Кэш</strong> (все ключи — кэш) → <code>allkeys-lru</code> (или <code>allkeys-lfu</code>).
-- <strong>Сессии</strong> (ключи с TTL) → <code>volatile-lru</code> (или <code>volatile-lfu</code>).
-- <strong>Критичные данные</strong> (нельзя выбрасывать) → <code>noeviction</code> (но новые записи будут ошибкой).</p>
+<strong>Eviction policies (политики выброса):</strong>
+<table>
+<thead>
+<tr><th>Политика</th><th>Описание</th></tr>
+</thead>
+<tbody>
+<tr><td><code>noeviction</code></td><td>Не выбрасывать (новые записи → ошибка)</td></tr>
+<tr><td><code>allkeys-lru</code></td><td>Выбросить LRU (least recently used) из всех ключей</td></tr>
+<tr><td><code>allkeys-lfu</code></td><td>Выбросить LFU (least frequently used) из всех ключей</td></tr>
+<tr><td><code>allkeys-random</code></td><td>Выбросить случайный ключ из всех ключей</td></tr>
+<tr><td><code>volatile-lru</code></td><td>Выбросить LRU из ключей с TTL</td></tr>
+<tr><td><code>volatile-lfu</code></td><td>Выбросить LFU из ключей с TTL</td></tr>
+<tr><td><code>volatile-random</code></td><td>Выбросить случайный ключ из ключей с TTL</td></tr>
+<tr><td><code>volatile-ttl</code></td><td>Выбросить ключ с минимальным TTL из ключей с TTL</td></tr>
+</tbody>
+</table>
+<strong>Как выбрать политику:</strong>
+<ul>
+<li><strong>Кэш</strong> (все ключи — кэш) → <code>allkeys-lru</code> (или <code>allkeys-lfu</code>).</li><li><strong>Сессии</strong> (ключи с TTL) → <code>volatile-lru</code> (или <code>volatile-lfu</code>).</li><li><strong>Критичные данные</strong> (нельзя выбрасывать) → <code>noeviction</code> (но новые записи будут ошибкой).</li>
+</ul>
 <p><strong>Настройка:</strong></p>
 <pre><code class="language-bash"># В конфигурации Redis:
 maxmemory 1gb
@@ -499,9 +512,10 @@ maxmemory-policy allkeys-lru
 redis:
   command: redis-server --maxmemory 1gb --maxmemory-policy allkeys-lru
 </code></pre>
-<p><strong>LRU vs LFU:</strong>
-- <strong>LRU</strong> (Least Recently Used): выбрасывает ключ, который не использовался давно. Проще (O(1)), но может выбросить ключ, который используется редко, но последне.
-- <strong>LFU</strong> (Least Frequently Used): выбрасывает ключ, который используется редко. Точнее (учитывает частоту использования), но сложнее (нужно отслеживать счётчики).</p>
+<strong>LRU vs LFU:</strong>
+<ul>
+<li><strong>LRU</strong> (Least Recently Used): выбрасывает ключ, который не использовался давно. Проще (O(1)), но может выбросить ключ, который используется редко, но последне.</li><li><strong>LFU</strong> (Least Frequently Used): выбрасывает ключ, который используется редко. Точнее (учитывает частоту использования), но сложнее (нужно отслеживать счётчики).</li>
+</ul>
 <p><strong>Вывод:</strong> При memory pressure Redis применяет eviction policy. Для кэша — <code>allkeys-lru</code> (или <code>allkeys-lfu</code>). Для сессий (ключи с TTL) — <code>volatile-lru</code>. Для критичных данных — <code>noeviction</code> (но записи будут ошибкой). LRU проще, LFU точнее.</p>
 <h3 id="18-redis-streams">18. Как работать с Redis Streams и когда их использовать</h3>
 <p><strong>Redis Streams</strong> — это append-only log (журнал), похожий на Kafka, но работающий в памяти.</p>
@@ -522,10 +536,10 @@ List&lt;Map&lt;String, String&gt;&gt; messages = jedis.xread(
     new String[]{&quot;orders&quot;, &quot;&gt;&quot;}
 );
 </code></pre>
-<p><strong>Consumer groups:</strong>
-- <code>XGROUP CREATE stream group $</code> — создать группу.
-- <code>XREADGROUP GROUP group consumer &gt;</code> — прочитать сообщения.
-- <code>XACK stream group consumer message_id</code> — подтвердить доставку.</p>
+<strong>Consumer groups:</strong>
+<ul>
+<li><code>XGROUP CREATE stream group $</code> — создать группу.</li><li><code>XREADGROUP GROUP group consumer &gt;</code> — прочитать сообщения.</li><li><code>XACK stream group consumer message_id</code> — подтвердить доставку.</li>
+</ul>
 <p><strong>Вывод:</strong> Redis Streams — это лёгкое месседжирование (не Kafka). Consumer groups позволяют N потребителям читать один stream. At-least-once delivery (сообщение не теряется). В памяти (быстрее Kafka, но без персистентности).</p>
 <h3 id="19-redis-pipeline-batching">19. Как оптимизировать Redis pipeline и batching</h3>
 <p><strong>Pipeline</strong> — это механизм, который группирует N команд в один round-trip (вместо N отдельных запросов).</p>
@@ -542,24 +556,25 @@ for (int i = 0; i &lt; 1000; i++) {
 }
 p.sync();  // 1 round-trip
 </code></pre>
-<p><strong>Batching:</strong>
-- Партия из N команд → 1 запрос.
-- Ответ: N результатов (но 1 round-trip).</p>
-<p><strong>Когда использовать:</strong>
-- <strong>Bulk load</strong> — загрузка 1000+ ключей.
-- <strong>Fan-out</strong> — N ключей → 1 запрос в БД.
-- <strong>Низкая задержка</strong> — когда latency &lt; 1 мс критична.</p>
-<p><strong>Ограничения:</strong>
-- <strong>Память:</strong> pipeline буферизует команды в памяти.
-- <strong>Порядок:</strong> команды выполняются в порядке FIFO (порядок сохранён).
-- <strong>Обработка ошибок:</strong> если одна команда в batch упадёт — нужно обрабатывать ошибки или делать retry.</p>
+<strong>Batching:</strong>
+<ul>
+<li>Партия из N команд → 1 запрос.</li><li>Ответ: N результатов (но 1 round-trip).</li>
+</ul>
+<strong>Когда использовать:</strong>
+<ul>
+<li><strong>Bulk load</strong> — загрузка 1000+ ключей.</li><li><strong>Fan-out</strong> — N ключей → 1 запрос в БД.</li><li><strong>Низкая задержка</strong> — когда latency &lt; 1 мс критична.</li>
+</ul>
+<strong>Ограничения:</strong>
+<ul>
+<li><strong>Память:</strong> pipeline буферизует команды в памяти.</li><li><strong>Порядок:</strong> команды выполняются в порядке FIFO (порядок сохранён).</li><li><strong>Обработка ошибок:</strong> если одна команда в batch упадёт — нужно обрабатывать ошибки или делать retry.</li>
+</ul>
 <p><strong>Вывод:</strong> Pipeline — это batch команд → 1 round-trip (вместо N). Используется для bulk load, fan-out, низкой задержки. Ограничения: память (буфер), порядок (FIFO), обработка ошибок (1 ошибка → retry).</p>
 <h3 id="20-redis-kubernetes-statefulset-persistence">20. Как настроить Redis в Kubernetes: StatefulSet, persistence</h3>
 <p><strong>K8s + Redis</strong> — это StatefulSet (stateful-сервис) + PVC (persistent volume claim) + headless service (DNS).</p>
-<p><strong>StatefulSet</strong> обеспечивает:
-- <strong>Стабильный сетевой идентификатор</strong> (например, <code>redis-0</code>, <code>redis-1</code>, <code>redis-2</code>).
-- <strong>Стабильное хранилище</strong> (PVC на каждый под).
-- <strong>Порядковый деплой</strong> (redis-0 → redis-1 → redis-2).</p>
+<strong>StatefulSet</strong> обеспечивает:
+<ul>
+<li><strong>Стабильный сетевой идентификатор</strong> (например, <code>redis-0</code>, <code>redis-1</code>, <code>redis-2</code>).</li><li><strong>Стабильное хранилище</strong> (PVC на каждый под).</li><li><strong>Порядковый деплой</strong> (redis-0 → redis-1 → redis-2).</li>
+</ul>
 <p><strong>Пример:</strong></p>
 <pre><code class="language-yaml">apiVersion: apps/v1
 kind: StatefulSet
@@ -594,10 +609,10 @@ spec:
         requests:
           storage: 10Gi
 </code></pre>
-<p><strong>PVC (Persistent Volume Claim):</strong>
-- <strong>Хранилище:</strong> 10Gi (например, EBS в AWS).
-- <strong>Режим доступа:</strong> ReadWriteOnce (1 под → 1 PVC).
-- <strong>Retain:</strong> данные сохраняются после удаления пода.</p>
+<strong>PVC (Persistent Volume Claim):</strong>
+<ul>
+<li><strong>Хранилище:</strong> 10Gi (например, EBS в AWS).</li><li><strong>Режим доступа:</strong> ReadWriteOnce (1 под → 1 PVC).</li><li><strong>Retain:</strong> данные сохраняются после удаления пода.</li>
+</ul>
 <p><strong>Service (headless):</strong></p>
 <pre><code class="language-yaml">apiVersion: v1
 kind: Service
@@ -629,9 +644,10 @@ spec:
 <p><strong>Вывод:</strong> K8s + Redis — это StatefulSet (стабильный идентификатор, хранилище) + PVC (персистентный том) + headless service (DNS). Sentinel обеспечивает high availability. Retain — данные сохраняются после удаления пода.</p>
 <h3 id="21-l1-caffeine-l2-redis">21. Паттерн двухуровневого кэширования (L1 Caffeine + L2 Redis)</h3>
 <p>В high-load системах поход в Redis (даже локальный) — это сетевой вызов (network hop), который добавляет задержку 1–5 мс. При огромном RPS это становится узким местом.</p>
-<p><strong>Решение:</strong> Комбинация локального in-memory кэша (L1) и распределённого (L2).
-- <strong>L1 (Caffeine):</strong> хранит данные 5–10 секунд. Защищает от микро-всплесков и многократных запросов одного и того же объекта в рамках одного JVM.
-- <strong>L2 (Redis):</strong> хранит данные 5–10 минут. Обеспечивает согласованность между разными инстансами приложения.</p>
+<strong>Решение:</strong> Комбинация локального in-memory кэша (L1) и распределённого (L2).
+<ul>
+<li><strong>L1 (Caffeine):</strong> хранит данные 5–10 секунд. Защищает от микро-всплесков и многократных запросов одного и того же объекта в рамках одного JVM.</li><li><strong>L2 (Redis):</strong> хранит данные 5–10 минут. Обеспечивает согласованность между разными инстансами приложения.</li>
+</ul>
 <strong>Как работает:</strong>
 
 <ol>

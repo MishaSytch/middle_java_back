@@ -95,10 +95,10 @@ flowchart LR
     class B n3
 </pre>
 <h3 id="2">2. Какие категории паттернов существуют</h3>
-<p>Классическая классификация GoF делит паттерны на три категории:
-- <strong>Порождающие (Creational)</strong>: отвечают за механизмы создания объектов, скрывая логику инстанцирования. Примеры: Singleton, Factory Method, Abstract Factory, Builder, Prototype.
-- <strong>Структурные (Structural)</strong>: описывают способы композиции классов и объектов для образования более крупных структур. Примеры: Adapter, Decorator, Facade, Composite, Proxy, Bridge, Flyweight.
-- <strong>Поведенческие (Behavioral)</strong>: определяют взаимодействие между объектами и распределение обязанностей. Примеры: Strategy, Observer, Command, State, Template Method, Iterator, Chain of Responsibility, Mediator, Visitor, Memento.</p>
+Классическая классификация GoF делит паттерны на три категории:
+<ul>
+<li><strong>Порождающие (Creational)</strong>: отвечают за механизмы создания объектов, скрывая логику инстанцирования. Примеры: Singleton, Factory Method, Abstract Factory, Builder, Prototype.</li><li><strong>Структурные (Structural)</strong>: описывают способы композиции классов и объектов для образования более крупных структур. Примеры: Adapter, Decorator, Facade, Composite, Proxy, Bridge, Flyweight.</li><li><strong>Поведенческие (Behavioral)</strong>: определяют взаимодействие между объектами и распределение обязанностей. Примеры: Strategy, Observer, Command, State, Template Method, Iterator, Chain of Responsibility, Mediator, Visitor, Memento.</li>
+</ul>
 <p>Отдельно выделяют <strong>архитектурные паттерны</strong> (MVC, CQRS, Event Sourcing, Saga) и <strong>антипаттерны</strong>.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
@@ -176,12 +176,10 @@ flowchart LR
     class I n2
 </pre>
 <h3 id="4-singleton">4. Как реализовать потокобезопасный Singleton</h3>
-<p>Несколько способов:
-- <strong>Eager initialization</strong> (жадная инициализация): статическое <code>final</code>-поле инициализируется при загрузке класса. Потокобезопасно, но экземпляр создаётся даже если не нужен.
-- <strong>Synchronized <code>getInstance()</code></strong>: просто, но синхронизация на каждом вызове — накладно.
-- <strong>Double-checked locking</strong> с <code>volatile</code>: эффективно, но требует аккуратности.
-- <strong>Bill Pugh (holder class)</strong>: статический вложенный класс-держатель — ленивая и потокобезопасная инициализация за счёт гарантий загрузки классов JVM. Один из лучших подходов.
-- <strong>Enum Singleton</strong>: самый надёжный — защищён от рефлексии, сериализации, потокобезопасен «из коробки». Рекомендуется Джошуа Блохом.</p>
+Несколько способов:
+<ul>
+<li><strong>Eager initialization</strong> (жадная инициализация): статическое <code>final</code>-поле инициализируется при загрузке класса. Потокобезопасно, но экземпляр создаётся даже если не нужен.</li><li><strong>Synchronized <code>getInstance()</code></strong>: просто, но синхронизация на каждом вызове — накладно.</li><li><strong>Double-checked locking</strong> с <code>volatile</code>: эффективно, но требует аккуратности.</li><li><strong>Bill Pugh (holder class)</strong>: статический вложенный класс-держатель — ленивая и потокобезопасная инициализация за счёт гарантий загрузки классов JVM. Один из лучших подходов.</li><li><strong>Enum Singleton</strong>: самый надёжный — защищён от рефлексии, сериализации, потокобезопасен «из коробки». Рекомендуется Джошуа Блохом.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
     A[Eager initialization] --&gt; S[Потокобезопасный Singleton]
@@ -312,12 +310,10 @@ flowchart TB
     class AF n8
 </pre>
 <h3 id="8-builder">8. Когда использовать Builder</h3>
-<p>Паттерн <strong>Builder</strong> стоит использовать, когда:
-- У объекта <strong>много параметров</strong> (особенно опциональных), и телескопические конструкторы становятся нечитаемыми.
-- Нужно строить объект <strong>пошагово</strong>, с возможностью проверить инварианты перед созданием.
-- Требуется создавать <strong>неизменяемые (immutable)</strong> объекты со множеством полей: Builder накапливает значения, а <code>build()</code> создаёт финальный объект.
-- Один и тот же процесс конструирования должен порождать <strong>разные представления</strong> объекта.
-- Нужна <strong>читаемость</strong> кода создания: <code>new Pizza.Builder().size(LARGE).cheese(true).build()</code>.</p>
+Паттерн <strong>Builder</strong> стоит использовать, когда:
+<ul>
+<li>У объекта <strong>много параметров</strong> (особенно опциональных), и телескопические конструкторы становятся нечитаемыми.</li><li>Нужно строить объект <strong>пошагово</strong>, с возможностью проверить инварианты перед созданием.</li><li>Требуется создавать <strong>неизменяемые (immutable)</strong> объекты со множеством полей: Builder накапливает значения, а <code>build()</code> создаёт финальный объект.</li><li>Один и тот же процесс конструирования должен порождать <strong>разные представления</strong> объекта.</li><li>Нужна <strong>читаемость</strong> кода создания: <code>new Pizza.Builder().size(LARGE).cheese(true).build()</code>.</li>
+</ul>
 <p>Не стоит использовать Builder для простых объектов с 1–3 полями — это избыточно.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -332,10 +328,10 @@ flowchart LR
     class P n2
 </pre>
 <h3 id="9-prototype-pattern">9. Что такое Prototype pattern</h3>
-<p><strong>Prototype (Прототип)</strong> — порождающий паттерн, при котором создание новых объектов происходит <strong>путём клонирования существующего экземпляра (прототипа)</strong>, а не через <code>new</code>. В Java реализуется через интерфейс <code>Cloneable</code> и метод <code>clone()</code> (или через конструктор копирования / фабрику копий). Полезен, когда:
-- Создание объекта «с нуля» дорого (много вычислений, обращений к БД).
-- Нужно создать объект, повторяющий состояние существующего, с небольшими изменениями.
-- Система должна быть независима от способа создания своих объектов.</p>
+<strong>Prototype (Прототип)</strong> — порождающий паттерн, при котором создание новых объектов происходит <strong>путём клонирования существующего экземпляра (прототипа)</strong>, а не через <code>new</code>. В Java реализуется через интерфейс <code>Cloneable</code> и метод <code>clone()</code> (или через конструктор копирования / фабрику копий). Полезен, когда:
+<ul>
+<li>Создание объекта «с нуля» дорого (много вычислений, обращений к БД).</li><li>Нужно создать объект, повторяющий состояние существующего, с небольшими изменениями.</li><li>Система должна быть независима от способа создания своих объектов.</li>
+</ul>
 <p>Важно различать <strong>shallow copy</strong> (по умолчанию <code>Object.clone()</code>) и <strong>deep copy</strong> (требует ручной реализации для вложенных объектов).</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -349,11 +345,10 @@ flowchart LR
     class C2 n1
 </pre>
 <h3 id="10-strategy">10. Когда использовать Strategy</h3>
-<p>Паттерн <strong>Strategy</strong> стоит использовать, когда:
-- Есть <strong>несколько взаимозаменяемых алгоритмов</strong> решения одной задачи, и нужно выбирать один во время выполнения.
-- Нужно избавиться от большого <code>if/else</code> или <code>switch</code> по типу поведения.
-- Требуется <strong>инкапсулировать</strong> алгоритмы в отдельные классы, чтобы их можно было независимо тестировать и развивать.
-- Нужно менять поведение объекта <strong>динамически</strong> без изменения его класса.</p>
+Паттерн <strong>Strategy</strong> стоит использовать, когда:
+<ul>
+<li>Есть <strong>несколько взаимозаменяемых алгоритмов</strong> решения одной задачи, и нужно выбирать один во время выполнения.</li><li>Нужно избавиться от большого <code>if/else</code> или <code>switch</code> по типу поведения.</li><li>Требуется <strong>инкапсулировать</strong> алгоритмы в отдельные классы, чтобы их можно было независимо тестировать и развивать.</li><li>Нужно менять поведение объекта <strong>динамически</strong> без изменения его класса.</li>
+</ul>
 <p>Пример: различные стратегии скидок, алгоритмы сортировки, способы оплаты. В Java часто реализуется через интерфейс + несколько реализаций, которые внедряются через конструктор (композиция).</p>
 <p><strong>Как реализовать Strategy в Spring без if/else (Map Injection):</strong></p>
 <p>Классическая проблема Strategy: как выбрать нужную стратегию без длинного <code>if/else</code> или <code>switch</code>? В Spring это элегантно решается внедрением коллекции или Map стратегий.</p>
@@ -409,11 +404,10 @@ flowchart LR
     class S3 n2
 </pre>
 <h3 id="11-observer-java">11. Как реализован Observer в Java</h3>
-<p>Паттерн <strong>Observer</strong> реализован в Java несколькими способами:
-- <strong>Классический (устаревший)</strong>: класс <code>java.util.Observable</code> и интерфейс <code>java.util.Observer</code> (deprecated с Java 9).
-- <strong>События и слушатели (Listener)</strong>: стандартный подход в Swing/AWT (<code>ActionListener</code>, <code>MouseListener</code> и т.д.) — субъект хранит список слушателей и вызывает их методы при событии.
-- <strong><code>java.beans.PropertyChangeListener</code> / <code>PropertyChangeSupport</code></strong>: для уведомления об изменении свойств бина.
-- <strong>Реактивные библиотеки</strong>: RxJava (<code>Observable</code>, <code>Flowable</code>), Project Reactor (<code>Flux</code>, <code>Mono</code>), <code>java.util.concurrent.Flow</code> (Java 9+, Reactive Streams) — современные реализации с поддержкой backpressure.</p>
+Паттерн <strong>Observer</strong> реализован в Java несколькими способами:
+<ul>
+<li><strong>Классический (устаревший)</strong>: класс <code>java.util.Observable</code> и интерфейс <code>java.util.Observer</code> (deprecated с Java 9).</li><li><strong>События и слушатели (Listener)</strong>: стандартный подход в Swing/AWT (<code>ActionListener</code>, <code>MouseListener</code> и т.д.) — субъект хранит список слушателей и вызывает их методы при событии.</li><li><strong><code>java.beans.PropertyChangeListener</code> / <code>PropertyChangeSupport</code></strong>: для уведомления об изменении свойств бина.</li><li><strong>Реактивные библиотеки</strong>: RxJava (<code>Observable</code>, <code>Flowable</code>), Project Reactor (<code>Flux</code>, <code>Mono</code>), <code>java.util.concurrent.Flow</code> (Java 9+, Reactive Streams) — современные реализации с поддержкой backpressure.</li>
+</ul>
 <p><strong>В Spring:</strong> Observer реализован через <code>ApplicationEventPublisher</code> и <code>@EventListener</code>. Это позволяет публиковать события внутри приложения и обрабатывать их в отдельных слушателях, не создавая жёсткой связи между компонентами.</p>
 <p>Суть одна: субъект (subject) хранит коллекцию наблюдателей (observers) и при изменении состояния уведомляет их, вызывая общий метод.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
@@ -429,11 +423,10 @@ flowchart LR
     class O3 n1
 </pre>
 <h3 id="12-decorator">12. В чём преимущество Decorator перед наследованием</h3>
-<p><strong>Decorator</strong> оборачивает объект в другой объект того же интерфейса, добавляя поведение <strong>динамически, во время выполнения</strong>, путём композиции. Преимущества перед наследованием:
-- <strong>Гибкость во время выполнения</strong>: можно комбинировать декораторы в любом порядке и количестве, а наследование фиксируется на этапе компиляции.
-- <strong>Избежание «взрыва классов»</strong>: для N независимых расширений наследование требует до 2^N подклассов; декораторы комбинируются.
-- <strong>Соблюдение SRP и OCP</strong>: каждое расширение — отдельный класс, не затрагивающий другие.
-- <strong>Отсутствие жёсткой связи</strong> с конкретным родителем.</p>
+<strong>Decorator</strong> оборачивает объект в другой объект того же интерфейса, добавляя поведение <strong>динамически, во время выполнения</strong>, путём композиции. Преимущества перед наследованием:
+<ul>
+<li><strong>Гибкость во время выполнения</strong>: можно комбинировать декораторы в любом порядке и количестве, а наследование фиксируется на этапе компиляции.</li><li><strong>Избежание «взрыва классов»</strong>: для N независимых расширений наследование требует до 2^N подклассов; декораторы комбинируются.</li><li><strong>Соблюдение SRP и OCP</strong>: каждое расширение — отдельный класс, не затрагивающий другие.</li><li><strong>Отсутствие жёсткой связи</strong> с конкретным родителем.</li>
+</ul>
 <p>Классический пример в Java — потоки ввода-вывода: <code>new BufferedReader(new InputStreamReader(new FileInputStream(...)))</code>.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -450,9 +443,10 @@ flowchart LR
     class C1 n3
 </pre>
 <h3 id="13-state-strategy">13. В чём разница между State и Strategy</h3>
-<p>Структурно паттерны очень похожи (интерфейс + несколько реализаций, делегирование), но <strong>намерения разные</strong>:
-- <strong>Strategy</strong>: клиент <strong>явно выбирает</strong> алгоритм и передаёт его объекту. Стратегии <strong>не знают друг о друге</strong> и обычно <strong>не меняют себя</strong> — выбор делает внешний код. Цель — взаимозаменяемость алгоритмов.
-- <strong>State</strong>: объект <strong>сам меняет своё поведение</strong> при изменении внутреннего состояния, переключаясь между реализациями. Состояния <strong>знают друг о друге</strong> и могут инициировать переходы (<code>context.setState(new NextState())</code>). Цель — моделирование конечного автомата.</p>
+Структурно паттерны очень похожи (интерфейс + несколько реализаций, делегирование), но <strong>намерения разные</strong>:
+<ul>
+<li><strong>Strategy</strong>: клиент <strong>явно выбирает</strong> алгоритм и передаёт его объекту. Стратегии <strong>не знают друг о друге</strong> и обычно <strong>не меняют себя</strong> — выбор делает внешний код. Цель — взаимозаменяемость алгоритмов.</li><li><strong>State</strong>: объект <strong>сам меняет своё поведение</strong> при изменении внутреннего состояния, переключаясь между реализациями. Состояния <strong>знают друг о друге</strong> и могут инициировать переходы (<code>context.setState(new NextState())</code>). Цель — моделирование конечного автомата.</li>
+</ul>
 <p>Кратко: в Strategy переходы управляются извне, в State — изнутри (самими состояниями).</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
@@ -483,14 +477,10 @@ flowchart TB
     class ST n4
 </pre>
 <h3 id="14-proxy">14. Какие типы Proxy существуют</h3>
-<p><strong>Proxy (Заместитель)</strong> — структурный паттерн, предоставляющий объект-заместитель, контролирующий доступ к исходному объекту. Типы:
-- <strong>Virtual Proxy (виртуальный)</strong>: откладывает создание «тяжёлого» объекта до первого обращения (ленивая инициализация).
-- <strong>Remote Proxy (удалённый)</strong>: представляет объект, находящийся в другом адресном пространстве (RMI, gRPC-стабы).
-- <strong>Protection Proxy (защитный)</strong>: контролирует доступ на основе прав (проверка авторизации перед вызовом).
-- <strong>Smart Reference / Caching Proxy</strong>: добавляет дополнительную логику при обращении (кэширование, подсчёт ссылок, логирование).
-- <strong>Copy-on-Write Proxy</strong>: откладывает копирование до момента записи.
-- <strong>Logging Proxy</strong>: логирует вызовы.
-- <strong>Firewall Proxy</strong>: фильтрует запросы.</p>
+<strong>Proxy (Заместитель)</strong> — структурный паттерн, предоставляющий объект-заместитель, контролирующий доступ к исходному объекту. Типы:
+<ul>
+<li><strong>Virtual Proxy (виртуальный)</strong>: откладывает создание «тяжёлого» объекта до первого обращения (ленивая инициализация).</li><li><strong>Remote Proxy (удалённый)</strong>: представляет объект, находящийся в другом адресном пространстве (RMI, gRPC-стабы).</li><li><strong>Protection Proxy (защитный)</strong>: контролирует доступ на основе прав (проверка авторизации перед вызовом).</li><li><strong>Smart Reference / Caching Proxy</strong>: добавляет дополнительную логику при обращении (кэширование, подсчёт ссылок, логирование).</li><li><strong>Copy-on-Write Proxy</strong>: откладывает копирование до момента записи.</li><li><strong>Logging Proxy</strong>: логирует вызовы.</li><li><strong>Firewall Proxy</strong>: фильтрует запросы.</li>
+</ul>
 <p>В Java Proxy реализуется через <strong>JDK Dynamic Proxy</strong> (для интерфейсов) или <strong>CGLIB</strong> (для классов); Spring AOP использует оба механизма.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -504,10 +494,10 @@ flowchart LR
     class R n2
 </pre>
 <h3 id="15-iterator-pattern">15. Что такое Iterator pattern</h3>
-<p><strong>Iterator (Итератор)</strong> — поведенческий паттерн, предоставляющий <strong>способ последовательного обхода элементов коллекции</strong> без раскрытия её внутреннего представления. Выносит логику обхода в отдельный объект-итератор с методами <code>hasNext()</code> и <code>next()</code> (и опционально <code>remove()</code>). Позволяет:
-- Обходить разные структуры данных единообразно.
-- Иметь <strong>несколько независимых итераторов</strong> для одной коллекции.
-- Менять внутреннюю реализацию коллекции, не затрагивая клиентский код.</p>
+<strong>Iterator (Итератор)</strong> — поведенческий паттерн, предоставляющий <strong>способ последовательного обхода элементов коллекции</strong> без раскрытия её внутреннего представления. Выносит логику обхода в отдельный объект-итератор с методами <code>hasNext()</code> и <code>next()</code> (и опционально <code>remove()</code>). Позволяет:
+<ul>
+<li>Обходить разные структуры данных единообразно.</li><li>Иметь <strong>несколько независимых итераторов</strong> для одной коллекции.</li><li>Менять внутреннюю реализацию коллекции, не затрагивая клиентский код.</li>
+</ul>
 <p>В Java это интерфейсы <code>java.util.Iterator</code> и <code>java.lang.Iterable</code>; все коллекции Collection Framework поддерживают итерацию, в том числе через <code>for-each</code>.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -522,20 +512,10 @@ flowchart LR
     class A n2
 </pre>
 <h3 id="16">16. Какие антипаттерны вы знаете</h3>
-<p><strong>Антипаттерн</strong> — это распространённое, но <strong>ошибочное</strong> решение, которое выглядит как паттерн, но приводит к проблемам. Основные:
-- <strong>God Object (Божественный объект)</strong>: класс, который «знает и делает всё», нарушает SRP.
-- <strong>Spaghetti Code</strong>: запутанный код без структуры, с запутанными переходами и зависимостями.
-- <strong>Copy-Paste Programming</strong>: дублирование кода вместо переиспользования; нарушает DRY.
-- <strong>Magic Numbers / Strings</strong>: «магические» константы без объяснения.
-- <strong>Anemic Domain Model</strong>: классы данных без логики, вся логика вынесена в сервисы — нарушает инкапсуляцию.
-- <strong>Singleton (как антипаттерн)</strong>: при чрезмерном использовании превращается в глобальное состояние.
-- <strong>Golden Hammer</strong>: применение одного любимого инструмента/подхода ко всем задачам.
-- <strong>Premature Optimization</strong>: оптимизация до профилирования, в ущерб читаемости.
-- <strong>Big Ball of Mud</strong>: система без чёткой архитектуры, всё связано со всем.
-- <strong>Lava Flow</strong>: мёртвый/устаревший код, который боятся удалить.
-- <strong>Cargo Cult Programming</strong>: копирование кода/ритуалов без понимания, зачем они нужны.
-- <strong>Shotgun Surgery</strong>: одно изменение требует правок во множестве мест (признак плохой связанности).
-- <strong>Feature Envy</strong>: метод больше интересуется данными другого класса, чем своего.</p>
+<strong>Антипаттерн</strong> — это распространённое, но <strong>ошибочное</strong> решение, которое выглядит как паттерн, но приводит к проблемам. Основные:
+<ul>
+<li><strong>God Object (Божественный объект)</strong>: класс, который «знает и делает всё», нарушает SRP.</li><li><strong>Spaghetti Code</strong>: запутанный код без структуры, с запутанными переходами и зависимостями.</li><li><strong>Copy-Paste Programming</strong>: дублирование кода вместо переиспользования; нарушает DRY.</li><li><strong>Magic Numbers / Strings</strong>: «магические» константы без объяснения.</li><li><strong>Anemic Domain Model</strong>: классы данных без логики, вся логика вынесена в сервисы — нарушает инкапсуляцию.</li><li><strong>Singleton (как антипаттерн)</strong>: при чрезмерном использовании превращается в глобальное состояние.</li><li><strong>Golden Hammer</strong>: применение одного любимого инструмента/подхода ко всем задачам.</li><li><strong>Premature Optimization</strong>: оптимизация до профилирования, в ущерб читаемости.</li><li><strong>Big Ball of Mud</strong>: система без чёткой архитектуры, всё связано со всем.</li><li><strong>Lava Flow</strong>: мёртвый/устаревший код, который боятся удалить.</li><li><strong>Cargo Cult Programming</strong>: копирование кода/ритуалов без понимания, зачем они нужны.</li><li><strong>Shotgun Surgery</strong>: одно изменение требует правок во множестве мест (признак плохой связанности).</li><li><strong>Feature Envy</strong>: метод больше интересуется данными другого класса, чем своего.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
     AP[Антипаттерн] --&gt; G[God Object]
@@ -558,10 +538,10 @@ flowchart LR
 </pre>
 <h3 id="17-cqrs-command-query-responsibility-segregation">17. Что такое CQRS (Command Query Responsibility Segregation)</h3>
 <p><strong>Проблема:</strong> одна модель для чтения и записи приводит к аномалиям и сложностям оптимизации.</p>
-<p><strong>Решение:</strong>
-- <strong>Command</strong> — запись (CommandHandler)
-- <strong>Query</strong> — чтение (QueryHandler)
-- <strong>Разные модели</strong> — Command model и Query model</p>
+<strong>Решение:</strong>
+<ul>
+<li><strong>Command</strong> — запись (CommandHandler)</li><li><strong>Query</strong> — чтение (QueryHandler)</li><li><strong>Разные модели</strong> — Command model и Query model</li>
+</ul>
 <p><strong>Важно:</strong> CQRS <strong>не обязательно</strong> подразумевает Event Sourcing или разные базы данных. Это может быть просто разделение моделей чтения и записи в рамках одного монолита для оптимизации запросов. Например, Command Model — нормализованная схема для записи, Query Model — денормализованная схема для чтения.</p>
 <pre><code class="language-java">// Command:
 public class CreateOrderCommand {
@@ -586,22 +566,23 @@ public class GetOrdersHandler {
     }
 }
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- <strong>Разная нагрузка</strong> на чтение и запись
-- <strong>Разные модели</strong> для чтения и записи
-- <strong>Event sourcing</strong> (часто в паре)</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li><strong>Разная нагрузка</strong> на чтение и запись</li><li><strong>Разные модели</strong> для чтения и записи</li><li><strong>Event sourcing</strong> (часто в паре)</li>
+</ul>
 <h3 id="18-event-sourcing">18. Что такое Event Sourcing</h3>
 <p><strong>Проблема:</strong> традиционное хранение состояния (CRUD) перезаписывает данные, теряя историю изменений. Невозможно точно узнать, <em>почему</em> и <em>как</em> объект пришёл к текущему состоянию.</p>
 <p><strong>Решение:</strong> Event Sourcing (источник событий) хранит не текущее состояние, а <strong>неизменяемую последовательность всех событий</strong> (Domain Events), которые произошли с объектом. Текущее состояние вычисляется путём последовательного применения всех событий к пустому агрегату (<code>state = apply(events)</code>).</p>
-<p><strong>Преимущества:</strong>
-- <strong>Полный аудит</strong>: видно каждое действие, кто его совершил и когда.
-- <strong>Временные срезы (Time Travel)</strong>: можно восстановить состояние системы на любой момент в прошлом.
-- <strong>Гибкость чтения</strong>: можно создавать новые проекции (Read Models) из истории событий постфактум.</p>
-<p><strong>Критическая проблема производительности и её решение:</strong>
+<strong>Преимущества:</strong>
+<ul>
+<li><strong>Полный аудит</strong>: видно каждое действие, кто его совершил и когда.</li><li><strong>Временные срезы (Time Travel)</strong>: можно восстановить состояние системы на любой момент в прошлом.</li><li><strong>Гибкость чтения</strong>: можно создавать новые проекции (Read Models) из истории событий постфактум.</li>
+</ul>
+<strong>Критическая проблема производительности и её решение:</strong>
 Если у агрегата 10 000 событий, восстановление его состояния при каждом запросе убьёт производительность.
 <strong>Решение — Snapshots (снимки состояния):</strong>
-- Периодически (например, каждые 100 событий) система сохраняет сериализованное текущее состояние агрегата как Snapshot.
-- При восстановлении состояния загружается последний Snapshot, и события применяются только начиная с него, а не с нуля.</p>
+<ul>
+<li>Периодически (например, каждые 100 событий) система сохраняет сериализованное текущее состояние агрегата как Snapshot.</li><li>При восстановлении состояния загружается последний Snapshot, и события применяются только начиная с него, а не с нуля.</li>
+</ul>
 <pre><code class="language-java">// Event:
 public class OrderCreatedEvent {
     private String orderId;
@@ -626,15 +607,14 @@ public class OrderState {
     }
 }
 </code></pre>
-<p><strong>Плюсы:</strong>
-- <strong>История</strong> — полная история изменений
-- <strong>Аудит</strong> — кто, что, когда
-- <strong>Debug</strong> — воспроизвести состояние
-- <strong>Time travel</strong> — состояние на любой момент</p>
-<p><strong>Минусы:</strong>
-- <strong>Сложность</strong> — event handling
-- <strong>Хранение</strong> — много событий
-- <strong>Query</strong> — сложный query (read model)</p>
+<strong>Плюсы:</strong>
+<ul>
+<li><strong>История</strong> — полная история изменений</li><li><strong>Аудит</strong> — кто, что, когда</li><li><strong>Debug</strong> — воспроизвести состояние</li><li><strong>Time travel</strong> — состояние на любой момент</li>
+</ul>
+<strong>Минусы:</strong>
+<ul>
+<li><strong>Сложность</strong> — event handling</li><li><strong>Хранение</strong> — много событий</li><li><strong>Query</strong> — сложный query (read model)</li>
+</ul>
 <h3 id="19-saga-pattern">19. Что такое Saga pattern</h3>
 <p><strong>Проблема:</strong> В микросервисной архитектуре нельзя использовать распределённые транзакции (2PC/XA) из-за блокировок и низкой доступности. Как гарантировать, что цепочка локальных транзакций в разных сервисах либо выполнится полностью, либо будет отменена?</p>
 <p><strong>Решение:</strong> Saga — это последовательность локальных транзакций, где каждая следующая запускается после успешного завершения предыдущей. Если один из шагов завершается ошибкой, Saga выполняет <strong>компенсационные транзакции</strong> (compensating transactions) в обратном порядке, чтобы отменить эффекты предыдущих шагов.</p>
@@ -674,24 +654,24 @@ public class OrderSaga {
     }
 }
 </code></pre>
-<p><strong>Оркестрация:</strong>
-- <strong>Orchestrator</strong> — координирует saga
-- <strong>Participants</strong> — сервисы</p>
-<p><strong>Хореография:</strong>
-- <strong>Events</strong> — сервисы реагируют на события
-- <strong>No orchestrator</strong> — distributed</p>
+<strong>Оркестрация:</strong>
+<ul>
+<li><strong>Orchestrator</strong> — координирует saga</li><li><strong>Participants</strong> — сервисы</li>
+</ul>
+<strong>Хореография:</strong>
+<ul>
+<li><strong>Events</strong> — сервисы реагируют на события</li><li><strong>No orchestrator</strong> — distributed</li>
+</ul>
 <h3 id="20">20. Какие новые паттерны появились с микросервисами</h3>
 <strong>Паттерны:</strong>
 
 <ol>
 <li><strong>API Gateway</strong> — единая точка входа</li><li><strong>Circuit Breaker</strong> — защита от cascade failure</li><li><strong>Saga</strong> — distributed transaction</li><li><strong>Event Sourcing</strong> — история изменений</li><li><strong>CQRS</strong> — разделение чтения и записи</li><li><strong>Service Discovery</strong> — поиск сервисов</li><li><strong>Load Balancer</strong> — балансировка нагрузки</li><li><strong>Rate Limiter</strong> — ограничение запросов</li><li><strong>Retry</strong> — повторная попытка</li><li><strong>Bulkhead</strong> — изоляция ресурсов</li>
 </ol>
-<p><strong>Когда использовать:</strong>
-- <strong>API Gateway</strong> — multiple services
-- <strong>Circuit Breaker</strong> — dependency failure
-- <strong>Saga</strong> — distributed transaction
-- <strong>Event Sourcing</strong> — audit, history
-- <strong>CQRS</strong> — different read/write models</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li><strong>API Gateway</strong> — multiple services</li><li><strong>Circuit Breaker</strong> — dependency failure</li><li><strong>Saga</strong> — distributed transaction</li><li><strong>Event Sourcing</strong> — audit, history</li><li><strong>CQRS</strong> — different read/write models</li>
+</ul>
 <h3 id="21-chain-of-responsibility-spring">21. Что такое Chain of Responsibility и где он используется в Spring</h3>
 <p><strong>Chain of Responsibility (Цепочка обязанностей)</strong> — поведенческий паттерн, позволяющий передавать запрос последовательно по цепочке обработчиков. Каждый обработчик решает, может ли он обработать запрос, и если да — обрабатывает, либо передаёт следующему.</p>
 <strong>Где используется в Spring / Java:</strong>
@@ -699,12 +679,14 @@ public class OrderSaga {
 <ol>
 <li><strong>Spring Security Filter Chain</strong>: <code>SecurityFilterChain</code> — это классическая цепочка фильтров (<code>CorsFilter</code>, <code>CsrfFilter</code>, <code>UsernamePasswordAuthenticationFilter</code>, <code>AuthorizationFilter</code>). Запрос проходит через них по порядку.</li><li><strong>Servlet Filters</strong>: стандартный механизм Java EE для предварительной и последующей обработки HTTP-запросов.</li><li><strong>Exception Handling</strong>: цепочка <code>HandlerExceptionResolver</code> в Spring MVC пытается найти обработчик для выброшенного исключения.</li>
 </ol>
-<p><strong>Преимущества:</strong>
-- Разделение ответственности: каждый обработчик делает одну вещь.
-- Гибкость: можно динамически добавлять, удалять или менять порядок обработчиков (например, через <code>@Order</code> в Spring).</p>
-<p><strong>Недостатки:</strong>
-- Запрос может остаться необработанным, если ни один обработчик его не примет.
-- Сложность отладки длинных цепочек.</p>
+<strong>Преимущества:</strong>
+<ul>
+<li>Разделение ответственности: каждый обработчик делает одну вещь.</li><li>Гибкость: можно динамически добавлять, удалять или менять порядок обработчиков (например, через <code>@Order</code> в Spring).</li>
+</ul>
+<strong>Недостатки:</strong>
+<ul>
+<li>Запрос может остаться необработанным, если ни один обработчик его не примет.</li><li>Сложность отладки длинных цепочек.</li>
+</ul>
 </main>
 </div>
 

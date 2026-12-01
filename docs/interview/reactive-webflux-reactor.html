@@ -78,15 +78,14 @@ pre code.hljs{background:transparent;padding:0}
 <main>
 <h1 id="webflux-reactor">Реактивное программирование (WebFlux + Reactor)</h1>
 <h3 id="1-project-reactor">1. Что такое Project Reactor и зачем он нужен</h3>
-<p><strong>Project Reactor</strong> — это реализация спецификации <strong>Reactive Streams</strong> (<code>Publisher</code>, <code>Subscriber</code>, <code>Subscription</code>, <code>Processor</code>) для Java, которая даёт два типа операторов:
-- <strong><code>Mono&lt;T&gt;</code></strong> — поток с <strong>0 или 1</strong> элементом (аналог <code>Optional</code>/<code>Future</code> с backpressure).
-- <strong><code>Flux&lt;T&gt;</code></strong> — поток с <strong>0, 1 или N</strong> элементами.</p>
-<p>Зачем он нужен:
-- <strong>Backpressure (обратное давление)</strong>: подписчик может сообщить издателю, сколько элементов он готов принять (<code>request(n)</code>). Издатель не «заливает» медленного потребителя — это защищает от переполнения буферов и <code>OutOfMemoryError</code> в высоконагруженных системах.
-- <strong>Ленивое исполнение (lazy)</strong>: ни один оператор не выполняется при построении цепочки — всё запускается только при <strong>подписке</strong> (<code>subscribe()</code>).
-- <strong>Отказоустойчивость</strong>: ошибки передаются по цепочке через сигнал <code>onError</code> и обрабатываются операторами (<code>onErrorResume</code>, <code>retry</code> и т.д.) — нет «потерянных» исключений, как у <code>CompletableFuture</code>.
-- <strong>Масштабируемость на few thread'ах</strong>: Reactor рассчитан на 4–8 event-loop потоков (<code>Schedulers.parallel()</code>) вместо thread pool на сотни потоков — актуально до прихода виртуальных потоков.
-- <strong>Интеграция</strong>: официальный реактивный стек Spring Boot 3 (WebFlux, R2DBC, WebClient).</p>
+<strong>Project Reactor</strong> — это реализация спецификации <strong>Reactive Streams</strong> (<code>Publisher</code>, <code>Subscriber</code>, <code>Subscription</code>, <code>Processor</code>) для Java, которая даёт два типа операторов:
+<ul>
+<li><strong><code>Mono&lt;T&gt;</code></strong> — поток с <strong>0 или 1</strong> элементом (аналог <code>Optional</code>/<code>Future</code> с backpressure).</li><li><strong><code>Flux&lt;T&gt;</code></strong> — поток с <strong>0, 1 или N</strong> элементами.</li>
+</ul>
+Зачем он нужен:
+<ul>
+<li><strong>Backpressure (обратное давление)</strong>: подписчик может сообщить издателю, сколько элементов он готов принять (<code>request(n)</code>). Издатель не «заливает» медленного потребителя — это защищает от переполнения буферов и <code>OutOfMemoryError</code> в высоконагруженных системах.</li><li><strong>Ленивое исполнение (lazy)</strong>: ни один оператор не выполняется при построении цепочки — всё запускается только при <strong>подписке</strong> (<code>subscribe()</code>).</li><li><strong>Отказоустойчивость</strong>: ошибки передаются по цепочке через сигнал <code>onError</code> и обрабатываются операторами (<code>onErrorResume</code>, <code>retry</code> и т.д.) — нет «потерянных» исключений, как у <code>CompletableFuture</code>.</li><li><strong>Масштабируемость на few thread'ах</strong>: Reactor рассчитан на 4–8 event-loop потоков (<code>Schedulers.parallel()</code>) вместо thread pool на сотни потоков — актуально до прихода виртуальных потоков.</li><li><strong>Интеграция</strong>: официальный реактивный стек Spring Boot 3 (WebFlux, R2DBC, WebClient).</li>
+</ul>
 <pre><code class="language-java">Mono.just(&quot;hello&quot;)
     .map(String::toUpperCase)
     .subscribe(System.out::println); // &quot;HELLO&quot; — исполнение начинается здесь
@@ -124,25 +123,20 @@ pre code.hljs{background:transparent;padding:0}
 </tr>
 </tbody>
 </table>
-<p>Ключевые различия в поведении:
-- <strong><code>Flux#blockFirst()</code></strong> — блокируется до <strong>первого</strong> элемента (аналог <code>Mono#block</code>); <code>Flux#blockLast()</code> — до последнего.
-- <strong>Преобразование</strong>: <code>Flux#next()</code> → <code>Mono</code> (первый элемент), <code>Flux#single()</code> → <code>Mono</code> (исключение, если элементов ≠ 1), <code>Mono#flux()</code> → <code>Flux</code> (тупое обёртывание).
-- <strong>Ошибки</strong>: у обоих тип <code>onError(throwable)</code>; у <code>Flux</code> дополнительно можно обработать ошибку <strong>после</strong> доставки части элементов (partial failure), у <code>Mono</code> — только до.
-- <strong>Ресурсы</strong>: <code>Mono</code> не требует подписки, чтобы «знать» об отсутствии элемента — <code>Mono.empty()</code> легитимно; у <code>Flux</code> пустой поток = сразу <code>onComplete</code>.</p>
+Ключевые различия в поведении:
+<ul>
+<li><strong><code>Flux#blockFirst()</code></strong> — блокируется до <strong>первого</strong> элемента (аналог <code>Mono#block</code>); <code>Flux#blockLast()</code> — до последнего.</li><li><strong>Преобразование</strong>: <code>Flux#next()</code> → <code>Mono</code> (первый элемент), <code>Flux#single()</code> → <code>Mono</code> (исключение, если элементов ≠ 1), <code>Mono#flux()</code> → <code>Flux</code> (тупое обёртывание).</li><li><strong>Ошибки</strong>: у обоих тип <code>onError(throwable)</code>; у <code>Flux</code> дополнительно можно обработать ошибку <strong>после</strong> доставки части элементов (partial failure), у <code>Mono</code> — только до.</li><li><strong>Ресурсы</strong>: <code>Mono</code> не требует подписки, чтобы «знать» об отсутствии элемента — <code>Mono.empty()</code> легитимно; у <code>Flux</code> пустой поток = сразу <code>onComplete</code>.</li>
+</ul>
 <p>Правило выбора: <strong>одна сущность или её отсутствие → Mono; коллекция/поток → Flux</strong>.</p>
 <h3 id="3-flux-map-flatmap-merge-zip">3. Какие операторы у Flux есть: map, flatMap, merge, zip</h3>
-<p><strong>Превращающие (transform):</strong>
-- <strong><code>map(fn)</code></strong> — синхронное 1-в-1 преобразование каждого элемента.
-- <strong><code>flatMap(fn)</code></strong> — 1-в-N: каждый элемент превращается во <code>Flux</code>/<code>Mono</code>, все подпотоки <strong>сливаются параллельно</strong>. Критично: без лимита <code>flatMap</code> на 10 000 элементов создаёт 10 000 параллельных подписок → OOM. Ограничивается параметром <code>flatMap(fn, maxConcurrency)</code>.
-- <strong><code>concatMap(fn)</code></strong> — то же, но <strong>последовательно</strong>: следующий подпоток стартует только после завершения предыдущего (сохраняет порядок, нет всплеска).
-- <strong><code>flatMapSequential(fn, maxConcurrency)</code></strong> — параллельное исполнение, <strong>порядок выдачи</strong> как у исходного (компромисс между flatMap и concatMap).
-- <strong><code>mapNotOperator</code></strong> — нет; есть <code>map</code>, <code>handle</code>, <code>transform</code>.</p>
-<p><strong>Слияние (combinators):</strong>
-- <strong><code>Flux.merge(a, b, c)</code></strong> — статический: подписывается на все потоки, элементы выдаются по мере готовности (интерлевинг), завершается когда все завершатся.
-- <strong><code>Flux.concat(a, b)</code></strong> — статический: один за другим (a полностью завершится → b).
-- <strong><code>a.zip(b)</code></strong> — поэлементная пара: <code>(a1, b1), (a2, b2), ...</code> — завершается при завершении <strong>короткого</strong>.
-- <strong><code>a.zipWith(b)</code></strong> — то же с лямбдой: <code>(a, b) -&gt; ...</code>.
-- <strong><code>a.combineLatest(b)</code></strong> — при каждом новом элементе из любого потока выдаёт актуальные значения из обоих.</p>
+<strong>Превращающие (transform):</strong>
+<ul>
+<li><strong><code>map(fn)</code></strong> — синхронное 1-в-1 преобразование каждого элемента.</li><li><strong><code>flatMap(fn)</code></strong> — 1-в-N: каждый элемент превращается во <code>Flux</code>/<code>Mono</code>, все подпотоки <strong>сливаются параллельно</strong>. Критично: без лимита <code>flatMap</code> на 10 000 элементов создаёт 10 000 параллельных подписок → OOM. Ограничивается параметром <code>flatMap(fn, maxConcurrency)</code>.</li><li><strong><code>concatMap(fn)</code></strong> — то же, но <strong>последовательно</strong>: следующий подпоток стартует только после завершения предыдущего (сохраняет порядок, нет всплеска).</li><li><strong><code>flatMapSequential(fn, maxConcurrency)</code></strong> — параллельное исполнение, <strong>порядок выдачи</strong> как у исходного (компромисс между flatMap и concatMap).</li><li><strong><code>mapNotOperator</code></strong> — нет; есть <code>map</code>, <code>handle</code>, <code>transform</code>.</li>
+</ul>
+<strong>Слияние (combinators):</strong>
+<ul>
+<li><strong><code>Flux.merge(a, b, c)</code></strong> — статический: подписывается на все потоки, элементы выдаются по мере готовности (интерлевинг), завершается когда все завершатся.</li><li><strong><code>Flux.concat(a, b)</code></strong> — статический: один за другим (a полностью завершится → b).</li><li><strong><code>a.zip(b)</code></strong> — поэлементная пара: <code>(a1, b1), (a2, b2), ...</code> — завершается при завершении <strong>короткого</strong>.</li><li><strong><code>a.zipWith(b)</code></strong> — то же с лямбдой: <code>(a, b) -&gt; ...</code>.</li><li><strong><code>a.combineLatest(b)</code></strong> — при каждом новом элементе из любого потока выдаёт актуальные значения из обоих.</li>
+</ul>
 <p><strong>Агрегация:</strong>
 - <code>collectList()</code>, <code>collect(() -&gt; new ArrayList&lt;&gt;())</code>, <code>reduce</code>, <code>scan</code>, <code>buffer(5)</code>, <code>window(5)</code>, <code>groupBy</code>, <code>chunk().concatMap(...)</code>.</p>
 <p><strong>Пример слияния с ограничением:</strong></p>
@@ -187,22 +181,19 @@ hot.tryEmitNext(3); // A: 3, B: 3
 <ol>
 <li>Подписчик вызывает <code>Subscriber.onSubscribe(Subscription s)</code>.</li><li>Подписчик отправляет <code>s.request(n)</code> — «доставь мне n элементов».</li><li>Издатель доставляет <strong>не больше</strong> <code>n</code> элементов через <code>onNext</code>.</li><li>Подписчик вызывает <code>request(n)</code> снова, когда готов ещё.</li><li>Издатель завершается <code>onComplete</code> или ошибается <code>onError</code>.</li>
 </ol>
-<p><strong>Стратегии Reactor (когда подписчик не успевает):</strong>
-- <strong><code>onBackpressureBuffer()</code></strong> — накапливает в памяти всё, что не принято (риск OOM).
-- <strong><code>onBackpressureBuffer(n)</code></strong> — буфер на n элементов, дальше <strong><code>onError</code></strong> (BackpressureError).
-- <strong><code>onBackpressureDrop()</code></strong> — отбрасывает новые элементы, пока подписчик не попросит больше.
-- <strong><code>onBackpressureLatest()</code></strong> — хранит только <strong>последний</strong> элемент, старые отбрасываются (для «последнего состояния»: курс валют, позиция на карте).
-- <strong><code>onBackpressureError()</code></strong> — сразу <code>onError(RejectedExecutionError)</code> при превышении.
-- <strong><code>onBackpressureDrop(handler)</code></strong> — отбрасывает + вызывает callback на отброшенное (для метрик).</p>
+<strong>Стратегии Reactor (когда подписчик не успевает):</strong>
+<ul>
+<li><strong><code>onBackpressureBuffer()</code></strong> — накапливает в памяти всё, что не принято (риск OOM).</li><li><strong><code>onBackpressureBuffer(n)</code></strong> — буфер на n элементов, дальше <strong><code>onError</code></strong> (BackpressureError).</li><li><strong><code>onBackpressureDrop()</code></strong> — отбрасывает новые элементы, пока подписчик не попросит больше.</li><li><strong><code>onBackpressureLatest()</code></strong> — хранит только <strong>последний</strong> элемент, старые отбрасываются (для «последнего состояния»: курс валют, позиция на карте).</li><li><strong><code>onBackpressureError()</code></strong> — сразу <code>onError(RejectedExecutionError)</code> при превышении.</li><li><strong><code>onBackpressureDrop(handler)</code></strong> — отбрасывает + вызывает callback на отброшенное (для метрик).</li>
+</ul>
 <p><strong>Как включить</strong>:</p>
 <pre><code class="language-java">Flux.range(1, 10_000)
     .onBackpressureBuffer(100)
     .subscribe(i -&gt; Thread.sleep(10)); // подписчик медленный
 </code></pre>
-<p><strong>Когда это важно</strong>:
-- <strong>WebSocket/SSE</strong> — клиент может не успевать рисить; drop/latest корректно.
-- <strong>Kafka consumer → обработчик</strong> — если обработчик медленнее, buffer накапливает (контролируется <code>maxInFlight</code>).
-- <strong>Сеть</strong>: <code>WebClient</code> имеет встроенный backpressure на socket buffer.</p>
+<strong>Когда это важно</strong>:
+<ul>
+<li><strong>WebSocket/SSE</strong> — клиент может не успевать рисить; drop/latest корректно.</li><li><strong>Kafka consumer → обработчик</strong> — если обработчик медленнее, buffer накапливает (контролируется <code>maxInFlight</code>).</li><li><strong>Сеть</strong>: <code>WebClient</code> имеет встроенный backpressure на socket buffer.</li>
+</ul>
 <p><strong>Частая ошибка</strong>: <code>onBackpressureBuffer()</code> без лимита на высокоскоростном потоке → OOM. Всегда ставь <strong>лимит</strong> или <code>drop</code>.</p>
 <p><strong>Важно</strong>: backpressure работает <strong>только в пределах одной цепочки Reactor</strong>. На границах (JDBC, блокирующие I/O, Kafka listener) он обрывается — там нужно вручную ограничивать параллелизм (<code>flatMap(fn, n)</code>) или использовать реактивные драйверы (R2DBC).</p>
 <h3 id="5-schedulers-reactor-parallel-single-boundedelastic-immediate">5. Как устроены Schedulers в Reactor: parallel, single, boundedElastic, immediate</h3>
@@ -228,30 +219,35 @@ Flux.just(&quot;id1&quot;, &quot;id2&quot;)
     .flatMap(id -&gt; Mono.fromCallable(() -&gt; blockingJdbcCall(id))
         .subscribeOn(Schedulers.boundedElastic()));
 </code></pre>
-<p><strong>Типичная ошибка</strong>: <code>subscribeOn</code> на <strong>последнем</strong> этапе цепочки не работает как ожидается — <code>subscribeOn</code> влияет на <strong>весь</strong> поток (начало), <code>publishOn</code> — только на <strong>этапы после</strong> него. Правило:
-- <code>subscribeOn(scheduler)</code> — «начни подписку и всё, что до publishOn, на этом Scheduler'е».
-- <code>publishOn(scheduler)</code> — «всё, что <strong>после</strong> этой точки, выполнится на другом Scheduler'е».</p>
+<strong>Типичная ошибка</strong>: <code>subscribeOn</code> на <strong>последнем</strong> этапе цепочки не работает как ожидается — <code>subscribeOn</code> влияет на <strong>весь</strong> поток (начало), <code>publishOn</code> — только на <strong>этапы после</strong> него. Правило:
+<ul>
+<li><code>subscribeOn(scheduler)</code> — «начни подписку и всё, что до publishOn, на этом Scheduler'е».</li><li><code>publishOn(scheduler)</code> — «всё, что <strong>после</strong> этой точки, выполнится на другом Scheduler'е».</li>
+</ul>
 <pre><code class="language-java">Flux.just(1, 2, 3)
     .doOnNext(i -&gt; log(&quot;before publishOn&quot;))  // Scheduler A
     .publishOn(Schedulers.parallel())
     .doOnNext(i -&gt; log(&quot;after publishOn&quot;))   // Scheduler B
     .subscribeOn(Schedulers.boundedElastic()); // A — «до» publishOn
 </code></pre>
-<p><strong>Когда что</strong>:
-| Задача | Scheduler |
-|---|---|
-| Быстрые вычисления, map/flatMap | <code>parallel()</code> |
-| Блокирующие вызовы (JDBC, sleep) | <code>boundedElastic()</code> |
-| Последовательные операции | <code>single()</code> |
-| «Не важно, где» (быстрые операции) | <code>immediate()</code> / без |</p>
+<strong>Когда что</strong>:
+<table>
+<thead>
+<tr><th>Задача</th><th>Scheduler</th></tr>
+</thead>
+<tbody>
+<tr><td>Быстрые вычисления, map/flatMap</td><td><code>parallel()</code></td></tr>
+<tr><td>Блокирующие вызовы (JDBC, sleep)</td><td><code>boundedElastic()</code></td></tr>
+<tr><td>Последовательные операции</td><td><code>single()</code></td></tr>
+<tr><td>«Не важно, где» (быстрые операции)</td><td><code>immediate()</code> / без</td></tr>
+</tbody>
+</table>
 <p><strong>Важно</strong>: Reactor <strong>не</strong> использует виртуальные потоки по умолчанию — это <strong>event-loop</strong> модель. С Java 21 можно написать свой <code>Scheduler</code> на виртуальных потоках, но обычно достаточно <code>boundedElastic</code> (в 3.2+ он оптимизирован под виртуальные потоки).</p>
 <h3 id="6-context-reactor">6. Что такое Context в Reactor и зачем он нужен</h3>
 <p><code>Context</code> — <strong>unidirectional (односторонний) поток метаданных</strong> от <strong>подписчика</strong> к <strong>издателю</strong>. Это «перевернутый» <code>ThreadLocal</code>: данные текут <strong>вверх по цепочке</strong> при подписке и доступны любому оператору в цепочке.</p>
-<p><strong>Зачем нужен</strong>:
-- Передавать <strong>metadata</strong> (tenant id, trace id, user id, DB routing hint) через цепочку <strong>без</strong> явных параметров.
-- <strong>Трассировка</strong>: OpenTelemetry использует <code>Context</code> для передачи trace span.
-- <strong>Multi-tenancy</strong>: один реактивный поток обслуживает разные tenants — <code>Context</code> несёт tenant id.
-- <strong>Не путать с ThreadLocal</strong>: в Reactor <strong>несколько потоков</strong> могут участвовать в одной цепочке; <code>ThreadLocal</code> теряется между переключениями. <code>Context</code> живёт <strong>на подписке</strong>, а не на потоке.</p>
+<strong>Зачем нужен</strong>:
+<ul>
+<li>Передавать <strong>metadata</strong> (tenant id, trace id, user id, DB routing hint) через цепочку <strong>без</strong> явных параметров.</li><li><strong>Трассировка</strong>: OpenTelemetry использует <code>Context</code> для передачи trace span.</li><li><strong>Multi-tenancy</strong>: один реактивный поток обслуживает разные tenants — <code>Context</code> несёт tenant id.</li><li><strong>Не путать с ThreadLocal</strong>: в Reactor <strong>несколько потоков</strong> могут участвовать в одной цепочке; <code>ThreadLocal</code> теряется между переключениями. <code>Context</code> живёт <strong>на подписке</strong>, а не на потоке.</li>
+</ul>
 <p><strong>API</strong>:</p>
 <pre><code class="language-java">// Установка (в конце цепочки, от подписчика)
 Flux.just(1, 2, 3)
@@ -263,11 +259,10 @@ Mono.just(&quot;data&quot;)
     .flatMap(data -&gt; Mono.fromCallable(() -&gt; db.query(data, Context.current().get(&quot;tenantId&quot;))))
     .contextWrite(ctx -&gt; ctx.put(&quot;tenantId&quot;, tenant));
 </code></pre>
-<p><strong>Важные свойства</strong>:
-- <strong>Неизменяемость</strong>: <code>Context</code> — immutable; <code>contextWrite</code> создаёт новый.
-- <strong>Односторонность</strong>: от подписчика → к издателю. <strong>Нельзя</strong> передать данные обратно (вниз) через Context — для этого нужны <strong><code>Mono</code>/<code>Flux</code> как значения</strong>.
-- <strong>Изоляция подписок</strong>: каждая подписка имеет <strong>свой</strong> Context; две подписки на тот же <code>Flux</code> <strong>не</strong> разделяют Context.
-- <strong>Только в пределах цепочки</strong>: если <code>Flux</code> создаётся вне цепочки и подписывается из другого места, Context из <strong>этой</strong> подписки <strong>не</strong> виден.</p>
+<strong>Важные свойства</strong>:
+<ul>
+<li><strong>Неизменяемость</strong>: <code>Context</code> — immutable; <code>contextWrite</code> создаёт новый.</li><li><strong>Односторонность</strong>: от подписчика → к издателю. <strong>Нельзя</strong> передать данные обратно (вниз) через Context — для этого нужны <strong><code>Mono</code>/<code>Flux</code> как значения</strong>.</li><li><strong>Изоляция подписок</strong>: каждая подписка имеет <strong>свой</strong> Context; две подписки на тот же <code>Flux</code> <strong>не</strong> разделяют Context.</li><li><strong>Только в пределах цепочки</strong>: если <code>Flux</code> создаётся вне цепочки и подписывается из другого места, Context из <strong>этой</strong> подписки <strong>не</strong> виден.</li>
+</ul>
 <strong>Типичные сценарии</strong>:
 
 <ol>
@@ -358,21 +353,18 @@ Mono&lt;User&gt; user = client.get()
     .retrieve()
     .bodyToMono(User.class);
 </code></pre>
-<p><strong>Когда WebFlux, когда MVC</strong>:
-- <strong>WebFlux</strong>: SSE, WebSocket, streaming, очень много одновременных <strong>долгих</strong> соединений (чаты, live-дашборды), read-heavy API с малой CPU-нагрузкой.
-- <strong>MVC</strong>: классические CRUD, формы, интеграция с legacy, проще отлаживать.
-- <strong>С виртуальными потоками (Java 21)</strong>: <strong>MVC на virtual threads</strong> часто <strong>лучший выбор</strong> — ты получаешь масштабируемость без реактивного кода. WebFlux всё ещё выигрывает для <strong>pотоков событий</strong> (SSE/WebSocket), потому что там виртуальные потоки <strong>не</strong> заменяют streaming.</p>
+<strong>Когда WebFlux, когда MVC</strong>:
+<ul>
+<li><strong>WebFlux</strong>: SSE, WebSocket, streaming, очень много одновременных <strong>долгих</strong> соединений (чаты, live-дашборды), read-heavy API с малой CPU-нагрузкой.</li><li><strong>MVC</strong>: классические CRUD, формы, интеграция с legacy, проще отлаживать.</li><li><strong>С виртуальными потоками (Java 21)</strong>: <strong>MVC на virtual threads</strong> часто <strong>лучший выбор</strong> — ты получаешь масштабируемость без реактивного кода. WebFlux всё ещё выигрывает для <strong>pотоков событий</strong> (SSE/WebSocket), потому что там виртуальные потоки <strong>не</strong> заменяют streaming.</li>
+</ul>
 <p><strong>Важно</strong>: WebFlux <strong>не</strong> обязывает использовать Reactor — можно писать на <strong>RxJava 3</strong> (но Spring 6 перешёл на Reactor). В Spring Boot 3 WebFlux по умолчанию на <strong>Reactor</strong>.</p>
 <p><strong>Типичная ошибка</strong>: блокирующий вызов (JDBC, <code>Thread.sleep</code>) внутри WebFlux <strong>на event-loop'е</strong> → зависает всё приложение. Решение: <code>subscribeOn(Schedulers.boundedElastic())</code> или <strong>R2DBC</strong> для БД.</p>
 <h3 id="8-webclient">8. Что такое WebClient и как он работает</h3>
 <p><strong>WebClient</strong> — <strong>реактивный HTTP-клиент</strong> Spring 5+, замена <code>RestTemplate</code> (который остаётся в MVC). Построен на <strong>Reactor Netty</strong> (или на Servlet client в реактивном режиме).</p>
-<p><strong>Ключевые возможности</strong>:
-- <strong>Реактивный</strong>: возвращает <code>Mono</code>/<code>Flux</code>, не блокирует.
-- <strong>Streaming</strong>: <code>Flux&lt;ByteBuffer&gt;</code> для chunked-ответов, <code>Flux&lt;String&gt;</code> для SSE.
-- <strong>DSL</strong>: плавный builder — <code>get()</code>, <code>post()</code>, <code>uri()</code>, <code>header()</code>, <code>body()</code>, <code>retrieve()</code>, <code>exchange()</code>.
-- <strong>Error handling</strong>: <code>.onStatus(...)</code> для кастомных кодов, <code>ClientException</code> для сетевых.
-- <strong>Filters</strong>: глобальные <code>ExchangeFilterFunction</code> (аналог interceptors).
-- <strong>Retries, timeout, observability</strong> — встроенные.</p>
+<strong>Ключевые возможности</strong>:
+<ul>
+<li><strong>Реактивный</strong>: возвращает <code>Mono</code>/<code>Flux</code>, не блокирует.</li><li><strong>Streaming</strong>: <code>Flux&lt;ByteBuffer&gt;</code> для chunked-ответов, <code>Flux&lt;String&gt;</code> для SSE.</li><li><strong>DSL</strong>: плавный builder — <code>get()</code>, <code>post()</code>, <code>uri()</code>, <code>header()</code>, <code>body()</code>, <code>retrieve()</code>, <code>exchange()</code>.</li><li><strong>Error handling</strong>: <code>.onStatus(...)</code> для кастомных кодов, <code>ClientException</code> для сетевых.</li><li><strong>Filters</strong>: глобальные <code>ExchangeFilterFunction</code> (аналог interceptors).</li><li><strong>Retries, timeout, observability</strong> — встроенные.</li>
+</ul>
 <p><strong>Типичный сценарий</strong>:</p>
 <pre><code class="language-java">WebClient client = WebClient.builder()
     .baseUrl(&quot;https://api.example.com&quot;)
@@ -405,9 +397,10 @@ Flux&lt;ByteBuffer&gt; chunks = client.get()
     .retrieve()
     .bodyToFlux(ByteBuffer.class);
 </code></pre>
-<p><strong><code>retrieve()</code> vs <code>exchange()</code></strong>:
-- <strong><code>retrieve()</code></strong> — «стандартный» путь: возвращает <code>ResponseSpec</code>, автоматически читает тело, бросает <code>WebClientResponseException</code> на 4xx/5xx (если не задан <code>onStatus</code>).
-- <strong><code>exchange()</code></strong> — «низкоуровневый»: возвращает <code>Mono&lt;ClientResponse&gt;</code>, можно <strong>вручную</strong> читать тело, <strong>не</strong> бросает на 4xx (нужно обрабатывать самому). Для <strong>custom error handling</strong> и <strong>streaming</strong>.</p>
+<strong><code>retrieve()</code> vs <code>exchange()</code></strong>:
+<ul>
+<li><strong><code>retrieve()</code></strong> — «стандартный» путь: возвращает <code>ResponseSpec</code>, автоматически читает тело, бросает <code>WebClientResponseException</code> на 4xx/5xx (если не задан <code>onStatus</code>).</li><li><strong><code>exchange()</code></strong> — «низкоуровневый»: возвращает <code>Mono&lt;ClientResponse&gt;</code>, можно <strong>вручную</strong> читать тело, <strong>не</strong> бросает на 4xx (нужно обрабатывать самому). Для <strong>custom error handling</strong> и <strong>streaming</strong>.</li>
+</ul>
 <p><strong>Timeouts и retries</strong>:</p>
 <pre><code class="language-java">client.get().uri(&quot;/slow&quot;)
     .retrieve()
@@ -415,19 +408,23 @@ Flux&lt;ByteBuffer&gt; chunks = client.get()
     .timeout(Duration.ofSeconds(5))
     .retryWhen(Retry.backoff(3, Duration.ofMillis(500)));
 </code></pre>
-<p><strong>Общие ошибки</strong>:
-- <strong>Блокирующий вызов</strong> внутри <code>bodyToMono</code>/<code>bodyToFlux</code> — зависает event-loop.
-- <strong>Незакрытый stream</strong>: <code>Flux&lt;ByteBuffer&gt;</code> нужно <strong>подписать</strong> и <strong>потребить</strong>, иначе соединение висит.
-- <strong>Двойной <code>retrieve()</code></strong> — нельзя вызвать дважды (stream уже потреблён).
-- <strong>Thread-local</strong>: не работает — используй <code>Context</code> (см. Q704).</p>
-<p><strong>WebClient vs RestTemplate</strong>:
-| | WebClient | RestTemplate |
-|---|---|---|
-| API | <code>Mono</code>/<code>Flux</code> | Синхронный |
-| Streaming | Нативно | Нет |
-| Error handling | <code>onStatus</code>, <code>exchange</code> | <code>RestClientResponseException</code> |
-| Filters | <code>ExchangeFilterFunction</code> | <code>ClientHttpRequestInterceptor</code> |
-| Status | Актуальный | «Поддерживается, но не развивается» |</p>
+<strong>Общие ошибки</strong>:
+<ul>
+<li><strong>Блокирующий вызов</strong> внутри <code>bodyToMono</code>/<code>bodyToFlux</code> — зависает event-loop.</li><li><strong>Незакрытый stream</strong>: <code>Flux&lt;ByteBuffer&gt;</code> нужно <strong>подписать</strong> и <strong>потребить</strong>, иначе соединение висит.</li><li><strong>Двойной <code>retrieve()</code></strong> — нельзя вызвать дважды (stream уже потреблён).</li><li><strong>Thread-local</strong>: не работает — используй <code>Context</code> (см. Q704).</li>
+</ul>
+<strong>WebClient vs RestTemplate</strong>:
+<table>
+<thead>
+<tr><th></th><th>WebClient</th><th>RestTemplate</th></tr>
+</thead>
+<tbody>
+<tr><td>API</td><td><code>Mono</code>/<code>Flux</code></td><td>Синхронный</td></tr>
+<tr><td>Streaming</td><td>Нативно</td><td>Нет</td></tr>
+<tr><td>Error handling</td><td><code>onStatus</code>, <code>exchange</code></td><td><code>RestClientResponseException</code></td></tr>
+<tr><td>Filters</td><td><code>ExchangeFilterFunction</code></td><td><code>ClientHttpRequestInterceptor</code></td></tr>
+<tr><td>Status</td><td>Актуальный</td><td>«Поддерживается, но не развивается»</td></tr>
+</tbody>
+</table>
 <p><strong>Вывод</strong>: в реактивном коде — <strong>WebClient</strong>; в синхронном (MVC) — <strong>RestTemplate</strong> (или <code>RestClient</code> из Spring 6, который проще и без реактивного API).</p>
 <h3 id="9-r2dbc-jdbc">9. Что такое R2DBC и чем отличается от JDBC</h3>
 <p><strong>R2DBC (Reactive Relational Database Connectivity)</strong> — реактивный драйверный слой для <strong>реляционных БД</strong> (PostgreSQL, MySQL, MariaDB, H2), реализует <strong>Reactive Streams</strong>. Замена <strong>JDBC</strong> в реактивном мире.</p>
@@ -509,22 +506,22 @@ Mono&lt;Void&gt; tx = DatabaseClient.create(cf)
         .update()
         .then());
 </code></pre>
-<p><strong>Почему R2DBC, а не «JDBC на boundedElastic»</strong>:
-- <strong>JDBC + <code>boundedElastic</code></strong> работает, но <strong>блокирует</strong> поток из пула на время запроса → <strong>лимит по connections</strong> (pool size). При 1000 запросов/сек нужен пул из 100+ connections → <strong>давление на БД</strong>.
-- <strong>R2DBC</strong> использует <strong>несколько соединений</strong>, но <strong>каждое</strong> обрабатывает <strong>множество</strong> запросов параллельно (non-blocking I/O на socket) → <strong>меньше соединений</strong>, <strong>выше throughput</strong>, <strong>backpressure</strong> на уровень SQL.</p>
-<p><strong>Ограничения R2DBC</strong>:
-- <strong>Не все фичи JDBC</strong>: нет <code>Statement#setFetchSize</code> в том же виде, нет <code>CallableStatement</code> (stored procedures) — частично.
-- <strong>Менее зрелый</strong>: драйверы моложе, больше багов, меньше документации.
-- <strong>Hibernate 6.4+</strong> поддерживает R2DBC <strong>реактивно</strong>, но <strong>не все</strong> фичи JPA (например, <code>@LoadTimeWeaving</code> не работает).
-- <strong>Миграции</strong>: Flyway/Liquibase — <strong>только JDBC</strong> (R2DBC их не заменяет; миграции обычно идут через отдельный JDBC-клиент).</p>
-<p><strong>Когда R2DBC</strong>:
-- <strong>Высоконагруженные read-heavy</strong> API с <strong>множеством</strong> мелких запросов.
-- <strong>Streaming</strong> (например, чтение миллионных строк без OOM — <code>Flux&lt;Row&gt;</code> с backpressure).
-- <strong>Реактивный стек</strong> целиком (WebFlux + R2DBC + WebClient).</p>
-<p><strong>Когда JDBC</strong>:
-- <strong>CRUD</strong> с <strong>Hibernate/JPA</strong> (Hibernate <strong>реактивно</strong> через R2DBC пока ограничен).
-- <strong>Транзакции</strong> со сложной логикой (JDBC проще).
-- <strong>Миграции</strong>, <strong>администрирование</strong>, <strong>stored procedures</strong>.</p>
+<strong>Почему R2DBC, а не «JDBC на boundedElastic»</strong>:
+<ul>
+<li><strong>JDBC + <code>boundedElastic</code></strong> работает, но <strong>блокирует</strong> поток из пула на время запроса → <strong>лимит по connections</strong> (pool size). При 1000 запросов/сек нужен пул из 100+ connections → <strong>давление на БД</strong>.</li><li><strong>R2DBC</strong> использует <strong>несколько соединений</strong>, но <strong>каждое</strong> обрабатывает <strong>множество</strong> запросов параллельно (non-blocking I/O на socket) → <strong>меньше соединений</strong>, <strong>выше throughput</strong>, <strong>backpressure</strong> на уровень SQL.</li>
+</ul>
+<strong>Ограничения R2DBC</strong>:
+<ul>
+<li><strong>Не все фичи JDBC</strong>: нет <code>Statement#setFetchSize</code> в том же виде, нет <code>CallableStatement</code> (stored procedures) — частично.</li><li><strong>Менее зрелый</strong>: драйверы моложе, больше багов, меньше документации.</li><li><strong>Hibernate 6.4+</strong> поддерживает R2DBC <strong>реактивно</strong>, но <strong>не все</strong> фичи JPA (например, <code>@LoadTimeWeaving</code> не работает).</li><li><strong>Миграции</strong>: Flyway/Liquibase — <strong>только JDBC</strong> (R2DBC их не заменяет; миграции обычно идут через отдельный JDBC-клиент).</li>
+</ul>
+<strong>Когда R2DBC</strong>:
+<ul>
+<li><strong>Высоконагруженные read-heavy</strong> API с <strong>множеством</strong> мелких запросов.</li><li><strong>Streaming</strong> (например, чтение миллионных строк без OOM — <code>Flux&lt;Row&gt;</code> с backpressure).</li><li><strong>Реактивный стек</strong> целиком (WebFlux + R2DBC + WebClient).</li>
+</ul>
+<strong>Когда JDBC</strong>:
+<ul>
+<li><strong>CRUD</strong> с <strong>Hibernate/JPA</strong> (Hibernate <strong>реактивно</strong> через R2DBC пока ограничен).</li><li><strong>Транзакции</strong> со сложной логикой (JDBC проще).</li><li><strong>Миграции</strong>, <strong>администрирование</strong>, <strong>stored procedures</strong>.</li>
+</ul>
 <p><strong>Вывод</strong>: R2DBC — <strong>не</strong> «лучше» JDBC, а <strong>другая модель</strong>. В реактивном стеке для <strong>высокой нагрузки</strong> — R2DBC; в синхронном или с JPA — JDBC.</p>
 <h3 id="10-vs">10. Виртуальные потоки vs Реактивное программирование: когда что выбирать</h3>
 <p><strong>Ключевой вопрос 2024–2026</strong>: «Если у нас виртуальные потоки (Java 21), зачем нам Reactor/WebFlux?»</p>
@@ -589,33 +586,37 @@ Mono&lt;Void&gt; tx = DatabaseClient.create(cf)
 <li><strong>Legacy + блокирующие I/O</strong> → <strong>Virtual Threads</strong> (просто оберни blocking-код в <code>Thread.startVirtualThread</code>).</li>
 <li><strong>Сложные реактивные графы</strong> (например, чат с множеством стримов, live-дашборды) → <strong>Reactor</strong>.</li>
 </ol>
-<p><strong>Почему Reactor всё ещё нужен</strong>:
-- <strong>Backpressure</strong>: виртуальные потоки <strong>не</strong> управляют темпом — если потребитель медленнее, данные копятся в памяти. Reactor <strong>управляет</strong> (<code>request(n)</code>).
-- <strong>Потоки событий</strong>: SSE/WebSocket — это <strong>поток</strong>, а не «одна задача». Виртуальный поток = <strong>одна</strong> задача; для <strong>потока</strong> нужен <code>Flux</code>.
-- <strong>Composability</strong>: <code>Flux</code>/<code>Mono</code> — <strong>чистые функции</strong> (чистый функциональный стиль), легко тестировать (<code>StepVerifier</code>), нет side-effect'ов.
-- <strong>Наблюдаемость</strong>: Reactor интегрирован с <strong>Micrometer/OpenTelemetry</strong> из коробки.</p>
+<strong>Почему Reactor всё ещё нужен</strong>:
+<ul>
+<li><strong>Backpressure</strong>: виртуальные потоки <strong>не</strong> управляют темпом — если потребитель медленнее, данные копятся в памяти. Reactor <strong>управляет</strong> (<code>request(n)</code>).</li><li><strong>Потоки событий</strong>: SSE/WebSocket — это <strong>поток</strong>, а не «одна задача». Виртуальный поток = <strong>одна</strong> задача; для <strong>потока</strong> нужен <code>Flux</code>.</li><li><strong>Composability</strong>: <code>Flux</code>/<code>Mono</code> — <strong>чистые функции</strong> (чистый функциональный стиль), легко тестировать (<code>StepVerifier</code>), нет side-effect'ов.</li><li><strong>Наблюдаемость</strong>: Reactor интегрирован с <strong>Micrometer/OpenTelemetry</strong> из коробки.</li>
+</ul>
 <p><strong>Антипаттерн</strong>: писать «реактивный» код <strong>без</strong> причины (например, CRUD с WebFlux, когда хватило бы MVC + virtual threads). Это усложняет код без пользы.</p>
 <p><strong>Тренд 2026</strong>: большинство новых Java-проектов выбирают <strong>MVC + Virtual Threads + JDBC</strong> для CRUD, <strong>WebFlux</strong> — только для <strong>streaming</strong> (SSE, WebSocket). Reactor не умирает, но <strong>сужается</strong> до ниши <strong>pотоков событий</strong>.</p>
 <h3 id="11-rsocket">11. Что такое RSocket и зачем он нужен</h3>
 <p><strong>RSocket</strong> — <strong>бинарный протокол</strong> для <strong>реактивного RPC</strong> поверх TCP, WebSocket или HTTP/2. Спроектирован для <strong>реактивных потоков</strong> с <strong>backpressure</strong> и <strong>multiplexing</strong> (несколько логических соединений на одном физическом).</p>
-<p><strong>Основные сценарии</strong>:
-- <strong>Remote procedure call</strong> с реактивными потоками (аналог gRPC, но с потоками).
-- <strong>Server push</strong>: сервер может <strong>инициировать</strong> новые потоки к клиенту (reverse request).
-- <strong>Fire-and-forget</strong>: отправить сообщение без ожидания ответа.
-- <strong>Streaming</strong>: request-response, request-stream, stream-stream.</p>
-<p><strong>Сравнение с gRPC</strong>:
-| | RSocket | gRPC |
-|---|---|---|
-| Базовый протокол | TCP / WebSocket / HTTP/2 | HTTP/2 |
-| Методы | 4 (request-response, request-stream, stream-stream, fire-and-forget) | 4 (unary, server-streaming, client-streaming, bidi-streaming) |
-| Backpressure | ✅ Нативно (Reactive Streams) | ⚠️ Через flow control HTTP/2 |
-| Multiplexing | ✅ На уровне протокола | ✅ Через HTTP/2 streams |
-| Кодогенерация | Протокол буферизации (protobuf, JSON, custom) | Protobuf (обязательно) |
-| Экосистема | Spring (RSocket), Java, C#, Swift | Все языки, огромное сообщество |
-| Мaturity | Средний (Spring 5+, развивается) | Высокий (2016+, стабилен) |</p>
-<p><strong>Когда RSocket, когда gRPC</strong>:
-- <strong>RSocket</strong>: <strong>server push</strong> (сервер инициирует), <strong>real-time</strong> приложения, <strong>Spring ecosystem</strong> (Spring RSocket), <strong>мобильные</strong> клиенты (Swift, Kotlin).
-- <strong>gRPC</strong>: <strong>microservices</strong> с <strong>строгом контрактом</strong> (protobuf), <strong>полиглот</strong> (разные языки), <strong>высокая нагрузка</strong>, <strong>статус-код</strong> (unary).</p>
+<strong>Основные сценарии</strong>:
+<ul>
+<li><strong>Remote procedure call</strong> с реактивными потоками (аналог gRPC, но с потоками).</li><li><strong>Server push</strong>: сервер может <strong>инициировать</strong> новые потоки к клиенту (reverse request).</li><li><strong>Fire-and-forget</strong>: отправить сообщение без ожидания ответа.</li><li><strong>Streaming</strong>: request-response, request-stream, stream-stream.</li>
+</ul>
+<strong>Сравнение с gRPC</strong>:
+<table>
+<thead>
+<tr><th></th><th>RSocket</th><th>gRPC</th></tr>
+</thead>
+<tbody>
+<tr><td>Базовый протокол</td><td>TCP / WebSocket / HTTP/2</td><td>HTTP/2</td></tr>
+<tr><td>Методы</td><td>4 (request-response, request-stream, stream-stream, fire-and-forget)</td><td>4 (unary, server-streaming, client-streaming, bidi-streaming)</td></tr>
+<tr><td>Backpressure</td><td>✅ Нативно (Reactive Streams)</td><td>⚠️ Через flow control HTTP/2</td></tr>
+<tr><td>Multiplexing</td><td>✅ На уровне протокола</td><td>✅ Через HTTP/2 streams</td></tr>
+<tr><td>Кодогенерация</td><td>Протокол буферизации (protobuf, JSON, custom)</td><td>Protobuf (обязательно)</td></tr>
+<tr><td>Экосистема</td><td>Spring (RSocket), Java, C#, Swift</td><td>Все языки, огромное сообщество</td></tr>
+<tr><td>Мaturity</td><td>Средний (Spring 5+, развивается)</td><td>Высокий (2016+, стабилен)</td></tr>
+</tbody>
+</table>
+<strong>Когда RSocket, когда gRPC</strong>:
+<ul>
+<li><strong>RSocket</strong>: <strong>server push</strong> (сервер инициирует), <strong>real-time</strong> приложения, <strong>Spring ecosystem</strong> (Spring RSocket), <strong>мобильные</strong> клиенты (Swift, Kotlin).</li><li><strong>gRPC</strong>: <strong>microservices</strong> с <strong>строгом контрактом</strong> (protobuf), <strong>полиглот</strong> (разные языки), <strong>высокая нагрузка</strong>, <strong>статус-код</strong> (unary).</li>
+</ul>
 <p><strong>Пример (Spring RSocket)</strong>:</p>
 <pre><code class="language-java">// Сервер
 @Controller
@@ -745,15 +746,10 @@ void testMonoError() {
         .verify();
 }
 </code></pre>
-<p><strong>Ключевые методы</strong>:
-- <strong><code>expectNext(T)</code></strong> — ожидает <strong>один</strong> элемент.
-- <strong><code>expectNextCount(n)</code></strong> — ожидает <strong>n</strong> элементов (не проверяя значения).
-- <strong><code>expectNextMatches(predicate)</code></strong> — ожидает элемент, удовлетворяющий предикату.
-- <strong><code>expectError()</code></strong> / <strong><code>expectError(Class)</code></strong> / <strong><code>expectErrorMessage(String)</code></strong> — ожидает ошибку.
-- <strong><code>verifyComplete()</code></strong> — ожидает <code>onComplete</code>.
-- <strong><code>verify()</code></strong> — ожидает <strong>либо</strong> <code>onComplete</code>, <strong>либо</strong> <code>onError</code>.
-- <strong><code>expectNextThenComplete()</code></strong> — ожидает <strong>один</strong> элемент + <code>onComplete</code> (коротко).
-- <strong><code>consumeWith(Consumer&lt;Subscriber&gt;)</code></strong> — кастомная проверка.</p>
+<strong>Ключевые методы</strong>:
+<ul>
+<li><strong><code>expectNext(T)</code></strong> — ожидает <strong>один</strong> элемент.</li><li><strong><code>expectNextCount(n)</code></strong> — ожидает <strong>n</strong> элементов (не проверяя значения).</li><li><strong><code>expectNextMatches(predicate)</code></strong> — ожидает элемент, удовлетворяющий предикату.</li><li><strong><code>expectError()</code></strong> / <strong><code>expectError(Class)</code></strong> / <strong><code>expectErrorMessage(String)</code></strong> — ожидает ошибку.</li><li><strong><code>verifyComplete()</code></strong> — ожидает <code>onComplete</code>.</li><li><strong><code>verify()</code></strong> — ожидает <strong>либо</strong> <code>onComplete</code>, <strong>либо</strong> <code>onError</code>.</li><li><strong><code>expectNextThenComplete()</code></strong> — ожидает <strong>один</strong> элемент + <code>onComplete</code> (коротко).</li><li><strong><code>consumeWith(Consumer&lt;Subscriber&gt;)</code></strong> — кастомная проверка.</li>
+</ul>
 <p><strong>Тестирование с задержками</strong>:</p>
 <pre><code class="language-java">@Test
 void testWithDelay() {
@@ -825,11 +821,10 @@ void testBackpressureDrop() {
         .verify();
 }
 </code></pre>
-<p><strong>Важные нюансы</strong>:
-- <strong><code>verify()</code> vs <code>verifyComplete()</code></strong>: <code>verify()</code> — <strong>либо</strong> <code>onComplete</code>, <strong>либо</strong> <code>onError</code>; <code>verifyComplete()</code> — <strong>только</strong> <code>onComplete</code>.
-- <strong>Timeout</strong>: всегда ставь <strong>общий timeout</strong> (<code>verify(Duration)</code>), иначе тест может <strong>зависнуть</strong> навсегда (особенно с <code>delayElements</code> или <code>timeout</code>).
-- <strong>Ленивость</strong>: <code>StepVerifier.create(flux)</code> <strong>не</strong> подписывается до <code>verify()</code>. Если <code>flux</code> имеет <strong>side-effect</strong> при создании — он <strong>не</strong> выполнится до <code>verify()</code>.
-- <strong>Параллелизм</strong>: <code>StepVerifier</code> <strong>не</strong> тестирует <strong>конкурентность</strong> (для этого нужен <strong>Tck</strong> или <strong>JMH</strong>).</p>
+<strong>Важные нюансы</strong>:
+<ul>
+<li><strong><code>verify()</code> vs <code>verifyComplete()</code></strong>: <code>verify()</code> — <strong>либо</strong> <code>onComplete</code>, <strong>либо</strong> <code>onError</code>; <code>verifyComplete()</code> — <strong>только</strong> <code>onComplete</code>.</li><li><strong>Timeout</strong>: всегда ставь <strong>общий timeout</strong> (<code>verify(Duration)</code>), иначе тест может <strong>зависнуть</strong> навсегда (особенно с <code>delayElements</code> или <code>timeout</code>).</li><li><strong>Ленивость</strong>: <code>StepVerifier.create(flux)</code> <strong>не</strong> подписывается до <code>verify()</code>. Если <code>flux</code> имеет <strong>side-effect</strong> при создании — он <strong>не</strong> выполнится до <code>verify()</code>.</li><li><strong>Параллелизм</strong>: <code>StepVerifier</code> <strong>не</strong> тестирует <strong>конкурентность</strong> (для этого нужен <strong>Tck</strong> или <strong>JMH</strong>).</li>
+</ul>
 <p><strong>Интеграция с Spring</strong>:</p>
 <pre><code class="language-java">@WebFluxTest
 class UserControllerTest {
@@ -865,10 +860,10 @@ void testDelayWithVirtualTime() {
 <p><strong>Ограничение</strong>: VirtualTime работает только с <code>Schedulers.parallel()</code> и <code>Schedulers.single()</code>. Для <code>boundedElastic</code> нужно использовать реальные задержки или моки.</p>
 <h3 id="14-sinks-broadcast">14. Что такое Sinks и как их использовать для broadcast</h3>
 <p><strong>Sinks</strong> (Reactor 3.4+) — это механизм для создания <strong>multi-emit publisher</strong>, где один источник данных может иметь несколько подписчиков. Это решает фундаментальное ограничение <code>Mono</code>/<code>Flux</code>, которые по умолчанию являются single-subscriber (один источник — один подписчик).</p>
-<p><strong>Типичные сценарии:</strong>
-- Broadcast уведомлений всем подключённым WebSocket-клиентам.
-- Публикация событий из одного сервиса нескольким потребителям.
-- Реализация event bus внутри приложения.</p>
+<strong>Типичные сценарии:</strong>
+<ul>
+<li>Broadcast уведомлений всем подключённым WebSocket-клиентам.</li><li>Публикация событий из одного сервиса нескольким потребителям.</li><li>Реализация event bus внутри приложения.</li>
+</ul>
 <p><strong>Пример использования:</strong></p>
 <pre><code class="language-java">// Создаём Sink с multicast (1 source → N subscribers) и backpressure buffer
 Sinks.Many&lt;String&gt; sink = Sinks.many().multicast().onBackpressureBuffer();
@@ -883,13 +878,14 @@ sink.asFlux().subscribe(event -&gt; System.out.println(&quot;Consumer B: &quot; 
 
 // Оба потребителя получат event-1 и event-2
 </code></pre>
-<p><strong>Варианты Sinks.Many:</strong>
-- <strong><code>multicast()</code></strong> — один источник, много подписчиков (broadcast).
-- <strong><code>unicast()</code></strong> — один источник, один подписчик (очередь).
-- <strong><code>replay()</code></strong> — один источник, много подписчиков + новые подписчики получают историю.</p>
-<p><strong>Backpressure стратегии:</strong>
-- <strong><code>onBackpressureBuffer()</code></strong> — буферизует события, если подписчик медленный.
-- <strong><code>onBackpressureDrop()</code></strong> — отбрасывает события, если подписчик не успевает.</p>
+<strong>Варианты Sinks.Many:</strong>
+<ul>
+<li><strong><code>multicast()</code></strong> — один источник, много подписчиков (broadcast).</li><li><strong><code>unicast()</code></strong> — один источник, один подписчик (очередь).</li><li><strong><code>replay()</code></strong> — один источник, много подписчиков + новые подписчики получают историю.</li>
+</ul>
+<strong>Backpressure стратегии:</strong>
+<ul>
+<li><strong><code>onBackpressureBuffer()</code></strong> — буферизует события, если подписчик медленный.</li><li><strong><code>onBackpressureDrop()</code></strong> — отбрасывает события, если подписчик не успевает.</li>
+</ul>
 <p><strong>Sinks.One</strong> — аналог <code>CompletableFuture</code> для одного значения:</p>
 <pre><code class="language-java">Sinks.One&lt;String&gt; sink = Sinks.one();
 sink.emitValue(&quot;result&quot;, Sinks.EmitFailureHandler.FAIL_FAST);
@@ -952,10 +948,10 @@ public class OrderClient {
     }
 }
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- <code>Retry.backoff</code> — встроено в Reactor, без зависимостей, но нет метрик.
-- Resilience4j <code>@CircuitBreaker</code> — метрики, dashboard, fallback, но зависимость.
-- Для production — всегда Resilience4j (или аналог) для circuit breaker + retry.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><code>Retry.backoff</code> — встроено в Reactor, без зависимостей, но нет метрик.</li><li>Resilience4j <code>@CircuitBreaker</code> — метрики, dashboard, fallback, но зависимость.</li><li>Для production — всегда Resilience4j (или аналог) для circuit breaker + retry.</li>
+</ul>
 <h3 id="17-r2dbc-spring-boot-reactivecrudrepository">17. R2DBC в Spring Boot: ReactiveCrudRepository</h3>
 <p><strong>Конфигурация</strong> (Spring Boot auto-config из <code>application.yml</code>):</p>
 <pre><code class="language-yaml">spring:
@@ -996,10 +992,10 @@ public class OrderService {
     }
 }
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- <code>ReactiveCrudRepository</code> — просто, без ручного SQL, но ограничен (нет <code>@Transactional</code> в привычном виде).
-- <code>DatabaseClient</code> (из Q9) — полный контроль над SQL, транзакциями, но больше кода.
-- Для простых CRUD — <code>ReactiveCrudRepository</code>, для сложных запросов/транзакций — <code>DatabaseClient</code>.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><code>ReactiveCrudRepository</code> — просто, без ручного SQL, но ограничен (нет <code>@Transactional</code> в привычном виде).</li><li><code>DatabaseClient</code> (из Q9) — полный контроль над SQL, транзакциями, но больше кода.</li><li>Для простых CRUD — <code>ReactiveCrudRepository</code>, для сложных запросов/транзакций — <code>DatabaseClient</code>.</li>
+</ul>
 <h3 id="18-websocket-webflux">18. Как работать с WebSocket в WebFlux</h3>
 <p><strong>WebSocket</strong> — full-duplex соединение (клиент ↔ сервер). В WebFlux WebSocket-сессия представлена как <code>WebSocketSession</code>, который содержит <code>Flux&lt;WebSocketMessage&gt;</code> для входящих сообщений и <code>Mono&lt;Void&gt; send(Publisher&lt;WebSocketMessage&gt;)</code> для исходящих.</p>
 <p><strong>Сервер:</strong></p>
@@ -1033,13 +1029,14 @@ client.execute(URI.create(&quot;ws://localhost:8080/ws&quot;), session -&gt; {
         .then();
 });
 </code></pre>
-<p><strong>Типичные сценарии:</strong>
-- Чат: эхо + broadcast через <code>Sinks.Many</code> (Q14).
-- Real-time обновления: клиент подписывается на <code>session.receive()</code>, сервер пушит через <code>session.send()</code>.
-- Auth: проверка JWT в <code>handle()</code> перед началом обмена.</p>
-<p><strong>Компромиссы:</strong>
-- WebSocket — full-duplex, но сложнее (нужно управлять соединением, reconnect, keep-alive).
-- SSE (Q19) — односторонний, проще, но только server → client.</p>
+<strong>Типичные сценарии:</strong>
+<ul>
+<li>Чат: эхо + broadcast через <code>Sinks.Many</code> (Q14).</li><li>Real-time обновления: клиент подписывается на <code>session.receive()</code>, сервер пушит через <code>session.send()</code>.</li><li>Auth: проверка JWT в <code>handle()</code> перед началом обмена.</li>
+</ul>
+<strong>Компромиссы:</strong>
+<ul>
+<li>WebSocket — full-duplex, но сложнее (нужно управлять соединением, reconnect, keep-alive).</li><li>SSE (Q19) — односторонний, проще, но только server → client.</li>
+</ul>
 <h3 id="19-server-sent-events-sse-webflux">19. Server-Sent Events (SSE) в WebFlux</h3>
 <p><strong>SSE</strong> (Server-Sent Events) — односторонний push-канал (сервер → клиент) поверх HTTP. В WebFlux SSE реализуется через <code>Flux&lt;ServerSentEvent&lt;T&gt;&gt;</code> с <code>produces = MediaType.TEXT_EVENT_STREAM_VALUE</code>.</p>
 <p><strong>Сервер:</strong></p>
@@ -1095,15 +1092,16 @@ es.onerror = () =&gt; console.error(&quot;SSE error&quot;);
 </tr>
 </tbody>
 </table>
-<p><strong>Когда что:</strong>
-- <strong>SSE</strong>: уведомления, live-метрики, progress-бары (односторонний push, простой).
-- <strong>WebSocket</strong>: чат, совместное редактирование, real-time игры (двусторонний обмен).</p>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>SSE</strong>: уведомления, live-метрики, progress-бары (односторонний push, простой).</li><li><strong>WebSocket</strong>: чат, совместное редактирование, real-time игры (двусторонний обмен).</li>
+</ul>
 <h3 id="20-reactor-kubernetes-backpressure">20. Reactor в Kubernetes: ресурсы, автоскейлинг, backpressure</h3>
 <p><strong>Почему Reactor + K8s — хорошая пара:</strong></p>
-<p>Reactive-приложение использует <strong>немного потоков</strong> (4-8 event-loop'ов), но обрабатывает <strong>множество</strong> одновременных соединений. Это значит, что:
-- <strong>Меньше CPU</strong> на реплику (не нужно 200 потоков × 1MB stack = 200MB).
-- <strong>Меньше памяти</strong> (нет пула из 100+ потоков).
-- <strong>Быстрее cold start</strong> (меньше потоков инициализировать).</p>
+Reactive-приложение использует <strong>немного потоков</strong> (4-8 event-loop'ов), но обрабатывает <strong>множество</strong> одновременных соединений. Это значит, что:
+<ul>
+<li><strong>Меньше CPU</strong> на реплику (не нужно 200 потоков × 1MB stack = 200MB).</li><li><strong>Меньше памяти</strong> (нет пула из 100+ потоков).</li><li><strong>Быстрее cold start</strong> (меньше потоков инициализировать).</li>
+</ul>
 <p><strong>Resources (deployment):</strong></p>
 <pre><code class="language-yaml">resources:
   requests:
@@ -1124,11 +1122,10 @@ es.onerror = () =&gt; console.error(&quot;SSE error&quot;);
 </code></pre>
 <p><strong>Backpressure и K8s:</strong></p>
 <p>Ключевое преимущество Reactor в K8s: <strong>backpressure защищает от OOM</strong>. Если downstream-сервис (например, БД) замедляется, Reactor <strong>не накапливает</strong> тысячи неprocessed'ных событий в памяти — он <strong>замедляет</strong> upstream через <code>request(n)</code>. В thread-per-request модели (MVC) медленный downstream → очередь из 1000+ blocked threads → OOM.</p>
-<p><strong>Типичная конфигурация:</strong>
-- <strong>CPU requests/limits</strong>: 100m/500m (Reactor не потребляет много CPU).
-- <strong>Memory</strong>: 256Mi/512Mi (мало потоков = мало stack memory).
-- <strong>HPA</strong>: по CPU utilization 70% (или по custom metrics: active connections).
-- <strong>Pod disruption budget</strong>: минимум 2 реплики (reactor = stateless, легко scale).</p>
+<strong>Типичная конфигурация:</strong>
+<ul>
+<li><strong>CPU requests/limits</strong>: 100m/500m (Reactor не потребляет много CPU).</li><li><strong>Memory</strong>: 256Mi/512Mi (мало потоков = мало stack memory).</li><li><strong>HPA</strong>: по CPU utilization 70% (или по custom metrics: active connections).</li><li><strong>Pod disruption budget</strong>: минимум 2 реплики (reactor = stateless, легко scale).</li>
+</ul>
 <h3 id="21-2026-webflux-vs-virtual-threads">21. Архитектурный выбор в 2026 году: WebFlux vs Virtual Threads</h3>
 <p>С появлением <strong>Virtual Threads (Project Loom)</strong> в Java 21 и их нативной поддержки в Spring Boot 3.2+, парадигма выбора сместилась.</p>
 <p><strong>Правило выбора на сегодня:</strong></p>

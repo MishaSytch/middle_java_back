@@ -108,12 +108,10 @@ pre code.hljs{background:transparent;padding:0}
 <h3 id="5-idempotency">5. Что такое идемпотентность (idempotency)</h3>
 <p><strong>Идемпотентность</strong> — это свойство операции, при котором <strong>повторное выполнение</strong> той же операции даёт <strong>тот же результат</strong>, что и однократное. Применительно к HTTP: сколько бы раз вы ни повторили запрос, состояние сервера будет таким же, как после первого успешного выполнения. Идемпотентность <strong>не означает</strong>, что ответ будет идентичным (например, <code>DELETE</code> при повторном вызове может вернуть <code>404</code> вместо <code>200</code>), но <strong>состояние сервера</strong> не изменится.</p>
 <h3 id="6-http">6. Какие HTTP методы идемпотентны</h3>
-<p>Идемпотентными являются:
-- <strong>GET</strong> — только чтение, состояние не меняется.
-- <strong>HEAD</strong> — как GET, только заголовки.
-- <strong>PUT</strong> — полная замена ресурса; повторная замена тем же представлением даёт то же состояние.
-- <strong>DELETE</strong> — удаление ресурса; повторное удаление не меняет состояние (ресурс уже удалён).
-- <strong>OPTIONS</strong> — только метаданные.</p>
+Идемпотентными являются:
+<ul>
+<li><strong>GET</strong> — только чтение, состояние не меняется.</li><li><strong>HEAD</strong> — как GET, только заголовки.</li><li><strong>PUT</strong> — полная замена ресурса; повторная замена тем же представлением даёт то же состояние.</li><li><strong>DELETE</strong> — удаление ресурса; повторное удаление не меняет состояние (ресурс уже удалён).</li><li><strong>OPTIONS</strong> — только метаданные.</li>
+</ul>
 <p><strong>POST</strong> и <strong>PATCH</strong> — <strong>не идемпотентны</strong> (POST всегда создаёт новый ресурс при повторном вызове; PATCH может содержать неидемпотентные операции).</p>
 <h3 id="7-get-delete">7. Почему GET и DELETE идемпотентны</h3>
 <ul>
@@ -137,14 +135,10 @@ pre code.hljs{background:transparent;padding:0}
 <li><strong><code>403 Forbidden</code></strong> — клиент <strong>аутентифицирован</strong>, но <strong>не имеет прав</strong> на доступ к ресурсу. Сервер знает, кто вы, но отказывает в доступе. Повторная аутентификация не поможет. Семантически это «я знаю, кто ты, но тебе нельзя».</li>
 </ul>
 <h3 id="11-restful-api">11. Что такое RESTful API дизайн</h3>
-<p><strong>RESTful API дизайн</strong> — это проектирование API в соответствии с принципами REST:
-- <strong>Ресурсы идентифицируются URI</strong> (существительные, а не глаголы).
-- <strong>Единый интерфейс</strong>: стандартные HTTP-методы для CRUD-операций.
-- <strong>Stateless</strong>: каждый запрос самодостаточен.
-- <strong>Использование HTTP-статусов</strong> для семантики ответов.
-- <strong>HATEOAS</strong> (опционально): ответы содержат ссылки на связанные действия/ресурсы.
-- <strong>Кэшируемость</strong>, <strong>слоистость</strong>, <strong>клиент-серверное разделение</strong>.
-- <strong>Корректное использование заголовков</strong> (<code>Content-Type</code>, <code>Accept</code>, <code>ETag</code>, <code>Cache-Control</code>).</p>
+<strong>RESTful API дизайн</strong> — это проектирование API в соответствии с принципами REST:
+<ul>
+<li><strong>Ресурсы идентифицируются URI</strong> (существительные, а не глаголы).</li><li><strong>Единый интерфейс</strong>: стандартные HTTP-методы для CRUD-операций.</li><li><strong>Stateless</strong>: каждый запрос самодостаточен.</li><li><strong>Использование HTTP-статусов</strong> для семантики ответов.</li><li><strong>HATEOAS</strong> (опционально): ответы содержат ссылки на связанные действия/ресурсы.</li><li><strong>Кэшируемость</strong>, <strong>слоистость</strong>, <strong>клиент-серверное разделение</strong>.</li><li><strong>Корректное использование заголовков</strong> (<code>Content-Type</code>, <code>Accept</code>, <code>ETag</code>, <code>Cache-Control</code>).</li>
+</ul>
 <pre><code>GET    /api/users            → 200 OK
 GET    /api/users/1          → 200 OK
 POST   /api/users            → 201 Created
@@ -153,14 +147,10 @@ PATCH  /api/users/1          → 200 OK
 DELETE /api/users/1          → 204 No Content
 </code></pre>
 <h3 id="12-rest-endpoints">12. Как правильно именовать REST endpoints</h3>
-<p>Основные правила:
-- Использовать <strong>существительные во множественном числе</strong> для коллекций: <code>/users</code>, <code>/orders</code>, <code>/products</code>.
-- <strong>Иерархия</strong> для вложенных ресурсов: <code>/users/1/orders</code> — заказы пользователя 1.
-- <strong>Идентификатор</strong> как часть пути: <code>/users/1</code>.
-- Использовать <strong>kebab-case</strong> (<code>/order-items</code>) или <strong>camelCase</strong> (<code>/orderItems</code>) — главное, придерживаться одного стиля.
-- <strong>Не использовать расширения</strong> файлов (<code>.json</code>, <code>.xml</code>) — формат определяется заголовком <code>Accept</code>.
-- <strong>Не использовать глаголы</strong> в пути для CRUD-операций — для этого есть HTTP-методы.
-- <strong>Фильтрация, сортировка, пагинация</strong> — через query-параметры: <code>/users?age=30&amp;sort=name&amp;page=2&amp;size=20</code>.</p>
+Основные правила:
+<ul>
+<li>Использовать <strong>существительные во множественном числе</strong> для коллекций: <code>/users</code>, <code>/orders</code>, <code>/products</code>.</li><li><strong>Иерархия</strong> для вложенных ресурсов: <code>/users/1/orders</code> — заказы пользователя 1.</li><li><strong>Идентификатор</strong> как часть пути: <code>/users/1</code>.</li><li>Использовать <strong>kebab-case</strong> (<code>/order-items</code>) или <strong>camelCase</strong> (<code>/orderItems</code>) — главное, придерживаться одного стиля.</li><li><strong>Не использовать расширения</strong> файлов (<code>.json</code>, <code>.xml</code>) — формат определяется заголовком <code>Accept</code>.</li><li><strong>Не использовать глаголы</strong> в пути для CRUD-операций — для этого есть HTTP-методы.</li><li><strong>Фильтрация, сортировка, пагинация</strong> — через query-параметры: <code>/users?age=30&amp;sort=name&amp;page=2&amp;size=20</code>.</li>
+</ul>
 <h3 id="13-url">13. Стоит ли использовать глаголы в URL</h3>
 <p><strong>В большинстве случаев — нет</strong>. Для CRUD-операций семантика уже заложена в HTTP-методы: <code>GET /users/1</code> (получить), <code>DELETE /users/1</code> (удалить), <code>PUT /users/1</code> (заменить). Использование глаголов (<code>/getUser?id=1</code>, <code>/deleteUser?id=1</code>) — это <strong>RPC-стиль</strong>, а не REST.</p>
 <p><strong>Исключения</strong>: для <strong>действий</strong>, которые не укладываются в CRUD (например, <code>/orders/1/cancel</code>, <code>/users/1/activate</code>, <code>/payments/1/refund</code>), глагол в пути допустим, так как это не манипуляция ресурсом, а команда. Альтернатива — смоделировать действие как ресурс (<code>POST /orders/1/cancellations</code>).</p>
@@ -179,46 +169,46 @@ DELETE /api/users/1          → 204 No Content
 </code></pre>
 <p>Преимущества: слабая связанность клиента и сервера, возможность менять URL без поломки клиентов, самоописываемость API. На практике HATEOAS используется редко из-за сложности реализации и отсутствия строгих стандартов формата ссылок.</p>
 <h3 id="15-rest-api">15. Как организовать версионирование REST API</h3>
-<p>Основные стратегии:
-- <strong>URI versioning</strong>: <code>/api/v1/users</code> — самый распространённый и простой. Версия видна сразу, легко маршрутизировать. Минус — «загрязняет» URI и нарушает принцип «один ресурс — один URI».
-- <strong>Query parameter</strong>: <code>/api/users?version=1</code> — проще менять версию, но легко забыть параметр.
-- <strong>Custom header</strong>: <code>X-API-Version: 1</code> — URI остаётся чистым, но версия не видна в браузере и сложнее кэшировать.
-- <strong>Content Negotiation (Accept header)</strong>: <code>Accept: application/vnd.myapp.v1+json</code> — самый «RESTful» подход, но сложнее в реализации и отладке.</p>
+Основные стратегии:
+<ul>
+<li><strong>URI versioning</strong>: <code>/api/v1/users</code> — самый распространённый и простой. Версия видна сразу, легко маршрутизировать. Минус — «загрязняет» URI и нарушает принцип «один ресурс — один URI».</li><li><strong>Query parameter</strong>: <code>/api/users?version=1</code> — проще менять версию, но легко забыть параметр.</li><li><strong>Custom header</strong>: <code>X-API-Version: 1</code> — URI остаётся чистым, но версия не видна в браузере и сложнее кэшировать.</li><li><strong>Content Negotiation (Accept header)</strong>: <code>Accept: application/vnd.myapp.v1+json</code> — самый «RESTful» подход, но сложнее в реализации и отладке.</li>
+</ul>
 <p>На практике чаще всего выбирают <strong>URI versioning</strong> за простоту и наглядность. Важно: версия должна быть <strong>явной</strong> и <strong>обратно совместимой</strong> в рамках одной мажорной версии (добавление полей — ок, удаление/переименование — нет).</p>
 <h3 id="16-content-type-header">16. Что такое Content-Type header</h3>
-<p><strong><code>Content-Type</code></strong> — заголовок HTTP-запроса или ответа, который указывает <strong>тип и кодировку тела сообщения</strong> (media type). Например:
-- <code>Content-Type: application/json</code> — тело содержит JSON.
-- <code>Content-Type: application/json; charset=utf-8</code> — JSON в кодировке UTF-8.
-- <code>Content-Type: application/x-www-form-urlencoded</code> — данные формы.
-- <code>Content-Type: multipart/form-data</code> — форма с файлами.</p>
+<strong><code>Content-Type</code></strong> — заголовок HTTP-запроса или ответа, который указывает <strong>тип и кодировку тела сообщения</strong> (media type). Например:
+<ul>
+<li><code>Content-Type: application/json</code> — тело содержит JSON.</li><li><code>Content-Type: application/json; charset=utf-8</code> — JSON в кодировке UTF-8.</li><li><code>Content-Type: application/x-www-form-urlencoded</code> — данные формы.</li><li><code>Content-Type: multipart/form-data</code> — форма с файлами.</li>
+</ul>
 <p>Сервер использует <code>Content-Type</code> запроса, чтобы понять, <strong>как десериализовать</strong> тело. Клиент использует <code>Content-Type</code> ответа, чтобы понять, <strong>как интерпретировать</strong> полученные данные. Если тип не указан, поведение зависит от реализации и может привести к ошибкам.</p>
 <h3 id="17-accept-header">17. Что такое Accept header</h3>
-<p><strong><code>Accept</code></strong> — заголовок HTTP-запроса, которым клиент сообщает серверу, <strong>какие media types он готов принять</strong> в ответе. Например:
-- <code>Accept: application/json</code> — клиент хочет JSON.
-- <code>Accept: application/xml, application/json;q=0.9</code> — предпочитает XML, но примет и JSON (q — вес/приоритет от 0 до 1).
-- <code>Accept: */*</code> — принимает любой тип.</p>
+<strong><code>Accept</code></strong> — заголовок HTTP-запроса, которым клиент сообщает серверу, <strong>какие media types он готов принять</strong> в ответе. Например:
+<ul>
+<li><code>Accept: application/json</code> — клиент хочет JSON.</li><li><code>Accept: application/xml, application/json;q=0.9</code> — предпочитает XML, но примет и JSON (q — вес/приоритет от 0 до 1).</li><li><code>Accept: */*</code> — принимает любой тип.</li>
+</ul>
 <p>Сервер через <strong>content negotiation</strong> выбирает наиболее подходящий формат из поддерживаемых и указывает его в <code>Content-Type</code> ответа. Если сервер не может предоставить ни один из запрошенных типов, он должен вернуть <code>406 Not Acceptable</code>. <code>Accept</code> позволяет одному и тому же URI возвращать разные представления ресурса (JSON, XML, HTML) без изменения URL.</p>
 <h3 id="18-http2-http11">18. Что такое HTTP/2 и чем он отличается от HTTP/1.1</h3>
-<p><strong>HTTP/1.1</strong>:
-- Текстовый протокол.
-- Head-of-line blocking: запросы на одном соединении обрабатываются последовательно (каждый ждёт ответ предыдущего).
-- Одно соединение = один запрос (pipelining теоретически существует, но практически не используется).
-- Keep-alive: соединение остаётся открытым.</p>
-<p><strong>HTTP/2</strong>:
-- Бинарный протокол.
-- Мультиплексирование: N запросов на одном соединении одновременно.
-- Нет head-of-line blocking на уровне приложения.
-- Сжатие заголовков (HPACK).
-- Server push: сервер может отправить ресурсы до запроса.</p>
-<p><strong>Сравнение</strong>:
-| Фича | HTTP/1.1 | HTTP/2 |
-|------|----------|--------|
-| Кодирование | Текст | Бинарное |
-| Мультиплексирование | Нет | Да (N запросов на 1 соединение) |
-| Head-of-line blocking | Да | Нет |
-| Сжатие заголовков | Нет | Да (HPACK) |
-| Server push | Нет | Да |
-| Приоритеты | Нет | Да |</p>
+<strong>HTTP/1.1</strong>:
+<ul>
+<li>Текстовый протокол.</li><li>Head-of-line blocking: запросы на одном соединении обрабатываются последовательно (каждый ждёт ответ предыдущего).</li><li>Одно соединение = один запрос (pipelining теоретически существует, но практически не используется).</li><li>Keep-alive: соединение остаётся открытым.</li>
+</ul>
+<strong>HTTP/2</strong>:
+<ul>
+<li>Бинарный протокол.</li><li>Мультиплексирование: N запросов на одном соединении одновременно.</li><li>Нет head-of-line blocking на уровне приложения.</li><li>Сжатие заголовков (HPACK).</li><li>Server push: сервер может отправить ресурсы до запроса.</li>
+</ul>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th>Фича</th><th>HTTP/1.1</th><th>HTTP/2</th></tr>
+</thead>
+<tbody>
+<tr><td>Кодирование</td><td>Текст</td><td>Бинарное</td></tr>
+<tr><td>Мультиплексирование</td><td>Нет</td><td>Да (N запросов на 1 соединение)</td></tr>
+<tr><td>Head-of-line blocking</td><td>Да</td><td>Нет</td></tr>
+<tr><td>Сжатие заголовков</td><td>Нет</td><td>Да (HPACK)</td></tr>
+<tr><td>Server push</td><td>Нет</td><td>Да</td></tr>
+<tr><td>Приоритеты</td><td>Нет</td><td>Да</td></tr>
+</tbody>
+</table>
 <p><strong>Мультиплексирование</strong>:</p>
 <pre><code>HTTP/1.1:
   Запрос 1 → [ждём ответ 1] → Запрос 2 → [ждём ответ 2] → ...
@@ -226,31 +216,35 @@ DELETE /api/users/1          → 204 No Content
 HTTP/2:
   Запрос 1, Запрос 2, Запрос 3, ... (параллельно) → [ответы в любом порядке]
 </code></pre>
-<p><strong>Сжатие заголовков (HPACK)</strong>:
-- Таблица заголовков, общая для клиента и сервера.
-- Дельта-кодирование: передаются только изменения заголовков.
-- HPACK — бинарный формат.</p>
-<p><strong>Server push</strong>:
-- Сервер отправляет ресурсы до запроса (например, CSS, JS).
-- Проблема: клиент может не использовать pushed-ресурсы (мощение трафика).</p>
+<strong>Сжатие заголовков (HPACK)</strong>:
+<ul>
+<li>Таблица заголовков, общая для клиента и сервера.</li><li>Дельта-кодирование: передаются только изменения заголовков.</li><li>HPACK — бинарный формат.</li>
+</ul>
+<strong>Server push</strong>:
+<ul>
+<li>Сервер отправляет ресурсы до запроса (например, CSS, JS).</li><li>Проблема: клиент может не использовать pushed-ресурсы (мощение трафика).</li>
+</ul>
 <p><strong>Вывод</strong>: HTTP/2 = бинарный протокол, мультиплексирование (N запросов на 1 соединение), нет head-of-line blocking, HPACK (сжатие заголовков), server push. HTTP/1.1 = текстовый протокол, 1 запрос на 1 соединение, head-of-line blocking.</p>
 <h3 id="19-http3-quic">19. Что такое HTTP/3 (QUIC) и когда он нужен</h3>
 <p><strong>HTTP/3</strong> = HTTP поверх QUIC (вместо TCP).</p>
-<p><strong>QUIC</strong> (Quick UDP Internet Connections):
-- UDP-протокол (не TCP).
-- 0-RTT handshake: соединение устанавливается без задержки на рукопожатие (при повторном подключении).
-- Мультиплексирование на уровне транспорта (потоки независимы, потеря одного не блокирует другие).
-- Передача потерянных пакетов (retransmission) на уровне потоков, а не всего соединения (в отличие от TCP, где потеря пакета блокирует весь поток).
-- Миграция соединения: смена IP (Wi-Fi ↔ LTE) без разрыва соединения.</p>
-<p><strong>Сравнение</strong>:
-| Фича | HTTP/1.1 (TCP) | HTTP/2 (TCP) | HTTP/3 (QUIC) |
-|------|----------------|--------------|---------------|
-| Транспорт | TCP | TCP | UDP |
-| Рукопожатие | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 1 RTT (TCP) + 1 RTT (TLS) = 2 RTT | 0 RTT (QUIC + TLS) |
-| Мультиплексирование | Нет | Да (на уровне приложения) | Да (на уровне транспорта) |
-| Head-of-line blocking | Да | Нет (приложение), но есть на уровне TCP | Нет (поток независим) |
-| Сжатие заголовков | Нет | Да (HPACK) | Да (QPACK) |
-| Миграция соединения | Нет | Нет | Да (UDP) |</p>
+<strong>QUIC</strong> (Quick UDP Internet Connections):
+<ul>
+<li>UDP-протокол (не TCP).</li><li>0-RTT handshake: соединение устанавливается без задержки на рукопожатие (при повторном подключении).</li><li>Мультиплексирование на уровне транспорта (потоки независимы, потеря одного не блокирует другие).</li><li>Передача потерянных пакетов (retransmission) на уровне потоков, а не всего соединения (в отличие от TCP, где потеря пакета блокирует весь поток).</li><li>Миграция соединения: смена IP (Wi-Fi ↔ LTE) без разрыва соединения.</li>
+</ul>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th>Фича</th><th>HTTP/1.1 (TCP)</th><th>HTTP/2 (TCP)</th><th>HTTP/3 (QUIC)</th></tr>
+</thead>
+<tbody>
+<tr><td>Транспорт</td><td>TCP</td><td>TCP</td><td>UDP</td></tr>
+<tr><td>Рукопожатие</td><td>1 RTT (TCP) + 1 RTT (TLS) = 2 RTT</td><td>1 RTT (TCP) + 1 RTT (TLS) = 2 RTT</td><td>0 RTT (QUIC + TLS)</td></tr>
+<tr><td>Мультиплексирование</td><td>Нет</td><td>Да (на уровне приложения)</td><td>Да (на уровне транспорта)</td></tr>
+<tr><td>Head-of-line blocking</td><td>Да</td><td>Нет (приложение), но есть на уровне TCP</td><td>Нет (поток независим)</td></tr>
+<tr><td>Сжатие заголовков</td><td>Нет</td><td>Да (HPACK)</td><td>Да (QPACK)</td></tr>
+<tr><td>Миграция соединения</td><td>Нет</td><td>Нет</td><td>Да (UDP)</td></tr>
+</tbody>
+</table>
 <strong>Когда нужен</strong>:
 
 <ol>
@@ -285,9 +279,10 @@ curl --http2 https://example.com
 <li><code>eyJhbGci...</code> — JWT (JSON Web Token).</li>
 <li><code>Basic</code> (legacy): <code>Authorization: Basic base64(user:pass)</code>.</li>
 </ul>
-<p><strong>CORS</strong> (Cross-Origin Resource Sharing):
-- Проблема: браузер блокирует cross-origin запросы (same-origin policy).
-- Решение: сервер отправляет CORS-заголовки.</p>
+<strong>CORS</strong> (Cross-Origin Resource Sharing):
+<ul>
+<li>Проблема: браузер блокирует cross-origin запросы (same-origin policy).</li><li>Решение: сервер отправляет CORS-заголовки.</li>
+</ul>
 <p><strong>CORS headers</strong>:</p>
 <pre><code class="language-http">Access-Control-Allow-Origin: https://api.example.com
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE
@@ -395,15 +390,20 @@ public ResponseEntity&lt;Product&gt; getProduct(@PathVariable Long id) {
 <h3 id="22-websocket-sse-server-sent-events">22. Как работать с WebSocket и SSE (Server-Sent Events)</h3>
 <p><strong>WebSocket</strong> = <strong>full-duplex</strong> <strong>connection</strong> (client ↔ server).
 <strong>SSE</strong> (Server-Sent Events) = <strong>server-push</strong> (server → client).</p>
-<p><strong>Сравнение</strong>:
-| Фича | WebSocket | SSE |
-|------|-----------|-----|
-| Direction | <strong>full-duplex</strong> (client ↔ server) | <strong>server-push</strong> (server → client) |
-| Protocol | <strong>WS</strong> (upgrade от <strong>HTTP</strong>) | <strong>HTTP</strong> (long-polling) |
-| Data format | <strong>binary</strong> или <strong>text</strong> | <strong>text</strong> (UTF-8) |
-| Reconnection | <strong>manual</strong> (client) | <strong>auto</strong> (browser) |
-| Bandwidth | <strong>low</strong> (binary) | <strong>high</strong> (text) |
-| Use case | <strong>real-time</strong> (chat, gaming) | <strong>notifications</strong>, <strong>live updates</strong> |</p>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th>Фича</th><th>WebSocket</th><th>SSE</th></tr>
+</thead>
+<tbody>
+<tr><td>Direction</td><td><strong>full-duplex</strong> (client ↔ server)</td><td><strong>server-push</strong> (server → client)</td></tr>
+<tr><td>Protocol</td><td><strong>WS</strong> (upgrade от <strong>HTTP</strong>)</td><td><strong>HTTP</strong> (long-polling)</td></tr>
+<tr><td>Data format</td><td><strong>binary</strong> или <strong>text</strong></td><td><strong>text</strong> (UTF-8)</td></tr>
+<tr><td>Reconnection</td><td><strong>manual</strong> (client)</td><td><strong>auto</strong> (browser)</td></tr>
+<tr><td>Bandwidth</td><td><strong>low</strong> (binary)</td><td><strong>high</strong> (text)</td></tr>
+<tr><td>Use case</td><td><strong>real-time</strong> (chat, gaming)</td><td><strong>notifications</strong>, <strong>live updates</strong></td></tr>
+</tbody>
+</table>
 <p><strong>WebSocket (Spring Boot)</strong>:</p>
 <pre><code class="language-java">// Spring Boot: WebSocketHandler + WebSocketConfigurer
 @Component
@@ -453,9 +453,10 @@ EventSource es = new EventSource(&quot;http://localhost:8080/events&quot;);
 es.onmessage = (e) =&gt; console.log(e.data);
 es.onerror = () =&gt; console.error(&quot;SSE error&quot;);
 </code></pre>
-<p><strong>Когда использовать</strong>:
-- <strong>WebSocket</strong>: <strong>real-time</strong> (chat, gaming, collaborative editing).
-- <strong>SSE</strong>: <strong>notifications</strong>, <strong>live updates</strong> (например: <strong>stock price</strong>, <strong>feed</strong>).</p>
+<strong>Когда использовать</strong>:
+<ul>
+<li><strong>WebSocket</strong>: <strong>real-time</strong> (chat, gaming, collaborative editing).</li><li><strong>SSE</strong>: <strong>notifications</strong>, <strong>live updates</strong> (например: <strong>stock price</strong>, <strong>feed</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>WebSocket</strong> = <strong>full-duplex</strong> (client ↔ server), <strong>binary</strong>/<strong>text</strong>, <strong>manual reconnection</strong>, <strong>real-time</strong> (chat, gaming). <strong>SSE</strong> = <strong>server-push</strong> (server → client), <strong>text</strong> (UTF-8), <strong>auto reconnection</strong>, <strong>notifications</strong>, <strong>live updates</strong>. <strong>Выбор</strong>: <strong>real-time</strong> → <strong>WebSocket</strong>, <strong>notifications</strong> → <strong>SSE</strong>.</p>
 <h3 id="23-rest-api-pagination-filtering-sorting">23. Как правильно проектировать REST API: pagination, filtering, sorting</h3>
 <p><strong>Pagination</strong>:</p>
@@ -525,18 +526,17 @@ spring:
 
 # /api/orders/123 → orders-service /123
 </code></pre>
-<p><strong>Filters</strong>:
-- <strong>StripPrefix</strong> (убрать <strong>prefix</strong> из <strong>path</strong>).
-- <strong>RateLimiter</strong> (<strong>rate limiting</strong>).
-- <strong>Auth</strong> (<strong>auth</strong> <strong>filter</strong>).
-- <strong>Logging</strong> (<strong>logging</strong> <strong>filter</strong>).</p>
+<strong>Filters</strong>:
+<ul>
+<li><strong>StripPrefix</strong> (убрать <strong>prefix</strong> из <strong>path</strong>).</li><li><strong>RateLimiter</strong> (<strong>rate limiting</strong>).</li><li><strong>Auth</strong> (<strong>auth</strong> <strong>filter</strong>).</li><li><strong>Logging</strong> (<strong>logging</strong> <strong>filter</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>API gateway</strong> = <strong>single entry point</strong> для <strong>all</strong> <strong>APIs</strong>. <strong>Когда нужен</strong>: <strong>multiple microservices</strong>, <strong>cross-cutting concerns</strong> (<strong>auth</strong>, <strong>rate limiting</strong>, <strong>logging</strong>), <strong>protocol translation</strong>, <strong>caching</strong>. <strong>Spring Cloud Gateway</strong>: <strong>routes</strong>, <strong>predicates</strong>, <strong>filters</strong> (<strong>StripPrefix</strong>, <strong>RateLimiter</strong>, <strong>Auth</strong>, <strong>Logging</strong>).</p>
 <h3 id="25-http2-multiplexing-stream-priority">25. Как работает HTTP/2 multiplexing и stream priority</h3>
 <p><strong>HTTP/2 multiplexing</strong> = N потоков (streams) на 1 соединении.</p>
-<p><strong>Поток (stream)</strong>:
-- 1 запрос = 1 поток.
-- Поток имеет ID (нечётный ID для клиента, чётный для сервера).
-- Поток имеет приоритет (weight, dependency).</p>
+<strong>Поток (stream)</strong>:
+<ul>
+<li>1 запрос = 1 поток.</li><li>Поток имеет ID (нечётный ID для клиента, чётный для сервера).</li><li>Поток имеет приоритет (weight, dependency).</li>
+</ul>
 <p><strong>Приоритет</strong>:</p>
 <pre><code>Поток 1 (weight=16, без зависимости)
 Поток 2 (weight=8, зависит от Потока 1)
@@ -557,20 +557,20 @@ spring:
   Поток 3 (ответ) → [отправка]  (высокий приоритет)
   Поток 2 (ответ) → [отправка]  (низкий приоритет)
 </code></pre>
-<p><strong>Head-of-line blocking</strong>:
-- HTTP/1.1: 1 соединение = 1 запрос → head-of-line blocking.
-- HTTP/2: N потоков на 1 соединении → нет head-of-line blocking (на уровне приложения).
-- HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).</p>
+<strong>Head-of-line blocking</strong>:
+<ul>
+<li>HTTP/1.1: 1 соединение = 1 запрос → head-of-line blocking.</li><li>HTTP/2: N потоков на 1 соединении → нет head-of-line blocking (на уровне приложения).</li><li>HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).</li>
+</ul>
 <p><strong>Вывод</strong>: HTTP/2 multiplexing = N потоков на 1 соединении (не 1 запрос на 1 соединение). Поток имеет ID, weight (1-256), dependency. Нет head-of-line blocking (на уровне приложения). HTTP/3 (QUIC): нет head-of-line blocking (на уровне транспорта, UDP).</p>
 <h3 id="26-grpc-vs-rest">26. gRPC vs REST: когда что использовать</h3>
-<p><strong>REST</strong> (HTTP/1.1 + JSON):
-- <strong>Плюсы</strong>: читаемость, browser support, кэширование, простота отладки (curl, browser).
-- <strong>Минусы</strong>: verbosity JSON, нет streaming из коробки, overhead на сериализацию.
-- <strong>Когда использовать</strong>: публичные API, интеграции с внешними клиентами, browser-based приложения.</p>
-<p><strong>gRPC</strong> (HTTP/2 + Protobuf):
-- <strong>Плюсы</strong>: бинарный протокол (быстрее JSON в 3–10 раз), HTTP/2 multiplexing, встроенный streaming, code generation из <code>.proto</code>, строгие контракты.
-- <strong>Минусы</strong>: не читается человеком, нет нативного browser support, сложнее отладка.
-- <strong>Когда использовать</strong>: internal service-to-service в микросервисах, high-load системы, streaming данных.</p>
+<strong>REST</strong> (HTTP/1.1 + JSON):
+<ul>
+<li><strong>Плюсы</strong>: читаемость, browser support, кэширование, простота отладки (curl, browser).</li><li><strong>Минусы</strong>: verbosity JSON, нет streaming из коробки, overhead на сериализацию.</li><li><strong>Когда использовать</strong>: публичные API, интеграции с внешними клиентами, browser-based приложения.</li>
+</ul>
+<strong>gRPC</strong> (HTTP/2 + Protobuf):
+<ul>
+<li><strong>Плюсы</strong>: бинарный протокол (быстрее JSON в 3–10 раз), HTTP/2 multiplexing, встроенный streaming, code generation из <code>.proto</code>, строгие контракты.</li><li><strong>Минусы</strong>: не читается человеком, нет нативного browser support, сложнее отладка.</li><li><strong>Когда использовать</strong>: internal service-to-service в микросервисах, high-load системы, streaming данных.</li>
+</ul>
 <p><strong>Сравнение:</strong></p>
 <table>
 <thead>
@@ -667,22 +667,23 @@ service OrderService {
 message OrderRequest { int64 order_id = 1; }
 message OrderResponse { int64 order_id = 1; string status = 2; double total = 3; }
 </code></pre>
-<p><strong>Trade-offs:</strong>
-- gRPC для internal API → максимальная производительность, но нужна инфраструктура (Envoy для browser).
-- REST для public API → максимальная совместимость, но ниже производительность.
-- <strong>Гибрид (рекомендация)</strong>: gRPC для internal communication между микросервисами + REST API Gateway для внешних клиентов.</p>
-<p><strong>Follow-up:</strong>
-- «Как gRPC работает через браузер?» → gRPC-Web + Envoy proxy (транслирует gRPC-Web → gRPC).
-- «Почему gRPC не подходит для публичных API?» → Нет browser support, нет кэширования, сложно для third-party интеграций.
-- «Когда REST лучше gRPC даже для internal communication?» → Когда нужна простота, отладка, или команда не знакома с gRPC.</p>
+<strong>Trade-offs:</strong>
+<ul>
+<li>gRPC для internal API → максимальная производительность, но нужна инфраструктура (Envoy для browser).</li><li>REST для public API → максимальная совместимость, но ниже производительность.</li><li><strong>Гибрид (рекомендация)</strong>: gRPC для internal communication между микросервисами + REST API Gateway для внешних клиентов.</li>
+</ul>
+<strong>Follow-up:</strong>
+<ul>
+<li>«Как gRPC работает через браузер?» → gRPC-Web + Envoy proxy (транслирует gRPC-Web → gRPC).</li><li>«Почему gRPC не подходит для публичных API?» → Нет browser support, нет кэширования, сложно для third-party интеграций.</li><li>«Когда REST лучше gRPC даже для internal communication?» → Когда нужна простота, отладка, или команда не знакома с gRPC.</li>
+</ul>
 <h3 id="27-graphql-vs-rest">27. GraphQL vs REST: когда использовать</h3>
-<p><strong>Проблема REST — over/under-fetching:</strong>
-- <code>GET /users/1</code> возвращает <strong>все</strong> поля пользователя, даже если UI нужен только <code>name</code>.
-- Для отображения профиля нужны данные из 3 сервисов → 3 отдельных запроса (или N+1).</p>
-<p><strong>GraphQL решает:</strong>
-- Клиент запрашивает <strong>ровно те поля</strong>, которые нужны.
-- <strong>Single endpoint</strong> (<code>POST /graphql</code>) вместо множества REST-эндпоинтов.
-- <strong>Schema-first</strong>: <code>.graphql</code> файл описывает типы, resolvers маппят на данные.</p>
+<strong>Проблема REST — over/under-fetching:</strong>
+<ul>
+<li><code>GET /users/1</code> возвращает <strong>все</strong> поля пользователя, даже если UI нужен только <code>name</code>.</li><li>Для отображения профиля нужны данные из 3 сервисов → 3 отдельных запроса (или N+1).</li>
+</ul>
+<strong>GraphQL решает:</strong>
+<ul>
+<li>Клиент запрашивает <strong>ровно те поля</strong>, которые нужны.</li><li><strong>Single endpoint</strong> (<code>POST /graphql</code>) вместо множества REST-эндпоинтов.</li><li><strong>Schema-first</strong>: <code>.graphql</code> файл описывает типы, resolvers маппят на данные.</li>
+</ul>
 <pre><code class="language-graphql"># Schema
 type User { id: ID!, name: String, email: String, orders: [Order!]! }
 type Order { id: ID!, total: Float, status: String }
@@ -744,19 +745,18 @@ query {
 </tr>
 </tbody>
 </table>
-<p><strong>Проблемы GraphQL:</strong>
-- <strong>N+1 на сервере</strong>: один запрос может вызвать N резолверов → Dataloaders для батчинга.
-- <strong>Кэширование сложнее</strong>: POST-запросы не кэшируются браузером/CDN.
-- <strong>Сложные запросы</strong>: клиент может отправить запрос с глубоким вложенным уровнем → нужны лимиты (<code>query depth</code>, <code>max complexity</code>).
-- <strong>Инструменты</strong>: нужен schema registry, code generation, introspection.</p>
-<p><strong>Когда GraphQL оправдан:</strong>
-- Разные клиенты (Web, Mobile, IoT) с разными потребностями в данных.
-- Сложные UI с агрегацией данных из нескольких сервисов.
-- Нужна интроспекция и автогенерация документации.</p>
-<p><strong>Когда overkill:</strong>
-- Простой CRUD API с фиксированным набором полей.
-- Публичный API с множеством внешних потребителей (кэширование важно).
-- Команда не готова к сложностям (N+1, глубина запросов).</p>
+<strong>Проблемы GraphQL:</strong>
+<ul>
+<li><strong>N+1 на сервере</strong>: один запрос может вызвать N резолверов → Dataloaders для батчинга.</li><li><strong>Кэширование сложнее</strong>: POST-запросы не кэшируются браузером/CDN.</li><li><strong>Сложные запросы</strong>: клиент может отправить запрос с глубоким вложенным уровнем → нужны лимиты (<code>query depth</code>, <code>max complexity</code>).</li><li><strong>Инструменты</strong>: нужен schema registry, code generation, introspection.</li>
+</ul>
+<strong>Когда GraphQL оправдан:</strong>
+<ul>
+<li>Разные клиенты (Web, Mobile, IoT) с разными потребностями в данных.</li><li>Сложные UI с агрегацией данных из нескольких сервисов.</li><li>Нужна интроспекция и автогенерация документации.</li>
+</ul>
+<strong>Когда overkill:</strong>
+<ul>
+<li>Простой CRUD API с фиксированным набором полей.</li><li>Публичный API с множеством внешних потребителей (кэширование важно).</li><li>Команда не готова к сложностям (N+1, глубина запросов).</li>
+</ul>
 <h3 id="28-rate-limiting">28. Rate Limiting: паттерны и реализация</h3>
 <p><strong>Зачем:</strong> защита от DDoS, защита платных API от злоупотребления, гарантия стабильности.</p>
 <p><strong>Алгоритмы:</strong></p>
@@ -830,16 +830,18 @@ Retry-After: 60
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 0
 </code></pre>
-<p><strong>Где хранить счётчики:</strong>
-- <strong>In-memory</strong> (Caffeine, ConcurrentHashMap): простой, но не масштабируется на несколько инстансов.
-- <strong>Redis</strong>: <code>INCR</code> + <code>EXPIRE</code> или Lua-скрипт для атомарной проверки. Рекомендуется для distributed rate limiting.</p>
-<p><strong>Spring Boot реализация:</strong>
-- <strong>Bucket4j</strong>: программная библиотека для rate limiting (без аннотаций). Используется через <code>Bucket4j</code> API + Redis backend для distributed.
-- <strong>Resilience4j</strong>: <code>@RateLimiter</code> аннотация (in-memory или через кастомный backend).
-- <strong>Spring Cloud Gateway</strong>: <code>RateLimiter</code> filter (Redis-based).</p>
-<p><strong>Follow-up:</strong>
-- «Как реализовать distributed rate limiting?» → Redis + Lua-скрипт (атомарная проверка и инкремент).
-- «Почему Token Bucket лучше Fixed Window?» → Нет burst на границе, допускает контролируемый burst до capacity.</p>
+<strong>Где хранить счётчики:</strong>
+<ul>
+<li><strong>In-memory</strong> (Caffeine, ConcurrentHashMap): простой, но не масштабируется на несколько инстансов.</li><li><strong>Redis</strong>: <code>INCR</code> + <code>EXPIRE</code> или Lua-скрипт для атомарной проверки. Рекомендуется для distributed rate limiting.</li>
+</ul>
+<strong>Spring Boot реализация:</strong>
+<ul>
+<li><strong>Bucket4j</strong>: программная библиотека для rate limiting (без аннотаций). Используется через <code>Bucket4j</code> API + Redis backend для distributed.</li><li><strong>Resilience4j</strong>: <code>@RateLimiter</code> аннотация (in-memory или через кастомный backend).</li><li><strong>Spring Cloud Gateway</strong>: <code>RateLimiter</code> filter (Redis-based).</li>
+</ul>
+<strong>Follow-up:</strong>
+<ul>
+<li>«Как реализовать distributed rate limiting?» → Redis + Lua-скрипт (атомарная проверка и инкремент).</li><li>«Почему Token Bucket лучше Fixed Window?» → Нет burst на границе, допускает контролируемый burst до capacity.</li>
+</ul>
 <h3 id="29-idempotency-key-post">29. Idempotency Key: как защитить POST от дублирования</h3>
 <p><strong>Проблема:</strong> <code>POST /payments</code> отправлен, сеть потеряла ответ. Клиент повторяет запрос → <strong>два платежа</strong>.</p>
 <strong>Решение — Idempotency Key:</strong>
@@ -881,14 +883,14 @@ Content-Type: application/json
 { &quot;amount&quot;: 5000, &quot;currency&quot;: &quot;usd&quot;, &quot;source&quot;: &quot;tok_visa&quot; }
 </code></pre>
 <p>Stripe хранит idempotency key 24 часа. Повторный запрос с тем же ключом вернёт тот же <code>charge</code> объект.</p>
-<p><strong>Когда нужен:</strong>
-- <code>POST</code>/<code>DELETE</code> с побочными эффектами (платежи, создание заказов, отправка писем).
-- Retries в distributed systems (Kafka consumer, message queue).
-- <strong>Не нужен</strong> для <code>GET</code> (идемпотентен по определению) и <code>PUT</code> (полная замена).</p>
-<p><strong>Важно:</strong>
-- Ключ должен быть <strong>уникальным на операцию</strong>, а не на запрос. Повторная та же логическая операция → тот же ключ.
-- Хранить результат <strong>до</strong> commit транзакции (иначе race condition).
-- Использовать <strong>Redis</strong> (быстро, TTL) или <strong>БД</strong> (надёжно, но медленнее).</p>
+<strong>Когда нужен:</strong>
+<ul>
+<li><code>POST</code>/<code>DELETE</code> с побочными эффектами (платежи, создание заказов, отправка писем).</li><li>Retries в distributed systems (Kafka consumer, message queue).</li><li><strong>Не нужен</strong> для <code>GET</code> (идемпотентен по определению) и <code>PUT</code> (полная замена).</li>
+</ul>
+<strong>Важно:</strong>
+<ul>
+<li>Ключ должен быть <strong>уникальным на операцию</strong>, а не на запрос. Повторная та же логическая операция → тот же ключ.</li><li>Хранить результат <strong>до</strong> commit транзакции (иначе race condition).</li><li>Использовать <strong>Redis</strong> (быстро, TTL) или <strong>БД</strong> (надёжно, но медленнее).</li>
+</ul>
 <h3 id="30-webhook-vs-callback-vs-polling">30. Webhook vs Callback vs Polling: как получать уведомления</h3>
 <p><strong>Сравнение:</strong></p>
 <table>
@@ -955,21 +957,20 @@ Server: (выполняет задачу) → POST https://client.com/done { &qu
 3. Клиент верифицирует подпись (HMAC-SHA256):
    signature = HMAC_SHA256(webhook_secret, timestamp + &quot;.&quot; + payload)
 </code></pre>
-<p><strong>Безопасность webhook:</strong>
-- <strong>HMAC-подпись</strong>: сервер подписывает <code>payload + timestamp</code> общим секретом (shared secret между сервером и клиентом), клиент проверяет подпись с тем же секретом.
-- <strong>Timestamp</strong>: защита от replay-атак (отклонять если <code>|now - timestamp| &gt; 5 мин</code>).
-- <strong>Retry-политика</strong>: exponential backoff (1 мин, 5 мин, 30 мин, 2 часа, 12 часов).
-- <strong>Идемпотентность</strong>: клиент должен обрабатывать повторные webhook-вызовы (однако тот же event ID).</p>
-<p><strong>Когда что использовать:</strong>
-- <strong>Polling</strong>: внутренние системы, нет публичного endpoint, low frequency.
-- <strong>Callback</strong>: простые интеграции, оба стороны в одном домене.
-- <strong>Webhook</strong>: внешние интеграции (Stripe, GitHub, payment gateways), нужна верификация.</p>
+<strong>Безопасность webhook:</strong>
+<ul>
+<li><strong>HMAC-подпись</strong>: сервер подписывает <code>payload + timestamp</code> общим секретом (shared secret между сервером и клиентом), клиент проверяет подпись с тем же секретом.</li><li><strong>Timestamp</strong>: защита от replay-атак (отклонять если <code>|now</li><li>timestamp| &gt; 5 мин</code>).</li><li><strong>Retry-политика</strong>: exponential backoff (1 мин, 5 мин, 30 мин, 2 часа, 12 часов).</li><li><strong>Идемпотентность</strong>: клиент должен обрабатывать повторные webhook-вызовы (однако тот же event ID).</li>
+</ul>
+<strong>Когда что использовать:</strong>
+<ul>
+<li><strong>Polling</strong>: внутренние системы, нет публичного endpoint, low frequency.</li><li><strong>Callback</strong>: простые интеграции, оба стороны в одном домене.</li><li><strong>Webhook</strong>: внешние интеграции (Stripe, GitHub, payment gateways), нужна верификация.</li>
+</ul>
 <h3 id="31-circuit-breaker">31. Circuit Breaker: паттерн отказоустойчивости</h3>
 <p><strong>Проблема:</strong> внешний сервис падает. Каждый запрос ждёт timeout (5 сек) → поток блокируется → cascade failure.</p>
-<p><strong>Решение — Circuit Breaker:</strong>
-- <strong>Closed</strong> (норма): запросы проходят. Считаем ошибки.
-- <strong>Open</strong> (срабатывает): после N ошибок подряд → <strong>отказываем сразу</strong> (fail fast), не ждём timeout.
-- <strong>Half-Open</strong> (проверка): после timeout-периода пропускаем 1 запрос. Если успех → Closed. Если ошибка → Open снова.</p>
+<strong>Решение — Circuit Breaker:</strong>
+<ul>
+<li><strong>Closed</strong> (норма): запросы проходят. Считаем ошибки.</li><li><strong>Open</strong> (срабатывает): после N ошибок подряд → <strong>отказываем сразу</strong> (fail fast), не ждём timeout.</li><li><strong>Half-Open</strong> (проверка): после timeout-периода пропускаем 1 запрос. Если успех → Closed. Если ошибка → Open снова.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 stateDiagram-v2
     [*] --&gt; Closed
@@ -1013,24 +1014,24 @@ resilience4j:
         waitDurationInOpenState: 30s    # 30 сек в open state
         permittedNumberOfCallsInHalfOpenState: 3
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- Вызовы внешних API (payment gateways, email, SMS).
-- Вызовы других микросервисов.
-- БД-операции (если БД может деградировать).</p>
-<p><strong>Trade-offs:</strong>
-- <strong>Плюс</strong>: fail fast (миллисекунды вместо секунд), защита от cascade failure.
-- <strong>Минус</strong>: сложность, нужно правильно настроить пороги (слишком чувствительный → false positive).</p>
-<p><strong>Связь с другими паттерни:</strong>
-- <strong>Timeout</strong>: circuit breaker часто комбинируется с timeout (Resilience4j <code>@TimeLimiter</code>).
-- <strong>Retry</strong>: retry <strong>внутри</strong> circuit breaker (не наоборот — иначе retry-шторм).
-- <strong>Bulkhead</strong>: ограничение числа concurrent-вызовов (отдельный паттерн).</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li>Вызовы внешних API (payment gateways, email, SMS).</li><li>Вызовы других микросервисов.</li><li>БД-операции (если БД может деградировать).</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li><strong>Плюс</strong>: fail fast (миллисекунды вместо секунд), защита от cascade failure.</li><li><strong>Минус</strong>: сложность, нужно правильно настроить пороги (слишком чувствительный → false positive).</li>
+</ul>
+<strong>Связь с другими паттерни:</strong>
+<ul>
+<li><strong>Timeout</strong>: circuit breaker часто комбинируется с timeout (Resilience4j <code>@TimeLimiter</code>).</li><li><strong>Retry</strong>: retry <strong>внутри</strong> circuit breaker (не наоборот — иначе retry-шторм).</li><li><strong>Bulkhead</strong>: ограничение числа concurrent-вызовов (отдельный паттерн).</li>
+</ul>
 <h3 id="32-openapi-swagger-rest-api">32. OpenAPI / Swagger: документирование REST API</h3>
 <p><strong>OpenAPI 3.0</strong> — стандарт де-факто для описания REST API (YAML/JSON).</p>
-<p><strong>Что описывает:</strong>
-- Endpoints (path, method, params, request body, responses).
-- Схемы (сущности, DTO, enum).
-- Security schemes (OAuth2, API key, Bearer).
-- Серверы (base URL, environment).</p>
+<strong>Что описывает:</strong>
+<ul>
+<li>Endpoints (path, method, params, request body, responses).</li><li>Схемы (сущности, DTO, enum).</li><li>Security schemes (OAuth2, API key, Bearer).</li><li>Серверы (base URL, environment).</li>
+</ul>
 <p><strong>Пример (YAML):</strong></p>
 <pre><code class="language-yaml">openapi: 3.0.3
 info:
@@ -1107,31 +1108,35 @@ security:
 <li>OpenAPI JSON — по <code>/api-docs</code>.</li>
 <li>Автогенерация из <code>@RestController</code> + <code>@Operation</code>, <code>@Schema</code> аннотаций.</li>
 </ul>
-<p><strong>Code-first vs Design-first:</strong>
-- <strong>Code-first</strong>: пишем Java-код → springdoc генерирует OpenAPI. Быстро, но documentation лags behind.
-- <strong>Design-first</strong>: пишем OpenAPI YAML → генерируем клиент/сервер код. Лучший для команды, где API меняется редко.</p>
-<p><strong>Когда нужен:</strong>
-- Публичный API (внешние потребители).
-- Большая команда (несколько сервисов).
-- Нужна автогенерация клиентского кода.</p>
+<strong>Code-first vs Design-first:</strong>
+<ul>
+<li><strong>Code-first</strong>: пишем Java-код → springdoc генерирует OpenAPI. Быстро, но documentation лags behind.</li><li><strong>Design-first</strong>: пишем OpenAPI YAML → генерируем клиент/сервер код. Лучший для команды, где API меняется редко.</li>
+</ul>
+<strong>Когда нужен:</strong>
+<ul>
+<li>Публичный API (внешние потребители).</li><li>Большая команда (несколько сервисов).</li><li>Нужна автогенерация клиентского кода.</li>
+</ul>
 <h3 id="33-bff-backend-for-frontend">33. BFF (Backend for Frontend) паттерн</h3>
 <p><strong>Проблема микросервисов:</strong> один UI (Web/Mobile) нуждается в данных из 5–10 микросервисов. Каждый запрос UI → 5+ HTTP-вызовов к разным сервисам → N+1 на клиенте.</p>
-<p><strong>Решение — BFF:</strong>
-- Отдельный слой API, который <strong>агрегирует</strong> данные из нескольких микросервисов и отдаёт <strong>один ответ</strong> под конкретный UI.
-- Разные BFF для разных клиентов: Web BFF, Mobile BFF, IoT BFF.</p>
+<strong>Решение — BFF:</strong>
+<ul>
+<li>Отдельный слой API, который <strong>агрегирует</strong> данные из нескольких микросервисов и отдаёт <strong>один ответ</strong> под конкретный UI.</li><li>Разные BFF для разных клиентов: Web BFF, Mobile BFF, IoT BFF.</li>
+</ul>
 <pre><code>Web Client → Web BFF → [Order Service, User Service, Payment Service, Inventory Service]
 Mobile Client → Mobile BFF → [Order Service, User Service, Notification Service]
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- Разные клиенты с разными потребностями (Web показывает 10 полей, Mobile — 3).
-- Агрегация данных из 3+ микросервисов в один ответ.
-- Оптимизация payload под конкретный клиент (Mobile → меньше данных).</p>
-<p><strong>Когда не нужен:</strong>
-- Один клиент, один сервис (overkill).
-- Простой CRUD API.</p>
-<p><strong>Trade-offs:</strong>
-- <strong>Плюс</strong>: меньше запросов с клиента, оптимизация payload, изоляция клиентов.
-- <strong>Минус</strong>: ещё один слой (latency), дублирование логики между BFF, сложнее deployment.</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li>Разные клиенты с разными потребностями (Web показывает 10 полей, Mobile — 3).</li><li>Агрегация данных из 3+ микросервисов в один ответ.</li><li>Оптимизация payload под конкретный клиент (Mobile → меньше данных).</li>
+</ul>
+<strong>Когда не нужен:</strong>
+<ul>
+<li>Один клиент, один сервис (overkill).</li><li>Простой CRUD API.</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li><strong>Плюс</strong>: меньше запросов с клиента, оптимизация payload, изоляция клиентов.</li><li><strong>Минус</strong>: ещё один слой (latency), дублирование логики между BFF, сложнее deployment.</li>
+</ul>
 <h3 id="34-api-security-">34. API Security: чек-лист безопасности</h3>
 <table>
 <thead>
@@ -1217,9 +1222,10 @@ Mobile Client → Mobile BFF → [Order Service, User Service, Notification Serv
 </code></pre>
 <h3 id="35-api-contract-testing-pact">35. API Contract Testing: Pact и другие подходы</h3>
 <p><strong>Проблема:</strong> микросервис A вызывает B. B меняет API (переименовал поле) → A ломается. Обнаруживается только в integration test (дорого) или в production.</p>
-<p><strong>Решение — Contract Testing:</strong>
-- <strong>Consumer-driven contract</strong>: потребитель (A) описывает, что он ожидает от провайдера (B). Провайдер проверяет, что его API соответствует контракту.
-- <strong>OpenAPI-based</strong>: провайдер публикует OpenAPI spec, потребитель генерирует mock из неё и проверяет совместимость.</p>
+<strong>Решение — Contract Testing:</strong>
+<ul>
+<li><strong>Consumer-driven contract</strong>: потребитель (A) описывает, что он ожидает от провайдера (B). Провайдер проверяет, что его API соответствует контракту.</li><li><strong>OpenAPI-based</strong>: провайдер публикует OpenAPI spec, потребитель генерирует mock из неё и проверяет совместимость.</li>
+</ul>
 <p><strong>Pact (consumer-driven):</strong></p>
 <pre><code>1. Consumer (A) пишет тест с mock-сервером:
    - Ожидает: GET /orders/123 → 200 { &quot;id&quot;: 123, &quot;status&quot;: &quot;shipped&quot; }
@@ -1229,13 +1235,14 @@ Mobile Client → Mobile BFF → [Order Service, User Service, Notification Serv
    - Проверяет свой API против pact-файла.
    - Если несовместимость → CI падает **до** deployment.
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- Микросервисы (10+ сервисов, часто меняются).
-- Публичный API с внешними потребителями.
-- CI/CD pipeline с автоматической проверкой совместимости.</p>
-<p><strong>Trade-offs:</strong>
-- <strong>Плюс</strong>: раннее обнаружение breaking changes, независимость consumer/provider.
-- <strong>Минус</strong>: сложность настройки (Pact Broker), overhead на тестирование.</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li>Микросервисы (10+ сервисов, часто меняются).</li><li>Публичный API с внешними потребителями.</li><li>CI/CD pipeline с автоматической проверкой совместимости.</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li><strong>Плюс</strong>: раннее обнаружение breaking changes, независимость consumer/provider.</li><li><strong>Минус</strong>: сложность настройки (Pact Broker), overhead на тестирование.</li>
+</ul>
 <h3 id="36-common-pitfalls-rest-api">36. Common Pitfalls: частые ошибки в REST API</h3>
 <table>
 <thead>

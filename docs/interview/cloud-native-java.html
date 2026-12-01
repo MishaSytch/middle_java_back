@@ -79,22 +79,18 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="cloud-native-java">Cloud-Native Java</h1>
 <h3 id="1-graalvm-native-image-aot-spring-boot-3-support">1. GraalVM Native Image: AOT-компиляция, ограничения, Spring Boot 3 support</h3>
 <p><strong>GraalVM Native Image</strong> — компиляция Java-приложения в <strong>нативный</strong> бинарник (AOT, Ahead-Of-Time). Бинарник <strong>не</strong> требует JVM, <strong>запускается</strong> за <strong>миллисекунды</strong>, <strong>занимает</strong> <strong>мало</strong> памяти.</p>
-<p><strong>Плюсы</strong>:
-- <strong>Старт</strong>: <strong>5–50 мс</strong> (vs 5–30 с для JVM).
-- <strong>Память</strong>: <strong>50–200 МБ</strong> (vs 500 МБ+ для JVM).
-- <strong>Деплой</strong>: <strong>один</strong> бинарник (без JVM, без JRE).
-- <strong>Serverless</strong>: <strong>cold start</strong> <strong>минимальный</strong>.</p>
-<p><strong>Ограничения</strong>:
-- <strong>AOT</strong>: код <strong>анализируется</strong> <strong>до</strong> <strong>компиляции</strong> → <strong>рефлексия</strong>, <strong>динамическая</strong> <strong>загрузка</strong> <strong>классов</strong> <strong>не</strong> <strong>работают</strong> <strong>из</strong> <strong>коробки</strong>.
-- <strong>Reflection</strong>: нужно <strong>зарегистрировать</strong> <strong>классы/методы</strong> через <strong>reflection hints</strong> (<code>@ImportRuntimeHints</code>, <code>reflect-config.json</code>).
-- <strong>Resource</strong>: <strong>файлы</strong> (templates, properties) нужно <strong>включить</strong> в <strong>образ</strong> (<code>resource-config.json</code>).
-- <strong>Build time</strong>: <strong>компиляция</strong> <strong>долгая</strong> (2–10 мин).
-- <strong>Debugging</strong>: <strong>сложнее</strong> (нет JVM, <strong>stack trace</strong> <strong>обрезан</strong>).
-- <strong>Не</strong> <strong>все</strong> <strong>библиотеки</strong> <strong>поддерживают</strong> (например, <strong>JNA</strong>, <strong>некоторые</strong> <strong>JDBC</strong> <strong>драйверы</strong>).</p>
-<p><strong>Spring Boot 3 support</strong>:
-- <strong>Spring Boot 3.0+</strong> <strong>нативно</strong> <strong>поддерживает</strong> <strong>GraalVM Native Image</strong> (через <strong>AOT processing</strong>).
-- <strong><code>@ImportRuntimeHints</code></strong> — <strong>аннотация</strong> для <strong>регистрации</strong> <strong>reflection hints</strong>.
-- <strong><code>spring.aot.enabled=true</code></strong> — <strong>включает</strong> <strong>AOT</strong> <strong>обработку</strong> (генерация <strong>кода</strong> для <strong>native</strong>).</p>
+<strong>Плюсы</strong>:
+<ul>
+<li><strong>Старт</strong>: <strong>5–50 мс</strong> (vs 5–30 с для JVM).</li><li><strong>Память</strong>: <strong>50–200 МБ</strong> (vs 500 МБ+ для JVM).</li><li><strong>Деплой</strong>: <strong>один</strong> бинарник (без JVM, без JRE).</li><li><strong>Serverless</strong>: <strong>cold start</strong> <strong>минимальный</strong>.</li>
+</ul>
+<strong>Ограничения</strong>:
+<ul>
+<li><strong>AOT</strong>: код <strong>анализируется</strong> <strong>до</strong> <strong>компиляции</strong> → <strong>рефлексия</strong>, <strong>динамическая</strong> <strong>загрузка</strong> <strong>классов</strong> <strong>не</strong> <strong>работают</strong> <strong>из</strong> <strong>коробки</strong>.</li><li><strong>Reflection</strong>: нужно <strong>зарегистрировать</strong> <strong>классы/методы</strong> через <strong>reflection hints</strong> (<code>@ImportRuntimeHints</code>, <code>reflect-config.json</code>).</li><li><strong>Resource</strong>: <strong>файлы</strong> (templates, properties) нужно <strong>включить</strong> в <strong>образ</strong> (<code>resource-config.json</code>).</li><li><strong>Build time</strong>: <strong>компиляция</strong> <strong>долгая</strong> (2–10 мин).</li><li><strong>Debugging</strong>: <strong>сложнее</strong> (нет JVM, <strong>stack trace</strong> <strong>обрезан</strong>).</li><li><strong>Не</strong> <strong>все</strong> <strong>библиотеки</strong> <strong>поддерживают</strong> (например, <strong>JNA</strong>, <strong>некоторые</strong> <strong>JDBC</strong> <strong>драйверы</strong>).</li>
+</ul>
+<strong>Spring Boot 3 support</strong>:
+<ul>
+<li><strong>Spring Boot 3.0+</strong> <strong>нативно</strong> <strong>поддерживает</strong> <strong>GraalVM Native Image</strong> (через <strong>AOT processing</strong>).</li><li><strong><code>@ImportRuntimeHints</code></strong> — <strong>аннотация</strong> для <strong>регистрации</strong> <strong>reflection hints</strong>.</li><li><strong><code>spring.aot.enabled=true</code></strong> — <strong>включает</strong> <strong>AOT</strong> <strong>обработку</strong> (генерация <strong>кода</strong> для <strong>native</strong>).</li>
+</ul>
 <pre><code class="language-java">@Configuration
 @ImportRuntimeHints(NativeHints.class)
 public class NativeConfig {
@@ -124,62 +120,73 @@ mvn package -Pnative
 
 # Результат: target/native-image/my-app (бинарник)
 </code></pre>
-<p><strong>Когда GraalVM, когда JVM</strong>:
-- <strong>GraalVM</strong>: <strong>serverless</strong> (Lambda, Cloud Functions), <strong>CLI</strong> <strong>утилиты</strong>, <strong>микро-сервисы</strong> с <strong>быстрым</strong> <strong>стартом</strong>.
-- <strong>JVM</strong>: <strong>большие</strong> <strong>приложения</strong> (JPA, AOP, dynamic proxies), <strong>debugging</strong>, <strong>hot deployment</strong>.</p>
-<p><strong>Типовые проблемы</strong>:
-- <strong><code>ClassNotFoundException</code></strong> при <strong>запуске</strong> → <strong>не</strong> <strong>зарегистрирован</strong> <strong>класс</strong> в <strong>reflection hints</strong>.
-- <strong><code>NoClassDefFoundError</code></strong> для <strong>Jackson</strong> → <strong>не</strong> <strong>включён</strong> <strong>resource</strong>.
-- <strong>Build fails</strong> → <strong>библиотека</strong> <strong>использует</strong> <strong>dynamic class loading</strong> (не <strong>поддерживается</strong>).</p>
+<strong>Когда GraalVM, когда JVM</strong>:
+<ul>
+<li><strong>GraalVM</strong>: <strong>serverless</strong> (Lambda, Cloud Functions), <strong>CLI</strong> <strong>утилиты</strong>, <strong>микро-сервисы</strong> с <strong>быстрым</strong> <strong>стартом</strong>.</li><li><strong>JVM</strong>: <strong>большие</strong> <strong>приложения</strong> (JPA, AOP, dynamic proxies), <strong>debugging</strong>, <strong>hot deployment</strong>.</li>
+</ul>
+<strong>Типовые проблемы</strong>:
+<ul>
+<li><strong><code>ClassNotFoundException</code></strong> при <strong>запуске</strong> → <strong>не</strong> <strong>зарегистрирован</strong> <strong>класс</strong> в <strong>reflection hints</strong>.</li><li><strong><code>NoClassDefFoundError</code></strong> для <strong>Jackson</strong> → <strong>не</strong> <strong>включён</strong> <strong>resource</strong>.</li><li><strong>Build fails</strong> → <strong>библиотека</strong> <strong>использует</strong> <strong>dynamic class loading</strong> (не <strong>поддерживается</strong>).</li>
+</ul>
 <h3 id="2-quarkus-vs-spring-boot-trade-offs-dev-mode-extension-model">2. Quarkus vs Spring Boot: trade-offs, dev mode, extension model</h3>
 <p><strong>Quarkus</strong> — <strong>cloud-native</strong> Java фреймворк (Red Hat), <strong>собранный</strong> на <strong>Arc</strong> (DI) + <strong>Mutiny</strong> (reactive) + <strong>Vert.x</strong> (non-blocking I/O).</p>
-<p><strong>Сравнение</strong>:
-| | Spring Boot | Quarkus |
-|---|---|---|
-| <strong>Старт</strong> | 5–30 с | 100–500 мс (JVM), <strong>5–50 мс</strong> (native) |
-| <strong>Память</strong> | 500 МБ+ | 100–300 МБ (JVM), <strong>50–200 МБ</strong> (native) |
-| <strong>DI</strong> | Spring IoC (reflection) | Arc (compile-time, AOT) |
-| <strong>Реактивность</strong> | WebFlux (Reactor) | Mutiny (Reactive Streams) |
-| <strong>JPA</strong> | Hibernate (full) | Hibernate (compile-time optimized) |
-| <strong>Dev mode</strong> | <code>spring-boot:run</code> (restart) | <code>quarkus:dev</code> (hot reload, <strong>no</strong> restart) |
-| <strong>Extension</strong> | Starter (jar) | Extension (jar + <strong>metadata</strong>) |
-| <strong>Экосистема</strong> | Огромная | Растёт (Red Hat ecosystem) |
-| <strong>Learning curve</strong> | Средняя | Низкая (похож на Spring) |</p>
-<p><strong>Dev Mode (Quarkus)</strong>:
-- <strong>Hot reload</strong>: <strong>изменение</strong> <strong>кода</strong> → <strong>автоматический</strong> <strong>reload</strong> <strong>без</strong> <strong>restart</strong>.
-- <strong>Dev UI</strong>: <strong>встроенный</strong> <strong>UI</strong> (http://localhost:8080/q/dev) — <strong>metrics</strong>, <strong>config</strong>, <strong>extensions</strong>.
-- <strong>Dev Services</strong>: <strong>автоматический</strong> <strong>запуск</strong> <strong>PostgreSQL</strong>, <strong>Kafka</strong>, <strong>Redis</strong> (Docker) при <strong>dev</strong>.</p>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th></th><th>Spring Boot</th><th>Quarkus</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Старт</strong></td><td>5–30 с</td><td>100–500 мс (JVM), <strong>5–50 мс</strong> (native)</td></tr>
+<tr><td><strong>Память</strong></td><td>500 МБ+</td><td>100–300 МБ (JVM), <strong>50–200 МБ</strong> (native)</td></tr>
+<tr><td><strong>DI</strong></td><td>Spring IoC (reflection)</td><td>Arc (compile-time, AOT)</td></tr>
+<tr><td><strong>Реактивность</strong></td><td>WebFlux (Reactor)</td><td>Mutiny (Reactive Streams)</td></tr>
+<tr><td><strong>JPA</strong></td><td>Hibernate (full)</td><td>Hibernate (compile-time optimized)</td></tr>
+<tr><td><strong>Dev mode</strong></td><td><code>spring-boot:run</code> (restart)</td><td><code>quarkus:dev</code> (hot reload, <strong>no</strong> restart)</td></tr>
+<tr><td><strong>Extension</strong></td><td>Starter (jar)</td><td>Extension (jar + <strong>metadata</strong>)</td></tr>
+<tr><td><strong>Экосистема</strong></td><td>Огромная</td><td>Растёт (Red Hat ecosystem)</td></tr>
+<tr><td><strong>Learning curve</strong></td><td>Средняя</td><td>Низкая (похож на Spring)</td></tr>
+</tbody>
+</table>
+<strong>Dev Mode (Quarkus)</strong>:
+<ul>
+<li><strong>Hot reload</strong>: <strong>изменение</strong> <strong>кода</strong> → <strong>автоматический</strong> <strong>reload</strong> <strong>без</strong> <strong>restart</strong>.</li><li><strong>Dev UI</strong>: <strong>встроенный</strong> <strong>UI</strong> (http://localhost:8080/q/dev) — <strong>metrics</strong>, <strong>config</strong>, <strong>extensions</strong>.</li><li><strong>Dev Services</strong>: <strong>автоматический</strong> <strong>запуск</strong> <strong>PostgreSQL</strong>, <strong>Kafka</strong>, <strong>Redis</strong> (Docker) при <strong>dev</strong>.</li>
+</ul>
 <pre><code class="language-bash"># Dev mode:
 ./mvnw quarkus:dev
 # Изменил код → hot reload (1–2 сек)
 </code></pre>
-<p><strong>Extension Model</strong>:
-- <strong>Extension</strong> = <strong>jar</strong> + <strong>build step</strong> (compile-time processing).
-- <strong>Пример</strong>: <strong><code>quarkus-jdbc-postgresql</code></strong> — <strong>compile-time</strong> <strong>генерация</strong> <strong>кода</strong> для <strong>JDBC</strong>.
-- <strong>Плюс</strong>: <strong>меньше</strong> <strong>reflection</strong>, <strong>быстрее</strong> <strong>старт</strong>, <strong>меньше</strong> <strong>память</strong>.</p>
-<p><strong>Когда Quarkus, когда Spring Boot</strong>:
-- <strong>Quarkus</strong>: <strong>cloud-native</strong> (Kubernetes, serverless), <strong>быстрый</strong> <strong>старт</strong>, <strong>мало</strong> <strong>памяти</strong>, <strong>Red Hat</strong> <strong>экосистема</strong>.
-- <strong>Spring Boot</strong>: <strong>большие</strong> <strong>приложения</strong>, <strong>огромная</strong> <strong>экосистема</strong>, <strong>проще</strong> <strong>найди</strong> <strong>специалиста</strong>, <strong>hot deployment</strong> (не <strong>native</strong>).</p>
-<p><strong>Миграция Spring → Quarkus</strong>:
-- <strong>Похожий</strong> <strong>API</strong> (<code>@Inject</code> вместо <code>@Autowired</code>, <code>@RESTEasy</code> вместо <code>@RestController</code>).
-- <strong>Hibernate</strong> <strong>совместим</strong> (Quarkus <strong>использует</strong> Hibernate <strong>под</strong> <strong>капотом</strong>).
-- <strong>Kafka</strong>, <strong>RabbitMQ</strong> — <strong>аналогичные</strong> <strong>extensions</strong>.</p>
+<strong>Extension Model</strong>:
+<ul>
+<li><strong>Extension</strong> = <strong>jar</strong> + <strong>build step</strong> (compile-time processing).</li><li><strong>Пример</strong>: <strong><code>quarkus-jdbc-postgresql</code></strong> — <strong>compile-time</strong> <strong>генерация</strong> <strong>кода</strong> для <strong>JDBC</strong>.</li><li><strong>Плюс</strong>: <strong>меньше</strong> <strong>reflection</strong>, <strong>быстрее</strong> <strong>старт</strong>, <strong>меньше</strong> <strong>память</strong>.</li>
+</ul>
+<strong>Когда Quarkus, когда Spring Boot</strong>:
+<ul>
+<li><strong>Quarkus</strong>: <strong>cloud-native</strong> (Kubernetes, serverless), <strong>быстрый</strong> <strong>старт</strong>, <strong>мало</strong> <strong>памяти</strong>, <strong>Red Hat</strong> <strong>экосистема</strong>.</li><li><strong>Spring Boot</strong>: <strong>большие</strong> <strong>приложения</strong>, <strong>огромная</strong> <strong>экосистема</strong>, <strong>проще</strong> <strong>найди</strong> <strong>специалиста</strong>, <strong>hot deployment</strong> (не <strong>native</strong>).</li>
+</ul>
+<strong>Миграция Spring → Quarkus</strong>:
+<ul>
+<li><strong>Похожий</strong> <strong>API</strong> (<code>@Inject</code> вместо <code>@Autowired</code>, <code>@RESTEasy</code> вместо <code>@RestController</code>).</li><li><strong>Hibernate</strong> <strong>совместим</strong> (Quarkus <strong>использует</strong> Hibernate <strong>под</strong> <strong>капотом</strong>).</li><li><strong>Kafka</strong>, <strong>RabbitMQ</strong> — <strong>аналогичные</strong> <strong>extensions</strong>.</li>
+</ul>
 <h3 id="3-micronaut-compile-time-di">3. Micronaut: особенности, compile-time DI</h3>
 <p><strong>Micronaut</strong> — <strong>lightweight</strong> Java фреймворк, <strong>compile-time</strong> <strong>DI</strong> (без <strong>reflection</strong>).</p>
-<p><strong>Особенности</strong>:
-- <strong>Compile-time DI</strong>: <strong>граф</strong> <strong>зависимостей</strong> <strong>строится</strong> <strong>при</strong> <strong>компиляции</strong> (не <strong>при</strong> <strong>запуске</strong>).
-- <strong>Без</strong> <strong>reflection</strong>: <strong>меньше</strong> <strong>память</strong>, <strong>быстрее</strong> <strong>старт</strong>.
-- <strong>Modular</strong>: <strong>каждый</strong> <strong>модуль</strong> (HTTP, JDBC, Kafka) — <strong>отдельный</strong> <strong>jar</strong>.
-- <strong>Reactive</strong>: <strong>Reactor</strong> или <strong>Reactive Streams</strong> (не <strong>обязательно</strong> WebFlux).</p>
-<p><strong>Сравнение</strong>:
-| | Micronaut | Spring Boot | Quarkus |
-|---|---|---|---|
-| <strong>DI</strong> | Compile-time | Runtime (reflection) | Compile-time (Arc) |
-| <strong>Старт</strong> | 100–500 мс | 5–30 с | 100–500 мс |
-| <strong>Память</strong> | 50–200 МБ | 500 МБ+ | 100–300 МБ |
-| <strong>Реактивность</strong> | Reactor / Reactive Streams | WebFlux | Mutiny |
-| <strong>Экосистема</strong> | Средняя | Огромная | Растёт |
-| <strong>Learning curve</strong> | Низкая | Средняя | Низкая |</p>
+<strong>Особенности</strong>:
+<ul>
+<li><strong>Compile-time DI</strong>: <strong>граф</strong> <strong>зависимостей</strong> <strong>строится</strong> <strong>при</strong> <strong>компиляции</strong> (не <strong>при</strong> <strong>запуске</strong>).</li><li><strong>Без</strong> <strong>reflection</strong>: <strong>меньше</strong> <strong>память</strong>, <strong>быстрее</strong> <strong>старт</strong>.</li><li><strong>Modular</strong>: <strong>каждый</strong> <strong>модуль</strong> (HTTP, JDBC, Kafka) — <strong>отдельный</strong> <strong>jar</strong>.</li><li><strong>Reactive</strong>: <strong>Reactor</strong> или <strong>Reactive Streams</strong> (не <strong>обязательно</strong> WebFlux).</li>
+</ul>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th></th><th>Micronaut</th><th>Spring Boot</th><th>Quarkus</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>DI</strong></td><td>Compile-time</td><td>Runtime (reflection)</td><td>Compile-time (Arc)</td></tr>
+<tr><td><strong>Старт</strong></td><td>100–500 мс</td><td>5–30 с</td><td>100–500 мс</td></tr>
+<tr><td><strong>Память</strong></td><td>50–200 МБ</td><td>500 МБ+</td><td>100–300 МБ</td></tr>
+<tr><td><strong>Реактивность</strong></td><td>Reactor / Reactive Streams</td><td>WebFlux</td><td>Mutiny</td></tr>
+<tr><td><strong>Экосистема</strong></td><td>Средняя</td><td>Огромная</td><td>Растёт</td></tr>
+<tr><td><strong>Learning curve</strong></td><td>Низкая</td><td>Средняя</td><td>Низкая</td></tr>
+</tbody>
+</table>
 <p><strong>Пример (Micronaut)</strong>:</p>
 <pre><code class="language-java">@Singleton
 class OrderService {
@@ -210,31 +217,28 @@ class OrderController {
     }
 }
 </code></pre>
-<p><strong>Когда Micronaut</strong>:
-- <strong>Микро-сервисы</strong> (мало памяти, быстрый старт).
-- <strong>Serverless</strong> (Lambda, Cloud Functions).
-- <strong>Embedded</strong> (IoT, edge).
-- <strong>Не</strong> нужен <strong>огромный</strong> <strong>Spring</strong> <strong>экосистема</strong>.</p>
-<p><strong>Типовые проблемы</strong>:
-- <strong>Меньше</strong> <strong>библиотек</strong> (не <strong>все</strong> Spring <strong>стартеры</strong> <strong>есть</strong>).
-- <strong>Меньше</strong> <strong>сообщество</strong> (сложнее <strong>найти</strong> <strong>ответы</strong>).
-- <strong>Compile-time</strong> <strong>DI</strong> → <strong>сложнее</strong> <strong>dynamic</strong> <strong>beans</strong> (например, <strong>conditional</strong> <strong>beans</strong>).</p>
+<strong>Когда Micronaut</strong>:
+<ul>
+<li><strong>Микро-сервисы</strong> (мало памяти, быстрый старт).</li><li><strong>Serverless</strong> (Lambda, Cloud Functions).</li><li><strong>Embedded</strong> (IoT, edge).</li><li><strong>Не</strong> нужен <strong>огромный</strong> <strong>Spring</strong> <strong>экосистема</strong>.</li>
+</ul>
+<strong>Типовые проблемы</strong>:
+<ul>
+<li><strong>Меньше</strong> <strong>библиотек</strong> (не <strong>все</strong> Spring <strong>стартеры</strong> <strong>есть</strong>).</li><li><strong>Меньше</strong> <strong>сообщество</strong> (сложнее <strong>найти</strong> <strong>ответы</strong>).</li><li><strong>Compile-time</strong> <strong>DI</strong> → <strong>сложнее</strong> <strong>dynamic</strong> <strong>beans</strong> (например, <strong>conditional</strong> <strong>beans</strong>).</li>
+</ul>
 <h3 id="4-serverless-java-aws-lambda-cold-start-optimization-snapstart">4. Serverless Java: AWS Lambda, cold start optimization, SnapStart</h3>
 <p><strong>AWS Lambda</strong> — <strong>serverless</strong> compute (pay-per-use, <strong>авто</strong> <strong>масштабирование</strong>).</p>
-<p><strong>Cold Start</strong>:
-- <strong>Первый</strong> <strong>запрос</strong> к <strong>Lambda</strong> → <strong>создание</strong> <strong>контейнера</strong> + <strong>запуск</strong> <strong>JVM</strong> + <strong>инициализация</strong> <strong>классов</strong>.
-- <strong>JVM</strong>: <strong>5–30 с</strong> (без <strong>оптимизации</strong>).
-- <strong>GraalVM Native</strong>: <strong>5–50 мс</strong>.</p>
-<p><strong>Оптимизация Cold Start (JVM)</strong>:
-- <strong>Уменьшить</strong> <strong>heap</strong> (<code>-Xmx512m</code> → <strong>меньше</strong> <strong>времени</strong> на <strong>GC</strong>).
-- <strong>Warm up</strong>: <strong>pre-warm</strong> <strong>контейнер</strong> (приёмный <strong>запрос</strong> при <strong>deploy</strong>).
-- <strong>GraalVM Native</strong>: <strong>убрать</strong> <strong>JVM</strong> (<strong>5–50 мс</strong>).
-- <strong>SnapStart</strong> (AWS): <strong>snapshot</strong> <strong>JVM</strong> heap <strong>после</strong> <strong>инициализации</strong> → <strong>восстановление</strong> из <strong>snapshot</strong> (<strong>100–500 мс</strong>).</p>
-<p><strong>SnapStart</strong>:
-- <strong>AWS</strong> <strong>снимает</strong> <strong>snapshot</strong> <strong>JVM</strong> heap <strong>после</strong> <strong>первого</strong> <strong>запуска</strong>.
-- <strong>Последующие</strong> <strong>запуски</strong>: <strong>восстановление</strong> из <strong>snapshot</strong> (<strong>без</strong> <strong>инициализации</strong> <strong>классов</strong>).
-- <strong>Cold start</strong>: <strong>100–500 мс</strong> (vs <strong>5–30 с</strong>).
-- <strong>Ограничение</strong>: <strong>только</strong> <strong>immutable</strong> <strong>functions</strong> (без <strong>external</strong> <strong>state</strong>).</p>
+<strong>Cold Start</strong>:
+<ul>
+<li><strong>Первый</strong> <strong>запрос</strong> к <strong>Lambda</strong> → <strong>создание</strong> <strong>контейнера</strong> + <strong>запуск</strong> <strong>JVM</strong> + <strong>инициализация</strong> <strong>классов</strong>.</li><li><strong>JVM</strong>: <strong>5–30 с</strong> (без <strong>оптимизации</strong>).</li><li><strong>GraalVM Native</strong>: <strong>5–50 мс</strong>.</li>
+</ul>
+<strong>Оптимизация Cold Start (JVM)</strong>:
+<ul>
+<li><strong>Уменьшить</strong> <strong>heap</strong> (<code>-Xmx512m</code> → <strong>меньше</strong> <strong>времени</strong> на <strong>GC</strong>).</li><li><strong>Warm up</strong>: <strong>pre-warm</strong> <strong>контейнер</strong> (приёмный <strong>запрос</strong> при <strong>deploy</strong>).</li><li><strong>GraalVM Native</strong>: <strong>убрать</strong> <strong>JVM</strong> (<strong>5–50 мс</strong>).</li><li><strong>SnapStart</strong> (AWS): <strong>snapshot</strong> <strong>JVM</strong> heap <strong>после</strong> <strong>инициализации</strong> → <strong>восстановление</strong> из <strong>snapshot</strong> (<strong>100–500 мс</strong>).</li>
+</ul>
+<strong>SnapStart</strong>:
+<ul>
+<li><strong>AWS</strong> <strong>снимает</strong> <strong>snapshot</strong> <strong>JVM</strong> heap <strong>после</strong> <strong>первого</strong> <strong>запуска</strong>.</li><li><strong>Последующие</strong> <strong>запуски</strong>: <strong>восстановление</strong> из <strong>snapshot</strong> (<strong>без</strong> <strong>инициализации</strong> <strong>классов</strong>).</li><li><strong>Cold start</strong>: <strong>100–500 мс</strong> (vs <strong>5–30 с</strong>).</li><li><strong>Ограничение</strong>: <strong>только</strong> <strong>immutable</strong> <strong>functions</strong> (без <strong>external</strong> <strong>state</strong>).</li>
+</ul>
 <p><strong>Приложение (Lambda)</strong>:</p>
 <pre><code class="language-java">// AWS Lambda handler:
 public class OrderHandler implements RequestHandler&lt;OrderRequest, OrderResponse&gt; {
@@ -245,42 +249,37 @@ public class OrderHandler implements RequestHandler&lt;OrderRequest, OrderRespon
     }
 }
 </code></pre>
-<p><strong>Деплой</strong>:
-- <strong>Maven/Gradle</strong>: <strong>собрать</strong> <strong>jar</strong> (thin jar, <strong>без</strong> <strong>зависимостей</strong>).
-- <strong>AWS CLI</strong>: <code>aws lambda update-function-code --function-name order-fn --zip-file fileb://function.zip</code>.
-- <strong>SAM</strong> (Serverless Application Model): ** IaC<strong> для </strong>Lambda<strong> + </strong>API Gateway<strong> + </strong>DynamoDB**.</p>
-<p><strong>Когда Serverless, когда Container</strong>:
-- <strong>Serverless</strong>: <strong>burst</strong> <strong>нагрузки</strong> (непредсказуемая), <strong>мало</strong> <strong>трафика</strong> (pay-per-use), <strong>event-driven</strong> (S3, SQS, API).
-- <strong>Container</strong>: <strong>постоянная</strong> <strong>нагрузка</strong>, <strong>долгие</strong> <strong>вычисления</strong> (&gt; 15 мин для Lambda), <strong>stateful</strong> (соединения, сессии).</p>
-<p><strong>Типовые проблемы</strong>:
-- <strong>512 МБ</strong> <strong>ограничение</strong> (Lambda) → <strong>оптимизация</strong> <strong>памяти</strong>.
-- <strong>15 мин</strong> <strong>ограничение</strong> (Lambda) → <strong>async</strong> (SQS) для <strong>долгих</strong> <strong>задач</strong>.
-- <strong>VPC</strong> <strong>настройка</strong> (Lambda в VPC) → <strong>cold start</strong> <strong>дольше</strong> (ENI allocation).</p>
+<strong>Деплой</strong>:
+<ul>
+<li><strong>Maven/Gradle</strong>: <strong>собрать</strong> <strong>jar</strong> (thin jar, <strong>без</strong> <strong>зависимостей</strong>).</li><li><strong>AWS CLI</strong>: <code>aws lambda update-function-code --function-name order-fn --zip-file fileb://function.zip</code>.</li><li><strong>SAM</strong> (Serverless Application Model): ** IaC<strong> для </strong>Lambda<strong> + </strong>API Gateway<strong> + </strong>DynamoDB**.</li>
+</ul>
+<strong>Когда Serverless, когда Container</strong>:
+<ul>
+<li><strong>Serverless</strong>: <strong>burst</strong> <strong>нагрузки</strong> (непредсказуемая), <strong>мало</strong> <strong>трафика</strong> (pay-per-use), <strong>event-driven</strong> (S3, SQS, API).</li><li><strong>Container</strong>: <strong>постоянная</strong> <strong>нагрузка</strong>, <strong>долгие</strong> <strong>вычисления</strong> (&gt; 15 мин для Lambda), <strong>stateful</strong> (соединения, сессии).</li>
+</ul>
+<strong>Типовые проблемы</strong>:
+<ul>
+<li><strong>512 МБ</strong> <strong>ограничение</strong> (Lambda) → <strong>оптимизация</strong> <strong>памяти</strong>.</li><li><strong>15 мин</strong> <strong>ограничение</strong> (Lambda) → <strong>async</strong> (SQS) для <strong>долгих</strong> <strong>задач</strong>.</li><li><strong>VPC</strong> <strong>настройка</strong> (Lambda в VPC) → <strong>cold start</strong> <strong>дольше</strong> (ENI allocation).</li>
+</ul>
 <h3 id="5-finops-cost-optimization-right-sizing-spot-instances">5. FinOps: cost optimization, right-sizing, spot instances</h3>
 <p><strong>FinOps</strong> — <strong>дисциплина</strong> <strong>управления</strong> <strong>облачными</strong> <strong>затратами</strong> (finance + operations).</p>
-<p><strong>Cost Optimization</strong>:
-- <strong>Right-sizing</strong>: <strong>выбрать</strong> <strong>правильный</strong> <strong>размер</strong> <strong>ресурса</strong> (CPU, RAM) под <strong>нагрузку</strong>.
-  - <strong>Слишком</strong> <strong>много</strong> → <strong>переплата</strong>.
-  - <strong>Слишком</strong> <strong>мало</strong> → <strong>деградация</strong> <strong>производительности</strong>.
-  - <strong>Инструменты</strong>: <strong>CloudWatch</strong> (AWS), <strong>GCP Cost Management</strong>, <strong>Azure Cost Manager</strong>.
-- <strong>Reserved Instances / Savings Plans</strong>: <strong>запасание</strong> <strong>ресурсов</strong> <strong>на</strong> <strong>1–3 года</strong> → <strong>30–70%</strong> <strong>скидка</strong>.
-- <strong>Spot Instances</strong>: <strong>временные</strong> <strong>инстансы</strong> (до <strong>90%</strong> <strong>скидка</strong>), <strong>но</strong> <strong>могут</strong> <strong>завершиться</strong> <strong>в</strong> <strong>любой</strong> <strong>момент</strong> (2 мин <strong>предупреждение</strong>).
-  - <strong>Когда</strong>: <strong>batch</strong> <strong>обработки</strong>, <strong>CI/CD</strong>, <strong>test environments</strong>.
-  - <strong>Риск</strong>: <strong>потеря</strong> <strong>инстанса</strong> → <strong>нужен</strong> <strong>retry</strong> / <strong>checkpoint</strong>.</p>
+<strong>Cost Optimization</strong>:
+<ul>
+<li><strong>Right-sizing</strong>: <strong>выбрать</strong> <strong>правильный</strong> <strong>размер</strong> <strong>ресурса</strong> (CPU, RAM) под <strong>нагрузку</strong>.</li><li><strong>Слишком</strong> <strong>много</strong> → <strong>переплата</strong>.</li><li><strong>Слишком</strong> <strong>мало</strong> → <strong>деградация</strong> <strong>производительности</strong>.</li><li><strong>Инструменты</strong>: <strong>CloudWatch</strong> (AWS), <strong>GCP Cost Management</strong>, <strong>Azure Cost Manager</strong>.</li><li><strong>Reserved Instances / Savings Plans</strong>: <strong>запасание</strong> <strong>ресурсов</strong> <strong>на</strong> <strong>1–3 года</strong> → <strong>30–70%</strong> <strong>скидка</strong>.</li><li><strong>Spot Instances</strong>: <strong>временные</strong> <strong>инстансы</strong> (до <strong>90%</strong> <strong>скидка</strong>), <strong>но</strong> <strong>могут</strong> <strong>завершиться</strong> <strong>в</strong> <strong>любой</strong> <strong>момент</strong> (2 мин <strong>предупреждение</strong>).</li><li><strong>Когда</strong>: <strong>batch</strong> <strong>обработки</strong>, <strong>CI/CD</strong>, <strong>test environments</strong>.</li><li><strong>Риск</strong>: <strong>потеря</strong> <strong>инстанса</strong> → <strong>нужен</strong> <strong>retry</strong> / <strong>checkpoint</strong>.</li>
+</ul>
 <strong>Practices</strong>:
 
 <ol>
 <li><strong>Visibility</strong>: <strong>понимать</strong> <strong>где</strong> <strong>уходит</strong> <strong>деньги</strong> (tagging, cost allocation).</li><li><strong>Optimization</strong>: <strong>right-sizing</strong>, <strong>spot</strong>, <strong>reserved</strong>.</li><li><strong>Operation</strong>: <strong>мониторинг</strong> <strong>затрат</strong> (alerts при <strong>превышении</strong> <strong>бюджета</strong>).</li>
 </ol>
-<p><strong>В Kubernetes</strong>:
-- <strong>Vertical Pod Autoscaler (VPA)</strong>: <strong>автоматически</strong> <strong>подбирает</strong> <strong>requests/limits</strong>.
-- <strong>Cluster Autoscaler</strong>: <strong>добавляет/убирает</strong> <strong>ноды</strong> под <strong>нагрузку</strong>.
-- <strong>Spot Instances</strong> в <strong>Kubernetes</strong>: <strong>NodePool</strong> с <strong>spot</strong> <strong>инстансами</strong> (для <strong>batch</strong> <strong>workloads</strong>).</p>
-<p><strong>Best practice</strong>:
-- <strong>Tagging</strong> <strong>всех</strong> <strong>ресурсов</strong> (project, team, environment).
-- <strong>Budget alerts</strong> (AWS Budget, GCP Budget).
-- <strong>Right-sizing</strong> <strong>раз</strong> в <strong>квартал</strong> (нагрузка <strong>меняется</strong>).
-- <strong>Spot</strong> для <strong>non-critical</strong> (batch, test, dev).</p>
+<strong>В Kubernetes</strong>:
+<ul>
+<li><strong>Vertical Pod Autoscaler (VPA)</strong>: <strong>автоматически</strong> <strong>подбирает</strong> <strong>requests/limits</strong>.</li><li><strong>Cluster Autoscaler</strong>: <strong>добавляет/убирает</strong> <strong>ноды</strong> под <strong>нагрузку</strong>.</li><li><strong>Spot Instances</strong> в <strong>Kubernetes</strong>: <strong>NodePool</strong> с <strong>spot</strong> <strong>инстансами</strong> (для <strong>batch</strong> <strong>workloads</strong>).</li>
+</ul>
+<strong>Best practice</strong>:
+<ul>
+<li><strong>Tagging</strong> <strong>всех</strong> <strong>ресурсов</strong> (project, team, environment).</li><li><strong>Budget alerts</strong> (AWS Budget, GCP Budget).</li><li><strong>Right-sizing</strong> <strong>раз</strong> в <strong>квартал</strong> (нагрузка <strong>меняется</strong>).</li><li><strong>Spot</strong> для <strong>non-critical</strong> (batch, test, dev).</li>
+</ul>
 <h3 id="6-12-factor-app">6. 12-Factor App методология</h3>
 <p><strong>12-Factor App</strong> — <strong>методология</strong> <strong>построения</strong> <strong>cloud-ready</strong> <strong>приложений</strong> (Heroku, 2011).</p>
 <strong>12 факторов</strong>:
@@ -304,61 +303,56 @@ ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;/app.jar&quot;]
 </code></pre>
-<p><strong>Когда 12-Factor</strong>:
-- <strong>Cloud-native</strong> (Kubernetes, serverless).
-- <strong>CI/CD</strong> (build → ship → run).
-- <strong>Масштабирование</strong> (stateless, port binding).</p>
-<p><strong>Типовые проблемы</strong>:
-- <strong>Hardcoded</strong> <strong>config</strong> (не <strong>env vars</strong>).
-- <strong>In-memory</strong> <strong>state</strong> (sessions, caches) → <strong>не</strong> <strong>масштабируется</strong>.
-- <strong>Logs</strong> в <strong>файл</strong> (не <strong>stdout</strong>) → <strong>сложно</strong> <strong>собирают</strong>.</p>
+<strong>Когда 12-Factor</strong>:
+<ul>
+<li><strong>Cloud-native</strong> (Kubernetes, serverless).</li><li><strong>CI/CD</strong> (build → ship → run).</li><li><strong>Масштабирование</strong> (stateless, port binding).</li>
+</ul>
+<strong>Типовые проблемы</strong>:
+<ul>
+<li><strong>Hardcoded</strong> <strong>config</strong> (не <strong>env vars</strong>).</li><li><strong>In-memory</strong> <strong>state</strong> (sessions, caches) → <strong>не</strong> <strong>масштабируется</strong>.</li><li><strong>Logs</strong> в <strong>файл</strong> (не <strong>stdout</strong>) → <strong>сложно</strong> <strong>собирают</strong>.</li>
+</ul>
 <h3 id="7-cloud-providers-awsazuregcp-java-">7. Cloud providers: AWS/Azure/GCP — базовые сервисы для Java-разработчика</h3>
-<p><strong>AWS</strong>:
-- <strong>Compute</strong>: <strong>EC2</strong> (VM), <strong>Lambda</strong> (serverless), <strong>EKS</strong> (Kubernetes).
-- <strong>Database</strong>: <strong>RDS</strong> (PostgreSQL, MySQL), <strong>DynamoDB</strong> (NoSQL), <strong>ElastiCache</strong> (Redis).
-- <strong>Storage</strong>: <strong>S3</strong> (object), <strong>EBS</strong> (block), <strong>EFS</strong> (file).
-- <strong>Networking</strong>: <strong>VPC</strong>, <strong>ELB</strong> (load balancer), <strong>CloudFront</strong> (CDN).
-- <strong>Messaging</strong>: <strong>SQS</strong> (queue), <strong>SNS</strong> (pub/sub), <strong>Kafka</strong> (MSK).
-- <strong>Monitoring</strong>: <strong>CloudWatch</strong>, <strong>X-Ray</strong> (tracing).</p>
-<p><strong>Azure</strong>:
-- <strong>Compute</strong>: <strong>VM</strong>, <strong>Functions</strong> (serverless), <strong>AKS</strong> (Kubernetes).
-- <strong>Database</strong>: <strong>Azure SQL</strong> (SQL Server), <strong>Cosmos DB</strong> (NoSQL), <strong>Cache for Redis</strong>.
-- <strong>Storage</strong>: <strong>Blob</strong>, <strong>Disk</strong>, <strong>File</strong>.
-- <strong>Networking</strong>: <strong>VNet</strong>, <strong>Load Balancer</strong>, <strong>CDN</strong>.
-- <strong>Messaging</strong>: <strong>Service Bus</strong>, <strong>Event Hubs</strong>.
-- <strong>Monitoring</strong>: <strong>Monitor</strong>, <strong>Application Insights</strong>.</p>
-<p><strong>GCP</strong>:
-- <strong>Compute</strong>: <strong>GCE</strong> (VM), <strong>Cloud Functions</strong> (serverless), <strong>GKE</strong> (Kubernetes).
-- <strong>Database</strong>: <strong>Cloud SQL</strong> (PostgreSQL, MySQL), <strong>Firestore</strong> (NoSQL), <strong>Memorystore</strong> (Redis).
-- <strong>Storage</strong>: <strong>Cloud Storage</strong> (S3-like), <strong>PD</strong> (block).
-- <strong>Networking</strong>: <strong>VPC</strong>, <strong>Load Balancer</strong>, <strong>CDN</strong>.
-- <strong>Messaging</strong>: <strong>Pub/Sub</strong> (Kafka-like), <strong>Cloud Tasks</strong>.
-- <strong>Monitoring</strong>: <strong>Cloud Monitoring</strong>, <strong>Cloud Trace</strong>.</p>
-<p><strong>Сравнение</strong>:
-| | AWS | Azure | GCP |
-|---|---|---|---|
-| <strong>Доля рынка</strong> | ~31% | ~25% | ~11% |
-| <strong>Сервисов</strong> | 200+ | 100+ | 100+ |
-| <strong>Kubernetes</strong> | EKS | AKS | GKE |
-| <strong>Serverless</strong> | Lambda | Functions | Cloud Functions |
-| <strong>NoSQL</strong> | DynamoDB | Cosmos DB | Firestore |
-| <strong>Качество доков</strong> | Отличное | Хорошее | Хорошее |
-| <strong>Экосистема</strong> | Огромная | Средняя (MS ecosystem) | Средняя |</p>
-<p><strong>Выбор</strong>:
-- <strong>AWS</strong>: <strong>наибольшее</strong> <strong>число</strong> <strong>сервисов</strong>, <strong>лучшие</strong> <strong>доки</strong>, <strong>огромная</strong> <strong>экосистема</strong>.
-- <strong>Azure</strong>: <strong>интеграция</strong> с <strong>Microsoft</strong> (AD, Office, Dynamics).
-- <strong>GCP</strong>: <strong>лучший</strong> <strong>Kubernetes</strong> (GKE), <strong>лучший</strong> <strong>ML/AI</strong> (Vertex AI).</p>
+<strong>AWS</strong>:
+<ul>
+<li><strong>Compute</strong>: <strong>EC2</strong> (VM), <strong>Lambda</strong> (serverless), <strong>EKS</strong> (Kubernetes).</li><li><strong>Database</strong>: <strong>RDS</strong> (PostgreSQL, MySQL), <strong>DynamoDB</strong> (NoSQL), <strong>ElastiCache</strong> (Redis).</li><li><strong>Storage</strong>: <strong>S3</strong> (object), <strong>EBS</strong> (block), <strong>EFS</strong> (file).</li><li><strong>Networking</strong>: <strong>VPC</strong>, <strong>ELB</strong> (load balancer), <strong>CloudFront</strong> (CDN).</li><li><strong>Messaging</strong>: <strong>SQS</strong> (queue), <strong>SNS</strong> (pub/sub), <strong>Kafka</strong> (MSK).</li><li><strong>Monitoring</strong>: <strong>CloudWatch</strong>, <strong>X-Ray</strong> (tracing).</li>
+</ul>
+<strong>Azure</strong>:
+<ul>
+<li><strong>Compute</strong>: <strong>VM</strong>, <strong>Functions</strong> (serverless), <strong>AKS</strong> (Kubernetes).</li><li><strong>Database</strong>: <strong>Azure SQL</strong> (SQL Server), <strong>Cosmos DB</strong> (NoSQL), <strong>Cache for Redis</strong>.</li><li><strong>Storage</strong>: <strong>Blob</strong>, <strong>Disk</strong>, <strong>File</strong>.</li><li><strong>Networking</strong>: <strong>VNet</strong>, <strong>Load Balancer</strong>, <strong>CDN</strong>.</li><li><strong>Messaging</strong>: <strong>Service Bus</strong>, <strong>Event Hubs</strong>.</li><li><strong>Monitoring</strong>: <strong>Monitor</strong>, <strong>Application Insights</strong>.</li>
+</ul>
+<strong>GCP</strong>:
+<ul>
+<li><strong>Compute</strong>: <strong>GCE</strong> (VM), <strong>Cloud Functions</strong> (serverless), <strong>GKE</strong> (Kubernetes).</li><li><strong>Database</strong>: <strong>Cloud SQL</strong> (PostgreSQL, MySQL), <strong>Firestore</strong> (NoSQL), <strong>Memorystore</strong> (Redis).</li><li><strong>Storage</strong>: <strong>Cloud Storage</strong> (S3-like), <strong>PD</strong> (block).</li><li><strong>Networking</strong>: <strong>VPC</strong>, <strong>Load Balancer</strong>, <strong>CDN</strong>.</li><li><strong>Messaging</strong>: <strong>Pub/Sub</strong> (Kafka-like), <strong>Cloud Tasks</strong>.</li><li><strong>Monitoring</strong>: <strong>Cloud Monitoring</strong>, <strong>Cloud Trace</strong>.</li>
+</ul>
+<strong>Сравнение</strong>:
+<table>
+<thead>
+<tr><th></th><th>AWS</th><th>Azure</th><th>GCP</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Доля рынка</strong></td><td>~31%</td><td>~25%</td><td>~11%</td></tr>
+<tr><td><strong>Сервисов</strong></td><td>200+</td><td>100+</td><td>100+</td></tr>
+<tr><td><strong>Kubernetes</strong></td><td>EKS</td><td>AKS</td><td>GKE</td></tr>
+<tr><td><strong>Serverless</strong></td><td>Lambda</td><td>Functions</td><td>Cloud Functions</td></tr>
+<tr><td><strong>NoSQL</strong></td><td>DynamoDB</td><td>Cosmos DB</td><td>Firestore</td></tr>
+<tr><td><strong>Качество доков</strong></td><td>Отличное</td><td>Хорошее</td><td>Хорошее</td></tr>
+<tr><td><strong>Экосистема</strong></td><td>Огромная</td><td>Средняя (MS ecosystem)</td><td>Средняя</td></tr>
+</tbody>
+</table>
+<strong>Выбор</strong>:
+<ul>
+<li><strong>AWS</strong>: <strong>наибольшее</strong> <strong>число</strong> <strong>сервисов</strong>, <strong>лучшие</strong> <strong>доки</strong>, <strong>огромная</strong> <strong>экосистема</strong>.</li><li><strong>Azure</strong>: <strong>интеграция</strong> с <strong>Microsoft</strong> (AD, Office, Dynamics).</li><li><strong>GCP</strong>: <strong>лучший</strong> <strong>Kubernetes</strong> (GKE), <strong>лучший</strong> <strong>ML/AI</strong> (Vertex AI).</li>
+</ul>
 <h3 id="8-infrastructure-as-code-terraform-basics-java-">8. Infrastructure as Code: Terraform basics для Java-разработчика</h3>
 <p><strong>Terraform</strong> (HashiCorp) — <strong>IaC</strong> (Infrastructure as Code) для <strong>любого</strong> <strong>провайдера</strong> (AWS, Azure, GCP, Kubernetes, ...).</p>
-<p><strong>Почему IaC</strong>:
-- <strong>Инфраструктура</strong> <strong>в</strong> <strong>коде</strong> (version control, review, CI/CD).
-- <strong>Репroducibility</strong>: <strong>одна</strong> <strong>команда</strong> → <strong>одна</strong> <strong>инфраструктура</strong> (dev, staging, prod).
-- <strong>Drift detection</strong>: <strong>разница</strong> между <strong>кодом</strong> и <strong>реальностью</strong> (<code>terraform plan</code>).</p>
-<p><strong>Базовые концепции</strong>:
-- <strong>Provider</strong>: <strong>плагин</strong> для <strong>конкретного</strong> <strong>провайдера</strong> (AWS, Azure, GCP).
-- <strong>Resource</strong>: <strong>один</strong> <strong>объект</strong> (S3 bucket, EC2 instance, RDS database).
-- <strong>Module</strong>: <strong>переиспользуемый</strong> <strong>блок</strong> (например, <strong>VPC</strong> с <strong>subnet'ами</strong>).
-- <strong>State</strong>: <strong>состояние</strong> <strong>инфраструктуры</strong> (<code>.terraform.tfstate</code>), <strong>хранится</strong> <strong>в</strong> <strong>S3</strong> (remote state).</p>
+<strong>Почему IaC</strong>:
+<ul>
+<li><strong>Инфраструктура</strong> <strong>в</strong> <strong>коде</strong> (version control, review, CI/CD).</li><li><strong>Репroducibility</strong>: <strong>одна</strong> <strong>команда</strong> → <strong>одна</strong> <strong>инфраструктура</strong> (dev, staging, prod).</li><li><strong>Drift detection</strong>: <strong>разница</strong> между <strong>кодом</strong> и <strong>реальностью</strong> (<code>terraform plan</code>).</li>
+</ul>
+<strong>Базовые концепции</strong>:
+<ul>
+<li><strong>Provider</strong>: <strong>плагин</strong> для <strong>конкретного</strong> <strong>провайдера</strong> (AWS, Azure, GCP).</li><li><strong>Resource</strong>: <strong>один</strong> <strong>объект</strong> (S3 bucket, EC2 instance, RDS database).</li><li><strong>Module</strong>: <strong>переиспользуемый</strong> <strong>блок</strong> (например, <strong>VPC</strong> с <strong>subnet'ами</strong>).</li><li><strong>State</strong>: <strong>состояние</strong> <strong>инфраструктуры</strong> (<code>.terraform.tfstate</code>), <strong>хранится</strong> <strong>в</strong> <strong>S3</strong> (remote state).</li>
+</ul>
 <p><strong>Пример (Terraform)</strong>:</p>
 <pre><code class="language-hcl"># main.tf
 provider &quot;aws&quot; {
@@ -408,14 +402,14 @@ terraform destroy    # уничтожить всё (осторожно!)
 - name: Terraform Apply (if approved)
   run: terraform apply tfplan
 </code></pre>
-<p><strong>Когда Terraform, когда CloudFormation</strong>:
-- <strong>Terraform</strong>: <strong>мульти-провайдер</strong> (AWS + Azure + GCP), <strong>гибкость</strong>, <strong>больше</strong> <strong>модулей</strong>.
-- <strong>CloudFormation</strong> (AWS): <strong>только</strong> AWS, <strong>встроен</strong> в <strong>AWS</strong> (не нужно <strong>отдельный</strong> <strong>tool</strong>).</p>
-<p><strong>Best practice</strong>:
-- <strong>Remote state</strong> (S3 + DynamoDB locking) → <strong>команда</strong> <strong>работает</strong> <strong>с</strong> <strong>одним</strong> <strong>state</strong>.
-- <strong>Modules</strong> для <strong>переиспользования</strong> (VPC, RDS, S3).
-- <strong>Terraform Cloud / Atlas</strong> для <strong>управления</strong> <strong>state</strong> и <strong>plan/apply</strong> в <strong>UI</strong>.
-- <strong>Never</strong> <strong>commit</strong> <strong>secrets</strong> (использовать <strong>AWS Secrets Manager</strong> / <strong>HashiCorp Vault</strong>).</p>
+<strong>Когда Terraform, когда CloudFormation</strong>:
+<ul>
+<li><strong>Terraform</strong>: <strong>мульти-провайдер</strong> (AWS + Azure + GCP), <strong>гибкость</strong>, <strong>больше</strong> <strong>модулей</strong>.</li><li><strong>CloudFormation</strong> (AWS): <strong>только</strong> AWS, <strong>встроен</strong> в <strong>AWS</strong> (не нужно <strong>отдельный</strong> <strong>tool</strong>).</li>
+</ul>
+<strong>Best practice</strong>:
+<ul>
+<li><strong>Remote state</strong> (S3 + DynamoDB locking) → <strong>команда</strong> <strong>работает</strong> <strong>с</strong> <strong>одним</strong> <strong>state</strong>.</li><li><strong>Modules</strong> для <strong>переиспользования</strong> (VPC, RDS, S3).</li><li><strong>Terraform Cloud / Atlas</strong> для <strong>управления</strong> <strong>state</strong> и <strong>plan/apply</strong> в <strong>UI</strong>.</li><li><strong>Never</strong> <strong>commit</strong> <strong>secrets</strong> (использовать <strong>AWS Secrets Manager</strong> / <strong>HashiCorp Vault</strong>).</li>
+</ul>
 <h3 id="9-12-factor-app-java">9. Что такое 12-factor app и как его применить в Java</h3>
 <p><strong>12-Factor App</strong> = методология для построения <strong>cloud-native</strong> приложений (Heroku, 2011).</p>
 <table>
@@ -565,14 +559,14 @@ public interface OrdersClient {
 <li><strong>Registry</strong>: <strong>Eureka Server</strong> (хранит <strong>service</strong> → <strong>IP:port</strong>).</li>
 <li><strong>Client</strong>: <strong>Feign</strong> (declarative <strong>HTTP client</strong>) → <strong>Eureka</strong> (discovery).</li>
 </ul>
-<p><strong>Consul (HashiCorp)</strong>:
-- <strong>Service mesh</strong>: <strong>sidecar</strong> (например: <strong>Envoy</strong>) → <strong>proxy</strong> <strong>traffic</strong>.
-- <strong>Health check</strong>: <strong>HTTP</strong>/<strong>TCP</strong>/<strong>gRPC</strong> (каждые <strong>10 сек</strong>).
-- <strong>Service discovery</strong>: <strong>DNS</strong> (например: <strong>orders-service.service.consul</strong>).</p>
-<p><strong>K8s Service Discovery</strong>:
-- <strong>DNS</strong>: <strong>orders-service</strong> (name) → <strong>ClusterIP</strong> (например: <strong>10.96.0.1</strong>).
-- <strong>Service</strong>: <strong>ClusterIP</strong> → <strong>Pod</strong> (например: <strong>10.244.0.1:8080</strong>).
-- <strong>Health check</strong>: <strong>readiness probe</strong> (например: <strong>/actuator/health</strong>).</p>
+<strong>Consul (HashiCorp)</strong>:
+<ul>
+<li><strong>Service mesh</strong>: <strong>sidecar</strong> (например: <strong>Envoy</strong>) → <strong>proxy</strong> <strong>traffic</strong>.</li><li><strong>Health check</strong>: <strong>HTTP</strong>/<strong>TCP</strong>/<strong>gRPC</strong> (каждые <strong>10 сек</strong>).</li><li><strong>Service discovery</strong>: <strong>DNS</strong> (например: <strong>orders-service.service.consul</strong>).</li>
+</ul>
+<strong>K8s Service Discovery</strong>:
+<ul>
+<li><strong>DNS</strong>: <strong>orders-service</strong> (name) → <strong>ClusterIP</strong> (например: <strong>10.96.0.1</strong>).</li><li><strong>Service</strong>: <strong>ClusterIP</strong> → <strong>Pod</strong> (например: <strong>10.244.0.1:8080</strong>).</li><li><strong>Health check</strong>: <strong>readiness probe</strong> (например: <strong>/actuator/health</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>Service discovery</strong> = <strong>нахождение</strong> <strong>microservices</strong> (IP + port). <strong>Client-side</strong> (Eureka, Consul): <strong>client</strong> спрашивает <strong>registry</strong>. <strong>Server-side</strong> (K8s Service, NGINX): <strong>load balancer</strong> спрашивает <strong>registry</strong>. <strong>K8s</strong>: <strong>DNS</strong> (service name) → <strong>ClusterIP</strong> → <strong>Pod</strong>.</p>
 <h3 id="11-circuit-breaker">11. Что такое circuit breaker и как его настроить</h3>
 <p><strong>Circuit breaker</strong> = паттерн <strong>защиты</strong> от <strong>cascade failure</strong> (когда <strong>1</strong> <strong>service</strong> <strong>падает</strong> → <strong>все</strong> <strong>services</strong> <strong>падают</strong>).</p>
@@ -581,10 +575,10 @@ public interface OrdersClient {
 <ol>
 <li><strong>Closed</strong> (норма): <strong>requests</strong> <strong>pass</strong> → <strong>service</strong>.</li><li><strong>Open</strong> (сработал): <strong>requests</strong> <strong>fail fast</strong> (не <strong>pass</strong>).</li><li><strong>Half-open</strong> (testing): <strong>N</strong> <strong>requests</strong> <strong>pass</strong> → <strong>service</strong> (test <strong>recovery</strong>).</li>
 </ol>
-<p><strong>Порог</strong>:
-- <strong>Failure count</strong> &gt; <strong>N</strong> (например: <strong>5</strong>) → <strong>Open</strong>.
-- <strong>Wait time</strong> (например: <strong>30 сек</strong>) → <strong>Half-open</strong>.
-- <strong>Success count</strong> &gt; <strong>M</strong> (например: <strong>3</strong>) → <strong>Closed</strong>.</p>
+<strong>Порог</strong>:
+<ul>
+<li><strong>Failure count</strong> &gt; <strong>N</strong> (например: <strong>5</strong>) → <strong>Open</strong>.</li><li><strong>Wait time</strong> (например: <strong>30 сек</strong>) → <strong>Half-open</strong>.</li><li><strong>Success count</strong> &gt; <strong>M</strong> (например: <strong>3</strong>) → <strong>Closed</strong>.</li>
+</ul>
 <p><strong>Resilience4j (Spring Boot)</strong>:</p>
 <pre><code class="language-java">// application.yml:
 resilience4j:
@@ -612,17 +606,17 @@ public class OrdersController {
   }
 }
 </code></pre>
-<p><strong>Fallback</strong>:
-- <strong>Return cached data</strong> (например: <strong>Redis cache</strong>).
-- <strong>Return default value</strong> (например: <strong>empty list</strong>).
-- <strong>Return error</strong> (например: <strong>503 Service Unavailable</strong>).</p>
+<strong>Fallback</strong>:
+<ul>
+<li><strong>Return cached data</strong> (например: <strong>Redis cache</strong>).</li><li><strong>Return default value</strong> (например: <strong>empty list</strong>).</li><li><strong>Return error</strong> (например: <strong>503 Service Unavailable</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>Circuit breaker</strong> = <strong>защита</strong> от <strong>cascade failure</strong>. <strong>3 состояния</strong>: <strong>Closed</strong> (норма), <strong>Open</strong> (fail fast), <strong>Half-open</strong> (testing). <strong>Порог</strong>: <strong>failure count</strong> &gt; <strong>N</strong> → <strong>Open</strong>. <strong>Resilience4j</strong>: <strong>@CircuitBreaker</strong> + <strong>fallbackMethod</strong>. <strong>Fallback</strong>: <strong>cached data</strong>, <strong>default value</strong>, <strong>error</strong>.</p>
 <h3 id="12-graceful-shutdown">12. Что такое graceful shutdown и как его настроить</h3>
 <p><strong>Graceful shutdown</strong> = <strong>корректное</strong> <strong>остановка</strong> <strong>application</strong> (не <strong>kill</strong> <strong>process</strong>).</p>
-<p><strong>Проблема</strong>:
-- <strong>Kill process</strong> → <strong>in-flight requests</strong> <strong>теряются</strong>.
-- <strong>DB connection</strong> <strong>не закрыта</strong> → <strong>data loss</strong>.
-- <strong>K8s</strong> <strong>delete pod</strong> → <strong>connection</strong> <strong>drop</strong>.</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>Kill process</strong> → <strong>in-flight requests</strong> <strong>теряются</strong>.</li><li><strong>DB connection</strong> <strong>не закрыта</strong> → <strong>data loss</strong>.</li><li><strong>K8s</strong> <strong>delete pod</strong> → <strong>connection</strong> <strong>drop</strong>.</li>
+</ul>
 <p><strong>Graceful shutdown (Spring Boot)</strong>:</p>
 <pre><code class="language-yaml"># application.yml:
 server:
@@ -724,16 +718,17 @@ spec:
           initialDelaySeconds: 10
           periodSeconds: 5
 </code></pre>
-<p><strong>Liveness vs Readiness</strong>:
-- <strong>Liveness</strong>: <strong>is pod alive?</strong> (если <strong>fail</strong> → <strong>restart pod</strong>).
-- <strong>Readiness</strong>: <strong>is pod ready?</strong> (если <strong>fail</strong> → <strong>remove from LB</strong>).</p>
+<strong>Liveness vs Readiness</strong>:
+<ul>
+<li><strong>Liveness</strong>: <strong>is pod alive?</strong> (если <strong>fail</strong> → <strong>restart pod</strong>).</li><li><strong>Readiness</strong>: <strong>is pod ready?</strong> (если <strong>fail</strong> → <strong>remove from LB</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>Health checks</strong> = <strong>проверка</strong> <strong>health</strong> <strong>application</strong>. <strong>Spring Boot Actuator</strong>: <strong>/actuator/health</strong> (DB, disk, custom). <strong>K8s</strong>: <strong>liveness probe</strong> (restart) + <strong>readiness probe</strong> (LB). <strong>Custom health indicator</strong>: <strong>HealthIndicator</strong> interface.</p>
 <h3 id="14-config-management">14. Что такое config management и как его настроить</h3>
 <p><strong>Config management</strong> = <strong>управление</strong> <strong>configuration</strong> <strong>application</strong> (env vars, properties, secrets).</p>
-<p><strong>Проблемы</strong>:
-- <strong>Config</strong> в <strong>code</strong> (hardcode) → <strong>hard to change</strong>.
-- <strong>Config</strong> в <strong>file</strong> (например: <strong>application.yml</strong>) → <strong>hard to update</strong> (restart).
-- <strong>Secrets</strong> в <strong>code</strong> → <strong>security risk</strong>.</p>
+<strong>Проблемы</strong>:
+<ul>
+<li><strong>Config</strong> в <strong>code</strong> (hardcode) → <strong>hard to change</strong>.</li><li><strong>Config</strong> в <strong>file</strong> (например: <strong>application.yml</strong>) → <strong>hard to update</strong> (restart).</li><li><strong>Secrets</strong> в <strong>code</strong> → <strong>security risk</strong>.</li>
+</ul>
 <strong>Подходы</strong>:
 
 <ol>
@@ -827,10 +822,10 @@ scrape_configs:
 <ol>
 <li><strong>N</strong> <strong>сервисов</strong> → <strong>N×N</strong> <strong>connections</strong> (управление <strong>сложное</strong>).</li><li><strong>mTLS</strong> (mutual TLS) между <strong>сервисами</strong>.</li><li><strong>Traffic management</strong> (canary, blue/green).</li><li><strong>Observability</strong> (traces, metrics, logs).</li>
 </ol>
-<p><strong>Компоненты</strong>:
-- <strong>Sidecar</strong> (например: <strong>Envoy</strong>) — <strong>proxy</strong> рядом с <strong>сервисом</strong>.
-- <strong>Control plane</strong> (например: <strong>Istiod</strong>) — <strong>управление</strong> <strong>sidecar</strong>.
-- <strong>Data plane</strong> (sidecars) — <strong>проксирование</strong> <strong>трафика</strong>.</p>
+<strong>Компоненты</strong>:
+<ul>
+<li><strong>Sidecar</strong> (например: <strong>Envoy</strong>) — <strong>proxy</strong> рядом с <strong>сервисом</strong>.</li><li><strong>Control plane</strong> (например: <strong>Istiod</strong>) — <strong>управление</strong> <strong>sidecar</strong>.</li><li><strong>Data plane</strong> (sidecars) — <strong>проксирование</strong> <strong>трафика</strong>.</li>
+</ul>
 <p><strong>Istio</strong>:</p>
 <pre><code class="language-yaml"># VirtualService:
 apiVersion: networking.istio.io/v1beta1
@@ -901,13 +896,18 @@ spec:
 <ol>
 <li><strong>Blue</strong> = <strong>current</strong> <strong>version</strong> (100% <strong>трафика</strong>).</li><li><strong>Green</strong> = <strong>new</strong> <strong>version</strong> (deploy).</li><li><strong>Test</strong> <strong>green</strong> (smoke tests).</li><li><strong>Switch</strong> <strong>traffic</strong> на <strong>green</strong> (100%).</li><li><strong>Rollback</strong> = <strong>switch</strong> back на <strong>blue</strong>.</li>
 </ol>
-<p><strong>Canary vs Blue/Green</strong>:
-| Фича | Canary | Blue/Green |
-|------|--------|------------|
-| Traffic | <strong>10%</strong> → <strong>100%</strong> (постепенно) | <strong>100%</strong> → <strong>100%</strong> (резко) |
-| Rollback | <strong>Постепенный</strong> (убрать <strong>new</strong> <strong>поды</strong>) | <strong>Мгновенный</strong> (switch back) |
-| Cost | <strong>Lower</strong> (10% <strong>подов</strong>) | <strong>Higher</strong> (2× <strong>подов</strong>) |
-| Risk | <strong>Lower</strong> (10% <strong>трафика</strong>) | <strong>Higher</strong> (100% <strong>трафика</strong>) |</p>
+<strong>Canary vs Blue/Green</strong>:
+<table>
+<thead>
+<tr><th>Фича</th><th>Canary</th><th>Blue/Green</th></tr>
+</thead>
+<tbody>
+<tr><td>Traffic</td><td><strong>10%</strong> → <strong>100%</strong> (постепенно)</td><td><strong>100%</strong> → <strong>100%</strong> (резко)</td></tr>
+<tr><td>Rollback</td><td><strong>Постепенный</strong> (убрать <strong>new</strong> <strong>поды</strong>)</td><td><strong>Мгновенный</strong> (switch back)</td></tr>
+<tr><td>Cost</td><td><strong>Lower</strong> (10% <strong>подов</strong>)</td><td><strong>Higher</strong> (2× <strong>подов</strong>)</td></tr>
+<tr><td>Risk</td><td><strong>Lower</strong> (10% <strong>трафика</strong>)</td><td><strong>Higher</strong> (100% <strong>трафика</strong>)</td></tr>
+</tbody>
+</table>
 <p><strong>Вывод</strong>: <strong>Blue/green</strong> = <strong>2</strong> <strong>полных</strong> <strong>окружения</strong> (blue = <strong>current</strong>, green = <strong>new</strong>). <strong>Canary</strong> = <strong>постепенное</strong> (10% → 100%). <strong>Rollback</strong>: <strong>canary</strong> (постепенный), <strong>blue/green</strong> (мгновенный). <strong>Cost</strong>: <strong>canary</strong> (lower), <strong>blue/green</strong> (higher).</p>
 <h3 id="19-helm-charts">19. Что такое Helm charts и как их использовать</h3>
 <p><strong>Helm</strong> = <strong>package manager</strong> для <strong>K8s</strong>.
@@ -979,10 +979,10 @@ spec:
           name: db-secret
           key: password
 </code></pre>
-<p><strong>Внешние секреты</strong>:
-- <strong>AWS Secrets Manager</strong>
-- <strong>HashiCorp Vault</strong>
-- <strong>Google Secret Manager</strong></p>
+<strong>Внешние секреты</strong>:
+<ul>
+<li><strong>AWS Secrets Manager</strong></li><li><strong>HashiCorp Vault</strong></li><li><strong>Google Secret Manager</strong></li>
+</ul>
 <p><strong>CSM</strong> (CSI Secrets Store):</p>
 <pre><code class="language-yaml"># SecretProviderClass:
 apiVersion: secrets-store.csi.x-k8s.io/v1

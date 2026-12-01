@@ -79,10 +79,11 @@ pre code.hljs{background:transparent;padding:0}
 <h1 id="git-maven-gradle">Git и сборка (Maven / Gradle)</h1>
 <h3 id="1-git-vcs">1. Что такое Git и чем он отличается от централизованных VCS</h3>
 <p><strong>Git</strong> — распределённая система контроля версий: у каждого разработчика <strong>полная копия репозитория</strong> с историей. Это главное отличие от централизованных систем (SVN, CVS), где история живёт на сервере, а у разработчика — рабочая копия.</p>
-<p>Следствия распределённости:
-- Почти все операции (commit, branch, diff, log) выполняются <strong>локально</strong> — мгновенно и без сети.
-- Можно коммитить офлайн, история не теряется при падении сервера.
--push/pull — только синхронизация между копиями.</p>
+Следствия распределённости:
+<ul>
+<li>Почти все операции (commit, branch, diff, log) выполняются <strong>локально</strong> — мгновенно и без сети.</li><li>Можно коммитить офлайн, история не теряется при падении сервера.
+-push/pull — только синхронизация между копиями.</li>
+</ul>
 <p>Git хранит не дельты, а <strong>снимки (snapshots)</strong> всего дерева файлов; каждый коммит — неизменяемый объект с хэшем SHA-1/SHA-256, ссылками на родителя и на снимок. Отсюда целостность истории: подменить коммит незаметно невозможно.</p>
 <pre><code class="language-bash">git init                          # новый репозиторий
 git clone git@github.com:org/repo.git
@@ -278,12 +279,10 @@ mvn dependency:tree     # дерево зависимостей (диагнос�
   &lt;/dependencies&gt;
 &lt;/project&gt;
 </code></pre>
-<p><strong>Scope</strong> зависимостей:
-- <code>compile</code> (по умолчанию) — везде: компиляция, тесты, рантайм;
-- <code>provided</code> — нужен на компиляции, дают в рантайме (Lombok, servlet-api);
-- <code>runtime</code> — не нужен на компиляции, нужен при выполнении (драйверы JDBC);
-- <code>test</code> — только тесты (JUnit, Mockito);
-- <code>import</code> — импорт BOM в <code>dependencyManagement</code>.</p>
+<strong>Scope</strong> зависимостей:
+<ul>
+<li><code>compile</code> (по умолчанию) — везде: компиляция, тесты, рантайм;</li><li><code>provided</code> — нужен на компиляции, дают в рантайме (Lombok, servlet-api);</li><li><code>runtime</code> — не нужен на компиляции, нужен при выполнении (драйверы JDBC);</li><li><code>test</code> — только тесты (JUnit, Mockito);</li><li><code>import</code> — импорт BOM в <code>dependencyManagement</code>.</li>
+</ul>
 <p>Свойства/профили (<code>&lt;profiles&gt;</code>) позволяют менять сборку под окружение (dev/prod), плагины (<code>spring-boot-maven-plugin</code>) — добавлять сборку исполняемого JAR.</p>
 <h3 id="12-gradle-maven">12. Чем Gradle отличается от Maven</h3>
 <p><strong>Gradle</strong> — сборщик следующего поколения: конфигурация кодом (<code>build.gradle.kts</code> на Kotlin DSL), инкрементальность, кэширование, гибкость.</p>
@@ -342,11 +341,10 @@ tasks.test {
 <p>Выбор: Maven — если команда знает Maven, проект классический, важна предсказуемость; Gradle — большой монорепозиторий, Android, потребность в кэшировании и быстрой сборке. По возможностям оба закрывают 95% сценариев одинаково.</p>
 <h3 id="13">13. Как решаются конфликты версий транзитивных зависимостей</h3>
 <p>Подключая библиотеку, вы получаете и её зависимости (<strong>транзитивные</strong>). Когда две ветки дерева тянут один артефакт разных версий, возникает <strong>конфликт версий</strong> — классический источник загадочных <code>NoSuchMethodError</code> в рантайме.</p>
-<p>Стратегии Maven:
-- <strong>«Ближайший к корню выигрывает» (nearest-wins)</strong>: побеждает версия с минимальной глубиной дерева; при равной глубине — объявленная раньше. 
-- <strong><code>&lt;dependencyManagement&gt;</code></strong> — принудительно зафиксировать версию для всего проекта, независимо от транзитивности.
-- <strong><code>&lt;exclusions&gt;</code></strong> — исключить конкретную транзитивную зависимость у конкретного артефакта.
-- <strong>BOM (Bill of Materials)</strong> — платформенный pom с согласованными версиями (Spring Boot dependencies, Jackson BOM): один источник правды для десятков библиотек.</p>
+Стратегии Maven:
+<ul>
+<li><strong>«Ближайший к корню выигрывает» (nearest-wins)</strong>: побеждает версия с минимальной глубиной дерева; при равной глубине — объявленная раньше.</li><li><strong><code>&lt;dependencyManagement&gt;</code></strong> — принудительно зафиксировать версию для всего проекта, независимо от транзитивности.</li><li><strong><code>&lt;exclusions&gt;</code></strong> — исключить конкретную транзитивную зависимость у конкретного артефакта.</li><li><strong>BOM (Bill of Materials)</strong> — платформенный pom с согласованными версиями (Spring Boot dependencies, Jackson BOM): один источник правды для десятков библиотек.</li>
+</ul>
 <pre><code class="language-bash">mvn dependency:tree -Dverbose           # увидеть конфликты прямо в дереве
 mvn dependency:analyze                  # неиспользуемые и объявленные без нужды
 </code></pre>
@@ -655,10 +653,10 @@ mvn dependency:analyze
 <p><strong>Вывод</strong>: <strong>Dependency tree</strong>: <strong>mvn dependency:tree</strong> (Maven), <strong>./gradlew dependencies</strong> (Gradle). <strong>Конфликт</strong>: <strong>2</strong> <strong>разных</strong> <strong>версии</strong>. <strong>Решение</strong>: <strong>exclude</strong>, <strong>BOM</strong>, <strong>override</strong>.</p>
 <h3 id="20-reproducible-build">20. Что такое reproducible build и почему он важен</h3>
 <p><strong>Reproducible build</strong> = <strong>1</strong> <strong>source</strong> → <strong>1</strong> <strong>binary</strong> (не <strong>N</strong> <strong>разных</strong> <strong>binary</strong>).</p>
-<p><strong>Проблема</strong>:
-- <strong>1</strong> <strong>source</strong> → <strong>N</strong> <strong>build</strong> → <strong>N</strong> <strong>разных</strong> <strong>binary</strong> (timestamp, file order).
-- <strong>CI/CD</strong>: <strong>1</strong> <strong>build</strong> в <strong>CI</strong> → <strong>deploy</strong> в <strong>prod</strong> (но <strong>binary</strong> <strong>разный</strong>).
-- <strong>Security</strong>: <strong>audit</strong> <strong>binary</strong> (но <strong>binary</strong> <strong>не</strong> <strong>reproducible</strong> → <strong>audit</strong> <strong>не</strong> <strong>валиден</strong>).</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>1</strong> <strong>source</strong> → <strong>N</strong> <strong>build</strong> → <strong>N</strong> <strong>разных</strong> <strong>binary</strong> (timestamp, file order).</li><li><strong>CI/CD</strong>: <strong>1</strong> <strong>build</strong> в <strong>CI</strong> → <strong>deploy</strong> в <strong>prod</strong> (но <strong>binary</strong> <strong>разный</strong>).</li><li><strong>Security</strong>: <strong>audit</strong> <strong>binary</strong> (но <strong>binary</strong> <strong>не</strong> <strong>reproducible</strong> → <strong>audit</strong> <strong>не</strong> <strong>валиден</strong>).</li>
+</ul>
 <strong>Причины не-reproducible</strong>:
 
 <ol>

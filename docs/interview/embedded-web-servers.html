@@ -123,11 +123,10 @@ pre code.hljs{background:transparent;padding:0}
 </tr>
 </tbody>
 </table>
-<p><strong>Почему embedded — стандарт для микросервисов:</strong>
-- Один контейнер = один сервис (принцип 12-factor). Нет «сервер как отдельный слой».
-- Контроль версий: библиотека закреплена в зависимостях, не зависит от окружения.
-- Грациозное управление: приложение само запускает и останавливает сервер (important для graceful shutdown в K8s).
-- Нет конфликта контекстов: Spring создаёт <code>ServletContext</code> сам и управляет его жизненным циклом.</p>
+<strong>Почему embedded — стандарт для микросервисов:</strong>
+<ul>
+<li>Один контейнер = один сервис (принцип 12-factor). Нет «сервер как отдельный слой».</li><li>Контроль версий: библиотека закреплена в зависимостях, не зависит от окружения.</li><li>Грациозное управление: приложение само запускает и останавливает сервер (important для graceful shutdown в K8s).</li><li>Нет конфликта контекстов: Spring создаёт <code>ServletContext</code> сам и управляет его жизненным циклом.</li>
+</ul>
 <pre><code class="language-java">// Spring Boot 3.2+: встроенный Tomcat — зависимость, не внешний процесс
 // spring-boot-starter-web → tomcat-embed-core + tomcat-embed-el
 // Никакого WAR: приложение — исполняемый JAR со встроенным main()
@@ -141,10 +140,10 @@ public class App {
     }
 }
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Можно ли задеплоить Spring Boot как WAR на внешний Tomcat?» → Можно, но теряется контроль над версией сервера и graceful shutdown. Для mикросервисов — anti-pattern.
-- «Что происходит при <code>SpringApplication.run()</code>?» → <code>ApplicationContext</code> → <code>WebServerFactory</code> (находит embedded-сервер на classpath) → <code>WebServer.start()</code> → Tomcat создаёт <code>Connector</code> на порту.
-- «Почему embedded-сервер лучше для Docker?» → Один процесс, один порт, <code>ENTRYPOINT</code> запускает JAR — нет внешнего контейнера Tomcat.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Можно ли задеплоить Spring Boot как WAR на внешний Tomcat?» → Можно, но теряется контроль над версией сервера и graceful shutdown. Для mикросервисов — anti-pattern.</li><li>«Что происходит при <code>SpringApplication.run()</code>?» → <code>ApplicationContext</code> → <code>WebServerFactory</code> (находит embedded-сервер на classpath) → <code>WebServer.start()</code> → Tomcat создаёт <code>Connector</code> на порту.</li><li>«Почему embedded-сервер лучше для Docker?» → Один процесс, один порт, <code>ENTRYPOINT</code> запускает JAR — нет внешнего контейнера Tomcat.</li>
+</ul>
 <hr />
 <h3 id="2-spring-boot">2. Какие серверы поддерживает Spring Boot и как выбрать</h3>
 <p>Spring Boot поддерживает <strong>четыре</strong> встроенных сервера. Выбор определяется классами на classpath (автоконфигурация).</p>
@@ -238,25 +237,25 @@ public class App {
 // &lt;dependency&gt; org.springframework.boot:spring-boot-starter-jetty &lt;/dependency&gt;
 // → Автоконфигурация найдёт Jetty и создаст JettyServletWebServerFactory
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему Tomcat — default?» → Исторически самый популярный, максимальная совместимость с Servlet API, стабильность.
-- «Можно ли использовать два сервера одновременно?» → Нет, один <code>WebServer</code> на приложение. Но можно настроить <code>WebServerFactory</code> для кастомного сервера.
-- «Какой сервер использует Quarkus?» → Undertow (blocking) + Vert.x (non-blocking). Quarkus выбирает режим на основе аннотаций.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему Tomcat — default?» → Исторически самый популярный, максимальная совместимость с Servlet API, стабильность.</li><li>«Можно ли использовать два сервера одновременно?» → Нет, один <code>WebServer</code> на приложение. Но можно настроить <code>WebServerFactory</code> для кастомного сервера.</li><li>«Какой сервер использует Quarkus?» → Undertow (blocking) + Vert.x (non-blocking). Quarkus выбирает режим на основе аннотаций.</li>
+</ul>
 <hr />
 <h3 id="3-tomcat">3. Tomcat: архитектура и модель потоков</h3>
 <p><strong>Tomcat</strong> — reference implementation Servlet API. В Spring Boot используется как <code>tomcat-embed-core</code> (embedded-версия). Архитектура построена вокруг трёх уровней:</p>
-<p><strong>Уровень 1 — Connector (сетевой слой):</strong>
-- Принимает TCP-соединения на порту (default 8080).
-- Режимы: <strong>BIO</strong> (Thread-per-Connection, legacy), <strong>NIO</strong> (default, Java NIO), <strong>NIO2</strong> (Java 7+ AIO).
-- В NIO-режиме: <code>Acceptor</code> принимает соединения, <code>Poller</code> отслеживает готовность данных через <code>Selector</code>.</p>
-<p><strong>Уровень 2 — Processor (разбор HTTP):</strong>
-- Читаит raw bytes, парсит HTTP request (headers, body).
-- Создаёт <code>ServletRequest</code> / <code>ServletResponse</code>.
-- Передаёт в <code>Container</code>.</p>
-<p><strong>Уровень 3 — Container (обработка запроса):</strong>
-- <code>StandardEngine</code> → <code>StandardHost</code> → <code>StandardContext</code> → <code>StandardWrapper</code>.
-- <code>StandardWrapper</code> вызывает <code>Servlet.service()</code> (DispatcherServlet).
-- <strong>Worker Thread</strong> из пула (<code>server.tomcat.threads.max</code>, default 200) обрабатывает запрос.</p>
+<strong>Уровень 1 — Connector (сетевой слой):</strong>
+<ul>
+<li>Принимает TCP-соединения на порту (default 8080).</li><li>Режимы: <strong>BIO</strong> (Thread-per-Connection, legacy), <strong>NIO</strong> (default, Java NIO), <strong>NIO2</strong> (Java 7+ AIO).</li><li>В NIO-режиме: <code>Acceptor</code> принимает соединения, <code>Poller</code> отслеживает готовность данных через <code>Selector</code>.</li>
+</ul>
+<strong>Уровень 2 — Processor (разбор HTTP):</strong>
+<ul>
+<li>Читаит raw bytes, парсит HTTP request (headers, body).</li><li>Создаёт <code>ServletRequest</code> / <code>ServletResponse</code>.</li><li>Передаёт в <code>Container</code>.</li>
+</ul>
+<strong>Уровень 3 — Container (обработка запроса):</strong>
+<ul>
+<li><code>StandardEngine</code> → <code>StandardHost</code> → <code>StandardContext</code> → <code>StandardWrapper</code>.</li><li><code>StandardWrapper</code> вызывает <code>Servlet.service()</code> (DispatcherServlet).</li><li><strong>Worker Thread</strong> из пула (<code>server.tomcat.threads.max</code>, default 200) обрабатывает запрос.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
     C[&quot;Клиент (TCP)&quot;] --&gt; AC[&quot;Acceptor (1 thread)&quot;]
@@ -300,10 +299,10 @@ TomcatConnectorCustomizer tomcatCustomizer() {
     };
 }
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Что такое accept-count и когда он исчерпывается?» → Очередь TCP-соединений, когда <code>max-connections</code> занят. Исчерпывается при sudden traffic spike → 503 / connection refused.
-- «Чем NIO отличается от BIO в Tomcat?» → BIO: 1 thread на соединение (затратное). NIO: <code>Selector</code> отслеживает множество соединений одним thread, worker threads вызываются только при готовых данных.
-- «Почему не увеличивать threads до 1000?» → Каждый thread ~1MB stack memory, context-switch overhead. Лучше non-blocking или virtual threads.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Что такое accept-count и когда он исчерпывается?» → Очередь TCP-соединений, когда <code>max-connections</code> занят. Исчерпывается при sudden traffic spike → 503 / connection refused.</li><li>«Чем NIO отличается от BIO в Tomcat?» → BIO: 1 thread на соединение (затратное). NIO: <code>Selector</code> отслеживает множество соединений одним thread, worker threads вызываются только при готовых данных.</li><li>«Почему не увеличивать threads до 1000?» → Каждый thread ~1MB stack memory, context-switch overhead. Лучше non-blocking или virtual threads.</li>
+</ul>
 <hr />
 <h3 id="4-jetty">4. Jetty: архитектура и особенности</h3>
 <p><strong>Jetty</strong> — альтернативный Servlet-контейнер. Основные отличия от Tomcat:</p>
@@ -348,11 +347,10 @@ TomcatConnectorCustomizer tomcatCustomizer() {
 </tr>
 </tbody>
 </table>
-<p><strong>Архитектура Jetty 12 (Spring Boot 3.2+):</strong>
-- <strong>Event-driven core</strong>: Jetty 12 перешёл на полностью non-blocking архитектуру.
-- <strong>Event Executor</strong>: pool потоков для non-blocking операций.
-- <strong>Request</strong>: обрабатывается event-driven, без выделенного thread на запрос (в non-blocking режиме).
-- <strong>Sloppy mode</strong>: в Servlet-режиме — Thread-per-request (совместимость с Servlet API).</p>
+<strong>Архитектура Jetty 12 (Spring Boot 3.2+):</strong>
+<ul>
+<li><strong>Event-driven core</strong>: Jetty 12 перешёл на полностью non-blocking архитектуру.</li><li><strong>Event Executor</strong>: pool потоков для non-blocking операций.</li><li><strong>Request</strong>: обрабатывается event-driven, без выделенного thread на запрос (в non-blocking режиме).</li><li><strong>Sloppy mode</strong>: в Servlet-режиме — Thread-per-request (совместимость с Servlet API).</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
     C[&quot;Клиент (TCP)&quot;] --&gt; S[&quot;Selector (NIO)&quot;]
@@ -381,10 +379,10 @@ flowchart TB
     acceptors: 2          # количество Acceptor threads (default 1)
     selectors: 2          # количество Selector threads (default = CPU cores)
 </code></pre>
-<p><strong>Когда выбрать Jetty:</strong>
-- <strong>Long-lived соединения</strong> (WebSocket, SSE): Jetty оптимизирован для поддержания множества активных соединений без утечки памяти.
-- <strong>Низкий memory footprint</strong>: Jetty использует меньше памяти на соединение.
-- <strong>HTTP/2 с push</strong>: Jetty исторически лучше поддерживает HTTP/2 server push (хотя push deprecated в HTTP/2 spec).</p>
+<strong>Когда выбрать Jetty:</strong>
+<ul>
+<li><strong>Long-lived соединения</strong> (WebSocket, SSE): Jetty оптимизирован для поддержания множества активных соединений без утечки памяти.</li><li><strong>Низкий memory footprint</strong>: Jetty использует меньше памяти на соединение.</li><li><strong>HTTP/2 с push</strong>: Jetty исторически лучше поддерживает HTTP/2 server push (хотя push deprecated в HTTP/2 spec).</li>
+</ul>
 <pre><code class="language-java">// Переключение на Jetty в Spring Boot:
 // 1. Исключить Tomcat:
 //    &lt;exclusion&gt;org.apache.tomcat.embed:tomcat-embed-core&lt;/exclusion&gt;
@@ -395,10 +393,10 @@ flowchart TB
 //    &lt;/dependency&gt;
 // → Spring Boot создаёт JettyServletWebServerFactory вместо TomcatServletWebServerFactory
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Чем Jetty 12 отличается от Jetty 11?» → Jetty 12 — полностью event-driven, без Thread-per-request в non-blocking режиме. Jetty 11 — Thread-per-request.
-- «Почему Jetty лучше для WebSocket?» → Оптимизированная обработка long-lived соединений, меньший memory overhead, собственная WebSocket-реализация.
-- «Что такое acceptors и selectors в Jetty?» → Acceptors — потоки, принимающие TCP-соединения. Selectors — потоки, отслеживающие готовность данных через NIO Selector.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Чем Jetty 12 отличается от Jetty 11?» → Jetty 12 — полностью event-driven, без Thread-per-request в non-blocking режиме. Jetty 11 — Thread-per-request.</li><li>«Почему Jetty лучше для WebSocket?» → Оптимизированная обработка long-lived соединений, меньший memory overhead, собственная WebSocket-реализация.</li><li>«Что такое acceptors и selectors в Jetty?» → Acceptors — потоки, принимающие TCP-соединения. Selectors — потоки, отслеживающие готовность данных через NIO Selector.</li>
+</ul>
 <hr />
 <h3 id="5-undertow">5. Undertow: архитектура и преимущества</h3>
 <p><strong>Undertow</strong> — NIO-first web-сервер от JBoss (Red Hat). Используется в Quarkus и WildFly. Основные преимущества:</p>
@@ -468,11 +466,10 @@ flowchart TB
     max-connections: 8192 # max соединений
     idle-timeout: 60     # таймаут idle соединения (сек)
 </code></pre>
-<p><strong>Когда выбрать Undertow:</strong>
-- <strong>Высокая плотность соединений</strong>: больше запросов на один thread.
-- <strong>Quarkus</strong>: Undertow — native server для Quarkus.
-- <strong>High-throughput REST</strong>: меньше overhead на запрос.
-- <strong>Java 21 virtual threads</strong>: Undertow отлично работает с virtual threads (non-blocking + virtual = максимум масштабируемости).</p>
+<strong>Когда выбрать Undertow:</strong>
+<ul>
+<li><strong>Высокая плотность соединений</strong>: больше запросов на один thread.</li><li><strong>Quarkus</strong>: Undertow — native server для Quarkus.</li><li><strong>High-throughput REST</strong>: меньше overhead на запрос.</li><li><strong>Java 21 virtual threads</strong>: Undertow отлично работает с virtual threads (non-blocking + virtual = максимум масштабируемости).</li>
+</ul>
 <pre><code class="language-java">// Переключение на Undertow в Spring Boot:
 // 1. Исключить Tomcat:
 //    &lt;exclusion&gt;org.apache.tomcat.embed:tomcat-embed-core&lt;/exclusion&gt;
@@ -483,10 +480,10 @@ flowchart TB
 //    &lt;/dependency&gt;
 // → Spring Boot создаёт UndertowServletWebServerFactory
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему Undertow NIO-first, а Tomcat — Thread-per-request?» → Undertow спроектирован для non-blocking: IO threads не блокируются, worker threads вызваны только для CPU-bound задач.
-- «Что такое XNIO?» → Слой абстракции NIO от JBoss: управляет Selector, соединениями, буферами. Не зависит от Java NIO API.
-- «Как Undertow работает с virtual threads?» → Virtual threads могут использоваться как worker threads: non-blocking IO + virtual threads = минимум контекст-переключений.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему Undertow NIO-first, а Tomcat — Thread-per-request?» → Undertow спроектирован для non-blocking: IO threads не блокируются, worker threads вызваны только для CPU-bound задач.</li><li>«Что такое XNIO?» → Слой абстракции NIO от JBoss: управляет Selector, соединениями, буферами. Не зависит от Java NIO API.</li><li>«Как Undertow работает с virtual threads?» → Virtual threads могут использоваться как worker threads: non-blocking IO + virtual threads = минимум контекст-переключений.</li>
+</ul>
 <hr />
 <h3 id="6-middle">6. Сравнение серверов: таблица для middle+</h3>
 <table>
@@ -621,10 +618,10 @@ flowchart TB
 //   &quot;Undertow started on port 8080&quot;
 //   &quot;Netty started on port 8080&quot;
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему не менять Tomcat на Undertow автоматически?» → Tomcat — default с максимальной совместимостью. Переключение — только при конкретной потребности (throughput, WebSocket, Quarkus).
-- «Какой сервер для high-concurrency I/O-bound?» → Reactor Netty (non-blocking) или Undertow (NIO-first). Tomcat с virtual threads — компромисс.
-- «Можно ли комбинировать сервера?» → Нет, один <code>WebServer</code> на приложение. Но можно настроить кастомный <code>WebServerFactory</code>.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему не менять Tomcat на Undertow автоматически?» → Tomcat — default с максимальной совместимостью. Переключение — только при конкретной потребности (throughput, WebSocket, Quarkus).</li><li>«Какой сервер для high-concurrency I/O-bound?» → Reactor Netty (non-blocking) или Undertow (NIO-first). Tomcat с virtual threads — компромисс.</li><li>«Можно ли комбинировать сервера?» → Нет, один <code>WebServer</code> на приложение. Но можно настроить кастомный <code>WebServerFactory</code>.</li>
+</ul>
 <hr />
 <h3 id="7-nio-vs-bio-io">7. NIO vs BIO: как работает не-блокирующий I/O</h3>
 <p><strong>BIO (Blocking I/O)</strong> — каждый поток блокируется на чтении/записи. Пока поток ждёт данные, он бесполезен.</p>
@@ -725,20 +722,20 @@ while (true) {
 </tr>
 </tbody>
 </table>
-<p><strong>Виртуальные потоки + NIO:</strong>
-- Java 21 virtual threads + NIO = <strong>thread-per-request с non-blocking I/O</strong>.
-- Virtual thread блокируется на I/O → unmounts с carrier → carrier освобождается.
-- Результат: простота синхронного кода + эффективность non-blocking.</p>
+<strong>Виртуальные потоки + NIO:</strong>
+<ul>
+<li>Java 21 virtual threads + NIO = <strong>thread-per-request с non-blocking I/O</strong>.</li><li>Virtual thread блокируется на I/O → unmounts с carrier → carrier освобождается.</li><li>Результат: простота синхронного кода + эффективность non-blocking.</li>
+</ul>
 <pre><code class="language-java">// Spring Boot 3.2+: virtual threads + Tomcat (NIO)
 // spring.threads.virtual.enabled=true
 // → Tomcat создаёт virtual thread на каждый запрос
 // → Virtual thread блокируется на DB call → unmounts → carrier свободен
 // → Результат: 10000+ одновременных запросов без 10000 OS threads
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему NIO сложнее BIO?» → Event-driven модель: нужно управлять Selector, обработчиками, состояниями. BIO — линейный synchronous код.
-- «Что такое carrier thread pinning?» → Virtual thread в <code>synchronized</code>-блоке не может unmount → carrier заблокирован. Решение: <code>ReentrantLock</code>.
-- «Как NIO работает в Reactor Netty?» → Event-loop: 1 thread на CPU core, обрабатывает 1000+ соединений. Нет worker threads — всё non-blocking.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему NIO сложнее BIO?» → Event-driven модель: нужно управлять Selector, обработчиками, состояниями. BIO — линейный synchronous код.</li><li>«Что такое carrier thread pinning?» → Virtual thread в <code>synchronized</code>-блоке не может unmount → carrier заблокирован. Решение: <code>ReentrantLock</code>.</li><li>«Как NIO работает в Reactor Netty?» → Event-loop: 1 thread на CPU core, обрабатывает 1000+ соединений. Нет worker threads — всё non-blocking.</li>
+</ul>
 <hr />
 <h3 id="8-thread-pool">8. Настройка thread pool: как подобрать параметры</h3>
 <p><strong>Правильная настройка thread pool — критична для производительности.</strong> Слишком мало threads → запросы ждут. Слишком много → context-switch overhead + memory exhaustion.</p>
@@ -832,10 +829,10 @@ while (true) {
 // - Thread pool utilization
 // → Найти точку, где latency начинает расти (saturation)
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как определить, что thread pool исчерпан?» → <code>tomcat.threads.busy &gt; 80%</code> + рост latency + <code>connection refused</code> (accept-count исчерпан).
-- «Почему не ставить max=1000?» → Каждый thread ~1MB stack. 1000 threads = ~1GB memory + context-switch overhead. Лучше non-blocking или virtual threads.
-- «Как подбирать threads для I/O-bound?» → <code>CPU cores × (1 + wait/compute)</code>. Для DB: wait=10ms, compute=1ms → <code>cores × 11</code>.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как определить, что thread pool исчерпан?» → <code>tomcat.threads.busy &gt; 80%</code> + рост latency + <code>connection refused</code> (accept-count исчерпан).</li><li>«Почему не ставить max=1000?» → Каждый thread ~1MB stack. 1000 threads = ~1GB memory + context-switch overhead. Лучше non-blocking или virtual threads.</li><li>«Как подбирать threads для I/O-bound?» → <code>CPU cores × (1 + wait/compute)</code>. Для DB: wait=10ms, compute=1ms → <code>cores × 11</code>.</li>
+</ul>
 <hr />
 <h3 id="9-tlsssl-termination-reverse-proxy">9. TLS/SSL termination и reverse proxy</h3>
 <p><strong>TLS termination</strong> — где происходит расшифровка HTTPS. Два варианта:</p>
@@ -927,10 +924,10 @@ server:
   forward-headers-strategy: native  # Tomcat: ForwardedHeaderFilter
   # Или: framework (Spring Boot: ForwardedHeaderFilter)
 </code></pre>
-<p><strong>BFF / Edge-серверы:</strong>
-- В микросервисах TLS termination — на <strong>Ingress</strong> (K8s) или <strong>ALB</strong> (AWS).
-- Внутри кластера — HTTP (не HTTPS): экономия CPU на TLS handshake.
-- <strong>mTLS</strong> (mutual TLS) — для east-west traffic (сервис ↔ сервис): каждый сервис проверяет сертификат другого.</p>
+<strong>BFF / Edge-серверы:</strong>
+<ul>
+<li>В микросервисах TLS termination — на <strong>Ingress</strong> (K8s) или <strong>ALB</strong> (AWS).</li><li>Внутри кластера — HTTP (не HTTPS): экономия CPU на TLS handshake.</li><li><strong>mTLS</strong> (mutual TLS) — для east-west traffic (сервис ↔ сервис): каждый сервис проверяет сертификат другого.</li>
+</ul>
 <pre><code class="language-text">┌─────────────────────────────────────────────────────────┐
 │  К8s Ingress (TLS termination)                         │
 │  Клиент (HTTPS:443) → Ingress → Service (HTTP:80)      │
@@ -940,10 +937,10 @@ server:
 │  Или: Service A (mTLS) → Service B (mTLS)             │
 └─────────────────────────────────────────────────────────┘
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему TLS termination на Nginx, а не в Tomcat?» → Nginx оптимизирован для TLS handshake (C-реализация). Tomcat (Java) медленнее на TLS. Nginx — single point, проще ротация сертификатов.
-- «Что произойдёт без X-Forwarded-Proto?» → <code>request.isSecure() = false</code> → Spring Security может отклонить запрос (HTTPS required). CORS-проверки тоже сломаются.
-- «Как настроить mTLS в K8s?» → Istio / Linkerd: mesh-прокси (Envoy) делает mTLS east-west. Приложения не знают о TLS — прозрачно.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему TLS termination на Nginx, а не в Tomcat?» → Nginx оптимизирован для TLS handshake (C-реализация). Tomcat (Java) медленнее на TLS. Nginx — single point, проще ротация сертификатов.</li><li>«Что произойдёт без X-Forwarded-Proto?» → <code>request.isSecure() = false</code> → Spring Security может отклонить запрос (HTTPS required). CORS-проверки тоже сломаются.</li><li>«Как настроить mTLS в K8s?» → Istio / Linkerd: mesh-прокси (Envoy) делает mTLS east-west. Приложения не знают о TLS — прозрачно.</li>
+</ul>
 <hr />
 <h3 id="10-graceful-shutdown-embedded-">10. Graceful shutdown embedded-сервера</h3>
 <p><strong>Graceful shutdown</strong> — корректное завершение работы без потери активных запросов. Критично для K8s (SIGTERM).</p>
@@ -1041,10 +1038,10 @@ public class GracefulShutdownHook {
     }
 }
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Что произойдёт при SIGKILL?» → Процесс убивается мгновенно, без @PreDestroy, без graceful shutdown. Активные запросы теряются. K8s посылает SIGKILL после <code>terminationGracePeriodSeconds</code>.
-- «Как настроить graceful shutdown для Kafka consumer?» → <code>@PreDestroy</code> → <code>consumer.close(Duration)</code> → consumer unsubscribed, offset committed.
-- «Почему graceful shutdown важен для K8s?» → K8s делает rolling update: SIGTERM → grace period → SIGKILL. Без graceful — потеря запросов при каждом деплое.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Что произойдёт при SIGKILL?» → Процесс убивается мгновенно, без @PreDestroy, без graceful shutdown. Активные запросы теряются. K8s посылает SIGKILL после <code>terminationGracePeriodSeconds</code>.</li><li>«Как настроить graceful shutdown для Kafka consumer?» → <code>@PreDestroy</code> → <code>consumer.close(Duration)</code> → consumer unsubscribed, offset committed.</li><li>«Почему graceful shutdown важен для K8s?» → K8s делает rolling update: SIGTERM → grace period → SIGKILL. Без graceful — потеря запросов при каждом деплое.</li>
+</ul>
 <hr />
 <h3 id="11-spring-boot-web-internals">11. Как Spring Boot создаёт и настраивает web-сервер (internals)</h3>
 <p><strong>Полный путь от <code>SpringApplication.run()</code> до запущенного Tomcat:</strong></p>
@@ -1153,10 +1150,10 @@ public WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; tomcatCus
       → @PreDestroy
   → JVM exit
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как добавить кастомный web-сервер?» → Реализовать <code>ServletWebServerFactory</code> + <code>WebServerFactoryCustomizer</code>. Spring Boot найдёт через <code>@ConditionalOnClass</code>.
-- «Что такое <code>WebServerFactoryCustomizer</code>?» → Interface для кастомизации сервера перед <code>createWebServer()</code>. Вызывается на этапе refresh, до start.
-- «Как Spring Boot определяет, что сервер — Tomcat?» → <code>@ConditionalOnClass(Tomcat.class)</code> + <code>@ConditionalOnMissingClass(Jetty.class)</code>. Если есть Tomcat и нет Jetty → Tomcat.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как добавить кастомный web-сервер?» → Реализовать <code>ServletWebServerFactory</code> + <code>WebServerFactoryCustomizer</code>. Spring Boot найдёт через <code>@ConditionalOnClass</code>.</li><li>«Что такое <code>WebServerFactoryCustomizer</code>?» → Interface для кастомизации сервера перед <code>createWebServer()</code>. Вызывается на этапе refresh, до start.</li><li>«Как Spring Boot определяет, что сервер — Tomcat?» → <code>@ConditionalOnClass(Tomcat.class)</code> + <code>@ConditionalOnMissingClass(Jetty.class)</code>. Если есть Tomcat и нет Jetty → Tomcat.</li>
+</ul>
 <hr />
 <h3 id="12-troubleshooting">12. Практические сценарии и troubleshooting</h3>
 <p><strong>Сценарий 1: Connection refused при sudden traffic spike</strong></p>
@@ -1237,10 +1234,10 @@ public WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; tomcatCus
 // - P95 latency &gt; 1s → WARNING
 // - Error rate &gt; 1% → CRITICAL
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как диагностировать thread pool exhaustion?» → <code>tomcat.threads.busy</code> metric + <code>jstack</code> (thread dump) + logs. Если busy=100% + connection refused → pool исчерпан.
-- «Почему virtual threads решают OOM?» → Virtual thread не = OS thread. 10000 virtual threads &lt; 1000 OS threads. Memory: VT ≈ 64KB vs OS thread ≈ 1MB.
-- «Как настроить monitoring для web-сервера?» → Micrometer: <code>tomcat.threads.*</code>, <code>http.server.requests.*</code>. Grafana: thread pool, latency, errors. Alerting: busy&gt;80%, P95&gt;1s.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как диагностировать thread pool exhaustion?» → <code>tomcat.threads.busy</code> metric + <code>jstack</code> (thread dump) + logs. Если busy=100% + connection refused → pool исчерпан.</li><li>«Почему virtual threads решают OOM?» → Virtual thread не = OS thread. 10000 virtual threads &lt; 1000 OS threads. Memory: VT ≈ 64KB vs OS thread ≈ 1MB.</li><li>«Как настроить monitoring для web-сервера?» → Micrometer: <code>tomcat.threads.*</code>, <code>http.server.requests.*</code>. Grafana: thread pool, latency, errors. Alerting: busy&gt;80%, P95&gt;1s.</li>
+</ul>
 </main>
 </div>
 

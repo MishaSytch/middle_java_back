@@ -238,11 +238,10 @@ Channel pipeline = new NioServerSocketChannel(); // TCP
 <ol>
 <li>Клиент → <code>FIN</code> (хочу закрыть)</li><li>Сервер → <code>ACK</code></li><li>Сервер дописал данные → <code>FIN</code></li><li>Клиент → <code>ACK</code> — соединение закрыто (TIME_WAIT ~60с, чтобы дошли поздние пакеты)</li>
 </ol>
-<p><strong>Ключевые состояния</strong> (для сетевого debug):
-- <code>ESTABLISHED</code> — активное соединение
-- <code>TIME_WAIT</code> — клиент ждёт «остатки» (~60 с)
-- <code>CLOSE_WAIT</code> — сервер не закрыл — признак утечки соединений
-- <code>FIN_WAIT_2</code> — ожидаем FIN от сервера</p>
+<strong>Ключевые состояния</strong> (для сетевого debug):
+<ul>
+<li><code>ESTABLISHED</code> — активное соединение</li><li><code>TIME_WAIT</code> — клиент ждёт «остатки» (~60 с)</li><li><code>CLOSE_WAIT</code> — сервер не закрыл — признак утечки соединений</li><li><code>FIN_WAIT_2</code> — ожидаем FIN от сервера</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant C as Client
@@ -312,11 +311,10 @@ sequenceDiagram
     S-&gt;&gt;C: encrypted data
     end
 </pre>
-<p><strong>Ключевые концепции:</strong>
-- <strong>Certificate</strong> — X.509, подписан CA; браузер проверяет цепочку до trusted root
-- <strong>ECDHE</strong> — ephemeral key exchange, forward secrecy (даже если приватный ключ утечёт — старые сессии не раскрыть)
-- <strong>Cipher suite</strong> — набор: <code>TLS_AES_128_GCM_SHA256</code> = аутентификация + шифрование + hash
-- <strong>SNI</strong> (Server Name Indication) — клиент в <code>ClientHello</code> сообщает, какой хост хочет, чтобы один IP мог обслуживать множество сайтов</p>
+<strong>Ключевые концепции:</strong>
+<ul>
+<li><strong>Certificate</strong> — X.509, подписан CA; браузер проверяет цепочку до trusted root</li><li><strong>ECDHE</strong> — ephemeral key exchange, forward secrecy (даже если приватный ключ утечёт — старые сессии не раскрыть)</li><li><strong>Cipher suite</strong> — набор: <code>TLS_AES_128_GCM_SHA256</code> = аутентификация + шифрование + hash</li><li><strong>SNI</strong> (Server Name Indication) — клиент в <code>ClientHello</code> сообщает, какой хост хочет, чтобы один IP мог обслуживать множество сайтов</li>
+</ul>
 <p><strong>Что спрашивают на собеседовании:</strong> почему HTTPS (порт 443), что такое certificate pinning, как работает SNI, чем TLS 1.3 лучше 1.2 (1 RTT вместо 2, меньше cipher suites, обязательная forward secrecy).</p>
 <h3 id="5-http">5. Что такое HTTP и каков жизненный цикл запроса</h3>
 <p><strong>HTTP</strong> (HyperText Transfer Protocol) — текстовый протокол уровня Application поверх TCP. <strong>HTTP/1.1</strong> — по умолчанию, <strong>HTTP/2</strong> (binary framing, multiplexing) и <strong>HTTP/3</strong> (на UDP/QUIC, ещё быстрее) — поддерживаются современными серверами и браузерами.</p>
@@ -327,19 +325,18 @@ sequenceDiagram
       → Сервер → HTTP response (status, headers, body)
       → TCP teardown (или keep-alive)
 </code></pre>
-<p><strong>HTTP/1.1 features:</strong>
-- <code>Connection: keep-alive</code> — одно TCP-соединение на много запросов (по умолчанию)
-- <code>Pipelining</code> — несколько запросов без ожидания ответов (на практике мало используется)
-- <code>Chunked encoding</code> — ответ передаётся кусками, без заранее известного <code>Content-Length</code>
-- <code>Caching</code> — <code>ETag</code>, <code>Cache-Control</code>, <code>If-None-Match</code></p>
-<p><strong>HTTP/2</strong> (по умолчанию в Chrome на HTTPS):
-- <strong>Binary framing</strong> — бинарные фреймы вместо текста
-- <strong>Multiplexing</strong> — много request/response по одному TCP-соединению (нет head-of-line blocking на HTTP-уровне)
-- <strong>Header compression</strong> (HPACK)
-- <strong>Server push</strong> (в новых версиях — deprecated)</p>
-<p><strong>HTTP/3</strong> (на QUIC/UDP):
-- Устойчив к packet loss (каждый stream независим)
-- 0-RTT connection establishment (возвращающиеся клиенты)</p>
+<strong>HTTP/1.1 features:</strong>
+<ul>
+<li><code>Connection: keep-alive</code> — одно TCP-соединение на много запросов (по умолчанию)</li><li><code>Pipelining</code> — несколько запросов без ожидания ответов (на практике мало используется)</li><li><code>Chunked encoding</code> — ответ передаётся кусками, без заранее известного <code>Content-Length</code></li><li><code>Caching</code> — <code>ETag</code>, <code>Cache-Control</code>, <code>If-None-Match</code></li>
+</ul>
+<strong>HTTP/2</strong> (по умолчанию в Chrome на HTTPS):
+<ul>
+<li><strong>Binary framing</strong> — бинарные фреймы вместо текста</li><li><strong>Multiplexing</strong> — много request/response по одному TCP-соединению (нет head-of-line blocking на HTTP-уровне)</li><li><strong>Header compression</strong> (HPACK)</li><li><strong>Server push</strong> (в новых версиях — deprecated)</li>
+</ul>
+<strong>HTTP/3</strong> (на QUIC/UDP):
+<ul>
+<li>Устойчив к packet loss (каждый stream независим)</li><li>0-RTT connection establishment (возвращающиеся клиенты)</li>
+</ul>
 <p><strong>На middle-уровне:</strong> достаточно знать разницу HTTP/1.1 vs HTTP/2 (multiplexing) и понимать, что HTTP/3 = HTTP поверх QUIC на UDP.</p>
 <h3 id="6-dns">6. Что такое DNS и как работает запрос</h3>
 <p><strong>DNS</strong> (Domain Name System) — иерархическая система имён → IP-адреса. Работает поверх UDP (порт 53), иногда TCP (для больших ответов, zone transfer).</p>
@@ -351,15 +348,10 @@ sequenceDiagram
   │     └── mx (MX: mail.example.com)
   └── another.com
 </code></pre>
-<p><strong>Типы записей (самые важные):</strong>
-- <strong>A</strong> — IPv4 адрес
-- <strong>AAAA</strong> — IPv6 адрес
-- <strong>CNAME</strong> — алиас на другое имя
-- <strong>MX</strong> — почтовый сервер
-- <strong>NS</strong> — nameserver зоны
-- <strong>TXT</strong> — произвольный текст (SPF, DKIM)
-- <strong>PTR</strong> — обратный lookup (IP → имя)
-- <strong>SOA</strong> — Start of Authority (параметры зоны)</p>
+<strong>Типы записей (самые важные):</strong>
+<ul>
+<li><strong>A</strong> — IPv4 адрес</li><li><strong>AAAA</strong> — IPv6 адрес</li><li><strong>CNAME</strong> — алиас на другое имя</li><li><strong>MX</strong> — почтовый сервер</li><li><strong>NS</strong> — nameserver зоны</li><li><strong>TXT</strong> — произвольный текст (SPF, DKIM)</li><li><strong>PTR</strong> — обратный lookup (IP → имя)</li><li><strong>SOA</strong> — Start of Authority (параметры зоны)</li>
+</ul>
 <strong>Как работает запрос (recursive resolution):</strong>
 
 <ol>
@@ -410,20 +402,18 @@ host -t MX example.com     # почтовый сервер
 </code></pre>
 <h3 id="7-ip-cidr">7. Что такое IP-адреса и подсети (CIDR)</h3>
 <p><strong>IP-адрес</strong> — 32 бита (IPv4) или 128 бит (IPv6). <strong>IPv4</strong> — <code>a.b.c.d</code> (каждый октет 0-255). <strong>IPv6</strong> — 8 групп по 16 бит в hex (<code>2001:db8::1</code>).</p>
-<p><strong>CIDR</strong> (Classless Inter-Domain Routing) — способ описать подсеть: <code>IP/маска</code>.
-- <code>192.168.1.0/24</code> — маска 255.255.255.0, 256 адресов (0-255)
-- <code>192.168.1.0/16</code> — маска 255.255.0.0, 65536 адресов
-- <code>10.0.0.0/8</code> — «внутренняя» сеть, 16 777 216 адресов</p>
-<p><strong>Классы (исторические):</strong>
-- <strong>A</strong> (1-126.x.x.x) — крупные сети, /8
-- <strong>B</strong> (128-191.x.x.x) — средние, /16
-- <strong>C</strong> (192-223.x.x.x) — мелкие, /24
-- <strong>D</strong> (224-239) — multicast
-- <strong>E</strong> (240-255) — reserved</p>
-<p><strong>Private-диапазоны</strong> (RFC 1918, не роутятся в интернет):
-- <code>10.0.0.0/8</code>
-- <code>172.16.0.0/12</code> (172.16-31.x.x)
-- <code>192.168.0.0/16</code></p>
+<strong>CIDR</strong> (Classless Inter-Domain Routing) — способ описать подсеть: <code>IP/маска</code>.
+<ul>
+<li><code>192.168.1.0/24</code> — маска 255.255.255.0, 256 адресов (0-255)</li><li><code>192.168.1.0/16</code> — маска 255.255.0.0, 65536 адресов</li><li><code>10.0.0.0/8</code> — «внутренняя» сеть, 16 777 216 адресов</li>
+</ul>
+<strong>Классы (исторические):</strong>
+<ul>
+<li><strong>A</strong> (1-126.x.x.x) — крупные сети, /8</li><li><strong>B</strong> (128-191.x.x.x) — средние, /16</li><li><strong>C</strong> (192-223.x.x.x) — мелкие, /24</li><li><strong>D</strong> (224-239) — multicast</li><li><strong>E</strong> (240-255) — reserved</li>
+</ul>
+<strong>Private-диапазоны</strong> (RFC 1918, не роутятся в интернет):
+<ul>
+<li><code>10.0.0.0/8</code></li><li><code>172.16.0.0/12</code> (172.16-31.x.x)</li><li><code>192.168.0.0/16</code></li>
+</ul>
 <p><strong>NAT</strong> (Network Address Translation) — преобразование внутренних IP в внешний (и обратно), чтобы один публичный IP обслуживал множество внутренних машин. В облаках (AWS VPC, GCP VPC) подсети — основа сети.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 graph LR
@@ -462,44 +452,20 @@ graph LR
     class Private n4
 </pre>
 <h3 id="8-http-status-codes">8. Что такое HTTP status codes и как их группировать</h3>
-<p><strong>Классы статусов (4-значных кодов):</strong>
-- <strong>1xx</strong> — Informational (100 Continue, 101 Switching Protocols)
-- <strong>2xx</strong> — Success
-  - <code>200 OK</code> — обычный успех
-  - <code>201 Created</code> — ресурс создан (REST POST)
-  - <code>202 Accepted</code> — принято, но обработка асинхронная
-  - <code>204 No Content</code> — успех без тела (DELETE)
-- <strong>3xx</strong> — Redirect
-  - <code>301 Moved Permanently</code> — новый URL навсегда (кэшируется)
-  - <code>302 Found</code> — временный редирект
-  - <code>304 Not Modified</code> — кэш валиден, тело не передаём (с <code>ETag</code>)
-  - <code>307 Temporary Redirect</code> — временный, метод сохраняется
-  - <code>308 Permanent Redirect</code> — постоянный, метод сохраняется
-- <strong>4xx</strong> — Client Error
-  - <code>400 Bad Request</code> — malformed запрос
-  - <code>401 Unauthorized</code> — нужна аутентификация
-  - <code>403 Forbidden</code> — авторизован, но нет доступа
-  - <code>404 Not Found</code> — ресурс не найден
-  - <code>409 Conflict</code> — конфликт (REST: дубликат, версия)
-  - <code>422 Unprocessable Entity</code> — semantically invalid
-  - <code>429 Too Many Requests</code> — rate limit
-- <strong>5xx</strong> — Server Error
-  - <code>500 Internal Server Error</code> — generic
-  - <code>501 Not Implemented</code>
-  - <code>502 Bad Gateway</code> — upstream вернул garbage
-  - <code>503 Service Unavailable</code> — временно недоступен
-  - <code>504 Gateway Timeout</code> — upstream не ответил</p>
-<p><strong>Частые ошибки в REST-дизайне:</strong>
-- Возвращать <code>200</code> для ошибок (вместо <code>4xx</code>/<code>5xx</code>)
-- Путать <code>401</code> (не авторизован) и <code>403</code> (авторизован, но не может)
-- Возвращать <code>200</code> с пустым телом вместо <code>204</code> для DELETE</p>
+<strong>Классы статусов (4-значных кодов):</strong>
+<ul>
+<li><strong>1xx</strong> — Informational (100 Continue, 101 Switching Protocols)</li><li><strong>2xx</strong> — Success</li><li><code>200 OK</code> — обычный успех</li><li><code>201 Created</code> — ресурс создан (REST POST)</li><li><code>202 Accepted</code> — принято, но обработка асинхронная</li><li><code>204 No Content</code> — успех без тела (DELETE)</li><li><strong>3xx</strong> — Redirect</li><li><code>301 Moved Permanently</code> — новый URL навсегда (кэшируется)</li><li><code>302 Found</code> — временный редирект</li><li><code>304 Not Modified</code> — кэш валиден, тело не передаём (с <code>ETag</code>)</li><li><code>307 Temporary Redirect</code> — временный, метод сохраняется</li><li><code>308 Permanent Redirect</code> — постоянный, метод сохраняется</li><li><strong>4xx</strong> — Client Error</li><li><code>400 Bad Request</code> — malformed запрос</li><li><code>401 Unauthorized</code> — нужна аутентификация</li><li><code>403 Forbidden</code> — авторизован, но нет доступа</li><li><code>404 Not Found</code> — ресурс не найден</li><li><code>409 Conflict</code> — конфликт (REST: дубликат, версия)</li><li><code>422 Unprocessable Entity</code> — semantically invalid</li><li><code>429 Too Many Requests</code> — rate limit</li><li><strong>5xx</strong> — Server Error</li><li><code>500 Internal Server Error</code> — generic</li><li><code>501 Not Implemented</code></li><li><code>502 Bad Gateway</code> — upstream вернул garbage</li><li><code>503 Service Unavailable</code> — временно недоступен</li><li><code>504 Gateway Timeout</code> — upstream не ответил</li>
+</ul>
+<strong>Частые ошибки в REST-дизайне:</strong>
+<ul>
+<li>Возвращать <code>200</code> для ошибок (вместо <code>4xx</code>/<code>5xx</code>)</li><li>Путать <code>401</code> (не авторизован) и <code>403</code> (авторизован, но не может)</li><li>Возвращать <code>200</code> с пустым телом вместо <code>204</code> для DELETE</li>
+</ul>
 <h3 id="9-proxy">9. Что такое proxy и типы прокси</h3>
 <p><strong>Proxy</strong> — промежуточный сервер между клиентом и origin-сервером. Бывает <strong>forward proxy</strong> (клиент → proxy → интернет, для корпоративных сетей) и <strong>reverse proxy</strong> (клиент → proxy → origin, за сервером).</p>
-<p><strong>Типы reverse proxy:</strong>
-- <strong>Load balancer</strong> — распределяет трафик между экземплярами (nginx, HAProxy, ALB)
-- <strong>Caching proxy</strong> — кеширует ответы (Varnish, nginx cache)
-- <strong>TLS termination</strong> — завершает TLS, дальше — plain HTTP (AWS ALB, nginx)
-- <strong>API gateway</strong> — маршрутизация, аутентификация, rate limiting (Kong, Apigee)</p>
+<strong>Типы reverse proxy:</strong>
+<ul>
+<li><strong>Load balancer</strong> — распределяет трафик между экземплярами (nginx, HAProxy, ALB)</li><li><strong>Caching proxy</strong> — кеширует ответы (Varnish, nginx cache)</li><li><strong>TLS termination</strong> — завершает TLS, дальше — plain HTTP (AWS ALB, nginx)</li><li><strong>API gateway</strong> — маршрутизация, аутентификация, rate limiting (Kong, Apigee)</li>
+</ul>
 <p><strong>Пример nginx reverse proxy:</strong></p>
 <pre><code class="language-nginx">upstream backend {
     server 10.0.0.1:8080;
@@ -518,12 +484,10 @@ server {
     }
 }
 </code></pre>
-<p><strong>Зачем reverse proxy:</strong>
-- Терминация TLS (серверы не трогают сертификаты)
-- Балансировка нагрузки
-- Кеширование статики
-- Rate limiting, WAF
-- Health checks и failover</p>
+<strong>Зачем reverse proxy:</strong>
+<ul>
+<li>Терминация TLS (серверы не трогают сертификаты)</li><li>Балансировка нагрузки</li><li>Кеширование статики</li><li>Rate limiting, WAF</li><li>Health checks и failover</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 graph LR
     subgraph Clients [&quot;Клиенты&quot;]
@@ -564,19 +528,18 @@ graph LR
     class Backends n3
 </pre>
 <h3 id="10-load-balancing">10. Что такое load balancing и алгоритмы распределения</h3>
-<p><strong>Load balancing</strong> — распределение входящего трафика между несколькими инстансами приложения, чтобы:
-- Не перегружать один инстанс
-- Обеспечивать отказоустойчивость (failover)
-- Позволять горизонтально масштабироваться</p>
-<p><strong>Уровни балансировки:</strong>
-- <strong>L4 (Transport)</strong> — по IP+порт (TCP, UDP). Быстрый, но «глупый» (не смотрит HTTP-заголовок). Примеры: AWS NLB, nginx stream.
-- <strong>L7 (Application)</strong> — по HTTP-заголовкам, cookie, URL. Медленнее, но гибче (path-based routing, A/B). Примеры: AWS ALB, nginx http, HAProxy.</p>
-<p><strong>Алгоритмы:</strong>
-- <strong>Round-robin</strong> — по кругу (по умолчанию)
-- <strong>Weighted round-robin</strong> — с весами (большие инстансы — больше запросов)
-- <strong>Least connections</strong> — тому, у кого меньше активных соединений
-- <strong>IP hash</strong> — sticky по IP клиента (session affinity)
-- <strong>Consistent hashing</strong> — стабильное распределение (минимум перемещений при добавлении/удалении ноды)</p>
+<strong>Load balancing</strong> — распределение входящего трафика между несколькими инстансами приложения, чтобы:
+<ul>
+<li>Не перегружать один инстанс</li><li>Обеспечивать отказоустойчивость (failover)</li><li>Позволять горизонтально масштабироваться</li>
+</ul>
+<strong>Уровни балансировки:</strong>
+<ul>
+<li><strong>L4 (Transport)</strong> — по IP+порт (TCP, UDP). Быстрый, но «глупый» (не смотрит HTTP-заголовок). Примеры: AWS NLB, nginx stream.</li><li><strong>L7 (Application)</strong> — по HTTP-заголовкам, cookie, URL. Медленнее, но гибче (path-based routing, A/B). Примеры: AWS ALB, nginx http, HAProxy.</li>
+</ul>
+<strong>Алгоритмы:</strong>
+<ul>
+<li><strong>Round-robin</strong> — по кругу (по умолчанию)</li><li><strong>Weighted round-robin</strong> — с весами (большие инстансы — больше запросов)</li><li><strong>Least connections</strong> — тому, у кого меньше активных соединений</li><li><strong>IP hash</strong> — sticky по IP клиента (session affinity)</li><li><strong>Consistent hashing</strong> — стабильное распределение (минимум перемещений при добавлении/удалении ноды)</li>
+</ul>
 <p><strong>Health checks</strong> — балансировщик периодически опрашивает инстансы (<code>/actuator/health</code>) и убирает из пула те, что не отвечают. <strong>Session stickiness</strong> (sticky session) — один клиент всегда на одном инстансе (проблема: нарушает stateless-принцип, лучше external session store).</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 graph TD
@@ -611,13 +574,14 @@ graph TD
     class Inst n4
 </pre>
 <h3 id="11-firewall">11. Что такое firewall и сетевая безопасность</h3>
-<p><strong>Firewall</strong> — устройство/программа, фильтрующая сетевой трафик по правилам. Бывает:
-- <strong>Stateless</strong> — фильтрует каждый пакет независимо
-- <strong>Stateful</strong> — следит за состоянием соединений (TCP handshake, ACK), разрешает ответ на исходящий запрос</p>
-<p><strong>Уровни защиты:</strong>
-- <strong>Network firewall</strong> — по IP, порту, протоколу (iptables, nftables, AWS Security Groups)
-- <strong>Application firewall (WAF)</strong> — по содержимому HTTP (ModSecurity, AWS WAF)
-- <strong>Host-based firewall</strong> — на конкретной машине (iptables, ufw)</p>
+<strong>Firewall</strong> — устройство/программа, фильтрующая сетевой трафик по правилам. Бывает:
+<ul>
+<li><strong>Stateless</strong> — фильтрует каждый пакет независимо</li><li><strong>Stateful</strong> — следит за состоянием соединений (TCP handshake, ACK), разрешает ответ на исходящий запрос</li>
+</ul>
+<strong>Уровни защиты:</strong>
+<ul>
+<li><strong>Network firewall</strong> — по IP, порту, протоколу (iptables, nftables, AWS Security Groups)</li><li><strong>Application firewall (WAF)</strong> — по содержимому HTTP (ModSecurity, AWS WAF)</li><li><strong>Host-based firewall</strong> — на конкретной машине (iptables, ufw)</li>
+</ul>
 <p><strong>Пример iptables:</strong></p>
 <pre><code class="language-bash"># Разрешить HTTP и HTTPS, только с конкретного IP
 iptables -A INPUT -p tcp --dport 80 -s 10.0.0.0/8 -j ACCEPT
@@ -630,12 +594,10 @@ iptables -A INPUT -j DROP   # всё остальное — блок
   ToPort: 8080
   IpProtocol: tcp
 </code></pre>
-<p><strong>WAF rules</strong> (OWASP Top 10):
-- SQL injection
-- XSS
-- Path traversal (<code>../../etc/passwd</code>)
-- Malicious user agents
-- CC attack (rate limiting)</p>
+<strong>WAF rules</strong> (OWASP Top 10):
+<ul>
+<li>SQL injection</li><li>XSS</li><li>Path traversal (<code>../../etc/passwd</code>)</li><li>Malicious user agents</li><li>CC attack (rate limiting)</li>
+</ul>
 <h3 id="12-vpn">12. Что такое VPN и как он работает</h3>
 <p><strong>VPN</strong> (Virtual Private Network) — создание приватного туннеля поверх публичной сети. Типы:</p>
 <ul>
@@ -650,15 +612,14 @@ iptables -A INPUT -j DROP   # всё остальное — блок
 <ol>
 <li>Клиент и сервер обмениваются public keys (Diffie-Hellman)</li><li>Устанавливается symmetric key</li><li>Все пакеты шифруются ChaCha20-Poly1305</li><li>Ноль overhead на handshake (stateless)</li>
 </ol>
-<p><strong>Зачем VPN:</strong>
-- Шифрование трафика (WIFI в кафе, публичные сети)
-- Обход гео-блокировок
-- Доступ к корпоративной сети извне
-- Соединение веток офисов (SD-WAN)</p>
-<p><strong>Проблемы VPN:</strong>
-- Latency (шифрование + обход)
-- Single point of failure (сервер)
-- Scale (ограничение по числу клиентов)</p>
+<strong>Зачем VPN:</strong>
+<ul>
+<li>Шифрование трафика (WIFI в кафе, публичные сети)</li><li>Обход гео-блокировок</li><li>Доступ к корпоративной сети извне</li><li>Соединение веток офисов (SD-WAN)</li>
+</ul>
+<strong>Проблемы VPN:</strong>
+<ul>
+<li>Latency (шифрование + обход)</li><li>Single point of failure (сервер)</li><li>Scale (ограничение по числу клиентов)</li>
+</ul>
 <h3 id="13-cdn">13. Что такое CDN и как он работает</h3>
 <p><strong>CDN</strong> (Content Delivery Network) — распределённая сеть edge-серверов по всему миру, которая кэширует контент ближе к пользователям.</p>
 <strong>Как работает:</strong>
@@ -668,10 +629,10 @@ iptables -A INPUT -j DROP   # всё остальное — блок
    - <strong>Hit</strong> — отдаёт из кэша (быстро)
    - <strong>Miss</strong> — идёт на origin-сервер, кеширует ответ, отдаёт клиенту</li><li>Дальнейшие запросы — hit (быстро)</li>
 </ol>
-<p><strong>Что кэшируют:</strong>
-- Статика (CSS, JS, изображения, видео)
-- HTML (если <code>Cache-Control</code> позволяет)
-- API-ответы (если идемпотентные и с <code>ETag</code>)</p>
+<strong>Что кэшируют:</strong>
+<ul>
+<li>Статика (CSS, JS, изображения, видео)</li><li>HTML (если <code>Cache-Control</code> позволяет)</li><li>API-ответы (если идемпотентные и с <code>ETag</code>)</li>
+</ul>
 <p><strong>Пример nginx cache:</strong></p>
 <pre><code class="language-nginx">proxy_cache_path /var/cache/nginx levels=1:2
     keys_zone=my_cache:10m max_size=1g inactive=60m;
@@ -686,11 +647,10 @@ server {
     }
 }
 </code></pre>
-<p><strong>Плюсы CDN:</strong>
-- Latency (ближе к пользователю)
-- Нагрузка на origin (меньше запросов)
-- DDoS mitigation (распределение)
-- Global reachability</p>
+<strong>Плюсы CDN:</strong>
+<ul>
+<li>Latency (ближе к пользователю)</li><li>Нагрузка на origin (меньше запросов)</li><li>DDoS mitigation (распределение)</li><li>Global reachability</li>
+</ul>
 <p><strong>Примеры:</strong> CloudFlare, Akamai, AWS CloudFront, Fastly.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 graph LR
@@ -720,10 +680,10 @@ graph LR
 </pre>
 <h3 id="14-ddos">14. Что такое DDoS и как от него защищаться</h3>
 <p><strong>DDoS</strong> (Distributed Denial of Service) — атака, когда множество ботов/компрометированных машин шлют трафик на цель, чтобы её «положить».</p>
-<p><strong>Типы атак:</strong>
-- <strong>Volume-based</strong> (L3/L4) — flood пакетов (UDP, ICMP, SYN flood). Цель — исчерпать bandwidth.
-- <strong>Protocol-based</strong> (L3/L4) — SYN flood (half-open connections), amplification (DNS, NTP reflection).
-- <strong>Application-layer</strong> (L7) — HTTP flood (много GET/POST на <code>/login</code>), Slowloris (медленные соединения), R.U.D.Y.</p>
+<strong>Типы атак:</strong>
+<ul>
+<li><strong>Volume-based</strong> (L3/L4) — flood пакетов (UDP, ICMP, SYN flood). Цель — исчерпать bandwidth.</li><li><strong>Protocol-based</strong> (L3/L4) — SYN flood (half-open connections), amplification (DNS, NTP reflection).</li><li><strong>Application-layer</strong> (L7) — HTTP flood (много GET/POST на <code>/login</code>), Slowloris (медленные соединения), R.U.D.Y.</li>
+</ul>
 <strong>Защита (многоуровневая):</strong>
 
 <ol>
@@ -832,10 +792,10 @@ asyncStub.watchOrders(filter).nextListener(order -&gt; {
     System.out.println(&quot;New order: &quot; + order.getOrderId());
 });
 </code></pre>
-<p><strong>Когда что:</strong>
-- Публичный API → REST (простота, кэширование, универсальность)
-- Фронтенд с разными UI (mobile + web) → GraphQL (гибкие запросы)
-- Внутренние микросервисы → gRPC (производительность, typing)</p>
+<strong>Когда что:</strong>
+<ul>
+<li>Публичный API → REST (простота, кэширование, универсальность)</li><li>Фронтенд с разными UI (mobile + web) → GraphQL (гибкие запросы)</li><li>Внутренние микросервисы → gRPC (производительность, typing)</li>
+</ul>
 <h3 id="16-websocket">16. Что такое WebSocket и как он работает</h3>
 <p><strong>WebSocket</strong> — full-duplex протокол поверх TCP (порт 80/443), который устанавливает одно длинное соединение и позволяет обмениваться сообщениями в обе стороны без overhead HTTP-заголовков.</p>
 <strong>Handshake:</strong>
@@ -861,14 +821,14 @@ public class WsConfig implements WebSocketMessageBrokerConfigurer {
     }
 }
 </code></pre>
-<p><strong>Когда WebSocket:</strong>
-- Realtime чаты, уведомления
-- Live-дашборды (метрики, котировки)
-- Многопользовательские игры
-- Совместное редактирование (collaborative editing)</p>
-<p><strong>Противопоставление REST:</strong>
-- <strong>REST</strong> — request/response (клиент инициирует)
-- <strong>WebSocket</strong> — full-duplex (сервер может сам слать)</p>
+<strong>Когда WebSocket:</strong>
+<ul>
+<li>Realtime чаты, уведомления</li><li>Live-дашборды (метрики, котировки)</li><li>Многопользовательские игры</li><li>Совместное редактирование (collaborative editing)</li>
+</ul>
+<strong>Противопоставление REST:</strong>
+<ul>
+<li><strong>REST</strong> — request/response (клиент инициирует)</li><li><strong>WebSocket</strong> — full-duplex (сервер может сам слать)</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant C as Client
@@ -897,21 +857,15 @@ sequenceDiagram
     S-&gt;&gt;C: close frame (code=1000)
     end
 </pre>
-<p><strong>Проблемы:</strong>
-- Stateful (сложнее масштабировать — нужен sticky session или broadcast через Redis pub/sub)
-- Не кэшируется
-- TLS termination на proxy (nginx) должен поддерживать <code>Upgrade</code></p>
+<strong>Проблемы:</strong>
+<ul>
+<li>Stateful (сложнее масштабировать — нужен sticky session или broadcast через Redis pub/sub)</li><li>Не кэшируется</li><li>TLS termination на proxy (nginx) должен поддерживать <code>Upgrade</code></li>
+</ul>
 <h3 id="17-api-gateway">17. Что такое API Gateway и его функции</h3>
-<p><strong>API Gateway</strong> — единая точка входа для клиентских запросов к микросервисам (см. также вопрос 422). Функции:
-- <strong>Маршрутизация</strong> — по URL/path → нужный микросервис
-- <strong>Аутентификация и авторизация</strong> — проверка JWT, OAuth2
-- <strong>Rate limiting</strong> — ограничение по клиенту/IP
-- <strong>TLS termination</strong>
-- <strong>Caching</strong> — кэш ответов (idempotent GET)
-- <strong>Logging и metrics</strong> — единый лог всех запросов
-- <strong>Transformation</strong> — преобразование запроса (REST → gRPC, versioning)
-- <strong>Circuit breaker</strong> — защита от каскадных сбоев
-- <strong>Versioning</strong> — <code>/api/v1/...</code> vs <code>/api/v2/...</code></p>
+<strong>API Gateway</strong> — единая точка входа для клиентских запросов к микросервисам (см. также вопрос 422). Функции:
+<ul>
+<li><strong>Маршрутизация</strong> — по URL/path → нужный микросервис</li><li><strong>Аутентификация и авторизация</strong> — проверка JWT, OAuth2</li><li><strong>Rate limiting</strong> — ограничение по клиенту/IP</li><li><strong>TLS termination</strong></li><li><strong>Caching</strong> — кэш ответов (idempotent GET)</li><li><strong>Logging и metrics</strong> — единый лог всех запросов</li><li><strong>Transformation</strong> — преобразование запроса (REST → gRPC, versioning)</li><li><strong>Circuit breaker</strong> — защита от каскадных сбоев</li><li><strong>Versioning</strong> — <code>/api/v1/...</code> vs <code>/api/v2/...</code></li>
+</ul>
 <p><strong>Примеры:</strong> AWS API Gateway, Kong, Apigee, Zuul (Netflix), Spring Cloud Gateway.</p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 graph LR
@@ -999,11 +953,10 @@ sequenceDiagram
     S-&gt;&gt;C: encrypted data
     end
 </pre>
-<p><strong>Зачем mTLS:</strong>
-- <strong>Zero Trust</strong> — сервисы в микросервисной архитектуре удостоверяют друг друга
-- <strong>Kubernetes Service Mesh</strong> (Istio, Linkerd) — автоматический mTLS между подами (см. вопрос 617)
-- <strong>High-security environments</strong> — банковские API, IoT
-- <strong>Безопасность без IP-based аутентификации</strong> — сертификат = идентичность</p>
+<strong>Зачем mTLS:</strong>
+<ul>
+<li><strong>Zero Trust</strong> — сервисы в микросервисной архитектуре удостоверяют друг друга</li><li><strong>Kubernetes Service Mesh</strong> (Istio, Linkerd) — автоматический mTLS между подами (см. вопрос 617)</li><li><strong>High-security environments</strong> — банковские API, IoT</li><li><strong>Безопасность без IP-based аутентификации</strong> — сертификат = идентичность</li>
+</ul>
 <p><strong>Пример (Kubernetes + Istio):</strong></p>
 <pre><code class="language-yaml"># Включаем mTLS по умолчанию в namespace
 apiVersion: security.istio.io/v1beta1
@@ -1015,17 +968,15 @@ spec:
   mtls:
     mode: STRICT   # mTLS обязателен
 </code></pre>
-<p><strong>Как получить сертификаты для mTLS:</strong>
-- <strong>Private CA</strong> (свой) — для внутренней сети
-- <strong>Public CA</strong> (Let's Encrypt, DigiCert) — для публичных API
-- <strong>SPIFFE/SPIRE</strong> — стандарт для сервис-идентичности (Kubernetes, service mesh)</p>
+<strong>Как получить сертификаты для mTLS:</strong>
+<ul>
+<li><strong>Private CA</strong> (свой) — для внутренней сети</li><li><strong>Public CA</strong> (Let's Encrypt, DigiCert) — для публичных API</li><li><strong>SPIFFE/SPIRE</strong> — стандарт для сервис-идентичности (Kubernetes, service mesh)</li>
+</ul>
 <h3 id="19-service-mesh">19. Что такое service mesh и зачем он нужен</h3>
-<p><strong>Service Mesh</strong> — слой сетевой абстракции для микросервисов, который «встраивается» в каждый под (sidecar-прокси) и предоставляет:
-- <strong>mTLS</strong> между сервисами (автоматически)
-- <strong>Traffic management</strong> — canary, A/B, retries, timeouts
-- <strong>Observability</strong> — distributed tracing, metrics
-- <strong>Resilience</strong> — circuit breaker, bulkhead
-- <strong>Service discovery</strong> — автоматический</p>
+<strong>Service Mesh</strong> — слой сетевой абстракции для микросервисов, который «встраивается» в каждый под (sidecar-прокси) и предоставляет:
+<ul>
+<li><strong>mTLS</strong> между сервисами (автоматически)</li><li><strong>Traffic management</strong> — canary, A/B, retries, timeouts</li><li><strong>Observability</strong> — distributed tracing, metrics</li><li><strong>Resilience</strong> — circuit breaker, bulkhead</li><li><strong>Service discovery</strong> — автоматический</li>
+</ul>
 <p><strong>Примеры:</strong> <strong>Istio</strong> (самый популярный), <strong>Linkerd</strong>, <strong>Cilium</strong> (eBPF-based, без sidecar).</p>
 <p><strong>Архитектура Istio:</strong></p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
@@ -1059,15 +1010,14 @@ flowchart TD
     class PodB n3
     class Cluster n3
 </pre>
-<p><strong>Когда нужен service mesh:</strong>
-- Много микросервисов (&gt;10)
-- Нужен mTLS без ручного управления сертификатами
-- Нужны advanced traffic policies (canary, retries)
-- Нужна observability без изменений в коде</p>
-<p><strong>Когда не нужен:</strong>
-- Малое число сервисов (простые таймауты/retries в коде)
-- Высокая чувствительность к latency (sidecar = overhead)
-- Команда не готова к сложности (Istio — это «зверь»)</p>
+<strong>Когда нужен service mesh:</strong>
+<ul>
+<li>Много микросервисов (&gt;10)</li><li>Нужен mTLS без ручного управления сертификатами</li><li>Нужны advanced traffic policies (canary, retries)</li><li>Нужна observability без изменений в коде</li>
+</ul>
+<strong>Когда не нужен:</strong>
+<ul>
+<li>Малое число сервисов (простые таймауты/retries в коде)</li><li>Высокая чувствительность к latency (sidecar = overhead)</li><li>Команда не готова к сложности (Istio — это «зверь»)</li>
+</ul>
 <h3 id="20-networking-kubernetes-pod-service-ingress">20. Что такое networking в Kubernetes (Pod, Service, Ingress)</h3>
 <strong>Уровни сети в K8s:</strong>
 
@@ -1109,10 +1059,10 @@ spec:
                 port:
                   number: 80
 </code></pre>
-<p><strong>DNS в K8s:</strong>
-- Pod: <code>pod-name.namespace.svc.cluster.local</code>
-- Service: <code>service-name.namespace.svc.cluster.local</code>
-- CoreDNS (по умолчанию) резолвит имена внутри кластера</p>
+<strong>DNS в K8s:</strong>
+<ul>
+<li>Pod: <code>pod-name.namespace.svc.cluster.local</code></li><li>Service: <code>service-name.namespace.svc.cluster.local</code></li><li>CoreDNS (по умолчанию) резолвит имена внутри кластера</li>
+</ul>
 <p><strong>NetworkPolicy (firewall):</strong></p>
 <pre><code class="language-yaml">apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1132,21 +1082,23 @@ spec:
         - port: 8080
 </code></pre>
 <h3 id="21-dns-kubernetes-service-discovery">21. Что такое DNS в Kubernetes и как работает service discovery</h3>
-<p><strong>DNS в K8s</strong> — CoreDNS (по умолчанию) или coredns + node-local DNS cache. Каждый Service получает DNS-запись:
-- <code>service-name.namespace.svc.cluster.local</code> → ClusterIP
-- <code>service-name.svc.cluster.local</code> (default namespace)</p>
+<strong>DNS в K8s</strong> — CoreDNS (по умолчанию) или coredns + node-local DNS cache. Каждый Service получает DNS-запись:
+<ul>
+<li><code>service-name.namespace.svc.cluster.local</code> → ClusterIP</li><li><code>service-name.svc.cluster.local</code> (default namespace)</li>
+</ul>
 <strong>Как работает:</strong>
 
 <ol>
 <li>Приложение в поде делает <code>getaddrinfo("api-svc.default.svc.cluster.local")</code></li><li>Запрос идёт на CoreDNS (Service <code>kube-dns</code> в namespace <code>kube-system</code>)</li><li>CoreDNS резолвит в ClusterIP (виртуальный IP)</li><li>Traffic идёт через kube-proxy (iptables/ipvs) на поды с соответствующими label</li>
 </ol>
-<p><strong>Service discovery — два подхода:</strong>
-- <strong>DNS-based</strong> (по умолчанию) — приложение резолвит имя в IP
-- <strong>Client-side</strong> — приложение опрашивает API K8s (Kube Client) и выбирает под</p>
-<p><strong>Headless Service</strong> (<code>clusterIP: None</code>):
-- Не создаёт виртуальный IP
-- DNS возвращает <strong>все</strong> IP подов (round-robin)
-- Используется для statefulset (каждый под имеет стабильное имя)</p>
+<strong>Service discovery — два подхода:</strong>
+<ul>
+<li><strong>DNS-based</strong> (по умолчанию) — приложение резолвит имя в IP</li><li><strong>Client-side</strong> — приложение опрашивает API K8s (Kube Client) и выбирает под</li>
+</ul>
+<strong>Headless Service</strong> (<code>clusterIP: None</code>):
+<ul>
+<li>Не создаёт виртуальный IP</li><li>DNS возвращает <strong>все</strong> IP подов (round-robin)</li><li>Используется для statefulset (каждый под имеет стабильное имя)</li>
+</ul>
 <p><strong>Пример:</strong></p>
 <pre><code class="language-yaml">apiVersion: v1
 kind: Service
@@ -1167,45 +1119,46 @@ spec:
 <ol>
 <li><strong>Never trust, always verify</strong> — каждый запрос проверяется (даже из внутренней сети)</li><li><strong>Least privilege</strong> — минимальные права</li><li><strong>Micro-segmentation</strong> — сеть разбита на зоны, между ними — firewall</li><li><strong>Assume breach</strong> — предположим, что сеть уже скомпрометирована</li><li><strong>Continuous verification</strong> — постоянная проверка (не «раз при входе»)</li>
 </ol>
-<p><strong>Как реализовать:</strong>
-- <strong>mTLS</strong> между сервисами (service mesh)
-- <strong>Identity-based access</strong> (OAuth2, OIDC, SPIFFE)
-- <strong>Network segmentation</strong> (NetworkPolicy в K8s, VPC в облаке)
-- <strong>Micro-segmentation</strong> — каждый под имеет свою политику
-- <strong>Zero Trust Network Access (ZTNA)</strong> — альтернатива VPN (CloudFlare Access, Zscaler)</p>
-<p><strong>Противопоставление «perimeter security»:</strong>
-- <strong>Классика</strong> — «внутри — доверяем, снаружи — нет» (VPN)
-- <strong>Zero Trust</strong> — «внутри и снаружи — проверяем каждый запрос»</p>
-<p><strong>Технологии Zero Trust:</strong>
-- <strong>SPIFFE/SPIRE</strong> — standard для сервис-идентичности
-- <strong>Service mesh</strong> (Istio, Linkerd) — mTLS + policies
-- <strong>ZTNA</strong> — CloudFlare Access, Zscaler, Palo Alto Prisma
-- <strong>IAM</strong> — AWS IAM, Okta, Keycloak</p>
+<strong>Как реализовать:</strong>
+<ul>
+<li><strong>mTLS</strong> между сервисами (service mesh)</li><li><strong>Identity-based access</strong> (OAuth2, OIDC, SPIFFE)</li><li><strong>Network segmentation</strong> (NetworkPolicy в K8s, VPC в облаке)</li><li><strong>Micro-segmentation</strong> — каждый под имеет свою политику</li><li><strong>Zero Trust Network Access (ZTNA)</strong> — альтернатива VPN (CloudFlare Access, Zscaler)</li>
+</ul>
+<strong>Противопоставление «perimeter security»:</strong>
+<ul>
+<li><strong>Классика</strong> — «внутри — доверяем, снаружи — нет» (VPN)</li><li><strong>Zero Trust</strong> — «внутри и снаружи — проверяем каждый запрос»</li>
+</ul>
+<strong>Технологии Zero Trust:</strong>
+<ul>
+<li><strong>SPIFFE/SPIRE</strong> — standard для сервис-идентичности</li><li><strong>Service mesh</strong> (Istio, Linkerd) — mTLS + policies</li><li><strong>ZTNA</strong> — CloudFlare Access, Zscaler, Palo Alto Prisma</li><li><strong>IAM</strong> — AWS IAM, Okta, Keycloak</li>
+</ul>
 <h3 id="23-quic">23. Что такое QUIC и в чём его преимущества</h3>
 <p><strong>QUIC</strong> (Quick UDP Internet Connection) — современный транспортный протокол (RFC 9000), работающий <strong>поверх UDP</strong>. Сочетает в себе возможности TCP (надёжная доставка, порядок, контроль потока) и шифрование TLS 1.3 <strong>в одном стеке</strong>, без отдельных handshakes.</p>
-<p><strong>Ключевые особенности:</strong>
-- <strong>1-RTT handshake</strong> (TLS + transport в одном обмене); для возвращающихся клиентов — <strong>0-RTT</strong> (data сразу).
-- <strong>Multiplexing</strong> — множество независимых <strong>streams</strong> в одном соединении; потеря пакета в одном stream <strong>не блокирует</strong> другие (нет head-of-line blocking на транспортном уровне).
-- <strong>Built-in TLS 1.3</strong> — шифрование с первого пакета (в отличие от TLS поверх TCP, где handshake идёт открытым текстом).
-- <strong>Connection migration</strong> — смена IP/сети (Wi-Fi → LTE) <strong>не рвёт</strong> соединение (connection ID ≠ IP:port).
-- <strong>Congestion control</strong> — на уровне приложения (каждый реализует свой алгоритм: Cubic, BBR).</p>
-<p><strong>Противопоставление TCP:</strong>
-| Критерий | TCP + TLS | QUIC |
-|----------|-----------|------|
-| Transport | TCP (reliable, ordered) | UDP (best-effort) |
-| Handshake | TCP 3-way + TLS (2-RTT) | 1-RTT (0-RTT return) |
-| Head-of-line blocking | да (один stream) | нет (множество streams) |
-| Encryption | после handshake | с первого пакета |
-| Network changes | connection break | migration (connection ID) |
-| Port | 80/443 | 443 (обычно) |</p>
-<p><strong>Примеры использования:</strong>
-- <strong>HTTP/3</strong> — HTTP поверх QUIC (по умолчанию в Chrome на HTTPS с 2023)
-- <strong>gRPC over QUIC</strong> (экспериментально)
-- <strong>CDN/edge</strong> — CloudFlare, AWS CloudFront</p>
-<p><strong>Проблемы:</strong>
-- Некоторые firewalls блокируют UDP (QoS, corporate proxies)
-- Меньше зрелости в инструментах (Wireshark, tcpdump хуже читают QUIC)
-- Конгестия на уровне приложения — сложнее дебажить</p>
+<strong>Ключевые особенности:</strong>
+<ul>
+<li><strong>1-RTT handshake</strong> (TLS + transport в одном обмене); для возвращающихся клиентов — <strong>0-RTT</strong> (data сразу).</li><li><strong>Multiplexing</strong> — множество независимых <strong>streams</strong> в одном соединении; потеря пакета в одном stream <strong>не блокирует</strong> другие (нет head-of-line blocking на транспортном уровне).</li><li><strong>Built-in TLS 1.3</strong> — шифрование с первого пакета (в отличие от TLS поверх TCP, где handshake идёт открытым текстом).</li><li><strong>Connection migration</strong> — смена IP/сети (Wi-Fi → LTE) <strong>не рвёт</strong> соединение (connection ID ≠ IP:port).</li><li><strong>Congestion control</strong> — на уровне приложения (каждый реализует свой алгоритм: Cubic, BBR).</li>
+</ul>
+<strong>Противопоставление TCP:</strong>
+<table>
+<thead>
+<tr><th>Критерий</th><th>TCP + TLS</th><th>QUIC</th></tr>
+</thead>
+<tbody>
+<tr><td>Transport</td><td>TCP (reliable, ordered)</td><td>UDP (best-effort)</td></tr>
+<tr><td>Handshake</td><td>TCP 3-way + TLS (2-RTT)</td><td>1-RTT (0-RTT return)</td></tr>
+<tr><td>Head-of-line blocking</td><td>да (один stream)</td><td>нет (множество streams)</td></tr>
+<tr><td>Encryption</td><td>после handshake</td><td>с первого пакета</td></tr>
+<tr><td>Network changes</td><td>connection break</td><td>migration (connection ID)</td></tr>
+<tr><td>Port</td><td>80/443</td><td>443 (обычно)</td></tr>
+</tbody>
+</table>
+<strong>Примеры использования:</strong>
+<ul>
+<li><strong>HTTP/3</strong> — HTTP поверх QUIC (по умолчанию в Chrome на HTTPS с 2023)</li><li><strong>gRPC over QUIC</strong> (экспериментально)</li><li><strong>CDN/edge</strong> — CloudFlare, AWS CloudFront</li>
+</ul>
+<strong>Проблемы:</strong>
+<ul>
+<li>Некоторые firewalls блокируют UDP (QoS, corporate proxies)</li><li>Меньше зрелости в инструментах (Wireshark, tcpdump хуже читают QUIC)</li><li>Конгестия на уровне приложения — сложнее дебажить</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant C as Client
@@ -1235,52 +1188,45 @@ sequenceDiagram
 </pre>
 <h3 id="24-http3-http2">24. Что такое HTTP/3 и чем он отличается от HTTP/2</h3>
 <p><strong>HTTP/3</strong> — третья версия HTTP, работающая <strong>поверх QUIC</strong> (а не TCP, как HTTP/1.1 и HTTP/2). Основные отличия от HTTP/2:</p>
-<p><strong>Что изменено:</strong>
-- <strong>Транспорт</strong>: QUIC (UDP) вместо TCP → нет head-of-line blocking на транспортном уровне.
-- <strong>Handshake</strong>: 1-RTT (TLS + transport вместе) vs 2-RTT (TCP + TLS по отдельности).
-- <strong>Multiplexing</strong>: на уровне QUIC streams (не TCP) → потеря пакета не блокирует другие запросы.
-- <strong>Connection migration</strong>: смена IP не рвёт соединение (важно для мобильных).
-- <strong>Encrypted frames</strong>: заголовки и данные шифруются с первого пакета (в HTTP/2 TLS шифрует после handshake, но сам TCP-слой открытый).</p>
-<p><strong>Сохранено от HTTP/2:</strong>
-- Binary framing
-- Header compression (HPACK)
-- Multiplexing (но на новом уровне)
-- Priority</p>
-<p><strong>Когда HTTP/3:</strong>
-- Мобильные клиенты (смена сети Wi-Fi ↔ LTE)
-- Высоко-латентные сети (потери пакетов)
-- CDN/edge (быстрее handshake)</p>
-<p><strong>Практика:</strong>
-- Бrowsers: Chrome (default на HTTPS), Firefox (default), Safari (experimental)
-- Серверы: nginx 1.25+, Caddy, Envoy, AWS CloudFront
-- <strong>Fallback</strong>: если QUIC недоступен (firewall блокирует UDP) → автоматически переход на HTTP/2 (TCP)</p>
+<strong>Что изменено:</strong>
+<ul>
+<li><strong>Транспорт</strong>: QUIC (UDP) вместо TCP → нет head-of-line blocking на транспортном уровне.</li><li><strong>Handshake</strong>: 1-RTT (TLS + transport вместе) vs 2-RTT (TCP + TLS по отдельности).</li><li><strong>Multiplexing</strong>: на уровне QUIC streams (не TCP) → потеря пакета не блокирует другие запросы.</li><li><strong>Connection migration</strong>: смена IP не рвёт соединение (важно для мобильных).</li><li><strong>Encrypted frames</strong>: заголовки и данные шифруются с первого пакета (в HTTP/2 TLS шифрует после handshake, но сам TCP-слой открытый).</li>
+</ul>
+<strong>Сохранено от HTTP/2:</strong>
+<ul>
+<li>Binary framing</li><li>Header compression (HPACK)</li><li>Multiplexing (но на новом уровне)</li><li>Priority</li>
+</ul>
+<strong>Когда HTTP/3:</strong>
+<ul>
+<li>Мобильные клиенты (смена сети Wi-Fi ↔ LTE)</li><li>Высоко-латентные сети (потери пакетов)</li><li>CDN/edge (быстрее handshake)</li>
+</ul>
+<strong>Практика:</strong>
+<ul>
+<li>Бrowsers: Chrome (default на HTTPS), Firefox (default), Safari (experimental)</li><li>Серверы: nginx 1.25+, Caddy, Envoy, AWS CloudFront</li><li><strong>Fallback</strong>: если QUIC недоступен (firewall блокирует UDP) → автоматически переход на HTTP/2 (TCP)</li>
+</ul>
 <pre><code class="language-bash"># Проверить поддерживает ли сайт HTTP/3
 curl --http3 https://example.com
 # или в браузере: chrome://net-internals#hsts
 </code></pre>
 <h3 id="25-webrtc">25. Что такое WebRTC и как он работает</h3>
 <p><strong>WebRTC</strong> (Web Real-Time Communication) — набор браузерных API для <strong>real-time</strong> передачи аудио, видео и данных между браузерами (peer-to-peer) без плагинов. Работает на трёх уровнях:</p>
-<p><strong>Протокольный стек:</strong>
-- <strong>Signaling</strong> (не входит в WebRTC) — обмен SDP offer/answer через WebSocket, HTTP, XMPP. Устанавливает параметры сессии.
-- <strong>ICE</strong> (Interactive Connectivity Establishment) — поиск лучшего пути доставки медиа (host, srflx, relay). Использует STUN (рефлексивные адреса) и TURN (реле-сервер).
-- <strong>DTLS</strong> — шифрование канала (аналог TLS, но на UDP).
-- <strong>RTP/RTCP</strong> — транспорт медиа (Real-time Transport Protocol). RTP — пакеты медиа, RTCP — статистика и контроль.
-- <strong>SRTP</strong> — шифрованные RTP (после DTLS handshake).
-- <strong>DataChannel</strong> — произвольные данные поверх DTLS (reliable/unreliable, ordered/unordered).</p>
+<strong>Протокольный стек:</strong>
+<ul>
+<li><strong>Signaling</strong> (не входит в WebRTC) — обмен SDP offer/answer через WebSocket, HTTP, XMPP. Устанавливает параметры сессии.</li><li><strong>ICE</strong> (Interactive Connectivity Establishment) — поиск лучшего пути доставки медиа (host, srflx, relay). Использует STUN (рефлексивные адреса) и TURN (реле-сервер).</li><li><strong>DTLS</strong> — шифрование канала (аналог TLS, но на UDP).</li><li><strong>RTP/RTCP</strong> — транспорт медиа (Real-time Transport Protocol). RTP — пакеты медиа, RTCP — статистика и контроль.</li><li><strong>SRTP</strong> — шифрованные RTP (после DTLS handshake).</li><li><strong>DataChannel</strong> — произвольные данные поверх DTLS (reliable/unreliable, ordered/unordered).</li>
+</ul>
 <p><strong>SDP</strong> (Session Description Protocol) — текстовый формат описания сессии: какие кодеки, порты, IP, ICE candidates.</p>
-<p><strong>Кодирование:</strong>
-- <strong>Видео</strong>: H.264 (AVC), VP8, VP9, AV1
-- <strong>Аудио</strong>: Opus (по умолчанию), G.711
-- <strong>Данные</strong>: protobuf, JSON, raw bytes (DataChannel)</p>
-<p><strong>ICE candidates (типы):</strong>
-- <strong>host</strong> — локальный IP (192.168.x.x)
-- <strong>srflx</strong> (server reflexive) — через STUN (публичный IP)
-- <strong>relay</strong> — через TURN (реле-сервер, когда NAT симметричный)</p>
-<p><strong>Проблемы WebRTC:</strong>
-- <strong>NAT traversal</strong> — симметричный NAT требует TURN (иначе не соединятся)
-- <strong>Codec negotiation</strong> — несовместимость кодеков (пример: Pion v4 не выдаёт <code>/2</code> в rtpmap для Opus stereo)
-- <strong>Connection migration</strong> — смена сети рвёт DTLS/RTP (в отличие от QUIC)
-- <strong>Latency</strong> — realtime требования (audio &lt;150ms, video &lt;300ms)</p>
+<strong>Кодирование:</strong>
+<ul>
+<li><strong>Видео</strong>: H.264 (AVC), VP8, VP9, AV1</li><li><strong>Аудио</strong>: Opus (по умолчанию), G.711</li><li><strong>Данные</strong>: protobuf, JSON, raw bytes (DataChannel)</li>
+</ul>
+<strong>ICE candidates (типы):</strong>
+<ul>
+<li><strong>host</strong> — локальный IP (192.168.x.x)</li><li><strong>srflx</strong> (server reflexive) — через STUN (публичный IP)</li><li><strong>relay</strong> — через TURN (реле-сервер, когда NAT симметричный)</li>
+</ul>
+<strong>Проблемы WebRTC:</strong>
+<ul>
+<li><strong>NAT traversal</strong> — симметричный NAT требует TURN (иначе не соединятся)</li><li><strong>Codec negotiation</strong> — несовместимость кодеков (пример: Pion v4 не выдаёт <code>/2</code> в rtpmap для Opus stereo)</li><li><strong>Connection migration</strong> — смена сети рвёт DTLS/RTP (в отличие от QUIC)</li><li><strong>Latency</strong> — realtime требования (audio &lt;150ms, video &lt;300ms)</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant A as Peer A (offerer)
@@ -1327,20 +1273,18 @@ sequenceDiagram
     A-&gt;&gt;B: RTCP (stats)
     end
 </pre>
-<p><strong>Когда WebRTC:</strong>
-- Видеозвонки, видеоконференции
-- Realtime chat (голос, видео)
-- Multiplayer-игры (low latency)
-- File sharing peer-to-peer
-- Remote desktop / screen sharing (scrcpy-like)</p>
-<p><strong>Противопоставление WebSocket:</strong>
-- <strong>WebSocket</strong> — full-duplex, reliable, ordered (для команд, событий)
-- <strong>WebRTC DataChannel</strong> — reliable/unreliable, ordered/unordered (для медиа, realtime данных)
-- <strong>WebRTC RTP</strong> — media-only, low latency, loss-tolerant</p>
-<p><strong>Примеры реализации:</strong>
-- Браузеры: Chrome, Firefox, Safari (нативная поддержка)
-- Серверы: Pion (Go), mediasoup (Node.js), Janus (C)
-- Cloud: AWS IVS, LiveKit, Daily, Agora</p>
+<strong>Когда WebRTC:</strong>
+<ul>
+<li>Видеозвонки, видеоконференции</li><li>Realtime chat (голос, видео)</li><li>Multiplayer-игры (low latency)</li><li>File sharing peer-to-peer</li><li>Remote desktop / screen sharing (scrcpy-like)</li>
+</ul>
+<strong>Противопоставление WebSocket:</strong>
+<ul>
+<li><strong>WebSocket</strong> — full-duplex, reliable, ordered (для команд, событий)</li><li><strong>WebRTC DataChannel</strong> — reliable/unreliable, ordered/unordered (для медиа, realtime данных)</li><li><strong>WebRTC RTP</strong> — media-only, low latency, loss-tolerant</li>
+</ul>
+<strong>Примеры реализации:</strong>
+<ul>
+<li>Браузеры: Chrome, Firefox, Safari (нативная поддержка)</li><li>Серверы: Pion (Go), mediasoup (Node.js), Janus (C)</li><li>Cloud: AWS IVS, LiveKit, Daily, Agora</li>
+</ul>
 </main>
 </div>
 

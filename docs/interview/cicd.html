@@ -80,10 +80,10 @@ pre code.hljs{background:transparent;padding:0}
 <h3 id="1-ci-cd">1. Что такое CI и CD</h3>
 <p><strong>CI (Continuous Integration)</strong> — практика, при которой разработчики <strong>частично и часто</strong> (много раз в день) сливают свой код в общий репозиторий, после чего автоматическая система <strong>собирает</strong> проект и <strong>прогоняет тесты</strong>. Цель — обнаруживать конфликты и ошибки как можно раньше, не давая им накапливаться.</p>
 <p><strong>CD (Continuous Delivery / Continuous Deployment)</strong> — следующий шаг: каждый успешный билд, прошедший все тесты, автоматически <strong>разворачивается</strong> в staging- (Delivery) или production- (Deployment) окружение.</p>
-<p>Ключевые отличия:
-- <strong>CI</strong> — «собрать и протестировать». Результат — артефакт (jar, docker-образ) и отчёт о тестах.
-- <strong>Continuous Delivery</strong> — артефакт готов к <strong>ручному</strong> деплою в production.
-- <strong>Continuous Deployment</strong> — артефакт <strong>автоматически</strong> попадает в production без участия человека.</p>
+Ключевые отличия:
+<ul>
+<li><strong>CI</strong> — «собрать и протестировать». Результат — артефакт (jar, docker-образ) и отчёт о тестах.</li><li><strong>Continuous Delivery</strong> — артефакт готов к <strong>ручному</strong> деплою в production.</li><li><strong>Continuous Deployment</strong> — артефакт <strong>автоматически</strong> попадает в production без участия человека.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
     Commit[git push] --&gt; Build[Сборка]
@@ -117,12 +117,10 @@ flowchart LR
 <p>Для Java-команд в 2025–2026 чаще всего используют <strong>GitHub Actions</strong> или <strong>GitLab CI</strong>. Jenkins встречается в крупных компаниях с legacy-инфраструктурой.</p>
 <h3 id="3-github-actions-workflow-job-step-runner">3. Как устроен GitHub Actions: workflow, job, step, runner</h3>
 <p><strong>GitHub Actions</strong> — система CI/CD, встроенная в GitHub. Конфигурация хранится в репозитории в каталоге <code>.github/workflows/*.yml</code>.</p>
-<p><strong>Ключевые концепции:</strong>
-- <strong>Workflow</strong> — файл YAML, определяющий набор связанных <strong>jobs</strong>, которые выполняются последовательно или параллельно.
-- <strong>Job</strong> — группа <strong>steps</strong>, выполняющихся на одном <strong>runner</strong> (виртуальной машине). Каждый job запускается в чистой среде.
-- <strong>Step</strong> — отдельная команда или вызов <strong>action</strong> (пакетной операции).
-- <strong>Runner</strong> — среда выполнения: self-hosted (своя машина) или GitHub-hosted (облачная VM, <code>ubuntu-latest</code>, <code>macos-latest</code>, <code>windows-latest</code>).
-- <strong>Context</strong> — данные, доступные в workflow: <code>github</code> (SHA, ref, actor), <code>env</code>, <code>secrets</code>, <code>steps</code>, <code>vars</code>.</p>
+<strong>Ключевые концепции:</strong>
+<ul>
+<li><strong>Workflow</strong> — файл YAML, определяющий набор связанных <strong>jobs</strong>, которые выполняются последовательно или параллельно.</li><li><strong>Job</strong> — группа <strong>steps</strong>, выполняющихся на одном <strong>runner</strong> (виртуальной машине). Каждый job запускается в чистой среде.</li><li><strong>Step</strong> — отдельная команда или вызов <strong>action</strong> (пакетной операции).</li><li><strong>Runner</strong> — среда выполнения: self-hosted (своя машина) или GitHub-hosted (облачная VM, <code>ubuntu-latest</code>, <code>macos-latest</code>, <code>windows-latest</code>).</li><li><strong>Context</strong> — данные, доступные в workflow: <code>github</code> (SHA, ref, actor), <code>env</code>, <code>secrets</code>, <code>steps</code>, <code>vars</code>.</li>
+</ul>
 <p><strong>Триггеры (<code>on</code>):</strong></p>
 <pre><code class="language-yaml">on:
   push:
@@ -159,13 +157,14 @@ jobs:
     java-version: ['17', '21']
 </code></pre>
 <p>Эта конфигурация создаст <strong>6 job</strong> (3 OS × 2 JDK), каждая с уникальным <code>os</code> и <code>java-version</code>.</p>
-<p><strong>Дополнительные параметры <code>strategy</code>:</strong>
-- <code>fail-fast: false</code> — не отменять остальные job, если одна упала.
-- <code>max-parallel: 4</code> — ограничить количество параллельных job.</p>
-<p><strong>Практическое применение:</strong>
-- Тестирование на разных ОС и версиях Java.
-- Сборка Docker-образов для разных архитектур (<code>linux/amd64</code>, <code>linux/arm64</code>).
-- Тестирование фронтенда в разных браузерах (Chrome, Firefox, Safari).</p>
+<strong>Дополнительные параметры <code>strategy</code>:</strong>
+<ul>
+<li><code>fail-fast: false</code> — не отменять остальные job, если одна упала.</li><li><code>max-parallel: 4</code> — ограничить количество параллельных job.</li>
+</ul>
+<strong>Практическое применение:</strong>
+<ul>
+<li>Тестирование на разных ОС и версиях Java.</li><li>Сборка Docker-образов для разных архитектур (<code>linux/amd64</code>, <code>linux/arm64</code>).</li><li>Тестирование фронтенда в разных браузерах (Chrome, Firefox, Safari).</li>
+</ul>
 <h3 id="5-cache-github-actions">5. Как настроить cache (кэш) в GitHub Actions</h3>
 <p><strong>Cache</strong> в GitHub Actions хранит файлы между запусками workflow, чтобы не скачивать/пересобирать зависимости каждый раз. Основной инструмент — action <code>actions/cache</code> или встроенный <code>cache</code> параметр в <code>setup-java</code>.</p>
 <p><strong>Вариант 1: Встроенный cache в setup-java (Maven):</strong></p>
@@ -184,34 +183,33 @@ jobs:
       maven-${{ github.ref }}-
       maven-
 </code></pre>
-<p><strong>Как работает:</strong>
-- <strong>Key</strong> — уникальный идентификатор кэша. Если key найден — кэш восстанавливается.
-- <strong>hashFiles</strong> — хеш файлов конфигурации (pom.xml, build.gradle). Если файлы не изменились — key тот же, кэш валиден.
-- <strong>restore-keys</strong> — fallback: если точный key не найден, пробуются префиксы.</p>
-<p><strong>Что кэшировать:</strong>
-- Maven: <code>~/.m2/repository</code>
-- Gradle: <code>~/.gradle/caches</code>
-- npm: <code>~/.npm</code> или <code>node_modules</code>
-- Docker-образы (через Docker BuildKit cache)</p>
+<strong>Как работает:</strong>
+<ul>
+<li><strong>Key</strong> — уникальный идентификатор кэша. Если key найден — кэш восстанавливается.</li><li><strong>hashFiles</strong> — хеш файлов конфигурации (pom.xml, build.gradle). Если файлы не изменились — key тот же, кэш валиден.</li><li><strong>restore-keys</strong> — fallback: если точный key не найден, пробуются префиксы.</li>
+</ul>
+<strong>Что кэшировать:</strong>
+<ul>
+<li>Maven: <code>~/.m2/repository</code></li><li>Gradle: <code>~/.gradle/caches</code></li><li>npm: <code>~/.npm</code> или <code>node_modules</code></li><li>Docker-образы (через Docker BuildKit cache)</li>
+</ul>
 <h3 id="6-github-actions-secrets">6. Что такое GitHub Actions secrets и где их хранить</h3>
 <p><strong>Secrets</strong> — чувствительные данные (API-ключи, токены, пароли), которые не должны попадать в код. GitHub Actions шифрует и хранит их на стороне GitHub.</p>
-<p><strong>Уровни хранения:</strong>
-- <strong>Repository secrets</strong> — привязаны к одному репозиторию.
-- <strong>Organization secrets</strong> — доступны всем репозиториям в организации.
-- <strong>Environment secrets</strong> — привязаны к окружению (staging, production).</p>
-<p><strong>Настройка:</strong>
-- В GitHub: Settings → Secrets and variables → Actions.
-- Или через GitHub CLI: <code>gh secret set SONAR_TOKEN --body "..."</code>.</p>
+<strong>Уровни хранения:</strong>
+<ul>
+<li><strong>Repository secrets</strong> — привязаны к одному репозиторию.</li><li><strong>Organization secrets</strong> — доступны всем репозиториям в организации.</li><li><strong>Environment secrets</strong> — привязаны к окружению (staging, production).</li>
+</ul>
+<strong>Настройка:</strong>
+<ul>
+<li>В GitHub: Settings → Secrets and variables → Actions.</li><li>Или через GitHub CLI: <code>gh secret set SONAR_TOKEN --body "..."</code>.</li>
+</ul>
 <p><strong>Использование в workflow:</strong></p>
 <pre><code class="language-yaml">env:
   SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
   DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
 </code></pre>
-<p><strong>Правила:</strong>
-- <strong>Никогда</strong> не хардкодите секреты в YAML.
-- Секреты <strong>не логируются</strong> (GitHub маскирует их в логах).
-- Используйте <strong>отдельные секреты для каждого окружения</strong> (dev, staging, prod).
-- Для Kubernetes-кластеров используйте <strong>Secrets Manager</strong> (AWS SM, GCP Secret Manager, Azure Key Vault) вместо GitHub Secrets.</p>
+<strong>Правила:</strong>
+<ul>
+<li><strong>Никогда</strong> не хардкодите секреты в YAML.</li><li>Секреты <strong>не логируются</strong> (GitHub маскирует их в логах).</li><li>Используйте <strong>отдельные секреты для каждого окружения</strong> (dev, staging, prod).</li><li>Для Kubernetes-кластеров используйте <strong>Secrets Manager</strong> (AWS SM, GCP Secret Manager, Azure Key Vault) вместо GitHub Secrets.</li>
+</ul>
 <h3 id="7-gitlab-cicd-pipeline">7. Как настроить GitLab CI/CD pipeline</h3>
 <p><strong>GitLab CI/CD</strong> конфигурируется через файл <code>.gitlab-ci.yml</code> в корне репозитория. Pipeline — это цепочка <strong>jobs</strong>, которые выполняются на <strong>runner</strong>'ах.</p>
 <p><strong>Базовая структура:</strong></p>
@@ -248,12 +246,10 @@ deploy:
   only:
     - main
 </code></pre>
-<p><strong>Ключевые концепции:</strong>
-- <strong>Stage</strong> — логический этап (build, test, deploy). Jobs в одном stage выполняются параллельно.
-- <strong>Job</strong> — отдельная задача. Каждый job запускается в чистом контейнере.
-- <strong>Runner</strong> — агент, выполняющий jobs. Бывает <strong>shared</strong> (GitLab) или <strong>specific</strong> (своя инфраструктура).
-- <strong>Artifacts</strong> — файлы, передаваемые между jobs (например, jar из build → test).
-- <strong>Variables</strong> — переменные окружения (глобальные, в CI/CD settings, или в job).</p>
+<strong>Ключевые концепции:</strong>
+<ul>
+<li><strong>Stage</strong> — логический этап (build, test, deploy). Jobs в одном stage выполняются параллельно.</li><li><strong>Job</strong> — отдельная задача. Каждый job запускается в чистом контейнере.</li><li><strong>Runner</strong> — агент, выполняющий jobs. Бывает <strong>shared</strong> (GitLab) или <strong>specific</strong> (своя инфраструктура).</li><li><strong>Artifacts</strong> — файлы, передаваемые между jobs (например, jar из build → test).</li><li><strong>Variables</strong> — переменные окружения (глобальные, в CI/CD settings, или в job).</li>
+</ul>
 <p><strong>Условия и правила:</strong></p>
 <pre><code class="language-yaml">deploy:
   stage: deploy
@@ -266,14 +262,14 @@ deploy:
 </code></pre>
 <h3 id="8-gitlab-ci-runners">8. Что такое GitLab CI runners</h3>
 <p><strong>Runner</strong> — это агент, который <strong>выполняет jobs</strong> из <code>.gitlab-ci.yml</code>. Без runner'ов pipeline не запустится.</p>
-<p><strong>Типы runner'ов:</strong>
-- <strong>Shared runner</strong> — предоставляется GitLab.com, доступен всем проектам на аккаунте. Ограничен по ресурсам.
-- <strong>Specific runner</strong> — привязан к конкретному проекту или группе.
-- <strong>Group runner</strong> — доступен всем проектам в группе.</p>
-<p><strong>Транспорт (execution strategy):</strong>
-- <strong>Shell executor</strong> — выполняет команды через shell на машине, где установлен runner.
-- <strong>Docker executor</strong> — каждый job запускается в отдельном Docker-контейнере (изолированно, воспроизводимо). <strong>Рекомендуется для production</strong>.
-- <strong>Kubernetes executor</strong> — каждый job запускается как Pod в K8s-кластере. Масштабируемо, но сложнее в настройке.</p>
+<strong>Типы runner'ов:</strong>
+<ul>
+<li><strong>Shared runner</strong> — предоставляется GitLab.com, доступен всем проектам на аккаунте. Ограничен по ресурсам.</li><li><strong>Specific runner</strong> — привязан к конкретному проекту или группе.</li><li><strong>Group runner</strong> — доступен всем проектам в группе.</li>
+</ul>
+<strong>Транспорт (execution strategy):</strong>
+<ul>
+<li><strong>Shell executor</strong> — выполняет команды через shell на машине, где установлен runner.</li><li><strong>Docker executor</strong> — каждый job запускается в отдельном Docker-контейнере (изолированно, воспроизводимо). <strong>Рекомендуется для production</strong>.</li><li><strong>Kubernetes executor</strong> — каждый job запускается как Pod в K8s-кластере. Масштабируемо, но сложнее в настройке.</li>
+</ul>
 <p><strong>Установка и настройка (Docker executor):</strong></p>
 <pre><code class="language-bash"># Установить GitLab Runner
 sudo curl -L --output /usr/local/bin/gitlab-runner \
@@ -300,11 +296,10 @@ gitlab-runner register \
     pulls_images = true
 </code></pre>
 <h3 id="9-jenkins">9. Как устроен Jenkins</h3>
-<p><strong>Jenkins</strong> — классический self-hosted CI/CD. Отличается от GitHub Actions и GitLab CI:
-- <strong>Нет встроенной конфигурации</strong> — все настройки через <strong>plugins</strong> и <strong>Jenkinsfile</strong> (для Pipeline).
-- <strong>Master-Worker архитектура</strong> — Master (Jenkins Controller) раздаёт задачи, Workers (agents) их выполняют.
-- <strong>Plugin ecosystem</strong> — огромное количество плагинов (Maven, Docker, Kubernetes, SonarQube и т.д.).
-- <strong>UI-first</strong> — многое настраивается через веб-интерфейс, что может быть удобно для non-dev'ов.</p>
+<strong>Jenkins</strong> — классический self-hosted CI/CD. Отличается от GitHub Actions и GitLab CI:
+<ul>
+<li><strong>Нет встроенной конфигурации</strong> — все настройки через <strong>plugins</strong> и <strong>Jenkinsfile</strong> (для Pipeline).</li><li><strong>Master-Worker архитектура</strong> — Master (Jenkins Controller) раздаёт задачи, Workers (agents) их выполняют.</li><li><strong>Plugin ecosystem</strong> — огромное количество плагинов (Maven, Docker, Kubernetes, SonarQube и т.д.).</li><li><strong>UI-first</strong> — многое настраивается через веб-интерфейс, что может быть удобно для non-dev'ов.</li>
+</ul>
 <p><strong>Jenkinsfile (Declarative Pipeline):</strong></p>
 <pre><code class="language-groovy">pipeline {
     agent {
@@ -346,18 +341,18 @@ gitlab-runner register \
     }
 }
 </code></pre>
-<p><strong>Агенты (Workers):</strong>
-- <strong>Permanent agent</strong> — постоянно подключённая машина.
-- <strong>Ephemeral agent</strong> — создаётся на время job (Docker-контейнер, K8s Pod, облачный инстанс) и удаляется после.
-- <strong>Docker agent</strong> — job выполняется в Docker-контейнере.</p>
-<p><strong>Плюсы Jenkins:</strong>
-- Огромная экосистема плагинов.
-- Можно настроить под любой процесс.
-- Не зависит от Git-провайдера.</p>
-<p><strong>Минусы:</strong>
-- Self-hosted — нужно обслуживать Master и Workers.
-- UI может быть неочевидным для новичков.
-- Нет встроенного кэширования (нужен plugin).</p>
+<strong>Агенты (Workers):</strong>
+<ul>
+<li><strong>Permanent agent</strong> — постоянно подключённая машина.</li><li><strong>Ephemeral agent</strong> — создаётся на время job (Docker-контейнер, K8s Pod, облачный инстанс) и удаляется после.</li><li><strong>Docker agent</strong> — job выполняется в Docker-контейнере.</li>
+</ul>
+<strong>Плюсы Jenkins:</strong>
+<ul>
+<li>Огромная экосистема плагинов.</li><li>Можно настроить под любой процесс.</li><li>Не зависит от Git-провайдера.</li>
+</ul>
+<strong>Минусы:</strong>
+<ul>
+<li>Self-hosted — нужно обслуживать Master и Workers.</li><li>UI может быть неочевидным для новичков.</li><li>Нет встроенного кэширования (нужен plugin).</li>
+</ul>
 <h3 id="10-jenkins-pipeline-declarative-vs-scripted">10. Что такое Jenkins Pipeline (Declarative vs Scripted)</h3>
 <p><strong>Jenkins Pipeline</strong> — фреймворк для описания CI/CD процессов в коде. Есть два стиля:</p>
 <p><strong>Declarative Pipeline</strong> — структурированный, декларативный синтаксис:</p>
@@ -394,24 +389,20 @@ gitlab-runner register \
 <li>Сложнее читать и поддерживать.</li>
 <li>Нет валидации синтаксиса.</li>
 </ul>
-<p><strong>Когда что использовать:</strong>
-- <strong>Declarative</strong> — для стандартных CI/CD (build → test → deploy).
-- <strong>Scripted</strong> — для сложных сценариев (циклы, условная логика, динамические параллельные job).</p>
-<p><strong>Ключевые элементы Declarative Pipeline:</strong>
-- <code>agent</code> — где выполняется (any, docker, kubernetes, label).
-- <code>stages</code> — последовательность этапов.
-- <code>steps</code> — команды в каждом этапе.
-- <code>post</code> — действия после (always, success, failure, cleanup).
-- <code>environment</code> — переменные окружения.
-- <code>when</code> — условия (branch, tag, changelog).</p>
+<strong>Когда что использовать:</strong>
+<ul>
+<li><strong>Declarative</strong> — для стандартных CI/CD (build → test → deploy).</li><li><strong>Scripted</strong> — для сложных сценариев (циклы, условная логика, динамические параллельные job).</li>
+</ul>
+<strong>Ключевые элементы Declarative Pipeline:</strong>
+<ul>
+<li><code>agent</code> — где выполняется (any, docker, kubernetes, label).</li><li><code>stages</code> — последовательность этапов.</li><li><code>steps</code> — команды в каждом этапе.</li><li><code>post</code> — действия после (always, success, failure, cleanup).</li><li><code>environment</code> — переменные окружения.</li><li><code>when</code> — условия (branch, tag, changelog).</li>
+</ul>
 <h3 id="11-circleci">11. Что такое CircleCI и когда его используют</h3>
 <p><strong>CircleCI</strong> — cloud-платформа CI/CD. Популярна в стартапах и командах, которые хотят <strong>быстро</strong> настроить CI без self-hosting.</p>
-<p><strong>Особенности:</strong>
-- <strong>Конфигурация</strong> — <code>.circleci/config.yml</code>.
-- <strong>Jobs</strong> выполняются в Docker-контейнерах или macOS (для мобильной разработки).
-- <strong>Workflows</strong> — связывают jobs в зависимости (последовательные/параллельные).
-- <strong>Caching</strong> — встроенный, настраивается через <code>key</code> и <code>paths</code>.
-- <strong>No-build</strong> — возможность пропускать сборку, если код не изменился.</p>
+<strong>Особенности:</strong>
+<ul>
+<li><strong>Конфигурация</strong> — <code>.circleci/config.yml</code>.</li><li><strong>Jobs</strong> выполняются в Docker-контейнерах или macOS (для мобильной разработки).</li><li><strong>Workflows</strong> — связывают jobs в зависимости (последовательные/параллельные).</li><li><strong>Caching</strong> — встроенный, настраивается через <code>key</code> и <code>paths</code>.</li><li><strong>No-build</strong> — возможность пропускать сборку, если код не изменился.</li>
+</ul>
 <p><strong>Пример <code>.circleci/config.yml</code>:</strong></p>
 <pre><code class="language-yaml">version: 2.1
 
@@ -435,21 +426,20 @@ workflows:
     jobs:
       - build
 </code></pre>
-<p><strong>Когда использовать:</strong>
-- Команда хочет <strong>быстро</strong> запустить CI без инфраструктуры.
-- Нужна поддержка <strong>macOS</strong> (мобильная разработка).
-- Нет желания обслуживать self-hosted CI.</p>
-<p><strong>Минусы:</strong>
-- <strong>Цена</strong> — быстро дорожает при масштабировании (минуты билда).
-- <strong>Меньше гибкости</strong> чем Jenkins (ограниченный набор features).
-- <strong>Vendor lock-in</strong> — привязка к экосистеме CircleCI.</p>
+<strong>Когда использовать:</strong>
+<ul>
+<li>Команда хочет <strong>быстро</strong> запустить CI без инфраструктуры.</li><li>Нужна поддержка <strong>macOS</strong> (мобильная разработка).</li><li>Нет желания обслуживать self-hosted CI.</li>
+</ul>
+<strong>Минусы:</strong>
+<ul>
+<li><strong>Цена</strong> — быстро дорожает при масштабировании (минуты билда).</li><li><strong>Меньше гибкости</strong> чем Jenkins (ограниченный набор features).</li><li><strong>Vendor lock-in</strong> — привязка к экосистеме CircleCI.</li>
+</ul>
 <h3 id="12-argocd-gitops">12. Что такое ArgoCD и GitOps</h3>
 <p><strong>GitOps</strong> — практика, при которой <strong>желаемое состояние</strong> системы (что должно быть задеплоено) описано в git-репозитории, а система <strong>автоматически</strong> синхронизирует фактическое состояние с желаемым.</p>
-<p><strong>ArgoCD</strong> — инструмент GitOps для Kubernetes. Он:
-- Следит за git-репозиторием с манифестами K8s.
-- Сравнивает желаемое состояние (git) с фактическим (K8s).
-- <strong>Автоматически</strong> применяет изменения (или показывает диф в UI).
-- Поддерживает <strong>HELM</strong> и <strong>Kustomize</strong>.</p>
+<strong>ArgoCD</strong> — инструмент GitOps для Kubernetes. Он:
+<ul>
+<li>Следит за git-репозиторием с манифестами K8s.</li><li>Сравнивает желаемое состояние (git) с фактическим (K8s).</li><li><strong>Автоматически</strong> применяет изменения (или показывает диф в UI).</li><li>Поддерживает <strong>HELM</strong> и <strong>Kustomize</strong>.</li>
+</ul>
 <p><strong>Как работает:</strong></p>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart LR
@@ -486,11 +476,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: production
 </code></pre>
-<p><strong>Плюсы:</strong>
-- <strong>Аудит</strong> — вся история деплой'ов в git.
-- <strong>Откат</strong> — <code>git revert</code> + ArgoCD автоматически применит.
-- <strong>Дрифт-детекция</strong> — если кто-то вручную изменил K8s, ArgoCD покажет расхождение.
-- <strong>UI</strong> — удобный дашборд для просмотра статусов.</p>
+<strong>Плюсы:</strong>
+<ul>
+<li><strong>Аудит</strong> — вся история деплой'ов в git.</li><li><strong>Откат</strong> — <code>git revert</code> + ArgoCD автоматически применит.</li><li><strong>Дрифт-детекция</strong> — если кто-то вручную изменил K8s, ArgoCD покажет расхождение.</li><li><strong>UI</strong> — удобный дашборд для просмотра статусов.</li>
+</ul>
 <h3 id="13-cicd">13. Как выбрать CI/CD платформу</h3>
 <p>Выбор зависит от <strong>контекста</strong> команды:</p>
 <table>
@@ -562,12 +551,10 @@ spec:
 </tr>
 </tbody>
 </table>
-<p><strong>Рекомендации:</strong>
-- <strong>GitHub</strong> → <strong>GitHub Actions</strong> (встроен, нет vendor lock-in).
-- <strong>GitLab</strong> → <strong>GitLab CI/CD</strong> (встроен, unified pipeline).
-- <strong>Legacy / нужна максимальная гибкость</strong> → <strong>Jenkins</strong>.
-- <strong>Стартап, быстро нужен CI</strong> → <strong>CircleCI</strong> (или GitHub Actions, если код в GitHub).
-- <strong>K8s-heavy, GitOps</strong> → <strong>ArgoCD</strong> + любой CI (GitHub Actions / GitLab CI).</p>
+<strong>Рекомендации:</strong>
+<ul>
+<li><strong>GitHub</strong> → <strong>GitHub Actions</strong> (встроен, нет vendor lock-in).</li><li><strong>GitLab</strong> → <strong>GitLab CI/CD</strong> (встроен, unified pipeline).</li><li><strong>Legacy / нужна максимальная гибкость</strong> → <strong>Jenkins</strong>.</li><li><strong>Стартап, быстро нужен CI</strong> → <strong>CircleCI</strong> (или GitHub Actions, если код в GitHub).</li><li><strong>K8s-heavy, GitOps</strong> → <strong>ArgoCD</strong> + любой CI (GitHub Actions / GitLab CI).</li>
+</ul>
 <h3 id="14-ci-pipeline">14. Как устроен CI pipeline (этапы)</h3>
 <p>Типичный CI pipeline для Java Spring Boot приложения:</p>
 <ol>
@@ -608,11 +595,10 @@ flowchart TB
 </pre>
 <h3 id="15-docker-ci">15. Что такое Docker-образ и зачем он нужен в CI</h3>
 <p><strong>Docker-образ</strong> — это <strong>независимый, переносимый пакет</strong>, содержащий код приложения, его зависимости (JRE, библиотеки) и конфигурацию. Он работает одинаково на любой машине, где установлен Docker.</p>
-<p>Зачем нужен в CI/CD:
-- <strong>Окружение предсказуемо</strong>: в CI, staging и production используется <strong>один и тот же</strong> образ (same artifact). Исключается проблема «у меня на машине работает».
-- <strong>Изоляция зависимостей</strong>: в образе уже есть JDK, все библиотеки — не нужно ничего устанавливать на целевой машине.
-- <strong>Версионирование</strong>: каждый билд получает <strong>тег</strong> (например, <code>app:1.0.0-abc123</code>), что позволяет откатиться к любой предыдущей версии.
-- <strong>Быстрый деплой</strong>: «поднять» новое окружение = «запустить контейнер».</p>
+Зачем нужен в CI/CD:
+<ul>
+<li><strong>Окружение предсказуемо</strong>: в CI, staging и production используется <strong>один и тот же</strong> образ (same artifact). Исключается проблема «у меня на машине работает».</li><li><strong>Изоляция зависимостей</strong>: в образе уже есть JDK, все библиотеки — не нужно ничего устанавливать на целевой машине.</li><li><strong>Версионирование</strong>: каждый билд получает <strong>тег</strong> (например, <code>app:1.0.0-abc123</code>), что позволяет откатиться к любой предыдущей версии.</li><li><strong>Быстрый деплой</strong>: «поднять» новое окружение = «запустить контейнер».</li>
+</ul>
 <p>Пример <code>Dockerfile</code> для Spring Boot приложения:</p>
 <pre><code class="language-dockerfile"># Multi-stage: сначала сборка, потом только JRE в финальном образе
 FROM maven:3.9-eclipse-temurin-21 AS build
@@ -630,10 +616,10 @@ ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
 </code></pre>
 <h3 id="16-docker-compose">16. Что такое Docker Compose и когда он используется</h3>
 <p><strong>Docker Compose</strong> — инструмент для определения и запуска <strong>многосервисных</strong> Docker-приложений (несколько контейнеров) с помощью одного YAML-файла (<code>docker-compose.yml</code>).</p>
-<p>Когда используется:
-- <strong>Локальная разработка</strong>: запустить приложение + БД + Kafka + Redis одной командой <code>docker compose up</code>.
-- <strong>Интеграционные тесты</strong>: поднимать временные контейнеры для тестов (хотя чаще для этого используют <strong>Testcontainers</strong>).
-- <strong>Staging-окружение</strong>: быстрый деплой полного набора сервисов.</p>
+Когда используется:
+<ul>
+<li><strong>Локальная разработка</strong>: запустить приложение + БД + Kafka + Redis одной командой <code>docker compose up</code>.</li><li><strong>Интеграционные тесты</strong>: поднимать временные контейнеры для тестов (хотя чаще для этого используют <strong>Testcontainers</strong>).</li><li><strong>Staging-окружение</strong>: быстрый деплой полного набора сервисов.</li>
+</ul>
 <p>Пример <code>docker-compose.yml</code>:</p>
 <pre><code class="language-yaml">services:
   app:
@@ -721,12 +707,14 @@ flowchart LR
     class Blue n1
     class Green n2
 </pre>
-<p><strong>Плюсы:</strong>
-- <strong>Откат мгновенный</strong> — просто переключаем трафик обратно.
-- <strong>Нет downtime</strong> (кроме момента переключения, который занимает секунды).</p>
-<p><strong>Минусы:</strong>
-- Нужно <strong>двойное</strong> количество ресурсов (две среды одновременно).
-- База данных должна быть <strong>совместима</strong> с обеими версиями (или миграция должна быть backwards-compatible).</p>
+<strong>Плюсы:</strong>
+<ul>
+<li><strong>Откат мгновенный</strong> — просто переключаем трафик обратно.</li><li><strong>Нет downtime</strong> (кроме момента переключения, который занимает секунды).</li>
+</ul>
+<strong>Минусы:</strong>
+<ul>
+<li>Нужно <strong>двойное</strong> количество ресурсов (две среды одновременно).</li><li>База данных должна быть <strong>совместима</strong> с обеими версиями (или миграция должна быть backwards-compatible).</li>
+</ul>
 <h3 id="19-canary-deployment">19. Что такое Canary deployment</h3>
 <p><strong>Canary deployment</strong> — стратегия, при которой новая версия приложения <strong>постепенно</strong> получает реальный трафик:</p>
 <ol>
@@ -749,16 +737,18 @@ flowchart LR
     class V1 n1
     class V2 n2
 </pre>
-<p><strong>В Kubernetes</strong> canary реализовывается через:
-- <strong>Istio / Linkerd</strong> (Service Mesh) — управление traffic split на уровне mTLS.
-- <strong>Argo Rollouts</strong> — декларативные canary и blue-green деплой с автоматическим анализом метрик.
-- <strong>Flagger</strong> — оператор, который управляет Argo Rollouts / Istio и автоматически масштабирует canary на основе метрик.</p>
-<p><strong>Плюсы:</strong>
-- Минимальный риск: даже если новая версия сломана, пострадали лишь 5% пользователей.
-- Автоматический откат на основе метрик.</p>
-<p><strong>Минусы:</strong>
-- Сложная настройка (нужен Service Mesh или специальный оператор).
-- Две версии кода работают параллельно — БД-миграции должны быть совместимы.</p>
+<strong>В Kubernetes</strong> canary реализовывается через:
+<ul>
+<li><strong>Istio / Linkerd</strong> (Service Mesh) — управление traffic split на уровне mTLS.</li><li><strong>Argo Rollouts</strong> — декларативные canary и blue-green деплой с автоматическим анализом метрик.</li><li><strong>Flagger</strong> — оператор, который управляет Argo Rollouts / Istio и автоматически масштабирует canary на основе метрик.</li>
+</ul>
+<strong>Плюсы:</strong>
+<ul>
+<li>Минимальный риск: даже если новая версия сломана, пострадали лишь 5% пользователей.</li><li>Автоматический откат на основе метрик.</li>
+</ul>
+<strong>Минусы:</strong>
+<ul>
+<li>Сложная настройка (нужен Service Mesh или специальный оператор).</li><li>Две версии кода работают параллельно — БД-миграции должны быть совместимы.</li>
+</ul>
 <h3 id="20-rollback">20. Что такое rollback и как его настроить</h3>
 <p><strong>Rollback</strong> — откат к предыдущей рабочей версии приложения. Критичная функция production-инфраструктуры: если новый релиз сломал что-то, нужно <strong>быстро вернуть</strong> стабильную версию.</p>
 <p><strong>Как настроить в разных системах:</strong></p>
@@ -784,22 +774,21 @@ kubectl rollout status deployment/app
   run: |
     kubectl set image deployment/app app=ghcr.io/org/app:previous-tag
 </code></pre>
-<p><strong>Spring Boot (без kubectl):</strong>
-- <strong>Actuator endpoint</strong> <code>/actuator/info</code> — показывает git commit, из которого собран образ.
-- <strong>Docker-образ</strong> с тегом — достаточно переключить image в <code>deployment.yaml</code>.</p>
+<strong>Spring Boot (без kubectl):</strong>
+<ul>
+<li><strong>Actuator endpoint</strong> <code>/actuator/info</code> — показывает git commit, из которого собран образ.</li><li><strong>Docker-образ</strong> с тегом — достаточно переключить image в <code>deployment.yaml</code>.</li>
+</ul>
 <p><strong>Ключевой принцип:</strong> rollback должен быть <strong>быстрым</strong> (секунды–минуты) и <strong>предсказуемым</strong>. Blue-Green и Canary дают <strong>мгновенный</strong> откат. Rolling update — быстрее, чем полный redeploy, но дольше.</p>
 <h3 id="21-infrastructure-as-code-iac">21. Что такое infrastructure as code (IaC)</h3>
 <p><strong>Infrastructure as Code (IaC)</strong> — практика описания инфраструктуры (серверы, сети, БД, load balancer) <strong>в виде кода</strong> (декларативных конфигураций), который хранится в git-репозитории и <strong>применяется автоматизированно</strong>.</p>
-<p>Почему это важно:
-- <strong>Воспроизводимость</strong>: инфраструктура создаётся одинаково в dev, staging, production.
-- <strong>Версионирование</strong>: изменение инфраструктуры — это git commit, который можно review'нуть и откатить.
-- <strong>Автоматизация</strong>: нет ручного «кликания в консоли AWS» — всё через <code>terraform apply</code> / <code>kubectl apply</code>.
-- <strong>Peer review</strong>: изменение инфраструктуры проходит code review, как обычный код.</p>
-<p><strong>Главные инструменты:</strong>
-- <strong>Terraform</strong> (HashiCorp) — мульти-облачный, декларативный, HCL-синтаксис. Самый популярный.
-- <strong>Pulumi</strong> — то же самое, но на обычных языках (Python, TypeScript, Go, Java).
-- <strong>Ansible</strong> — конфигурационный менеджер, императивный (плейбуки YAML).
-- <strong>Kubernetes YAML</strong> — декларативное описание workload'ов.</p>
+Почему это важно:
+<ul>
+<li><strong>Воспроизводимость</strong>: инфраструктура создаётся одинаково в dev, staging, production.</li><li><strong>Версионирование</strong>: изменение инфраструктуры — это git commit, который можно review'нуть и откатить.</li><li><strong>Автоматизация</strong>: нет ручного «кликания в консоли AWS» — всё через <code>terraform apply</code> / <code>kubectl apply</code>.</li><li><strong>Peer review</strong>: изменение инфраструктуры проходит code review, как обычный код.</li>
+</ul>
+<strong>Главные инструменты:</strong>
+<ul>
+<li><strong>Terraform</strong> (HashiCorp) — мульти-облачный, декларативный, HCL-синтаксис. Самый популярный.</li><li><strong>Pulumi</strong> — то же самое, но на обычных языках (Python, TypeScript, Go, Java).</li><li><strong>Ansible</strong> — конфигурационный менеджер, императивный (плейбуки YAML).</li><li><strong>Kubernetes YAML</strong> — декларативное описание workload'ов.</li>
+</ul>
 <p>Пример Terraform (AWS RDS PostgreSQL):</p>
 <pre><code class="language-hcl">resource &quot;aws_db_instance&quot; &quot;main&quot; {
   identifier     = &quot;app-db&quot;
@@ -814,11 +803,10 @@ kubectl rollout status deployment/app
 </code></pre>
 <h3 id="22-terraform">22. Что такое Terraform</h3>
 <p><strong>Terraform</strong> — самый популярный инструмент <strong>Infrastructure as Code</strong>. Он позволяет описывать инфраструктуру в декларативном формате (HCL — HashiCorp Configuration Language) и <strong>автоматически</strong> создавать, изменять и удалять ресурсы в облаке.</p>
-<p><strong>Ключевые концепции:</strong>
-- <strong>Resource</strong> — описание одного облачного ресурса (инстанс, БД, S3-бакет, VPC).
-- <strong>State</strong> — файл (<code>.terraform</code> / remote state в S3), который хранит <strong>текущее состояние</strong> всех ресурсов. Terraform сравнивает state с желаемым состоянием (из <code>.tf</code>-файлов) и применяет диф.
-- <strong>Provider</strong> — плагин для конкретного облака (AWS, GCP, Azure, Kubernetes).
-- <strong>Module</strong> — переиспользуемый блок конфигурации.</p>
+<strong>Ключевые концепции:</strong>
+<ul>
+<li><strong>Resource</strong> — описание одного облачного ресурса (инстанс, БД, S3-бакет, VPC).</li><li><strong>State</strong> — файл (<code>.terraform</code> / remote state в S3), который хранит <strong>текущее состояние</strong> всех ресурсов. Terraform сравнивает state с желаемым состоянием (из <code>.tf</code>-файлов) и применяет диф.</li><li><strong>Provider</strong> — плагин для конкретного облака (AWS, GCP, Azure, Kubernetes).</li><li><strong>Module</strong> — переиспользуемый блок конфигурации.</li>
+</ul>
 <p><strong>Жизненный цикл:</strong></p>
 <pre><code class="language-bash">terraform init        # скачать провайдеры, инициализировать state
 terraform plan        # показать, что будет изменено (dry run)
@@ -842,10 +830,10 @@ resource &quot;aws_instance&quot; &quot;web&quot; {
 </code></pre>
 <p><strong>State management</strong> — критичная часть. В production state хранится <strong>в удалённом</strong> (S3 + DynamoDB locking или Terraform Cloud), чтобы несколько разработчиков могли работать параллельно.</p>
 <h3 id="23-kubernetes-deployment">23. Что такое Kubernetes Deployment</h3>
-<p><strong><code>Deployment</code></strong> — основной ресурс Kubernetes для управления <strong>stateless</strong> (без государственными) приложениями. Он управляет <strong>ReplicaSet</strong> (который управляет <strong>Pod'ами</strong>) и обеспечивает:
-- <strong>Желаемое количество реплик</strong> — если Pod падает, Deployment создаёт новый.
-- <strong>Rolling update</strong> — при изменении <code>spec</code> Deployment постепенно заменяет старые Pod'ы на новые.
-- <strong>Rollback</strong> — возможность откатиться на предыдущую ревизию.</p>
+<strong><code>Deployment</code></strong> — основной ресурс Kubernetes для управления <strong>stateless</strong> (без государственными) приложениями. Он управляет <strong>ReplicaSet</strong> (который управляет <strong>Pod'ами</strong>) и обеспечивает:
+<ul>
+<li><strong>Желаемое количество реплик</strong> — если Pod падает, Deployment создаёт новый.</li><li><strong>Rolling update</strong> — при изменении <code>spec</code> Deployment постепенно заменяет старые Pod'ы на новые.</li><li><strong>Rollback</strong> — возможность откатиться на предыдущую ревизию.</li>
+</ul>
 <p>Пример <code>deployment.yaml</code>:</p>
 <pre><code class="language-yaml">apiVersion: apps/v1
 kind: Deployment
@@ -893,21 +881,20 @@ spec:
           initialDelaySeconds: 15
           periodSeconds: 10
 </code></pre>
-<p><strong>Ключевые параметры:</strong>
-- <code>replicas</code> — сколько Pod'ов должно быть запущено.
-- <code>strategy.type</code> — <code>RollingUpdate</code> (по умолчанию) или <code>Recreate</code>.
-- <code>maxUnavailable</code> / <code>maxSurge</code> — управление темпом rolling update.
-- <code>readinessProbe</code> — когда Pod готов принимать трафик.
-- <code>livenessProbe</code> — когда Pod «не здоров» и нужно его перезапустить.</p>
+<strong>Ключевые параметры:</strong>
+<ul>
+<li><code>replicas</code> — сколько Pod'ов должно быть запущено.</li><li><code>strategy.type</code> — <code>RollingUpdate</code> (по умолчанию) или <code>Recreate</code>.</li><li><code>maxUnavailable</code> / <code>maxSurge</code> — управление темпом rolling update.</li><li><code>readinessProbe</code> — когда Pod готов принимать трафик.</li><li><code>livenessProbe</code> — когда Pod «не здоров» и нужно его перезапустить.</li>
+</ul>
 <h3 id="24-health-checks-kubernetes">24. Что такое Health Checks в Kubernetes</h3>
 <p><strong>Health Checks</strong> — механизмы, которые позволяют Kubernetes отслеживать <strong>состояние</strong> каждого контейнера в Pod. Есть два типа:</p>
-<p><strong><code>readinessProbe</code></strong> — отвечает на вопрос: «Готов ли контейнер <strong>принимать трафик</strong>?»
-- Если probe <strong>падает</strong> — Pod <strong>не получает</strong> трафик (выключается из Service), но <strong>не перезапускается</strong>.
-- Если probe <strong>проходит</strong> — Pod включается в балансировку.
-- Используются для <strong>Traffic routing</strong>.</p>
-<p><strong><code>livenessProbe</code></strong> — отвечает на вопрос: «Работает ли контейнер <strong>корректно</strong>?»
-- Если probe <strong>падает</strong> — контейнер <strong>перезапускается</strong> (Kubernetes убивает и создаёт новый).
-- Используется для <strong>восстановления</strong> зависших процессов.</p>
+<strong><code>readinessProbe</code></strong> — отвечает на вопрос: «Готов ли контейнер <strong>принимать трафик</strong>?»
+<ul>
+<li>Если probe <strong>падает</strong> — Pod <strong>не получает</strong> трафик (выключается из Service), но <strong>не перезапускается</strong>.</li><li>Если probe <strong>проходит</strong> — Pod включается в балансировку.</li><li>Используются для <strong>Traffic routing</strong>.</li>
+</ul>
+<strong><code>livenessProbe</code></strong> — отвечает на вопрос: «Работает ли контейнер <strong>корректно</strong>?»
+<ul>
+<li>Если probe <strong>падает</strong> — контейнер <strong>перезапускается</strong> (Kubernetes убивает и создаёт новый).</li><li>Используется для <strong>восстановления</strong> зависших процессов.</li>
+</ul>
 <p>Пример (Spring Boot Actuator):</p>
 <pre><code class="language-yaml">containers:
 - name: app
@@ -926,10 +913,10 @@ spec:
     periodSeconds: 10
     failureThreshold: 3
 </code></pre>
-<p><strong>Важно:</strong>
-- <strong>Не делите</strong> readiness и liveness на один endpoint: если приложение «не готово» (например, ещё не подключилось к БД), liveness не должен убивать Pod.
-- <code>initialDelaySeconds</code> — время на запуск JVM + Spring Boot (обычно 10–30 секунд).
-- <code>failureThreshold</code> — сколько раз probe может упасть до принятия действия.</p>
+<strong>Важно:</strong>
+<ul>
+<li><strong>Не делите</strong> readiness и liveness на один endpoint: если приложение «не готово» (например, ещё не подключилось к БД), liveness не должен убивать Pod.</li><li><code>initialDelaySeconds</code> — время на запуск JVM + Spring Boot (обычно 10–30 секунд).</li><li><code>failureThreshold</code> — сколько раз probe может упасть до принятия действия.</li>
+</ul>
 <h3 id="25-service-mesh">25. Что такое Service Mesh</h3>
 <p><strong>Service Mesh</strong> — это слой <strong>сетевой инфраструктуры</strong>, который <strong>проксирует</strong> весь межсервисный трафик (service-to-service) и предоставляет <strong>поперечные</strong> (cross-cutting) возможности, не требуя изменений в коде приложения:</p>
 <ul>
@@ -939,10 +926,10 @@ spec:
 <li><strong>Observability</strong> — автоматический трассировочный заголовок (trace propagation), метрики, логи.</li>
 <li><strong>Retry / Timeout</strong> — автоматические повторные попытки и таймауты на уровне сети.</li>
 </ul>
-<p><strong>Главные реализации:</strong>
-- <strong>Istio</strong> — самый популярный, богатый функционал, но тяжёлый (CNI + Envoy sidecar + control plane).
-- <strong>Linkerd</strong> — более лёгкий, нативный Kubernetes, меньше ресурсов.
-- <strong>Cilium</strong> — eBPF-based, может работать как Service Mesh и как CNI.</p>
+<strong>Главные реализации:</strong>
+<ul>
+<li><strong>Istio</strong> — самый популярный, богатый функционал, но тяжёлый (CNI + Envoy sidecar + control plane).</li><li><strong>Linkerd</strong> — более лёгкий, нативный Kubernetes, меньше ресурсов.</li><li><strong>Cilium</strong> — eBPF-based, может работать как Service Mesh и как CNI.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
     subgraph Pod1[Pod: Service A]
@@ -968,15 +955,14 @@ flowchart TB
     class ProxyB n3
 </pre>
 <p><strong>Как работает:</strong> каждый Pod получает <strong>sidecar-прокси</strong> (например, Envoy), который перехватывает весь исходящий и входящий трафик. Приложение не знает о его существовании. Control Plane (Pilot в Istio) раздаёт конфигурацию прокси.</p>
-<p><strong>Когда нужен:</strong>
-- Микросервисная архитектура с <strong>десятками</strong> сервисов.
-- Нужен <strong>mTLS</strong> на уровне инфраструктуры.
-- Нужен <strong>canary / traffic split</strong> без изменения кода.
-- Нужна <strong>наблюдаемость</strong> (distributed tracing) без instrumentации каждого сервиса.</p>
-<p><strong>Когда не нужен:</strong>
-- Мало сервисов (2–5).
-- Простая архитектура.
-- Уже есть достаточно observability через Micrometer / OpenTelemetry.</p>
+<strong>Когда нужен:</strong>
+<ul>
+<li>Микросервисная архитектура с <strong>десятками</strong> сервисов.</li><li>Нужен <strong>mTLS</strong> на уровне инфраструктуры.</li><li>Нужен <strong>canary / traffic split</strong> без изменения кода.</li><li>Нужна <strong>наблюдаемость</strong> (distributed tracing) без instrumentации каждого сервиса.</li>
+</ul>
+<strong>Когда не нужен:</strong>
+<ul>
+<li>Мало сервисов (2–5).</li><li>Простая архитектура.</li><li>Уже есть достаточно observability через Micrometer / OpenTelemetry.</li>
+</ul>
 <h3 id="26-opentelemetry">26. Что такое OpenTelemetry</h3>
 <p><strong>OpenTelemetry (OTel)</strong> — стандарт и набор инструментов для <strong>наблюдаемости</strong> (observability) распределённых систем. Он объединяет три столпа:</p>
 <ol>
@@ -1010,15 +996,14 @@ flowchart LR
     &lt;artifactId&gt;opentelemetry-exporter-otlp&lt;/artifactId&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p><strong>Ключевые преимущества:</strong>
-- <strong>Vendor-neutral</strong> — можно переключить backend (Jaeger → Datadog → Grafana Tempo) без изменения кода.
-- <strong>Автоинструментация</strong> — Spring, JDBC, HTTP клиент, gRPC трассируются автоматически.
-- <strong>Единый стандарт</strong> — traces, metrics и logs связаны через <strong>trace ID</strong>.</p>
-<p><strong>Практика:</strong>
-- Каждый запрос получает <strong>TraceID</strong>, который передаётся через HTTP-заголовки (<code>traceparent</code>).
-- Каждый сервис <strong>добавляет span</strong> в trace.
-- Metrics агрегируются и отправляются в <strong>Prometheus</strong> (или аналог).
-- Logs получают <strong>traceId</strong> в структурированном виде (JSON), что позволяет найти все логи конкретного запроса.</p>
+<strong>Ключевые преимущества:</strong>
+<ul>
+<li><strong>Vendor-neutral</strong> — можно переключить backend (Jaeger → Datadog → Grafana Tempo) без изменения кода.</li><li><strong>Автоинструментация</strong> — Spring, JDBC, HTTP клиент, gRPC трассируются автоматически.</li><li><strong>Единый стандарт</strong> — traces, metrics и logs связаны через <strong>trace ID</strong>.</li>
+</ul>
+<strong>Практика:</strong>
+<ul>
+<li>Каждый запрос получает <strong>TraceID</strong>, который передаётся через HTTP-заголовки (<code>traceparent</code>).</li><li>Каждый сервис <strong>добавляет span</strong> в trace.</li><li>Metrics агрегируются и отправляются в <strong>Prometheus</strong> (или аналог).</li><li>Logs получают <strong>traceId</strong> в структурированном виде (JSON), что позволяет найти все логи конкретного запроса.</li>
+</ul>
 <h3 id="27-cicd-pipeline-spring-boot">27. Как настроить CI/CD pipeline для Spring Boot приложения</h3>
 <p>Полный пример <strong>GitHub Actions workflow</strong> для Spring Boot приложения:</p>
 <pre><code class="language-yaml"># .github/workflows/ci-cd.yml
@@ -1123,12 +1108,10 @@ jobs:
       - name: Wait for rollout
         run: kubectl rollout status deployment/my-app -n production --timeout=300s
 </code></pre>
-<p><strong>Ключевые моменты:</strong>
-- <strong>Cache Maven-зависимости</strong> — ускоряет каждый билд в разы.
-- <strong>Job dependencies</strong> (<code>needs</code>) — docker не запускается, если тесты упали.
-- <strong>Conditional deploy</strong> (<code>if: github.ref == 'refs/heads/main'</code>) — деплой только с main.
-- <strong>SHA-based tagging</strong> — каждый образ уникален, откат = деплой предыдущего SHA.
-- <strong>Staging → Production</strong> — сначала staging, потом production (можно добавить ручной approval step).</p>
+<strong>Ключевые моменты:</strong>
+<ul>
+<li><strong>Cache Maven-зависимости</strong> — ускоряет каждый билд в разы.</li><li><strong>Job dependencies</strong> (<code>needs</code>) — docker не запускается, если тесты упали.</li><li><strong>Conditional deploy</strong> (<code>if: github.ref == 'refs/heads/main'</code>) — деплой только с main.</li><li><strong>SHA-based tagging</strong> — каждый образ уникален, откат = деплой предыдущего SHA.</li><li><strong>Staging → Production</strong> — сначала staging, потом production (можно добавить ручной approval step).</li>
+</ul>
 <hr />
 </main>
 </div>

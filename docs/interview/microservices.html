@@ -91,10 +91,10 @@ pre code.hljs{background:transparent;padding:0}
 <h3 id="5-circuit-breaker">5. Что такое паттерн Circuit Breaker</h3>
 <p>Circuit Breaker (предохранитель) — паттерн отказоустойчивости, который прекращает вызовы неисправного сервиса, чтобы не тратить ресурсы на заведомо неуспешные запросы и дать сбойному сервису время восстановиться. Предотвращает каскадные сбои в распределённой системе (когда один упавший сервис тянет за собой цепочку зависимых).</p>
 <h3 id="6-circuit-breaker">6. Как работает Circuit Breaker и какие у него состояния</h3>
-<p>У Circuit Breaker три основных состояния:
-- <strong>Closed</strong> (закрытый) — запросы проходят к сервису; если доля ошибок превышает порог (например, 50% за 10 запросов), предохранитель срабатывает.
-- <strong>Open</strong> (открытый) — запросы немедленно отклоняются без вызова сервиса (fail fast — быстрая ошибка); по истечении таймаута происходит переход в Half-Open.
-- <strong>Half-Open</strong> (полуоткрытый) — пропускается ограниченное число пробных запросов (например, 5); при успехе возврат в Closed, при сбое — снова в Open.</p>
+У Circuit Breaker три основных состояния:
+<ul>
+<li><strong>Closed</strong> (закрытый) — запросы проходят к сервису; если доля ошибок превышает порог (например, 50% за 10 запросов), предохранитель срабатывает.</li><li><strong>Open</strong> (открытый) — запросы немедленно отклоняются без вызова сервиса (fail fast — быстрая ошибка); по истечении таймаута происходит переход в Half-Open.</li><li><strong>Half-Open</strong> (полуоткрытый) — пропускается ограниченное число пробных запросов (например, 5); при успехе возврат в Closed, при сбое — снова в Open.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 stateDiagram-v2
     [*] --&gt; Closed
@@ -355,13 +355,14 @@ throw new ServiceException(&quot;Все попытки исчерпаны&quot;)
 <p>Strangler Fig — постепенная миграция монолита на микросервисы. Новая функциональность реализуется в микросервисах, а фасад (например, API Gateway) постепенно перенаправляет трафик от старых частей монолита к новым. Монолит со временем «удушается», и его функции полностью заменяются сервисами. Позволяет избежать рискованного «big-bang» переписывания.</p>
 <h3 id="25">25. Как тестировать микросервисы</h3>
 <p>Пирамида тестов: чем ниже уровень — тем быстрее и дешевле тест, тем больше их должно быть; чем выше — тем медленнее и дороже, тем меньше.</p>
-<p><strong>1. Модульные тесты (Unit) — Mockito / JUnit 5:</strong>
-- Бизнес-логика в изоляции: все зависимости (репозитории, клиенты других сервисов, Kafka producer) — моки.
-- Быстрые (&lt; 100 мс), покрывают граничные случаи: null, пустые списки, исключения.
-- Основная масса тестов — 80%+ бизнес-логики.</p>
-<p><strong>2. Интеграционные тесты — Spring Boot Test + Testcontainers:</strong>
-- <strong>Testcontainers</strong> — реальная инфраструктура в Docker-контейнерах прямо из тестов: PostgreSQL, Kafka, Redis, RabbitMQ. <strong>Не H2, не MockBean</strong> — реальное поведение.
-- <code>@ServiceConnection</code> (Spring Boot 3.1+) — Testcontainers сам подключает к Spring Bean.</p>
+<strong>1. Модульные тесты (Unit) — Mockito / JUnit 5:</strong>
+<ul>
+<li>Бизнес-логика в изоляции: все зависимости (репозитории, клиенты других сервисов, Kafka producer) — моки.</li><li>Быстрые (&lt; 100 мс), покрывают граничные случаи: null, пустые списки, исключения.</li><li>Основная масса тестов — 80%+ бизнес-логики.</li>
+</ul>
+<strong>2. Интеграционные тесты — Spring Boot Test + Testcontainers:</strong>
+<ul>
+<li><strong>Testcontainers</strong> — реальная инфраструктура в Docker-контейнерах прямо из тестов: PostgreSQL, Kafka, Redis, RabbitMQ. <strong>Не H2, не MockBean</strong> — реальное поведение.</li><li><code>@ServiceConnection</code> (Spring Boot 3.1+) — Testcontainers сам подключает к Spring Bean.</li>
+</ul>
 <pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
 class OrderIntegrationTest {
     @Testcontainers
@@ -385,11 +386,10 @@ class OrderIntegrationTest {
 <li><strong>Почему не H2:</strong> другой SQL-диалект (нет <code>JSONB</code>, <code>RETURNING</code>, <code>CONCURRENTLY</code>), разные ограничения — тесты проходят локально, но падают в проде на PostgreSQL. Testcontainers с реальным PostgreSQL исключает эту категорию багов.</li>
 <li>Kafka: <code>kafka:3.x</code> + реальные producer/consumer; Redis: <code>redis:7</code>.</li>
 </ul>
-<p><strong>3. Контрактные тесты — Pact (Consumer-Driven Contract Testing):</strong>
-- Потребитель (consumer) сервиса A описывает ожидаемый контракт от сервиса B → <strong>Pact-файл</strong> (JSON-описание).
-- Провайдер (provider) сервиса B на CI проверяет, что его API <strong>соответствует</strong> всем Pact-файлам потребителей.
-- <strong>Pact Broker</strong> — хранилище: consumer публикует, provider проверяет перед релизом.
-- Ключевое отличие от интеграционного: pact ловит <strong>несовместимость контракта между командами</strong> — если B изменил формат ответа, A узнаёт до деплоя, а не в проде.</p>
+<strong>3. Контрактные тесты — Pact (Consumer-Driven Contract Testing):</strong>
+<ul>
+<li>Потребитель (consumer) сервиса A описывает ожидаемый контракт от сервиса B → <strong>Pact-файл</strong> (JSON-описание).</li><li>Провайдер (provider) сервиса B на CI проверяет, что его API <strong>соответствует</strong> всем Pact-файлам потребителей.</li><li><strong>Pact Broker</strong> — хранилище: consumer публикует, provider проверяет перед релизом.</li><li>Ключевое отличие от интеграционного: pact ловит <strong>несовместимость контракта между командами</strong> — если B изменил формат ответа, A узнаёт до деплоя, а не в проде.</li>
+</ul>
 <pre><code class="language-java">@Provider(&quot;OrderService&quot;)
 @PactBroker(&quot;https://pact.example.com&quot;)
 class OrderProviderTests {
@@ -402,40 +402,39 @@ class OrderProviderTests {
 <ul>
 <li>В связке с Testcontainers: pact provider поднимает реальную БД, не только REST-контракт.</li>
 </ul>
-<p><strong>4. Компонентные тесты:</strong>
-- Один микросервис + mock зависимостей (WireMock для HTTP, mock Kafka consumer).
-- Cucumber/Gherkin для бизнес-сценариев: «Если клиент оплачивает заказ, то...».</p>
-<p><strong>5. End-to-End (E2E):</strong>
-- Полный путь: клиент → API Gateway → 4–5 сервисов → БД → ответ.
-- Самый медленный и хрупкий слой; 20–30 тестов на весь проект.
-- Docker Compose / Testcontainers поднимают полную среду: 5 сервисов + Kafka + PostgreSQL + Redis.</p>
-<p><strong>6. Хаос-тестирование (Chaos Engineering):</strong>
-- Chaos Monkey / Chaos Mesh (Kubernetes) — убийство контейнеров, задержка сети, убитие дисков.
-- <strong>GameDay</strong> — регулярные сессии: планово убивают сервис, смотрят мониторинг (SLO, error budget), документируют поведение.</p>
-<p><strong>Trade-offs:</strong>
-- Unit — быстрые, но не ловят проблемы интеграции.
-- Testcontainers — реальная БД, но медленнее моков (контейнер стартует 5–15 с).
-- Pact — ловит неловкие контракты, но требует Pact Broker (ещё один компонент инфраструктуры).
-- E2E — самый ценный, но самый хрупкий: падает на любой временный сбой.</p>
-<p><strong>Best Practice:</strong>
-- Пирамида: 70% unit + 20% интеграционные (Testcontainers) + 5% pact + 5% E2E.
-- Никогда не H2 в интеграционных — только реальный PostgreSQL через Testcontainers.
-- Pact между командами с отдельным API-контрактом — обязателен.
-- CI запускает все уровни параллельно (unit → интеграционные → pact → E2E последовательно).
-- Хаос-тесты — раз в месяц/квартал в стабильной среде (не в проде, кроме Chaos Monkey).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «H2 можно для интеграционных?» — нет: другой SQL-диалект, другой движок, другие ограничения.
-- «Pact vs интеграционный тест?» — pact проверяет совместимость контракта между командами, интеграционный — работоспособность сервиса со своей БД/queue.
-- «Testcontainers vs Docker Compose в тестах?» — Testcontainers управляет контейнером из Java-кода (поднять → тестировать → закрыть), Compose — статическая конфигурация.</p>
+<strong>4. Компонентные тесты:</strong>
+<ul>
+<li>Один микросервис + mock зависимостей (WireMock для HTTP, mock Kafka consumer).</li><li>Cucumber/Gherkin для бизнес-сценариев: «Если клиент оплачивает заказ, то...».</li>
+</ul>
+<strong>5. End-to-End (E2E):</strong>
+<ul>
+<li>Полный путь: клиент → API Gateway → 4–5 сервисов → БД → ответ.</li><li>Самый медленный и хрупкий слой; 20–30 тестов на весь проект.</li><li>Docker Compose / Testcontainers поднимают полную среду: 5 сервисов + Kafka + PostgreSQL + Redis.</li>
+</ul>
+<strong>6. Хаос-тестирование (Chaos Engineering):</strong>
+<ul>
+<li>Chaos Monkey / Chaos Mesh (Kubernetes) — убийство контейнеров, задержка сети, убитие дисков.</li><li><strong>GameDay</strong> — регулярные сессии: планово убивают сервис, смотрят мониторинг (SLO, error budget), документируют поведение.</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li>Unit — быстрые, но не ловят проблемы интеграции.</li><li>Testcontainers — реальная БД, но медленнее моков (контейнер стартует 5–15 с).</li><li>Pact — ловит неловкие контракты, но требует Pact Broker (ещё один компонент инфраструктуры).</li><li>E2E — самый ценный, но самый хрупкий: падает на любой временный сбой.</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>Пирамида: 70% unit + 20% интеграционные (Testcontainers) + 5% pact + 5% E2E.</li><li>Никогда не H2 в интеграционных — только реальный PostgreSQL через Testcontainers.</li><li>Pact между командами с отдельным API-контрактом — обязателен.</li><li>CI запускает все уровни параллельно (unit → интеграционные → pact → E2E последовательно).</li><li>Хаос-тесты — раз в месяц/квартал в стабильной среде (не в проде, кроме Chaos Monkey).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«H2 можно для интеграционных?» — нет: другой SQL-диалект, другой движок, другие ограничения.</li><li>«Pact vs интеграционный тест?» — pact проверяет совместимость контракта между командами, интеграционный — работоспособность сервиса со своей БД/queue.</li><li>«Testcontainers vs Docker Compose в тестах?» — Testcontainers управляет контейнером из Java-кода (поднять → тестировать → закрыть), Compose — статическая конфигурация.</li>
+</ul>
 <h3 id="26">26. Какие инструменты используются для оркестрации микросервисов</h3>
 <p>Основной инструмент — Kubernetes: автоматизирует развёртывание, масштабирование, self-healing и управление контейнерами. Также используются Docker Swarm (проще, встроен в Docker), HashiCorp Nomad (лёгкий оркестратор), Apache Mesos/Marathon. Для управления развёртываниями и пайплайнами в Kubernetes применяют Argo CD/Argo Workflows, Helm, а для локальной разработки — Tye, Telepresence, Skaffold.</p>
 <h3 id="27-ddd-bounded-contexts-context-mapping">27. DDD стратегически: Bounded Contexts, Context Mapping</h3>
 <p><strong>Bounded Context</strong> (ограниченный контекст) — граница, внутри которой доменная модель имеет однозначное определение. Вне этой границы то же слово может означать другое.</p>
 <p><strong>Пример</strong>: «Заказ» в контексте E-Commerce — это корзина + оплата + доставка. В контексте Бухгалтерия — это проводка + налоги + отчётность. Одна и та же сущность, но разные модели.</p>
-<p><strong>Почему Bounded Contexts важны:</strong>
-- Микросервис ≈ Bounded Context (не всегда, но часто).
-- Границы контекстов определяют границы сервисов.
-- Интеграция между контекстами — через Context Mapping.</p>
+<strong>Почему Bounded Contexts важны:</strong>
+<ul>
+<li>Микросервис ≈ Bounded Context (не всегда, но часто).</li><li>Границы контекстов определяют границы сервисов.</li><li>Интеграция между контекстами — через Context Mapping.</li>
+</ul>
 <p><strong>Context Mapping</strong> — паттерны взаимодействия между контекстами:</p>
 <table>
 <thead>
@@ -493,21 +492,20 @@ class OrderProviderTests {
 <ol>
 <li><strong>Event Storming</strong> (буря событий): наклеить события на стену, сгруппировать по смыслу → каждая группа = потенциальный контекст.</li><li><strong>Ubiquitous Language</strong> (универсальный язык — общий словарь домена): где один термин имеет разные определения → граница контекста.</li><li><strong>Доменные правила</strong>: где правила меняются → граница контекста.</li>
 </ol>
-<p><strong>В микросервисах:</strong>
-- Один сервис = один контекст (ideally — в идеале).
-- API Gateway = Shared Kernel или Open Host Service.
-- Event Bus (Kafka) = Published Language (события в общем формате).
-- ACL = adapter (например, Spring Integration, MapStruct).</p>
-<p><strong>Типовые ошибки:</strong>
-- Один сервис = весь домен (God Service) → нет границ.
-- Shared Kernel между 5+ сервисами → каждое изменение ломает всех.
-- Нет ACL → legacy-модель «протекла» в новый сервис.</p>
+<strong>В микросервисах:</strong>
+<ul>
+<li>Один сервис = один контекст (ideally — в идеале).</li><li>API Gateway = Shared Kernel или Open Host Service.</li><li>Event Bus (Kafka) = Published Language (события в общем формате).</li><li>ACL = adapter (например, Spring Integration, MapStruct).</li>
+</ul>
+<strong>Типовые ошибки:</strong>
+<ul>
+<li>Один сервис = весь домен (God Service) → нет границ.</li><li>Shared Kernel между 5+ сервисами → каждое изменение ломает всех.</li><li>Нет ACL → legacy-модель «протекла» в новый сервис.</li>
+</ul>
 <h3 id="28-distributed-locks-rediszookeeperetcd-fencing-tokens">28. Distributed locks: Redis/ZooKeeper/etcd, алгоритмы, fencing tokens</h3>
 <p>Distributed lock (распределённый замок) — механизм взаимного исключения (mutual exclusion, гарантия что одновременно одну критическую секцию выполняет только один процесс) между разными нодами — сервисами, репликами, инстансами приложения на разных машинах.</p>
-<p>Зачем:
-- Единственный процесс выполняет критическую операцию (пересчёт инвентаря, перевод денег) — параллельные запуска не должны дублировать действие.
-- Выбор лидера (leader election, определение единственного «главного» узла в кластере).
-- Одноразовая обработка события (idempotency, идемпотентность — повторная доставка не должна дублировать эффект).</p>
+Зачем:
+<ul>
+<li>Единственный процесс выполняет критическую операцию (пересчёт инвентаря, перевод денег) — параллельные запуска не должны дублировать действие.</li><li>Выбор лидера (leader election, определение единственного «главного» узла в кластере).</li><li>Одноразовая обработка события (idempotency, идемпотентность — повторная доставка не должна дублировать эффект).</li>
+</ul>
 <p>Реализации:</p>
 <ol>
 <li>Redis (SET NX + TTL):</li>
@@ -528,10 +526,10 @@ redis.execute(script, List.of(lockKey), requestId);
 <li>Плюс: простота, скорость (одна сетевая операция).</li>
 <li>Минус: нет fencing (см. ниже) — если владелец завис (GC pause), замок «завис» вместе с ним до истечения TTL, и другие участники могут одновременно оказаться в критической секции.</li>
 </ul>
-<p>1a. Redis (через <strong>Redisson</strong> — стандарт де-факто в Java-проектах):
-- Вместо ручного написания Lua-скриптов — библиотека <strong>Redisson</strong> (<code>redisson:redisson</code>) даёт готовый <code>RLock</code> с правильным Lua-вызовом (SET NX + EXPIRE атомарно), retry-логикой и поддержкой reentrance (реентерантность — тот же поток может взять замок несколько раз).
-- <strong>Watchdog</strong>: если <code>lock.lock()</code> вызван без явного TTL, Redisson по умолчанию ставит TTL = 30 с и запускает фоновый <strong>Watchdog</strong>-таймер: каждые 10 с (1/3 от TTL) продлевает TTL, <strong>пока у владельца есть связь с Redis</strong>. Если владелец умер / завис, таймер не продлевает → TTL истекает → замок освобождается автоматически.
-- Если нужен фиксированный TTL (без автопродления) — <code>lock.lock(30, TimeUnit.SECONDS)</code>.</p>
+1a. Redis (через <strong>Redisson</strong> — стандарт де-факто в Java-проектах):
+<ul>
+<li>Вместо ручного написания Lua-скриптов — библиотека <strong>Redisson</strong> (<code>redisson:redisson</code>) даёт готовый <code>RLock</code> с правильным Lua-вызовом (SET NX + EXPIRE атомарно), retry-логикой и поддержкой reentrance (реентерантность — тот же поток может взять замок несколько раз).</li><li><strong>Watchdog</strong>: если <code>lock.lock()</code> вызван без явного TTL, Redisson по умолчанию ставит TTL = 30 с и запускает фоновый <strong>Watchdog</strong>-таймер: каждые 10 с (1/3 от TTL) продлевает TTL, <strong>пока у владельца есть связь с Redis</strong>. Если владелец умер / завис, таймер не продлевает → TTL истекает → замок освобождается автоматически.</li><li>Если нужен фиксированный TTL (без автопродления) — <code>lock.lock(30, TimeUnit.SECONDS)</code>.</li>
+</ul>
 <pre><code class="language-java">@Autowired RedissonClient redissonClient;
 
 RLock lock = redissonClient.getLock(&quot;lock:inventory:recompute&quot;);
@@ -588,9 +586,10 @@ watchChan := client.Watch(ctx, &quot;/locks/&quot;)
 <li>Плюс: Lease (TTL), Watch (подписка на изменения — основа leader election), Raft-консенсус гарантирует consistency.</li>
 <li>Минус: etcd — отдельная инфраструктура.</li>
 </ul>
-<p>Fencing token (защитный токен):
-- Проблема: владелец завис (GC pause, network partition, сетевой разрыв) → не освободил замок → по истечении TTL другие получили замок → два узла одновременно в критической секции.
-- Решение: монотонно возрастающий token (timestamp или счётчик). Ресурс (БД, файловая система) отклоняет операции со старым token — даже «зависший» узел, вернувшись, не сможет выполнить операцию: его token устарел.</p>
+Fencing token (защитный токен):
+<ul>
+<li>Проблема: владелец завис (GC pause, network partition, сетевой разрыв) → не освободил замок → по истечении TTL другие получили замок → два узла одновременно в критической секции.</li><li>Решение: монотонно возрастающий token (timestamp или счётчик). Ресурс (БД, файловая система) отклоняет операции со старым token — даже «зависший» узел, вернувшись, не сможет выполнить операцию: его token устарел.</li>
+</ul>
 <pre><code class="language-java">// Поставить замок с token:
 long token = System.currentTimeMillis(); // или atomic counter
 redis.opsForValue().set(&quot;lock:inventory&quot;, token + &quot;:&quot; + requestId, Duration.ofSeconds(30));
@@ -599,20 +598,24 @@ redis.opsForValue().set(&quot;lock:inventory&quot;, token + &quot;:&quot; + requ
 // UPDATE inventory SET version = :token WHERE version &lt; :token;
 // Если затронуто 0 строк → token устарел → операция отклонена.
 </code></pre>
-<p>Сравнение:
-| | Redis | ZooKeeper | etcd |
-|---|---|---|---|
-| Скорость | Высокая | Средняя | Средняя |
-| Consistency (консистентность) | AP (eventual) | CP (ZAB) | CP (Raft) |
-| Ephemeral (автоосвобождение) | Нет (только TTL) | Да | Да (Lease) |
-| Fencing (защитный токен) | Нет (вручную) | Да (zxid) | Да (revision) |
-| Инфраструктура | Простая | Сложная | Сложная |
-| Основное использование | Rate limiting, idempotency | Leader election, distributed lock | Leader election, config |</p>
-<p>Best practice:
-- Redis — для простых замков (rate limiting, idempotency).
-- ZooKeeper/etcd — для leader election и критичных замков (с fencing).
-- Всегда использовать TTL — замок не должен висеть вечно.
-- Fencing token — для критичных операций (деньги, инвентарь).</p>
+Сравнение:
+<table>
+<thead>
+<tr><th></th><th>Redis</th><th>ZooKeeper</th><th>etcd</th></tr>
+</thead>
+<tbody>
+<tr><td>Скорость</td><td>Высокая</td><td>Средняя</td><td>Средняя</td></tr>
+<tr><td>Consistency (консистентность)</td><td>AP (eventual)</td><td>CP (ZAB)</td><td>CP (Raft)</td></tr>
+<tr><td>Ephemeral (автоосвобождение)</td><td>Нет (только TTL)</td><td>Да</td><td>Да (Lease)</td></tr>
+<tr><td>Fencing (защитный токен)</td><td>Нет (вручную)</td><td>Да (zxid)</td><td>Да (revision)</td></tr>
+<tr><td>Инфраструктура</td><td>Простая</td><td>Сложная</td><td>Сложная</td></tr>
+<tr><td>Основное использование</td><td>Rate limiting, idempotency</td><td>Leader election, distributed lock</td><td>Leader election, config</td></tr>
+</tbody>
+</table>
+Best practice:
+<ul>
+<li>Redis — для простых замков (rate limiting, idempotency).</li><li>ZooKeeper/etcd — для leader election и критичных замков (с fencing).</li><li>Всегда использовать TTL — замок не должен висеть вечно.</li><li>Fencing token — для критичных операций (деньги, инвентарь).</li>
+</ul>
 <h3 id="29-api-composition-pattern">29. API Composition pattern</h3>
 <p>API Composition (составление API) — паттерн, при котором один API-запрос собирает данные из нескольких микросервисов и возвращает единый ответ. Клиент получает один запрос вместо N.</p>
 <p>Проблема: клиент (браузер, мобильное приложение) делает N запросов к N сервисам → N round-trips (сетевых обращений туда-обратно) — медленно, сложно на клиенте (нужно самостоятельно собирать ответ из N отдельных JSON).</p>
@@ -643,11 +646,10 @@ public Mono&lt;OrderCompositeDto&gt; getOrder(@PathVariable Long id) {
     ));
 }
 </code></pre>
-<p><strong>Альтернатива: GraphQL</strong> (<code>graphql-java</code> или <code>spring-graphql</code>):
-- Клиент сам определяет форму ответа: один запрос на <code>/graphql</code> с query по нужным полям → BFF (GraphQL Server) вызывает N микросервисов параллельно.
-- <strong>DataLoader</strong> (из <code>graphql-java</code>) — батчинг (batching) и кэширование N+1 на уровне графа: если 100 запросов к <code>order.items</code>, DataLoader собирает их в один <code>items?orderIds=1,2,...,100</code>.
-- Плюс: гибкость (клиент берёт только нужные поля), N+1 решается <strong>DataLoader</strong>, одна точка входа (BFF не нужен как отдельный сервис — GraphQL-сервер и есть BFF).
-- Минус: N+1 на уровне <strong>графового запроса</strong> — один <code>order</code> → <code>items</code> → <code>product</code> → <code>reviews</code> = 3 отдельных HTTP-вызова (нужен DataLoader + batch endpoint в каждом сервисе); кэш-стратегия сложнее (cache invalidation на поле, не на endpoint); introspection (автоматическое описание схемы) — риск утечки API.</p>
+<strong>Альтернатива: GraphQL</strong> (<code>graphql-java</code> или <code>spring-graphql</code>):
+<ul>
+<li>Клиент сам определяет форму ответа: один запрос на <code>/graphql</code> с query по нужным полям → BFF (GraphQL Server) вызывает N микросервисов параллельно.</li><li><strong>DataLoader</strong> (из <code>graphql-java</code>) — батчинг (batching) и кэширование N+1 на уровне графа: если 100 запросов к <code>order.items</code>, DataLoader собирает их в один <code>items?orderIds=1,2,...,100</code>.</li><li>Плюс: гибкость (клиент берёт только нужные поля), N+1 решается <strong>DataLoader</strong>, одна точка входа (BFF не нужен как отдельный сервис — GraphQL-сервер и есть BFF).</li><li>Минус: N+1 на уровне <strong>графового запроса</strong> — один <code>order</code> → <code>items</code> → <code>product</code> → <code>reviews</code> = 3 отдельных HTTP-вызова (нужен DataLoader + batch endpoint в каждом сервисе); кэш-стратегия сложнее (cache invalidation на поле, не на endpoint); introspection (автоматическое описание схемы) — риск утечки API.</li>
+</ul>
 <pre><code class="language-java">@GraphQLResolver
 public class OrderDataLoader {
     // DataLoader — батчинг N+1
@@ -657,32 +659,29 @@ public class OrderDataLoader {
     }
 }
 </code></pre>
-<p>Когда BFF, когда API Gateway:
-- API Gateway — маршрутизация, auth, rate limiting; не знает о бизнес-логике, не знает о форме ответа.
-- BFF — составление данных, адаптация под конкретный клиент (веб, мобильное, TV); ответ оптимизирован под нужды конкретного клиента.
-- Один BFF на каждый тип клиента (веб-BFF, mobile-BFF) — чтобы не превращать в «белый дом для всех» (God Service).</p>
-<p><strong>Trade-offs:</strong>
-- BFF (реактивный) — полный контроль над формой ответа, но каждая новая форма = новый BFF-метод.
-- GraphQL — гибкость на стороне клиента, но N+1 на уровне графа (нужен DataLoader), сложнее кэширование, introspection — риск утечки.
-- Последовательные вызовы → N × latency (медленно); параллельные → max(latency) (быстро).
-- Один общий BFF на всех клиентов → God Service; отдельный BFF на каждый клиент → больше кода, но изоляция.</p>
-<p><strong>Best Practice:</strong>
-- Web/Mobile — один BFF на каждый тип клиента (веб-BFF, mobile-BFF).
-- Параллельные вызовы через Reactor (<code>Mono.zip</code> / <code>Flux.flatMap</code>) или CompletableFuture.
-- Graceful degradation: если один сервис упал → вернуть часть данных + пометка об ошибке, не 500.
-- Для сложных графовых зависимостей (N+1) — GraphQL + DataLoader.
-- Батчинг (batching) в микросервисах: <code>items?orderIds=1,2,3</code> — один запрос на N записей.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «BFF vs API Gateway?» — Gateway = маршрутизация + auth + rate limiting (не знает про бизнес-логику), BFF = составление данных (знает про форму ответа).
-- «GraphQL N+1?» — решается <strong>DataLoader</strong> (батчинг) + batch endpoint в каждом микросервисе.
-- «Почему не один BFF на всех?» — God Service: каждая новая форма ответа затрагивает всех.</p>
+Когда BFF, когда API Gateway:
+<ul>
+<li>API Gateway — маршрутизация, auth, rate limiting; не знает о бизнес-логике, не знает о форме ответа.</li><li>BFF — составление данных, адаптация под конкретный клиент (веб, мобильное, TV); ответ оптимизирован под нужды конкретного клиента.</li><li>Один BFF на каждый тип клиента (веб-BFF, mobile-BFF) — чтобы не превращать в «белый дом для всех» (God Service).</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li>BFF (реактивный) — полный контроль над формой ответа, но каждая новая форма = новый BFF-метод.</li><li>GraphQL — гибкость на стороне клиента, но N+1 на уровне графа (нужен DataLoader), сложнее кэширование, introspection — риск утечки.</li><li>Последовательные вызовы → N × latency (медленно); параллельные → max(latency) (быстро).</li><li>Один общий BFF на всех клиентов → God Service; отдельный BFF на каждый клиент → больше кода, но изоляция.</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>Web/Mobile — один BFF на каждый тип клиента (веб-BFF, mobile-BFF).</li><li>Параллельные вызовы через Reactor (<code>Mono.zip</code> / <code>Flux.flatMap</code>) или CompletableFuture.</li><li>Graceful degradation: если один сервис упал → вернуть часть данных + пометка об ошибке, не 500.</li><li>Для сложных графовых зависимостей (N+1) — GraphQL + DataLoader.</li><li>Батчинг (batching) в микросервисах: <code>items?orderIds=1,2,3</code> — один запрос на N записей.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«BFF vs API Gateway?» — Gateway = маршрутизация + auth + rate limiting (не знает про бизнес-логику), BFF = составление данных (знает про форму ответа).</li><li>«GraphQL N+1?» — решается <strong>DataLoader</strong> (батчинг) + batch endpoint в каждом микросервисе.</li><li>«Почему не один BFF на всех?» — God Service: каждая новая форма ответа затрагивает всех.</li>
+</ul>
 <h3 id="30-materialized-views-cqrs">30. Materialized views для CQRS</h3>
 <p>CQRS (Command Query Responsibility Segregation, разделение команд и запросов) — паттерн, при котором write-модель (на которую пишут команды: создание, изменение, удаление) и read-модель (на которую читают запросы) — разные схемы данных, оптимизированные под свои задачи.</p>
 <p>Materialized view (материализованный вид) — предвычисленная таблица: результат сложного запроса (JOIN, GROUP BY) хранится как физическая таблица, обновляется асинхронно при изменении исходных данных.</p>
-<p>Зачем в CQRS:
-- Write модель: нормализованная (3NF — третья нормальная форма, минимальное дублирование; транзакции, инварианты домена).
-- Read модель: денормализованная (оптимизирована под скорость чтения, материализованные виды).
-- Обновление read модели: асинхронно — через события (Kafka) или outbox (построенный как очередь событий).</p>
+Зачем в CQRS:
+<ul>
+<li>Write модель: нормализованная (3NF — третья нормальная форма, минимальное дублирование; транзакции, инварианты домена).</li><li>Read модель: денормализованная (оптимизирована под скорость чтения, материализованные виды).</li><li>Обновление read модели: асинхронно — через события (Kafka) или outbox (построенный как очередь событий).</li>
+</ul>
 <p>Пример:</p>
 <pre><code class="language-sql">-- Write модель (нормализованная):
 -- orders (id, user_id, status, created_at)
@@ -707,10 +706,10 @@ GROUP BY o.id, o.user_id, o.status, o.created_at, p.category;
 -- Обновление (асинхронно):
 REFRESH MATERIALIZED VIEW CONCURRENTLY order_summary;
 </code></pre>
-<p>В PostgreSQL:
-- <code>CREATE MATERIALIZED VIEW</code> — создаёт предвычисленную таблицу.
-- <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> — обновляет без блокировки чтения (нужен уникальный индекс); обычный REFRESH блокирует чтение.
-- Автоматическое обновление: триггеры или расширение (pg_materialized_view), либо app-level (outbox + Kafka).</p>
+В PostgreSQL:
+<ul>
+<li><code>CREATE MATERIALIZED VIEW</code> — создаёт предвычисленную таблицу.</li><li><code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> — обновляет без блокировки чтения (нужен уникальный индекс); обычный REFRESH блокирует чтение.</li><li>Автоматическое обновление: триггеры или расширение (pg_materialized_view), либо app-level (outbox + Kafka).</li>
+</ul>
 <p>В Spring Boot:</p>
 <pre><code class="language-java">// Outbox pattern: при изменении orders → событие в outbox → Kafka → consumer обновляет materialized view
 @Service
@@ -728,84 +727,95 @@ public void onOrderCreated(OrderCreatedEvent event) {
     orderSummaryView.refresh(event.getOrderId()); // обновить materialized view
 }
 </code></pre>
-<p>Проблемы:
-- Consistency (консистентность): materialized view не всегда актуален — есть lag (задержка) между write и read; это eventual consistency (консистентность «в конечном счёте»).
-- Обновление: REFRESH может быть долгим на больших данных; CONCURRENTLY помогает, но не мгновенно.
-- Хранение: materialized view занимает место в БД — дублирование данных.</p>
-<p>Когда materialized views, когда denormalization (денормализация — намеренное дублирование полей):
-- Materialized views — PostgreSQL (встроенная поддержка), сложные запросы (JOIN, GROUP BY).
-- Denormalization — MySQL (нет MV), простые запросы (достаточно добавить колонку в основную таблицу).</p>
-<p><strong>Trade-offs:</strong>
-- MV — быстрый read (предвычислено), но есть lag между write и read (eventual consistency).
-- REFRESH CONCURRENTLY — не блокирует чтение, но требует уникальный индекс; обычный REFRESH блокирует.
-- MV дублирует данные (занимает место) — при 100 GB write-таблиц read-вид может быть 50 GB.
-- Denormalization — проще (одна таблица), но нет «истории» (нельзя откатить агрегацию).</p>
-<p><strong>Best Practice:</strong>
-- CQRS + Outbox: write → outbox → Kafka → consumer обновляет MV (асинхронно).
-- REFRESH CONCURRENTLY — с уникальным индексом на ключевом поле.
-- Lag &lt; 1 с — для 99% use-case; если бизнес требует «сразу» — не MV, а денормализация + синхронное обновление.
-- Мониторить lag (timestamp на write-модели vs read-вид) — алерт при &gt; 10 с.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «REFRESH блокирует чтение?» — обычный REFRESH — да; CONCURRENTLY — нет (нужен уникальный индекс).
-- «Lag между write и read?» — через Outbox + Kafka — ~0.5–2 с; через триггеры — &lt; 100 мс (но блокирует write).</p>
+Проблемы:
+<ul>
+<li>Consistency (консистентность): materialized view не всегда актуален — есть lag (задержка) между write и read; это eventual consistency (консистентность «в конечном счёте»).</li><li>Обновление: REFRESH может быть долгим на больших данных; CONCURRENTLY помогает, но не мгновенно.</li><li>Хранение: materialized view занимает место в БД — дублирование данных.</li>
+</ul>
+Когда materialized views, когда denormalization (денормализация — намеренное дублирование полей):
+<ul>
+<li>Materialized views — PostgreSQL (встроенная поддержка), сложные запросы (JOIN, GROUP BY).</li><li>Denormalization — MySQL (нет MV), простые запросы (достаточно добавить колонку в основную таблицу).</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li>MV — быстрый read (предвычислено), но есть lag между write и read (eventual consistency).</li><li>REFRESH CONCURRENTLY — не блокирует чтение, но требует уникальный индекс; обычный REFRESH блокирует.</li><li>MV дублирует данные (занимает место) — при 100 GB write-таблиц read-вид может быть 50 GB.</li><li>Denormalization — проще (одна таблица), но нет «истории» (нельзя откатить агрегацию).</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>CQRS + Outbox: write → outbox → Kafka → consumer обновляет MV (асинхронно).</li><li>REFRESH CONCURRENTLY — с уникальным индексом на ключевом поле.</li><li>Lag &lt; 1 с — для 99% use-case; если бизнес требует «сразу» — не MV, а денормализация + синхронное обновление.</li><li>Мониторить lag (timestamp на write-модели vs read-вид) — алерт при &gt; 10 с.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«REFRESH блокирует чтение?» — обычный REFRESH — да; CONCURRENTLY — нет (нужен уникальный индекс).</li><li>«Lag между write и read?» — через Outbox + Kafka — ~0.5–2 с; через триггеры — &lt; 100 мс (но блокирует write).</li>
+</ul>
 <h3 id="31-eventual-consistency-vs-causal-consistency-crdt">31. Eventual consistency vs causal consistency, CRDT</h3>
 <p>Eventual consistency (консистентность «в конечном счёте») — если новых записей нет, то все реплики в конечном счёте станут одинаковыми. Никакой гарантии когда именно.</p>
 <p>Causal consistency (причинно-следственная консистентность) — если операция A причинно предшествовала B (A → B), то все реплики, увидевшие B, должны увидеть и A. Гарантия только для причинно-связанных операций, для независимых — нет.</p>
-<p>Пример:
-- Eventual: пользователь меняет имя (A), затем публикует пост (B). На одной реплике пост уже виден, но имя ещё старое — событие A не доставлено.
-- Causal: если пост виден (B), то имя обязательно новое (A доставлено) — B «видит» A, значит A уже применился.</p>
+Пример:
+<ul>
+<li>Eventual: пользователь меняет имя (A), затем публикует пост (B). На одной реплике пост уже виден, но имя ещё старое — событие A не доставлено.</li><li>Causal: если пост виден (B), то имя обязательно новое (A доставлено) — B «видит» A, значит A уже применился.</li>
+</ul>
 <p>CRDT (Conflict-free Replicated Data Type, конфликт-свободная реплицируемая структура данных) — структуры данных, которые автоматически разрешают конфликты при слиянии (merge) реплик без координации — без лидера, без consensus (консенсуса, общего решения).</p>
-<p>Типы CRDT:
-- G-Counter (только инкремент): каждая реплика ведёт свой локальный счётчик; merge = максимум по каждой реплике.
-- PN-Counter (инкремент + декремент): P (плюс) + N (минус); merge = разница (сумма P − сумма N).
-- OR-Set (Observed-Remove Set, множество с «наблюдаемыми» удалениями): добавление и удаление элементов; merge = объединение, при этом удаление «побеждает» добавление того же элемента.
-- LWW-Register (Last-Writer-Wins, последний писавший побеждает): последнее значение побеждает по логическому времени (logical clock, логические часы).</p>
+Типы CRDT:
+<ul>
+<li>G-Counter (только инкремент): каждая реплика ведёт свой локальный счётчик; merge = максимум по каждой реплике.</li><li>PN-Counter (инкремент + декремент): P (плюс) + N (минус); merge = разница (сумма P − сумма N).</li><li>OR-Set (Observed-Remove Set, множество с «наблюдаемыми» удалениями): добавление и удаление элементов; merge = объединение, при этом удаление «побеждает» добавление того же элемента.</li><li>LWW-Register (Last-Writer-Wins, последний писавший побеждает): последнее значение побеждает по логическому времени (logical clock, логические часы).</li>
+</ul>
 <p>Пример (G-Counter):</p>
 <pre><code>Реплика A: {A: 3}
 Реплика B: {B: 2}
 Merge: {A: 3, B: 2} → total = 5
 </code></pre>
-<p>Когда CRDT:
-- Offline-first приложения (синхронизация при появлении сети — изменения накапливаются локально, потом сливаются).
-- P2P (peer-to-peer) системы (нет централизованного сервера — каждая реплика равна другой).
-- Совместное редактирование (co-editing — документы, whiteboard, как Figma, Google Docs).</p>
-<p>Когда НЕ CRDT:
-- Строгая консистентность (финансы, инвентарь) — CRDT не даёт «состояние в любой момент».
-- Сложные бизнес-инварианты — CRDT разрешает только конфликты структуры данных, бизнес-правила он не гарантирует.</p>
-<p>Сравнение:
-| | Eventual | Causal | CRDT |
-|---|---|---|---|
-| Гарантия | Реплики в конечном счёте одинаковы | Причинно-следственная последовательность | Конфликты решаются автоматически |
-| Координация | Нет | Нет (vector clocks — векторные часы) | Нет |
-| Конфликты | Могут быть (без автоматического разрешения) | Нет (для причинно-связанных операций) | Решаются автоматически |
-| Пример | DNS, CDN | Kafka (порядок в partition) | Figma, Google Docs |</p>
-<p><strong>Trade-offs:</strong>
-- Eventual — самая простая (нет координации), но нет гарантии порядка → «старое имя + новый пост» видны одновременно.
-- Causal — гарантирует порядок для связанных операций, но требует vector clocks (сложнее).
-- CRDT — конфликты решаются автоматически, но не даёт «состояние в любой момент» и не гарантирует бизнес-инварианты.</p>
-<p><strong>Best Practice:</strong>
-- Для распределённых систем с репликами — <strong>Eventual</strong> (DNS, CDN, каталог товаров).
-- Для Kafka-топиков — <strong>Causal</strong> (порядок в partition = causal consistency).
-- Для offline-first / co-editing — <strong>CRDT</strong> (Figma, Google Docs).
-- Для финансов / инвентаря — <strong>строгая консистентность</strong> (1 replica + ACID, не CRDT).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «CRDT vs 2PC?» — CRDT не координирует (merge local → global), 2PC координирует (commit prepare). CRDT — для offline-first, 2PC — для strict transactions.
-- «Vector clocks — зачем?» — для causal consistency: каждая реплика хранит вектор (A:3, B:2, C:1), merge по вектору определяет порядок.</p>
+Когда CRDT:
+<ul>
+<li>Offline-first приложения (синхронизация при появлении сети — изменения накапливаются локально, потом сливаются).</li><li>P2P (peer-to-peer) системы (нет централизованного сервера — каждая реплика равна другой).</li><li>Совместное редактирование (co-editing — документы, whiteboard, как Figma, Google Docs).</li>
+</ul>
+Когда НЕ CRDT:
+<ul>
+<li>Строгая консистентность (финансы, инвентарь) — CRDT не даёт «состояние в любой момент».</li><li>Сложные бизнес-инварианты — CRDT разрешает только конфликты структуры данных, бизнес-правила он не гарантирует.</li>
+</ul>
+Сравнение:
+<table>
+<thead>
+<tr><th></th><th>Eventual</th><th>Causal</th><th>CRDT</th></tr>
+</thead>
+<tbody>
+<tr><td>Гарантия</td><td>Реплики в конечном счёте одинаковы</td><td>Причинно-следственная последовательность</td><td>Конфликты решаются автоматически</td></tr>
+<tr><td>Координация</td><td>Нет</td><td>Нет (vector clocks — векторные часы)</td><td>Нет</td></tr>
+<tr><td>Конфликты</td><td>Могут быть (без автоматического разрешения)</td><td>Нет (для причинно-связанных операций)</td><td>Решаются автоматически</td></tr>
+<tr><td>Пример</td><td>DNS, CDN</td><td>Kafka (порядок в partition)</td><td>Figma, Google Docs</td></tr>
+</tbody>
+</table>
+<strong>Trade-offs:</strong>
+<ul>
+<li>Eventual — самая простая (нет координации), но нет гарантии порядка → «старое имя + новый пост» видны одновременно.</li><li>Causal — гарантирует порядок для связанных операций, но требует vector clocks (сложнее).</li><li>CRDT — конфликты решаются автоматически, но не даёт «состояние в любой момент» и не гарантирует бизнес-инварианты.</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>Для распределённых систем с репликами — <strong>Eventual</strong> (DNS, CDN, каталог товаров).</li><li>Для Kafka-топиков — <strong>Causal</strong> (порядок в partition = causal consistency).</li><li>Для offline-first / co-editing — <strong>CRDT</strong> (Figma, Google Docs).</li><li>Для финансов / инвентаря — <strong>строгая консистентность</strong> (1 replica + ACID, не CRDT).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«CRDT vs 2PC?» — CRDT не координирует (merge local → global), 2PC координирует (commit prepare). CRDT — для offline-first, 2PC — для strict transactions.</li><li>«Vector clocks — зачем?» — для causal consistency: каждая реплика хранит вектор (A:3, B:2, C:1), merge по вектору определяет порядок.</li>
+</ul>
 <h3 id="32-sloslisla-error-budgets">32. SLO/SLI/SLA в микросервисах: error budgets</h3>
 <p>SLI (Service Level Indicator, индикатор уровня сервиса) — измеримая метрика качества сервиса: uptime (доля успешных запросов), p95 latency (95-й перцентиль задержки — время, за которое выполняется 95% запросов), error rate (доля ошибок).</p>
 <p>SLO (Service Level Objective, цель по уровню сервиса) — целевое значение по SLI. Например, «uptime ≥ 99.9% в месяц».</p>
 <p>SLA (Service Level Agreement, соглашение об уровне сервиса) — контракт с клиентом/бизнесом: при нарушении SLO — штраф, компенсация. SLA строится на основе SLO.</p>
-<p>Примеры:
-| SLI | SLO | Период | Error Budget |
-|---|---|---|---|
-| Uptime | 99.9% | Месяц | 43.8 мин (43.2 мин простоя допустимо) |
-| p95 latency | &lt; 500 ms | Месяц | 5% запросов могут быть &gt; 500 ms |
-| Error rate | &lt; 0.1% | Час | 0.1% ошибок допустимо |</p>
+Примеры:
+<table>
+<thead>
+<tr><th>SLI</th><th>SLO</th><th>Период</th><th>Error Budget</th></tr>
+</thead>
+<tbody>
+<tr><td>Uptime</td><td>99.9%</td><td>Месяц</td><td>43.8 мин (43.2 мин простоя допустимо)</td></tr>
+<tr><td>p95 latency</td><td>&lt; 500 ms</td><td>Месяц</td><td>5% запросов могут быть &gt; 500 ms</td></tr>
+<tr><td>Error rate</td><td>&lt; 0.1%</td><td>Час</td><td>0.1% ошибок допустимо</td></tr>
+</tbody>
+</table>
 <p>Error budget (бюджет ошибок) = 100% − SLO. Допустимый объём ошибок (или простоя) за период — «бюджет» который можно «потратить» на риски и релизы.</p>
-<p>Как использовать:
-- Error budget &gt; 50% — можно рисковать с релизами: быстрый rollout (поступательный вывод), canary (канареечный деплой — сначала на часть трафика).
-- Error budget &lt; 50% — осторожно: медленный rollout, rollback (откат) при ошибках.
-- Error budget = 0% — заморозка релизов, только bugfix (исправление критичных багов).</p>
+Как использовать:
+<ul>
+<li>Error budget &gt; 50% — можно рисковать с релизами: быстрый rollout (поступательный вывод), canary (канареечный деплой — сначала на часть трафика).</li><li>Error budget &lt; 50% — осторожно: медленный rollout, rollback (откат) при ошибках.</li><li>Error budget = 0% — заморозка релизов, только bugfix (исправление критичных багов).</li>
+</ul>
 <p>Alerting по SLO (burn rate — скорость «сжигания» бюджета ошибок):</p>
 <pre><code class="language-promql"># Быстрый burn (14.4x): error budget исчерпается за день — тревога сразу
 sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))
@@ -817,44 +827,40 @@ sum(rate(http_requests_total{status=~&quot;5..&quot;}[1h]))
   /
 sum(rate(http_requests_total[1h])) &gt; 0.001  # 0.1%
 </code></pre>
-<p>В микросервисах:
-- Каждый сервис — свои SLO, не один общий на всю систему.
-- SLO зависят от важности сервиса: критичный (заказ, оплата) — 99.95%; фоновый (отчёты, аналитика) — 99%.
-- Error budget учитывается при релизах: CI/CD проверяет canary (канареечную) фазу + SLO до полного rollout.</p>
-<p><strong>Trade-offs:</strong>
-- SLO 99.95% (4 минуты простоя в месяц) — жёсткое требование, дорого (N+1 replica, multi-AZ).
-- SLO 99% (44 минуты) — дешевле, но бизнес-риск при критичных сервисах (оплата).
-- SLA с штрафами — бизнес-риск; SLO без штрафов — только внутренний контроль.
-- Error budget 0% → заморозка релизов — стабильно, но нет прогресса.</p>
-<p><strong>Best Practice:</strong>
-- CRIITICAL (заказ, оплата) — 99.95% + multi-AZ.
-- STANDARD (каталог, поиск) — 99.9%.
-- BACKGROUND (отчёты, аналитика) — 99% + canary-деплой.
-- Burn rate alerting: 14.4x (день) + 1x (месяц) — две тревоги (Page + Ticket).
-- Error budget учтён в CI/CD: canary-фаза + SLO до rollout.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «SLO vs SLA?» — SLO = внутренняя цель (например, 99.9%); SLA = контракт с клиентом (штраф при нарушении).
-- «Burn rate 14.4x — откуда?» — 14.4 = 24 ч / (1.44 % × 30 дней) — если сжигать 14.4 раза быстрее базового → бюджет кончится за 1 день.
-- «Error budget 0% — что делать?» — заморозка релизов, только bugfix; вернуться к прогрессу только после восстановления SLO.</p>
+В микросервисах:
+<ul>
+<li>Каждый сервис — свои SLO, не один общий на всю систему.</li><li>SLO зависят от важности сервиса: критичный (заказ, оплата) — 99.95%; фоновый (отчёты, аналитика) — 99%.</li><li>Error budget учитывается при релизах: CI/CD проверяет canary (канареечную) фазу + SLO до полного rollout.</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li>SLO 99.95% (4 минуты простоя в месяц) — жёсткое требование, дорого (N+1 replica, multi-AZ).</li><li>SLO 99% (44 минуты) — дешевле, но бизнес-риск при критичных сервисах (оплата).</li><li>SLA с штрафами — бизнес-риск; SLO без штрафов — только внутренний контроль.</li><li>Error budget 0% → заморозка релизов — стабильно, но нет прогресса.</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>CRIITICAL (заказ, оплата) — 99.95% + multi-AZ.</li><li>STANDARD (каталог, поиск) — 99.9%.</li><li>BACKGROUND (отчёты, аналитика) — 99% + canary-деплой.</li><li>Burn rate alerting: 14.4x (день) + 1x (месяц) — две тревоги (Page + Ticket).</li><li>Error budget учтён в CI/CD: canary-фаза + SLO до rollout.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«SLO vs SLA?» — SLO = внутренняя цель (например, 99.9%); SLA = контракт с клиентом (штраф при нарушении).</li><li>«Burn rate 14.4x — откуда?» — 14.4 = 24 ч / (1.44 % × 30 дней) — если сжигать 14.4 раза быстрее базового → бюджет кончится за 1 день.</li><li>«Error budget 0% — что делать?» — заморозка релизов, только bugfix; вернуться к прогрессу только после восстановления SLO.</li>
+</ul>
 <h3 id="33-opentelemetry-traces-metrics-logs-correlation">33. OpenTelemetry в микросервисах: traces, metrics, logs correlation</h3>
 <p>OpenTelemetry (OTel) — открытый стандарт (CNCF — Cloud Native Computing Foundation, консорциум open-source проектов) для телеметрии: единый API и SDK для трёх типов данных — метрики (metrics), логи (logs), трассировки (traces).</p>
-<p>Компоненты:
-- OTel SDK — в каждом микросервисе (Java, Go, Python, и т.д.); собирает данные.
-- OTel Collector — агент/демон, который собирает телеметрию из SDK и экспортирует в бэкенды (Jaeger, Prometheus, Elasticsearch).
-- W3C Trace Context — стандартная схема пропагации (передачи) trace id и span id между сервисами через HTTP-заголовки <code>traceparent</code> и <code>tracestate</code>.</p>
-<p>Traces (трассировки):
-- Trace (трассировка) = полный путь одного запроса от клиента до последнего сервиса.
-- Span = отдельный участок: HTTP-запрос, SQL-запрос, Kafka-сообщение; span содержит timestamp, duration, attributes.
-- Propagator (пропагатор) — механизм передачи trace context: W3C Trace Context (стандарт), B3 (Zipkin), Jaeger (унаследован).</p>
-<p>Metrics (метрики):
-- Counter (счётчик) — монотонно возрастающий (запросы, ошибки); растёт, не уменьшается.
-- Gauge (шкала) — мгновенное значение (CPU, память, queue size); может расти и падать.
-- Histogram (гистограмма) — распределение (задержки, размеры); позволяет строить перцентили (p95, p99).
-- Экспорт: Prometheus (pull — сам опрашивает сервис), OTLP (push — сервис отправляет в Collector).</p>
-<p>Logs (логи):
-- Structured logging — логи в JSON (не текстовые строки), каждое поле — отдельный атрибут.
-- В каждом логе — trace_id + span_id: это позволяет связать log с конкретным span из traces.
-- Корреляция: trace_id связывает logs ↔ traces ↔ metrics (одна и та же trace id во всех трёх системах).</p>
+Компоненты:
+<ul>
+<li>OTel SDK — в каждом микросервисе (Java, Go, Python, и т.д.); собирает данные.</li><li>OTel Collector — агент/демон, который собирает телеметрию из SDK и экспортирует в бэкенды (Jaeger, Prometheus, Elasticsearch).</li><li>W3C Trace Context — стандартная схема пропагации (передачи) trace id и span id между сервисами через HTTP-заголовки <code>traceparent</code> и <code>tracestate</code>.</li>
+</ul>
+Traces (трассировки):
+<ul>
+<li>Trace (трассировка) = полный путь одного запроса от клиента до последнего сервиса.</li><li>Span = отдельный участок: HTTP-запрос, SQL-запрос, Kafka-сообщение; span содержит timestamp, duration, attributes.</li><li>Propagator (пропагатор) — механизм передачи trace context: W3C Trace Context (стандарт), B3 (Zipkin), Jaeger (унаследован).</li>
+</ul>
+Metrics (метрики):
+<ul>
+<li>Counter (счётчик) — монотонно возрастающий (запросы, ошибки); растёт, не уменьшается.</li><li>Gauge (шкала) — мгновенное значение (CPU, память, queue size); может расти и падать.</li><li>Histogram (гистограмма) — распределение (задержки, размеры); позволяет строить перцентили (p95, p99).</li><li>Экспорт: Prometheus (pull — сам опрашивает сервис), OTLP (push — сервис отправляет в Collector).</li>
+</ul>
+Logs (логи):
+<ul>
+<li>Structured logging — логи в JSON (не текстовые строки), каждое поле — отдельный атрибут.</li><li>В каждом логе — trace_id + span_id: это позволяет связать log с конкретным span из traces.</li><li>Корреляция: trace_id связывает logs ↔ traces ↔ metrics (одна и та же trace id во всех трёх системах).</li>
+</ul>
 <p>В Java (Spring Boot 3):</p>
 <pre><code class="language-xml">&lt;dependency&gt;
     &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
@@ -923,32 +929,28 @@ service:
 <ol>
 <li>Metrics: p95 latency вырос → клик на метрику → переход к traces (по времени).</li><li>Traces: медленный span → клик на span → переход к logs (по trace_id и времени).</li><li>Logs: строка с ERROR → клик на trace_id → переход к traces.</li>
 </ol>
-<p>Best practice:
-- OTel SDK + auto-instrumentation (Java agent) в каждом сервисе.
-- OTel Collector (DaemonSet в Kubernetes — по одному агенту на нод) — batching (пакетирование), sampling (выборочная выборка — не все spans, а по правилу), routing (маршрутизация в нужные бэкенды).
-- W3C Trace Context — для пропагации.
-- Structured logging (JSON) + MDC (trace_id, span_id) — в логах.
-- Grafana Explore — для корреляции (metrics → traces → logs).</p>
-<p><strong>Trade-offs:</strong>
-- OTel — единый API, но нужно развернуть Collector (ещё один компонент).
-- Sampling: 1% — дешевле, но редкие ошибки теряются; 100% — дорого (спаны занимают место).
-- MDC в логах — correlation, но нужно настроить (каждый сервис вручную).
-- Prometheus pull vs OTLP push: pull — проще (метрики в одном месте), push — проще для ephemeral-сервисов (Lambda, K8s short-lived).</p>
-<p><strong>Best Practice:</strong>
-- Java agent (auto-instrumentation) — без ручного кода.
-- Collector: DaemonSet (по ноду) — batching, sampling (1% в проде, 100% в debug), routing.
-- W3C Trace Context — стандарт, поддерживается большинством клиентов/серверов.
-- Grafana Explore — metrics → traces → logs (по trace_id).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «OTel vs Jaeger?» — OTel = стандарт (API, SDK, Collector), Jaeger = backend (хранение + визуализация). OTel может экспортировать в Jaeger, Prometheus, Elasticsearch.
-- «Sampling: 1% или 100%?» — 1% для прод (дешевле), 100% для debug / canary-фазы.
-- «Correlation logs ↔ traces?» — MDC (trace_id, span_id) в логах + Grafana Explore: клик на метрику → переход к trace_id → logs.</p>
+Best practice:
+<ul>
+<li>OTel SDK + auto-instrumentation (Java agent) в каждом сервисе.</li><li>OTel Collector (DaemonSet в Kubernetes — по одному агенту на нод) — batching (пакетирование), sampling (выборочная выборка — не все spans, а по правилу), routing (маршрутизация в нужные бэкенды).</li><li>W3C Trace Context — для пропагации.</li><li>Structured logging (JSON) + MDC (trace_id, span_id) — в логах.</li><li>Grafana Explore — для корреляции (metrics → traces → logs).</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li>OTel — единый API, но нужно развернуть Collector (ещё один компонент).</li><li>Sampling: 1% — дешевле, но редкие ошибки теряются; 100% — дорого (спаны занимают место).</li><li>MDC в логах — correlation, но нужно настроить (каждый сервис вручную).</li><li>Prometheus pull vs OTLP push: pull — проще (метрики в одном месте), push — проще для ephemeral-сервисов (Lambda, K8s short-lived).</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>Java agent (auto-instrumentation) — без ручного кода.</li><li>Collector: DaemonSet (по ноду) — batching, sampling (1% в проде, 100% в debug), routing.</li><li>W3C Trace Context — стандарт, поддерживается большинством клиентов/серверов.</li><li>Grafana Explore — metrics → traces → logs (по trace_id).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«OTel vs Jaeger?» — OTel = стандарт (API, SDK, Collector), Jaeger = backend (хранение + визуализация). OTel может экспортировать в Jaeger, Prometheus, Elasticsearch.</li><li>«Sampling: 1% или 100%?» — 1% для прод (дешевле), 100% для debug / canary-фазы.</li><li>«Correlation logs ↔ traces?» — MDC (trace_id, span_id) в логах + Grafana Explore: клик на метрику → переход к trace_id → logs.</li>
+</ul>
 <h3 id="34-idempotency-keys">34. Idempotency keys: реализация, хранение</h3>
 <p>Idempotency (идемпотентность) — свойство операции, при котором повторное выполнение не изменяет состояние (кроме первого раза).</p>
-<p>Зачем:
-- Клиент повторяет запрос (network timeout — сетевой таймаут, retry — повторная отправка).
-- Kafka доставляет сообщение дважды (at-least-once — «хотя бы раз» семантика доставки).
-- Пользователь дважды нажал кнопку (клиент не блокирует повторный клик).</p>
+Зачем:
+<ul>
+<li>Клиент повторяет запрос (network timeout — сетевой таймаут, retry — повторная отправка).</li><li>Kafka доставляет сообщение дважды (at-least-once — «хотя бы раз» семантика доставки).</li><li>Пользователь дважды нажал кнопку (клиент не блокирует повторный клик).</li>
+</ul>
 <p>Без idempotency: двойной перевод, двойной заказ, двойная отправка.</p>
 <p>Реализация:</p>
 <ol>
@@ -975,10 +977,10 @@ public ResponseEntity&lt;PaymentResponse&gt; pay(@RequestHeader(&quot;Idempotenc
     return ResponseEntity.status(201).body(result);
 }
 </code></pre>
-<p>Хранение:
-- Redis (TTL = 24–48 ч): <code>SET idempotency:&lt;key&gt; &lt;result&gt; EX 86400</code>.
-- PostgreSQL (таблица <code>idempotency_keys</code>): <code>INSERT ... ON CONFLICT DO NOTHING</code>.
-- TTL 24–48 ч — достаточно для retry, не занимает место вечно.</p>
+Хранение:
+<ul>
+<li>Redis (TTL = 24–48 ч): <code>SET idempotency:&lt;key&gt; &lt;result&gt; EX 86400</code>.</li><li>PostgreSQL (таблица <code>idempotency_keys</code>): <code>INSERT ... ON CONFLICT DO NOTHING</code>.</li><li>TTL 24–48 ч — достаточно для retry, не занимает место вечно.</li>
+</ul>
 <ol>
 <li>Natural Idempotency (естественная идемпотентность):</li>
 <li>Операция сама по себе идемпотентная (например, <code>SET</code> в Redis, <code>INSERT ... ON CONFLICT DO NOTHING</code> в PostgreSQL).</li>
@@ -1000,16 +1002,14 @@ public void onPayment(PaymentEvent event) {
     processedKeys.add(event.getIdempotencyKey());
 }
 </code></pre>
-<p>Типовые ошибки:
-- Нет TTL → хранилище растёт бесконечно.
-- Ключ не уникален (например, timestamp — одинаковый для разных операций) → конфликты.
-- Результат хранится в памяти (не в Redis/БД) → потеря при рестарте.
-- Idempotency только на клиенте (сервер не проверяет) → не работает при retry на стороне сервера.</p>
-<p>Best practice:
-- Клиент генерирует UUID для каждой операции.
-- Сервер хранит ключ + результат в Redis (TTL = 24 ч).
-- Повторный запрос → кэшированный результат.
-- Kafka: idempotent producer + idempotent consumer.</p>
+Типовые ошибки:
+<ul>
+<li>Нет TTL → хранилище растёт бесконечно.</li><li>Ключ не уникален (например, timestamp — одинаковый для разных операций) → конфликты.</li><li>Результат хранится в памяти (не в Redis/БД) → потеря при рестарте.</li><li>Idempotency только на клиенте (сервер не проверяет) → не работает при retry на стороне сервера.</li>
+</ul>
+Best practice:
+<ul>
+<li>Клиент генерирует UUID для каждой операции.</li><li>Сервер хранит ключ + результат в Redis (TTL = 24 ч).</li><li>Повторный запрос → кэшированный результат.</li><li>Kafka: idempotent producer + idempotent consumer.</li>
+</ul>
 <h3 id="35-saga-state-machine-vs-choreography-trade-offs">35. Saga state machine vs choreography: trade-offs</h3>
 <p>Saga (сага) — последовательность локальных транзакций, каждая из которых публикует событие, запускающее следующую. Если один из шагов не удалось — запускаются compensating transactions (компенсирующие транзакции — действия, откатывающие уже сделанные шаги).</p>
 <p>Два стиля:</p>
@@ -1027,10 +1027,10 @@ public void onPayment(PaymentEvent event) {
 <li>Плюс: децентрализация, масштабируемость, нет SPOF (единой точки отказа).</li>
 <li>Минус: сложно отлаживать (поток размазан по многим сервисам — нужно собирать логи из всех), трудно добавить compensating transaction (нет «центра», который знает все шаги).</li>
 </ol>
-<p>State machine (машина состояний, для оркестрации):
-- Состояния: <code>STARTED</code> → <code>RESERVED</code> → <code>PAID</code> → <code>SHIPPED</code> → <code>COMPLETED</code> / <code>COMPENSATED</code>.
-- Переходы: событие → новое состояние (каждый переход соответствует действию сервиса).
-- Compensating: если переход не удался (событие «отказ») — запускается compensating transaction (откат предыдущих шагов).</p>
+State machine (машина состояний, для оркестрации):
+<ul>
+<li>Состояния: <code>STARTED</code> → <code>RESERVED</code> → <code>PAID</code> → <code>SHIPPED</code> → <code>COMPLETED</code> / <code>COMPENSATED</code>.</li><li>Переходы: событие → новое состояние (каждый переход соответствует действию сервиса).</li><li>Compensating: если переход не удался (событие «отказ») — запускается compensating transaction (откат предыдущих шагов).</li>
+</ul>
 <pre><code class="language-java">// Оркестратор (Spring Statemachine или кастомный):
 @OnTransition(source = &quot;RESERVED&quot;, target = &quot;PAID&quot;, event = &quot;PAYMENT_APPROVED&quot;)
 public void onPaymentApproved() {
@@ -1048,23 +1048,29 @@ public void onShippingFailed() {
     inventoryService.release(orderId); // compensating
 }
 </code></pre>
-<p>Сравнение:
-| | Orchestrated | Choreographed |
-|---|---|---|
-| Контроль | Центральный оркестратор | Каждый сервис сам |
-| Отладка | Простая (один поток) | Сложная (распределённый поток) |
-| Compensating (откат) | Легко (оркестратор знает все шаги) | Сложно (нужно вручную определять, какие шаги откатывать) |
-| SPOF (единая точка отказа) | Да (оркестратор) | Нет |
-| Масштабируемость | Средняя | Высокая |
-| Новый сервис | Нужно изменить оркестратор | Подписаться на событие (без изменения других) |
-| Пример | Заказ (оркестратор = OrderService) | Оплата (каждый сервис реагирует на события) |</p>
-<p>Когда что:
-- Orchestrated: сложные процессы (заказ, бронирование) — много шагов, нужен централизованный контроль.
-- Choreographed: простые процессы (оплата, уведомление) — мало шагов, важна масштабируемость.</p>
-<p>Типовые ошибки:
-- Choreographed без event sourcing (источник событий — хранение полной истории состояний) → не понятно, в каком сервис сейчас (нет истории переходов).
-- Orchestrated без idempotency → повторное событие → двойной шаг (например, двойная оплата).
-- Compensating не идемпотентный → откат не работает при повторе (например, двойной refund).</p>
+Сравнение:
+<table>
+<thead>
+<tr><th></th><th>Orchestrated</th><th>Choreographed</th></tr>
+</thead>
+<tbody>
+<tr><td>Контроль</td><td>Центральный оркестратор</td><td>Каждый сервис сам</td></tr>
+<tr><td>Отладка</td><td>Простая (один поток)</td><td>Сложная (распределённый поток)</td></tr>
+<tr><td>Compensating (откат)</td><td>Легко (оркестратор знает все шаги)</td><td>Сложно (нужно вручную определять, какие шаги откатывать)</td></tr>
+<tr><td>SPOF (единая точка отказа)</td><td>Да (оркестратор)</td><td>Нет</td></tr>
+<tr><td>Масштабируемость</td><td>Средняя</td><td>Высокая</td></tr>
+<tr><td>Новый сервис</td><td>Нужно изменить оркестратор</td><td>Подписаться на событие (без изменения других)</td></tr>
+<tr><td>Пример</td><td>Заказ (оркестратор = OrderService)</td><td>Оплата (каждый сервис реагирует на события)</td></tr>
+</tbody>
+</table>
+Когда что:
+<ul>
+<li>Orchestrated: сложные процессы (заказ, бронирование) — много шагов, нужен централизованный контроль.</li><li>Choreographed: простые процессы (оплата, уведомление) — мало шагов, важна масштабируемость.</li>
+</ul>
+Типовые ошибки:
+<ul>
+<li>Choreographed без event sourcing (источник событий — хранение полной истории состояний) → не понятно, в каком сервис сейчас (нет истории переходов).</li><li>Orchestrated без idempotency → повторное событие → двойной шаг (например, двойная оплата).</li><li>Compensating не идемпотентный → откат не работает при повторе (например, двойной refund).</li>
+</ul>
 <p><strong>Saga оркестраторы: сравнение фреймворков:</strong></p>
 <table>
 <thead>
@@ -1131,21 +1137,18 @@ public void onShippingFailed() {
 <li><strong>Camunda / Zeebe</strong> — BPMN-движок (Camunda 7 — Java + DB, Zeebe — cloud-native, Go). Встроенное хранение, cluster, визуализация. Для заказ-процессов (5–10 сервисов).</li>
 <li><strong>Temporal.io</strong> — durable execution (gRPC). Каждый activity = один шаг; event history хранится; при рестарте сервиса — continuation. Для long-running (дни, недели) + high throughput. SPOF-свободный (cluster).</li>
 </ul>
-<p><strong>Trade-offs:</strong>
-- In-process (Spring Statemachine) — просто, но SPOF (JVM) и нет визуализации.
-- BPMN (Camunda/Zeebe) — визуализация + cluster, но нужно развернуть Camunda (Java) или Zeebe (Go + DB).
-- Durable (Temporal) — самый мощный (high throughput, long-running), но нужно развернуть Temporal Cluster (Go + DB) и писать activities.
-- Choreographed — децентрализованный, но сложно отлаживать (поток размазан по N сервисам).</p>
-<p><strong>Best Practice:</strong>
-- Простой SSM (&lt; 5 переходов) — Spring Statemachine.
-- Заказ-процессы (5–10 сервисов) — Camunda (BPMN) — визуализация + компенсация.
-- Long-running (дни, недели) + high throughput — Temporal.io.
-- Choreographed — только для простых процессов (оплата, уведомление).
-- Всегда idempotency + event sourcing (хранение истории переходов) — чтобы понимать текущее состояние.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Temporal vs Camunda?» — Temporal = durable execution (gRPC, activities), Camunda = BPMN (workflow engine). Temporal — для high throughput + long-running, Camunda — для визуализации заказ-процессов.
-- «SPOF в Orchestrated?» — да, если in-process (Spring Statemachine). Нет, если cluster (Camunda, Temporal).
-- «Как компенсация в Temporal?» — Handled activity: каждый шаг — <code>Activity.execute()</code>, при ошибке — <code>CompensateActivity.execute()</code>; event history хранит все переходы.</p>
+<strong>Trade-offs:</strong>
+<ul>
+<li>In-process (Spring Statemachine) — просто, но SPOF (JVM) и нет визуализации.</li><li>BPMN (Camunda/Zeebe) — визуализация + cluster, но нужно развернуть Camunda (Java) или Zeebe (Go + DB).</li><li>Durable (Temporal) — самый мощный (high throughput, long-running), но нужно развернуть Temporal Cluster (Go + DB) и писать activities.</li><li>Choreographed — децентрализованный, но сложно отлаживать (поток размазан по N сервисам).</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>Простой SSM (&lt; 5 переходов) — Spring Statemachine.</li><li>Заказ-процессы (5–10 сервисов) — Camunda (BPMN) — визуализация + компенсация.</li><li>Long-running (дни, недели) + high throughput — Temporal.io.</li><li>Choreographed — только для простых процессов (оплата, уведомление).</li><li>Всегда idempotency + event sourcing (хранение истории переходов) — чтобы понимать текущее состояние.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Temporal vs Camunda?» — Temporal = durable execution (gRPC, activities), Camunda = BPMN (workflow engine). Temporal — для high throughput + long-running, Camunda — для визуализации заказ-процессов.</li><li>«SPOF в Orchestrated?» — да, если in-process (Spring Statemachine). Нет, если cluster (Camunda, Temporal).</li><li>«Как компенсация в Temporal?» — Handled activity: каждый шаг — <code>Activity.execute()</code>, при ошибке — <code>CompensateActivity.execute()</code>; event history хранит все переходы.</li>
+</ul>
 <h3 id="36-multi-tenancy-schema-per-tenant-row-level-security-discriminator">36. Multi-tenancy: schema-per-tenant, row-level security, discriminator</h3>
 <p>Multi-tenancy (многонаёмность) — одна система (сервер, БД, приложение) обслуживает многих арендаторов (tenants — разных компаний, пользователей, организаций). Данные разных арендаторов должны быть изолированы (не смешиваться).</p>
 <p>Подходы:</p>
@@ -1188,15 +1191,20 @@ connection.createStatement().execute(&quot;SET app.tenant_id = '&quot; + tenantI
 <li>Плюс: просто (нет RLS, нет политик), гибко.</li>
 <li>Минус: легко забыть <code>tenant_id</code> → данные другого tenant (критичная ошибка, требует код-ревью и тестов).</li>
 </ol>
-<p>Сравнение:
-| | DB-per-Tenant | Schema-per-Tenant | RLS | Discriminator |
-|---|---|---|---|---|
-| Изоляция | Максимальная | Высокая | Высокая (RLS) | Средняя (зависит от кода) |
-| Ресурсы | Высокие (N БД) | Средние (N схем) | Низкие (1 таблица) | Низкие (1 таблица) |
-| Масштабируемость | Низкая | Средняя | Высокая | Высокая |
-| Удаление tenant | Drop DB | Drop schema | DELETE WHERE tenant_id | DELETE WHERE tenant_id |
-| Сложность | Высокая | Средняя | Средняя | Низкая |
-| Ошибки | Мало (изоляция) | Мало | Мало (RLS) | Много (забыл tenant_id) |</p>
+Сравнение:
+<table>
+<thead>
+<tr><th></th><th>DB-per-Tenant</th><th>Schema-per-Tenant</th><th>RLS</th><th>Discriminator</th></tr>
+</thead>
+<tbody>
+<tr><td>Изоляция</td><td>Максимальная</td><td>Высокая</td><td>Высокая (RLS)</td><td>Средняя (зависит от кода)</td></tr>
+<tr><td>Ресурсы</td><td>Высокие (N БД)</td><td>Средние (N схем)</td><td>Низкие (1 таблица)</td><td>Низкие (1 таблица)</td></tr>
+<tr><td>Масштабируемость</td><td>Низкая</td><td>Средняя</td><td>Высокая</td><td>Высокая</td></tr>
+<tr><td>Удаление tenant</td><td>Drop DB</td><td>Drop schema</td><td>DELETE WHERE tenant_id</td><td>DELETE WHERE tenant_id</td></tr>
+<tr><td>Сложность</td><td>Высокая</td><td>Средняя</td><td>Средняя</td><td>Низкая</td></tr>
+<tr><td>Ошибки</td><td>Мало (изоляция)</td><td>Мало</td><td>Мало (RLS)</td><td>Много (забыл tenant_id)</td></tr>
+</tbody>
+</table>
 <p><strong>Hibernate / Spring Boot конфигурация multi-tenancy:</strong></p>
 <p>Spring Boot 2.x и старше поддерживает 3 встроенных режима через <code>spring.jpa.properties.hibernate.multiTenancy</code>:</p>
 <pre><code class="language-yaml">spring:
@@ -1269,21 +1277,18 @@ public class TenantIdentifierResolverImpl
     }
 }
 </code></pre>
-<p><strong>Trade-offs:</strong>
-- DB-per-Tenant — максимальная изоляция, но дорого (N БД, N бэкапов, N соединений).
-- Schema-per-Tenant — изоляция + одна БД, но N схем = ограничение PostgreSQL (64K relations).
-- RLS — одна таблица, но нужно не забыть <code>SET app.tenant_id</code> — если забыл, запрос увидит <strong>все</strong> tenants.
-- DISCRIMINATOR (Hibernate) — проще, но Hibernate добавляет <code>WHERE tenant_id</code> — если забудешь колонку → ошибка.</p>
-<p><strong>Best Practice:</strong>
-- &lt; 10 tenants + высокая изоляция → <strong>DB-per-Tenant</strong> + <code>DATABASE</code> (Hibernate).
-- 10–100 tenants + изоляция → <strong>Schema-per-Tenant</strong> + <code>SCHEMA</code> (Hibernate) или RLS (PostgreSQL).
-- &gt; 100 tenants + ресурсы → <strong>RLS</strong> (PostgreSQL) или <strong>DISCRIMINATOR</strong> (Hibernate) + строгие тесты изоляции.
-- Всегда: <strong>TenantContext</strong> (ThreadLocal / SecurityContext) → фильтр → <code>SET app.tenant_id</code> (RLS) или <code>TenantIdentifierResolver</code> (Hibernate).
-- Тестировать: запрос с tenant_id=A <strong>не</strong> должен увидеть данные tenant_id=B.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как Hibernate знает tenant?» — через <code>TenantIdentifierResolver</code> (реализация — возвращает tenant_id из ThreadLocal / SecurityContext).
-- «RLS vs DISCRIMINATOR?» — RLS = изоляция на уровне БД (политика), DISCRIMINATOR = изоляция на уровне Hibernate (WHERE в каждом запросе). RLS безопаснее (забыл tenant_id в коде → БД всё равно отфильтрует).
-- «Что если забыл tenant_id?» — RLS: запрос увидит все tenants (критичная ошибка). DISCRIMINATOR: Hibernate добавит <code>WHERE tenant_id = null</code> → 0 строк (безопаснее, но данные не найдены).</p>
+<strong>Trade-offs:</strong>
+<ul>
+<li>DB-per-Tenant — максимальная изоляция, но дорого (N БД, N бэкапов, N соединений).</li><li>Schema-per-Tenant — изоляция + одна БД, но N схем = ограничение PostgreSQL (64K relations).</li><li>RLS — одна таблица, но нужно не забыть <code>SET app.tenant_id</code> — если забыл, запрос увидит <strong>все</strong> tenants.</li><li>DISCRIMINATOR (Hibernate) — проще, но Hibernate добавляет <code>WHERE tenant_id</code> — если забудешь колонку → ошибка.</li>
+</ul>
+<strong>Best Practice:</strong>
+<ul>
+<li>&lt; 10 tenants + высокая изоляция → <strong>DB-per-Tenant</strong> + <code>DATABASE</code> (Hibernate).</li><li>10–100 tenants + изоляция → <strong>Schema-per-Tenant</strong> + <code>SCHEMA</code> (Hibernate) или RLS (PostgreSQL).</li><li>&gt; 100 tenants + ресурсы → <strong>RLS</strong> (PostgreSQL) или <strong>DISCRIMINATOR</strong> (Hibernate) + строгие тесты изоляции.</li><li>Всегда: <strong>TenantContext</strong> (ThreadLocal / SecurityContext) → фильтр → <code>SET app.tenant_id</code> (RLS) или <code>TenantIdentifierResolver</code> (Hibernate).</li><li>Тестировать: запрос с tenant_id=A <strong>не</strong> должен увидеть данные tenant_id=B.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как Hibernate знает tenant?» — через <code>TenantIdentifierResolver</code> (реализация — возвращает tenant_id из ThreadLocal / SecurityContext).</li><li>«RLS vs DISCRIMINATOR?» — RLS = изоляция на уровне БД (политика), DISCRIMINATOR = изоляция на уровне Hibernate (WHERE в каждом запросе). RLS безопаснее (забыл tenant_id в коде → БД всё равно отфильтрует).</li><li>«Что если забыл tenant_id?» — RLS: запрос увидит все tenants (критичная ошибка). DISCRIMINATOR: Hibernate добавит <code>WHERE tenant_id = null</code> → 0 строк (безопаснее, но данные не найдены).</li>
+</ul>
 </main>
 </div>
 

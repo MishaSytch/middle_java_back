@@ -81,10 +81,10 @@ pre code.hljs{background:transparent;padding:0}
 <hr />
 <h3 id="1-jmh-benchmark-state-measurement-fork">1. JMH: микро-бенчмаркинг, @Benchmark, @State, @Measurement, @Fork</h3>
 <p><strong>JMH (Java Microbenchmark Harness)</strong> — стандарт для микро-бенчмаркинга в Java. В отличие от наивного <code>System.nanoTime()</code> он корректно учитывает работу JIT-компилятора: выполняет прогрев (warmup), отключает оптимизации, которые дают ложный результат, и агрегирует замеры по нескольким JVM-процессам.</p>
-<p>Почему <code>System.nanoTime()</code> не подходит:
-- <strong>JIT</strong> компилирует горячий код только после повторяющихся вызовов — без warmup замеры отражают интерпретатор (медленнее на 10–100×).
-- <strong>Dead code elimination (DCE)</strong>: если результат вычисления не используется, JIT удаляет сам вычисление — замер покажет ~0 нс.
-- <strong>Constant folding</strong>: константные выражения вычисляются при компиляции, а не во время исполнения.</p>
+Почему <code>System.nanoTime()</code> не подходит:
+<ul>
+<li><strong>JIT</strong> компилирует горячий код только после повторяющихся вызовов — без warmup замеры отражают интерпретатор (медленнее на 10–100×).</li><li><strong>Dead code elimination (DCE)</strong>: если результат вычисления не используется, JIT удаляет сам вычисление — замер покажет ~0 нс.</li><li><strong>Constant folding</strong>: константные выражения вычисляются при компиляции, а не во время исполнения.</li>
+</ul>
 <p>Структура JMH-бенчмарка:</p>
 <pre><code class="language-java">@BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
@@ -119,16 +119,10 @@ public class CollectionBenchmark {
     }
 }
 </code></pre>
-<p>Ключевые аннотации:
-- <strong><code>@BenchmarkMode</code></strong>: <code>AverageTime</code> (среднее время на операцию), <code>Throughput</code> (операций/сек), <code>SampleTime</code> (распределение времени, даёт percentiles), <code>SingleShotTime</code> (однократный замер, cold start).
-- <strong><code>@State(Scope.Benchmark)</code></strong>: состояние создаётся один раз на весь бенчмарк и разделяется всеми итерациями и потоками.
-- <strong><code>@State(Scope.Thread)</code></strong>: отдельное состояние на каждый поток (каждый поток получает свой экземпляр).
-- <strong><code>@State(Scope.Group)</code></strong>: состояние разделяется потоками внутри группы.
-- <strong><code>@Warmup(iterations, time)</code></strong>: фаза прогрева — JIT достигает steady state, время не попадает в результат.
-- <strong><code>@Measurement(iterations, time)</code></strong>: фаза замера — результаты агрегируются.
-- <strong><code>@Fork(n)</code></strong>: запускается n отдельных JVM-процессов; итог — медиана по всем форкам. Каждый форк имеет независимый JIT, что устраняет случайность оптимизаций.
-- <strong><code>@Setup</code> / <code>@TearDown</code></strong>: инициализация и освобождение состояния перед/после бенчмарка.
-- <strong><code>@Param</code></strong>: параметризация — один класс запускается с разными входными данными (например, размер коллекции 1K / 10K / 100K).</p>
+Ключевые аннотации:
+<ul>
+<li><strong><code>@BenchmarkMode</code></strong>: <code>AverageTime</code> (среднее время на операцию), <code>Throughput</code> (операций/сек), <code>SampleTime</code> (распределение времени, даёт percentiles), <code>SingleShotTime</code> (однократный замер, cold start).</li><li><strong><code>@State(Scope.Benchmark)</code></strong>: состояние создаётся один раз на весь бенчмарк и разделяется всеми итерациями и потоками.</li><li><strong><code>@State(Scope.Thread)</code></strong>: отдельное состояние на каждый поток (каждый поток получает свой экземпляр).</li><li><strong><code>@State(Scope.Group)</code></strong>: состояние разделяется потоками внутри группы.</li><li><strong><code>@Warmup(iterations, time)</code></strong>: фаза прогрева — JIT достигает steady state, время не попадает в результат.</li><li><strong><code>@Measurement(iterations, time)</code></strong>: фаза замера — результаты агрегируются.</li><li><strong><code>@Fork(n)</code></strong>: запускается n отдельных JVM-процессов; итог — медиана по всем форкам. Каждый форк имеет независимый JIT, что устраняет случайность оптимизаций.</li><li><strong><code>@Setup</code> / <code>@TearDown</code></strong>: инициализация и освобождение состояния перед/после бенчмарка.</li><li><strong><code>@Param</code></strong>: параметризация — один класс запускается с разными входными данными (например, размер коллекции 1K / 10K / 100K).</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
     subgraph Fork1[&quot;JVM fork #1&quot;]
@@ -162,26 +156,24 @@ java -jar target/benchmarks.jar -f 3 -wi 5 -i 10 -w 1s -m 1s
 # Только один бенчмарк:
 java -jar target/benchmarks.jar CollectionBenchmark.arrayListSize
 </code></pre>
-<p>Типовые ошибки:
-- ❌ <strong>Нет warmup</strong> → JIT не достиг steady state → завышенный результат в разы.
-- ❌ <strong>Нет <code>@State</code></strong> → состояние создаётся в каждой итерации → замеряется создание объекта, а не целевая операция.
-- ❌ <strong>Результат не используется</strong> (void-метод без sink) → DCE удаляет вычисление → результат ~0 нс.
-- ❌ <strong>Один fork</strong> → случайность JIT-оптимизаций не усредняется → воспроизводимость низкая.
-- ❌ <strong>Константные аргументы</strong> → constant folding → замеряется не операция, а вычисление на этапе компиляции.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Чем <code>@Fork(3)</code> отличается от 3 measurement-итераций в одной JVM?» → Форки — независимые JVM с отдельным JIT и памятью; итог берётся медианой, что устраняет случайность оптимизаций конкретной JVM. Три итерации в одной JVM — это просто сглаживание, не изоляция.
-- «Зачем <code>@Param</code>, если можно написать три класса?» → <code>@Param</code> позволяет параметризовать один класс (размер коллекции, тип структуры) без дублирования кода; JMH сам перебирает комбинации.
-- «Что такое <code>Blackhole</code> и когда он нужен?» → Утилита JMH, которая «пожирает» результат, предотвращая DCE без изменения сигнатуры метода: <code>Blackhole.consume(result)</code>.
-- «Как измерить влияние GC на микро-бенчмарк?» → Использовать <code>@State(Scope.Benchmark)</code> с минимальным allocation, режим <code>SampleTime</code> для распределения, и проверять GC-лог форков.</p>
+Типовые ошибки:
+<ul>
+<li>❌ <strong>Нет warmup</strong> → JIT не достиг steady state → завышенный результат в разы.</li><li>❌ <strong>Нет <code>@State</code></strong> → состояние создаётся в каждой итерации → замеряется создание объекта, а не целевая операция.</li><li>❌ <strong>Результат не используется</strong> (void-метод без sink) → DCE удаляет вычисление → результат ~0 нс.</li><li>❌ <strong>Один fork</strong> → случайность JIT-оптимизаций не усредняется → воспроизводимость низкая.</li><li>❌ <strong>Константные аргументы</strong> → constant folding → замеряется не операция, а вычисление на этапе компиляции.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Чем <code>@Fork(3)</code> отличается от 3 measurement-итераций в одной JVM?» → Форки — независимые JVM с отдельным JIT и памятью; итог берётся медианой, что устраняет случайность оптимизаций конкретной JVM. Три итерации в одной JVM — это просто сглаживание, не изоляция.</li><li>«Зачем <code>@Param</code>, если можно написать три класса?» → <code>@Param</code> позволяет параметризовать один класс (размер коллекции, тип структуры) без дублирования кода; JMH сам перебирает комбинации.</li><li>«Что такое <code>Blackhole</code> и когда он нужен?» → Утилита JMH, которая «пожирает» результат, предотвращая DCE без изменения сигнатуры метода: <code>Blackhole.consume(result)</code>.</li><li>«Как измерить влияние GC на микро-бенчмарк?» → Использовать <code>@State(Scope.Benchmark)</code> с минимальным allocation, режим <code>SampleTime</code> для распределения, и проверять GC-лог форков.</li>
+</ul>
 <h3 id="2-jit-warmup-dce-constant-folding">2. Типичные ошибки бенчмаркинга: JIT warmup, DCE, constant folding</h3>
 <p>Даже при правильном использовании JMH результат может быть искажён, если не учесть оптимизации JIT и особенности окружения. Ниже — основные классы ошибок и их признаки.</p>
-<p><strong>1. JIT Warmup (недостаточный прогрев)</strong>
-- <strong>Механизм:</strong> JIT компилирует горячий код после повторяющихся вызовов: сначала интерпретатор, затем C1 (неоптимальная компиляция), затем C2 (оптимальная, после ~10 000–50 000 вызовов).
-- <strong>Симптом:</strong> без warmup замер отражает скорость интерпретатора — результат завышен в 10–100 раз.
-- <strong>Решение:</strong> <code>@Warmup(iterations = 5, time = 1)</code> — 5 итераций по 1 секунде дают достаточно вызовов для перехода в C2.</p>
-<p><strong>2. Dead Code Elimination (DCE)</strong>
-- <strong>Механизм:</strong> JIT удаляет вычисления, результат которых не используется (не возвращается, не записывается, не передается наружу).
-- <strong>Пример:</strong></p>
+<strong>1. JIT Warmup (недостаточный прогрев)</strong>
+<ul>
+<li><strong>Механизм:</strong> JIT компилирует горячий код после повторяющихся вызовов: сначала интерпретатор, затем C1 (неоптимальная компиляция), затем C2 (оптимальная, после ~10 000–50 000 вызовов).</li><li><strong>Симптом:</strong> без warmup замер отражает скорость интерпретатора — результат завышен в 10–100 раз.</li><li><strong>Решение:</strong> <code>@Warmup(iterations = 5, time = 1)</code> — 5 итераций по 1 секунде дают достаточно вызовов для перехода в C2.</li>
+</ul>
+<strong>2. Dead Code Elimination (DCE)</strong>
+<ul>
+<li><strong>Механизм:</strong> JIT удаляет вычисления, результат которых не используется (не возвращается, не записывается, не передается наружу).</li><li><strong>Пример:</strong></li>
+</ul>
 <pre><code class="language-java">// ❌ ДЦЕ: результат add() не используется → JIT удаляет сам add
 @Benchmark
 public void badBenchmark(List&lt;String&gt; list) {
@@ -200,9 +192,10 @@ public String goodBenchmark(List&lt;String&gt; list) {
     return sink;
 }
 </code></pre>
-<p><strong>3. Constant Folding</strong>
-- <strong>Механизм:</strong> константные выражения вычисляются на этапе компиляции, а не во время исполнения.
-- <strong>Пример:</strong></p>
+<strong>3. Constant Folding</strong>
+<ul>
+<li><strong>Механизм:</strong> константные выражения вычисляются на этапе компиляции, а не во время исполнения.</li><li><strong>Пример:</strong></li>
+</ul>
 <pre><code class="language-java">// ❌ Constant folding: 2 + 2 вычислено при компиляции → замеряется return 4
 @Benchmark
 public int badMath() {
@@ -218,38 +211,36 @@ public int goodMath(int a, int b) {
     return a + b;
 }
 </code></pre>
-<p><strong>4. Loop Unrolling</strong>
-- <strong>Механизм:</strong> JIT разворачивает циклы с фиксированным числом итераций (например, 4 итерации в 1), что меняет характер нагрузки (больше параллелизм, больше расход кода).
-- <strong>Влияние на результат:</strong> обычно быстрее, но больше расход instruction cache.
-- <strong>Учёт:</strong> при анализе сравнивать только бенчмарки с одинаковой структурой цикла.</p>
-<p><strong>5. GC Noise</strong>
-- <strong>Механизм:</strong> паузы garbage collector искажают замер — если GC сработает в течение measurement-итерации, время операции вырастет скачком.
-- <strong>Решение:</strong> <code>@Fork(3)</code> + <code>@Measurement(iterations = 10, time = 1)</code> (сглаживание по большим выборкам), режим <code>SampleTime</code> для выявления выбросов.</p>
-<p><strong>6. Неправильный Scope состояния</strong>
-- <strong><code>@State(Scope.Benchmark)</code></strong>: создаётся один раз на все итерации и потоки — для общего пула данных.
-- <strong><code>@State(Scope.Thread)</code></strong>: создаётся на каждый поток — для изолированных тестов конкурентности.
-- <strong><code>@State(Scope.Group)</code></strong>: создаётся на группу потоков — для тестов shared state.
-- <strong>Ошибка:</strong> неверный scope → измеряется не та нагрузка (например, создание объекта в каждой итерации вместо переиспользования).</p>
-<p><strong>7. Warmup per Fork</strong>
-- <strong>Механизм:</strong> каждый fork — отдельный JVM-процесс со своим JIT. Warmup выполняется <strong>в каждом</strong> форке независимо.
-- <strong>Ошибка:</strong> полагать, что warmup один на всех форков — на деле каждый форк прогоняет свой warmup.</p>
-<p><strong>Лучшая практика (чек-лист):</strong>
-- 3+ forks, 5+ warmup-итераций, 10+ measurement-итераций.
-- Результат бенчмарка <strong>используется</strong> (возвращается или записывается в sink) — исключает DCE.
-- Аргументы — <strong>переменные</strong>, не константы — исключает constant folding.
-- Проверить воспроизводимость: запустить бенчмарк на разных JVM (OpenJDK, GraalVM) и разных машинах.
-- Использовать <code>@Param</code> для масштабирования данных (1K / 10K / 100K) — показывает, как алгоритм масштабируется.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как проверить, что DCE не влияет на результат?» → Использовать <code>Blackhole.consume(result)</code> или возвращать результат. Если результат ~0 нс — DCE. Если &gt; 10 нс — ок.
-- «Почему 3+ forks, а не 1?» → Каждый fork — независимый JVM с отдельным JIT. 3+ форка устраняют случайность оптимизаций конкретной JVM. Итог — медиана по форкам.
-- «Как измерить влияние GC на микро-бенчмарк?» → Режим <code>SampleTime</code> (распределение времени), GC-лог форков. Если p99 &gt;&gt; p50 — GC влияет. Оптимизация: уменьшить allocation, сменить GC (ZGC).
-- «Что такое <code>@Fork(jvmArgs)</code> и зачем он?» → Передавать JVM-флаги конкретному форку (например, <code>-XX:+UseZGC</code>). Полезно для сравнения GC (G1 vs ZGC) в одном бенчмарке.</p>
+<strong>4. Loop Unrolling</strong>
+<ul>
+<li><strong>Механизм:</strong> JIT разворачивает циклы с фиксированным числом итераций (например, 4 итерации в 1), что меняет характер нагрузки (больше параллелизм, больше расход кода).</li><li><strong>Влияние на результат:</strong> обычно быстрее, но больше расход instruction cache.</li><li><strong>Учёт:</strong> при анализе сравнивать только бенчмарки с одинаковой структурой цикла.</li>
+</ul>
+<strong>5. GC Noise</strong>
+<ul>
+<li><strong>Механизм:</strong> паузы garbage collector искажают замер — если GC сработает в течение measurement-итерации, время операции вырастет скачком.</li><li><strong>Решение:</strong> <code>@Fork(3)</code> + <code>@Measurement(iterations = 10, time = 1)</code> (сглаживание по большим выборкам), режим <code>SampleTime</code> для выявления выбросов.</li>
+</ul>
+<strong>6. Неправильный Scope состояния</strong>
+<ul>
+<li><strong><code>@State(Scope.Benchmark)</code></strong>: создаётся один раз на все итерации и потоки — для общего пула данных.</li><li><strong><code>@State(Scope.Thread)</code></strong>: создаётся на каждый поток — для изолированных тестов конкурентности.</li><li><strong><code>@State(Scope.Group)</code></strong>: создаётся на группу потоков — для тестов shared state.</li><li><strong>Ошибка:</strong> неверный scope → измеряется не та нагрузка (например, создание объекта в каждой итерации вместо переиспользования).</li>
+</ul>
+<strong>7. Warmup per Fork</strong>
+<ul>
+<li><strong>Механизм:</strong> каждый fork — отдельный JVM-процесс со своим JIT. Warmup выполняется <strong>в каждом</strong> форке независимо.</li><li><strong>Ошибка:</strong> полагать, что warmup один на всех форков — на деле каждый форк прогоняет свой warmup.</li>
+</ul>
+<strong>Лучшая практика (чек-лист):</strong>
+<ul>
+<li>3+ forks, 5+ warmup-итераций, 10+ measurement-итераций.</li><li>Результат бенчмарка <strong>используется</strong> (возвращается или записывается в sink) — исключает DCE.</li><li>Аргументы — <strong>переменные</strong>, не константы — исключает constant folding.</li><li>Проверить воспроизводимость: запустить бенчмарк на разных JVM (OpenJDK, GraalVM) и разных машинах.</li><li>Использовать <code>@Param</code> для масштабирования данных (1K / 10K / 100K) — показывает, как алгоритм масштабируется.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как проверить, что DCE не влияет на результат?» → Использовать <code>Blackhole.consume(result)</code> или возвращать результат. Если результат ~0 нс — DCE. Если &gt; 10 нс — ок.</li><li>«Почему 3+ forks, а не 1?» → Каждый fork — независимый JVM с отдельным JIT. 3+ форка устраняют случайность оптимизаций конкретной JVM. Итог — медиана по форкам.</li><li>«Как измерить влияние GC на микро-бенчмарк?» → Режим <code>SampleTime</code> (распределение времени), GC-лог форков. Если p99 &gt;&gt; p50 — GC влияет. Оптимизация: уменьшить allocation, сменить GC (ZGC).</li><li>«Что такое <code>@Fork(jvmArgs)</code> и зачем он?» → Передавать JVM-флаги конкретному форку (например, <code>-XX:+UseZGC</code>). Полезно для сравнения GC (G1 vs ZGC) в одном бенчмарке.</li>
+</ul>
 <h3 id="3-load-testing-gatling-k6-jmeter">3. Load testing: Gatling, k6, JMeter — когда что</h3>
 <p>Нагрузочное тестирование проверяет, как система ведёт себя под реальной нагрузкой: пиковый трафик, устойчивая нагрузка, spike-нагрузки. Выбор инструмента определяется языком команды, требованиями к CI/CD и масштабу тестов.</p>
-<p><strong>Gatling</strong> (Scala DSL):
-- <strong>Плюсы:</strong> типизированный DSL на Scala, хорошие HTML-отчёты, встроенный распределённый режим (master/agent), assertion-фреймворк (можно провалить build по метрикам).
-- <strong>Минусы:</strong> требует знания Scala (хотя DSL простой), медленнее k6 на больших нагрузках.
-- <strong>Сценарии:</strong> API load testing (REST, gRPC), CI/CD с assertions.</p>
+<strong>Gatling</strong> (Scala DSL):
+<ul>
+<li><strong>Плюсы:</strong> типизированный DSL на Scala, хорошие HTML-отчёты, встроенный распределённый режим (master/agent), assertion-фреймворк (можно провалить build по метрикам).</li><li><strong>Минусы:</strong> требует знания Scala (хотя DSL простой), медленнее k6 на больших нагрузках.</li><li><strong>Сценарии:</strong> API load testing (REST, gRPC), CI/CD с assertions.</li>
+</ul>
 <pre><code class="language-scala">// Gatling: сценарий создания заказа с constant throughput
 import io.gatling.core.Predef._
 import io.gatling.http.Predef._
@@ -269,10 +260,10 @@ class OrderSimulation extends Simulation {
         .protocols(httpConf)
 }
 </code></pre>
-<p><strong>k6</strong> (JavaScript):
-- <strong>Плюсы:</strong> простой синтаксис (JS), высокая производительность, облачный распределённый режим (Grafana Cloud k6), нативная поддержка GraphQL, JSON-отчёты для CI.
-- <strong>Минусы:</strong> меньше интеграций, чем у JMeter; GUI отсутствует.
-- <strong>Сценарии:</strong> API load testing, CI/CD, быстрые spike-тесты.</p>
+<strong>k6</strong> (JavaScript):
+<ul>
+<li><strong>Плюсы:</strong> простой синтаксис (JS), высокая производительность, облачный распределённый режим (Grafana Cloud k6), нативная поддержка GraphQL, JSON-отчёты для CI.</li><li><strong>Минусы:</strong> меньше интеграций, чем у JMeter; GUI отсутствует.</li><li><strong>Сценарии:</strong> API load testing, CI/CD, быстрые spike-тесты.</li>
+</ul>
 <pre><code class="language-javascript">// k6: 100 виртуальных пользователей, 10 минут
 import http from 'k6/http';
 import { check, sleep } from 'k6';
@@ -294,10 +285,10 @@ export default function() {
     sleep(1 + Math.random() * 4);
 }
 </code></pre>
-<p><strong>JMeter</strong> (GUI + Java):
-- <strong>Плюсы:</strong> графический интерфейс (не нужно писать код), огромная экосистема плагинов, распределённый режим, зрелый инструмент (20+ лет).
-- <strong>Минусы:</strong> GUI медленный для больших тестов, версионирование через XML (хуже, чем код), assertion в GUI менее удобны.
-- <strong>Сценарии:</strong> команды без DevOps (GUI), legacy-тесты, огромные нагрузки (10K+ VU).</p>
+<strong>JMeter</strong> (GUI + Java):
+<ul>
+<li><strong>Плюсы:</strong> графический интерфейс (не нужно писать код), огромная экосистема плагинов, распределённый режим, зрелый инструмент (20+ лет).</li><li><strong>Минусы:</strong> GUI медленный для больших тестов, версионирование через XML (хуже, чем код), assertion в GUI менее удобны.</li><li><strong>Сценарии:</strong> команды без DevOps (GUI), legacy-тесты, огромные нагрузки (10K+ VU).</li>
+</ul>
 <p>Сравнение:</p>
 <table>
 <thead>
@@ -353,39 +344,32 @@ export default function() {
 </tr>
 </tbody>
 </table>
-<p><strong>Когда что:</strong>
-- <strong>Gatling:</strong> Scala-команда, API load testing с assertions, распределённый режим.
-- <strong>k6:</strong> JS-команда, CI/CD с Grafana Cloud, быстрый старт, spike-тесты.
-- <strong>JMeter:</strong> legacy-тесты, GUI (не нужно кодировать), огромные нагрузки (10K+ VU).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как настроить assertion p99 &lt; 500 мс в CI?» → В k6: <code>thresholds: { http_req_duration: ['p(99)&lt;500'] }</code> — build падает при нарушении. В Gatling: <code>assertion(httpCheck.always().percent(99).time.lt(500))</code>.
-- «Чем <code>constantUsersPerSec</code> отличается от <code>rampUp</code>?» → <code>constantUsersPerSec</code> — фиксированный throughput (N пользователей в секунду постоянно). <code>rampUp</code> — плавный рост от 0 до N за заданное время.
-- «Как распределить нагрузку между несколькими машинами?» → Gatling: master/agent (JVM-агенты). k6: Grafana Cloud (управляется из облака). JMeter: master/slave (JVM-агенты).
-- «Как записать реальный traffic и воспроизвести в staging?» → Traffic replay: записать production-запросы (Gore, tcpcopy) → воспроизвести в staging с той же интенсивностью.</p>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>Gatling:</strong> Scala-команда, API load testing с assertions, распределённый режим.</li><li><strong>k6:</strong> JS-команда, CI/CD с Grafana Cloud, быстрый старт, spike-тесты.</li><li><strong>JMeter:</strong> legacy-тесты, GUI (не нужно кодировать), огромные нагрузки (10K+ VU).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как настроить assertion p99 &lt; 500 мс в CI?» → В k6: <code>thresholds: { http_req_duration: ['p(99)&lt;500'] }</code> — build падает при нарушении. В Gatling: <code>assertion(httpCheck.always().percent(99).time.lt(500))</code>.</li><li>«Чем <code>constantUsersPerSec</code> отличается от <code>rampUp</code>?» → <code>constantUsersPerSec</code> — фиксированный throughput (N пользователей в секунду постоянно). <code>rampUp</code> — плавный рост от 0 до N за заданное время.</li><li>«Как распределить нагрузку между несколькими машинами?» → Gatling: master/agent (JVM-агенты). k6: Grafana Cloud (управляется из облака). JMeter: master/slave (JVM-агенты).</li><li>«Как записать реальный traffic и воспроизвести в staging?» → Traffic replay: записать production-запросы (Gore, tcpcopy) → воспроизвести в staging с той же интенсивностью.</li>
+</ul>
 <h3 id="4-profiling-workflow-identify-measure-optimize-verify">4. Profiling workflow: identify → measure → optimize → verify</h3>
 <p>Оптимизация производительности — это итеративный процесс из четырёх фаз. Пропуск любой фазы (особенно «измерить») приводит к оптимизации не того места и потере времени.</p>
-<p><strong>Фаза 1 — Identify (найти проблему):</strong>
-- <strong>Метрики:</strong> p95/p99 latency вырос (Grafana, Prometheus) — сигнал, что проблема есть.
-- <strong>Алерты:</strong> SLO нарушено (error rate &gt; 5%, p95 &gt; 1 сек) — приоритетный случай.
-- <strong>Traces:</strong> медленный span в распределённом трейсе (Jaeger, Tempo) — указывает на конкретный сервис/метод.
-- <strong>Логи:</strong> WARN/ERROR (timeout, slow query) — дополнительные указания.</p>
-<p><strong>Фаза 2 — Measure (измерить):</strong>
-- <strong>JFR (Java Flight Recorder):</strong> запись CPU, GC, allocation, lock contention за 60 секунд — low overhead (&lt; 1%).
-- <strong>async-profiler:</strong> flame graph (режимы: cpu, alloc, lock, wall) — визуализация горячих точек.
-- <strong>Thread dump:</strong> поиск deadlock, BLOCKED-потоков (jstack) — для проблем синхронизации.
-- <strong>DB:</strong> <code>EXPLAIN ANALYZE</code> (план запроса), <code>pg_stat_statements</code> (топ медленных запросов) — для проблем БД.
-- <strong>Network:</strong> <code>ss -s</code>, <code>netstat</code> — для проблем соединений (TIME_WAIT, backlog overflow).</p>
-<p><strong>Фаза 3 — Optimize (оптимизировать):</strong>
-- <strong>CPU-bound:</strong> оптимизировать алгоритм (O(n²) → O(n log n)), инлайнить мелкие методы, вынести предвычисление.
-- <strong>GC-bound:</strong> уменьшить allocation rate (primitive collections, object pooling), сменить GC (G1 → ZGC для low-latency).
-- <strong>Lock contention:</strong> уменьшить критическую секцию, перейти на lock-free структуры (ConcurrentHashMap, Atomic).
-- <strong>DB:</strong> добавить индексы, объединить запросы (JOIN вместо N+1), кэширование (Caffeine/Redis).
-- <strong>Сеть:</strong> batching (один запрос вместо N), compression (gzip), connection reuse (HTTP keep-alive, пул).</p>
-<p><strong>Фаза 4 — Verify (проверить):</strong>
-- <strong>Повторить бенчмарк</strong> (JMH для микро, load test для макро) — замерить до/после.
-- <strong>Сравнить метрики</strong> (p95, p99, error rate) — убедиться, что улучшение реальное.
-- <strong>Проверить SLO</strong> — метрики соответствуют целевым.
-- <strong>Deploy в staging</strong> → load test → <strong>deploy в prod (canary)</strong> — убедиться, что улучшение работает в production-условиях.</p>
+<strong>Фаза 1 — Identify (найти проблему):</strong>
+<ul>
+<li><strong>Метрики:</strong> p95/p99 latency вырос (Grafana, Prometheus) — сигнал, что проблема есть.</li><li><strong>Алерты:</strong> SLO нарушено (error rate &gt; 5%, p95 &gt; 1 сек) — приоритетный случай.</li><li><strong>Traces:</strong> медленный span в распределённом трейсе (Jaeger, Tempo) — указывает на конкретный сервис/метод.</li><li><strong>Логи:</strong> WARN/ERROR (timeout, slow query) — дополнительные указания.</li>
+</ul>
+<strong>Фаза 2 — Measure (измерить):</strong>
+<ul>
+<li><strong>JFR (Java Flight Recorder):</strong> запись CPU, GC, allocation, lock contention за 60 секунд — low overhead (&lt; 1%).</li><li><strong>async-profiler:</strong> flame graph (режимы: cpu, alloc, lock, wall) — визуализация горячих точек.</li><li><strong>Thread dump:</strong> поиск deadlock, BLOCKED-потоков (jstack) — для проблем синхронизации.</li><li><strong>DB:</strong> <code>EXPLAIN ANALYZE</code> (план запроса), <code>pg_stat_statements</code> (топ медленных запросов) — для проблем БД.</li><li><strong>Network:</strong> <code>ss -s</code>, <code>netstat</code> — для проблем соединений (TIME_WAIT, backlog overflow).</li>
+</ul>
+<strong>Фаза 3 — Optimize (оптимизировать):</strong>
+<ul>
+<li><strong>CPU-bound:</strong> оптимизировать алгоритм (O(n²) → O(n log n)), инлайнить мелкие методы, вынести предвычисление.</li><li><strong>GC-bound:</strong> уменьшить allocation rate (primitive collections, object pooling), сменить GC (G1 → ZGC для low-latency).</li><li><strong>Lock contention:</strong> уменьшить критическую секцию, перейти на lock-free структуры (ConcurrentHashMap, Atomic).</li><li><strong>DB:</strong> добавить индексы, объединить запросы (JOIN вместо N+1), кэширование (Caffeine/Redis).</li><li><strong>Сеть:</strong> batching (один запрос вместо N), compression (gzip), connection reuse (HTTP keep-alive, пул).</li>
+</ul>
+<strong>Фаза 4 — Verify (проверить):</strong>
+<ul>
+<li><strong>Повторить бенчмарк</strong> (JMH для микро, load test для макро) — замерить до/после.</li><li><strong>Сравнить метрики</strong> (p95, p99, error rate) — убедиться, что улучшение реальное.</li><li><strong>Проверить SLO</strong> — метрики соответствуют целевым.</li><li><strong>Deploy в staging</strong> → load test → <strong>deploy в prod (canary)</strong> — убедиться, что улучшение работает в production-условиях.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 flowchart TB
     I[&quot;1. Identify&lt;br/&gt;(метрики, алерты, traces)&quot;] --&gt; M[&quot;2. Measure&lt;br/&gt;(JFR, async-profiler, EXPLAIN)&quot;]
@@ -413,28 +397,24 @@ flowchart TB
    - Заменить stream().reduce() на for loop (меньше allocation)
 4. Verify: p95 → 250 мс (было 2 с), SLO восстановлено
 </code></pre>
-<p>Типовые ошибки:
-- ❌ <strong>Оптимизировать без измерения</strong> — угадывать, где узкое место, без flame graph / EXPLAIN.
-- ❌ <strong>Микро-оптимизация не того места</strong> — тратить время на оптимизацию метода, который занимает 1% CPU.
-- ❌ <strong>Не проверить в prod</strong> — staging-нагрузка ≠ production, улучшение в staging может не проявиться в prod.
-- ❌ <strong>Оптимизировать всё сразу</strong> — вносить несколько изменений одновременно → невозможно понять, какое дало эффект.
-- ❌ <strong>Пропустить verify</strong> — внедрить оптимизацию без повторного замера → риск регрессии.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как воспроизвести p99-проблему из production в staging?» → Traffic replay: записать production-запросы (Gore, tcpcopy) → воспроизвести в staging с той же интенсивностью → замерить p99.
-- «Как выбрать инструмент измерения для конкретной проблемы?» → CPU-bound → async-profiler (<code>-e cpu</code>). GC-bound → JFR (GC, allocation). Lock → async-profiler (<code>-e lock</code>) + thread dump. DB → EXPLAIN ANALYZE + pg_stat_statements.
-- «Почему нельзя оптимизировать несколько вещей сразу?» → Если p99 улучшился на 30%, невозможно понять, какая оптимизация дала эффект. Нужно вносить изменения по одному, замерять после каждого.
-- «Как определить, что оптимизация не дала эффекта?» → Сравнить p95/p99 до/после (load test). Если улучшение &lt; 10% — оптимизация не затронула узкое место, нужно вернуться к фазе Measure.</p>
+Типовые ошибки:
+<ul>
+<li>❌ <strong>Оптимизировать без измерения</strong> — угадывать, где узкое место, без flame graph / EXPLAIN.</li><li>❌ <strong>Микро-оптимизация не того места</strong> — тратить время на оптимизацию метода, который занимает 1% CPU.</li><li>❌ <strong>Не проверить в prod</strong> — staging-нагрузка ≠ production, улучшение в staging может не проявиться в prod.</li><li>❌ <strong>Оптимизировать всё сразу</strong> — вносить несколько изменений одновременно → невозможно понять, какое дало эффект.</li><li>❌ <strong>Пропустить verify</strong> — внедрить оптимизацию без повторного замера → риск регрессии.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как воспроизвести p99-проблему из production в staging?» → Traffic replay: записать production-запросы (Gore, tcpcopy) → воспроизвести в staging с той же интенсивностью → замерить p99.</li><li>«Как выбрать инструмент измерения для конкретной проблемы?» → CPU-bound → async-profiler (<code>-e cpu</code>). GC-bound → JFR (GC, allocation). Lock → async-profiler (<code>-e lock</code>) + thread dump. DB → EXPLAIN ANALYZE + pg_stat_statements.</li><li>«Почему нельзя оптимизировать несколько вещей сразу?» → Если p99 улучшился на 30%, невозможно понять, какая оптимизация дала эффект. Нужно вносить изменения по одному, замерять после каждого.</li><li>«Как определить, что оптимизация не дала эффекта?» → Сравнить p95/p99 до/после (load test). Если улучшение &lt; 10% — оптимизация не затронула узкое место, нужно вернуться к фазе Measure.</li>
+</ul>
 <h3 id="5-jvm-tuning-ergonomics-adaptive-sizing-gc">5. JVM tuning: ergonomics, adaptive sizing, выбор GC</h3>
 <p>Тонкая настройка JVM включает три аспекта: понимание автоматических механизмов (ergonomics), адаптивное управление памятью (adaptive sizing) и выбор сборщика мусора под нагрузку.</p>
-<p><strong>Ergonomics (автоматические настройки JVM):</strong>
-- <strong>Java 8+:</strong> JVM автоматически выбирает GC, размер heap, параметры на основе доступной памяти и CPU.
-- <strong><code>-XX:+UseContainerSupport</code></strong> (Java 10+): JVM видит лимиты контейнера (Docker, Kubernetes) — heap не превышает memory limit.
-- <strong><code>-XX:MaxRAMPercentage=75.0</code></strong>: heap = 75% памяти контейнера (оставляем 25% на off-heap, metaspace, native memory).
-- <strong><code>-XX:+ExitOnOutOfMemoryError</code></strong>: при OOM JVM завершается (K8s перезапускает контейнер) — быстрее, чем зависание.</p>
-<p><strong>Adaptive Sizing (адаптивное управление):</strong>
-- <strong>G1 GC:</strong> адаптивно меняет размер young/old regions под нагрузку — если young GC часто, увеличивает young; если old заполняется, увеличивает old.
-- <strong>ZGC</strong> (Java 15+): адаптивно перемещает объекты между regions, pause &lt; 1 мс независимо от размера heap.
-- <strong>Epsilon</strong> (Java 14+): не собирает мусор вообще — для short-lived приложений (serverless, CLI), где heap не успевает заполнить.</p>
+<strong>Ergonomics (автоматические настройки JVM):</strong>
+<ul>
+<li><strong>Java 8+:</strong> JVM автоматически выбирает GC, размер heap, параметры на основе доступной памяти и CPU.</li><li><strong><code>-XX:+UseContainerSupport</code></strong> (Java 10+): JVM видит лимиты контейнера (Docker, Kubernetes) — heap не превышает memory limit.</li><li><strong><code>-XX:MaxRAMPercentage=75.0</code></strong>: heap = 75% памяти контейнера (оставляем 25% на off-heap, metaspace, native memory).</li><li><strong><code>-XX:+ExitOnOutOfMemoryError</code></strong>: при OOM JVM завершается (K8s перезапускает контейнер) — быстрее, чем зависание.</li>
+</ul>
+<strong>Adaptive Sizing (адаптивное управление):</strong>
+<ul>
+<li><strong>G1 GC:</strong> адаптивно меняет размер young/old regions под нагрузку — если young GC часто, увеличивает young; если old заполняется, увеличивает old.</li><li><strong>ZGC</strong> (Java 15+): адаптивно перемещает объекты между regions, pause &lt; 1 мс независимо от размера heap.</li><li><strong>Epsilon</strong> (Java 14+): не собирает мусор вообще — для short-lived приложений (serverless, CLI), где heap не успевает заполнить.</li>
+</ul>
 <p><strong>Выбор GC:</strong></p>
 <table>
 <thead>
@@ -506,24 +486,20 @@ java -XX:+UseContainerSupport \
      -XX:+ExitOnOutOfMemoryError \
      -jar app.jar
 </code></pre>
-<p><strong>Типовые проблемы и диагностика:</strong>
-- <strong>GC pause &gt; 500 мс:</strong> выбрать ZGC (pause &lt; 1 мс) или увеличить heap (меньше Frequent GC).
-- <strong>Много Young GC (каждые секунды):</strong> высокий allocation rate — оптимизировать создание объектов (primitive collections, object pooling).
-- <strong>Full GC часто (каждые минуты):</strong> Old Gen заполнен — возможная memory leak → сделать heap dump + анализ в Eclipse MAT.
-- <strong>Metaspace растёт:</strong> classloader leak — проверить динамические прокси (CGlib, JDK Proxy), reflection, Groovy/ScriptEngine.
-- <strong>Heap не уменьшается после GC:</strong> объекты живут долго (long-lived) → увеличить old gen или оптимизировать lifecycle объектов.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему G1 по умолчанию, а не ZGC?» → G1 — баланс между pause time и throughput, работает на всех размерах heap. ZGC — для low-latency (pause &lt; 1 мс критична), но overhead выше (colored pointers, concurrent compaction).
-- «Как определить, что heap утекает?» → Heap dump + Eclipse MAT: Dominator Tree (какой объект занимает больше всего), GC Root Paths (почему объект не собран). Если old gen &gt; 80% после full GC — leak.
-- «Что такое <code>-XX:MaxRAMPercentage</code> и зачем 75%?» → Доля памяти контейнера, которую JVM использует для heap. 75% оставляет 25% на off-heap (NIO buffers, native memory), metaspace (классы), thread stacks.
-- «Как настроить GC-лог для анализа?» → <code>-Xlog:gc*,gc+heap=debug:file=gc.log:time,uptime,level,tags</code> — детальный лог с timestamp, uptime, уровнем. Анализ в GCEasy.io или JMC.</p>
+<strong>Типовые проблемы и диагностика:</strong>
+<ul>
+<li><strong>GC pause &gt; 500 мс:</strong> выбрать ZGC (pause &lt; 1 мс) или увеличить heap (меньше Frequent GC).</li><li><strong>Много Young GC (каждые секунды):</strong> высокий allocation rate — оптимизировать создание объектов (primitive collections, object pooling).</li><li><strong>Full GC часто (каждые минуты):</strong> Old Gen заполнен — возможная memory leak → сделать heap dump + анализ в Eclipse MAT.</li><li><strong>Metaspace растёт:</strong> classloader leak — проверить динамические прокси (CGlib, JDK Proxy), reflection, Groovy/ScriptEngine.</li><li><strong>Heap не уменьшается после GC:</strong> объекты живут долго (long-lived) → увеличить old gen или оптимизировать lifecycle объектов.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему G1 по умолчанию, а не ZGC?» → G1 — баланс между pause time и throughput, работает на всех размерах heap. ZGC — для low-latency (pause &lt; 1 мс критична), но overhead выше (colored pointers, concurrent compaction).</li><li>«Как определить, что heap утекает?» → Heap dump + Eclipse MAT: Dominator Tree (какой объект занимает больше всего), GC Root Paths (почему объект не собран). Если old gen &gt; 80% после full GC — leak.</li><li>«Что такое <code>-XX:MaxRAMPercentage</code> и зачем 75%?» → Доля памяти контейнера, которую JVM использует для heap. 75% оставляет 25% на off-heap (NIO buffers, native memory), metaspace (классы), thread stacks.</li><li>«Как настроить GC-лог для анализа?» → <code>-Xlog:gc*,gc+heap=debug:file=gc.log:time,uptime,level,tags</code> — детальный лог с timestamp, uptime, уровнем. Анализ в GCEasy.io или JMC.</li>
+</ul>
 <h3 id="6-database-performance">6. Database performance: оптимизация запросов, пул соединений, индексы</h3>
 <p>Производительность БД — один из главных источников latency в enterprise-приложениях. Оптимизация включает три направления: оптимизация запросов (SQL), настройка пула соединений, стратегия индексирования.</p>
-<p><strong>Оптимизация запросов:</strong>
-- <strong>EXPLAIN ANALYZE:</strong> показать план запроса — Seq Scan (полный обход) vs Index Scan (по индексу), время выполнения каждой операции.
-- <strong>Индексы:</strong> по колонкам в WHERE, JOIN, ORDER BY, GROUP BY — ускоряют поиск.
-- <strong>N+1 problem:</strong> N+1 запросов вместо 1 — типичная ошибка ORM (Hibernate). Решение: JOIN, fetch join, batch fetching.
-- <strong>SELECT *:</strong> запрашивать только нужные колонки — меньше данных передаётся, меньше нагрузка на БД.</p>
+<strong>Оптимизация запросов:</strong>
+<ul>
+<li><strong>EXPLAIN ANALYZE:</strong> показать план запроса — Seq Scan (полный обход) vs Index Scan (по индексу), время выполнения каждой операции.</li><li><strong>Индексы:</strong> по колонкам в WHERE, JOIN, ORDER BY, GROUP BY — ускоряют поиск.</li><li><strong>N+1 problem:</strong> N+1 запросов вместо 1 — типичная ошибка ORM (Hibernate). Решение: JOIN, fetch join, batch fetching.</li><li><strong>SELECT *:</strong> запрашивать только нужные колонки — меньше данных передаётся, меньше нагрузка на БД.</li>
+</ul>
 <pre><code class="language-sql">-- ❌ N+1: 1 запрос на orders + N запросов на items (N=100 → 101 запросов)
 SELECT * FROM orders WHERE user_id = 1;
 -- Для каждого order: SELECT * FROM items WHERE order_id = ?;
@@ -534,10 +510,10 @@ FROM orders o
 JOIN items i ON o.id = i.order_id
 WHERE o.user_id = 1;
 </code></pre>
-<p><strong>Пул соединений (HikariCP):</strong>
-- <strong>HikariCP</strong> (default Spring Boot): самый быстрый JDBC-пул (10K+ соединений/сек), минимальный overhead.
-- <strong>Ключевые параметры:</strong> <code>maximum-pool-size</code> (10–50), <code>minimum-idle</code> (5–10), <code>connection-timeout</code> (30 сек), <code>max-lifetime</code> (30 мин).
-- <strong>Проблема:</strong> мало соединений → очередь (запросы ждут), много соединений → давление на БД (memory, lock contention).</p>
+<strong>Пул соединений (HikariCP):</strong>
+<ul>
+<li><strong>HikariCP</strong> (default Spring Boot): самый быстрый JDBC-пул (10K+ соединений/сек), минимальный overhead.</li><li><strong>Ключевые параметры:</strong> <code>maximum-pool-size</code> (10–50), <code>minimum-idle</code> (5–10), <code>connection-timeout</code> (30 сек), <code>max-lifetime</code> (30 мин).</li><li><strong>Проблема:</strong> мало соединений → очередь (запросы ждут), много соединений → давление на БД (memory, lock contention).</li>
+</ul>
 <pre><code class="language-yaml">spring:
   datasource:
     hikari:
@@ -547,12 +523,10 @@ WHERE o.user_id = 1;
       max-lifetime: 1800000       # 30 мин (пересоздавать соединения)
       idle-timeout: 600000        # 10 мин (закрывать idle соединения)
 </code></pre>
-<p><strong>Стратегии индексирования:</strong>
-- <strong>B-Tree</strong> (default): точечный поиск (<code>=</code>), диапазон (<code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>), <code>IN</code>, <code>ORDER BY</code>. Подходит для 90% случаев.
-- <strong>GIN (Generalized Inverted Index):</strong> JSONB, full-text search, массивы.
-- <strong>GiST (Generalized Search Tree):</strong> геоданные, range-типы (tsrange, int4range).
-- <strong>BRIN (Block Range Index):</strong> большие таблицы с последовательными данными (log, time-series) — компактный, но работает только при корреляции с порядком записей.
-- <strong>Partial index:</strong> индекс с условием (например, только active записи) — меньше, быстрее, если фильтр частый.</p>
+<strong>Стратегии индексирования:</strong>
+<ul>
+<li><strong>B-Tree</strong> (default): точечный поиск (<code>=</code>), диапазон (<code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>), <code>IN</code>, <code>ORDER BY</code>. Подходит для 90% случаев.</li><li><strong>GIN (Generalized Inverted Index):</strong> JSONB, full-text search, массивы.</li><li><strong>GiST (Generalized Search Tree):</strong> геоданные, range-типы (tsrange, int4range).</li><li><strong>BRIN (Block Range Index):</strong> большие таблицы с последовательными данными (log, time-series) — компактный, но работает только при корреляции с порядком записей.</li><li><strong>Partial index:</strong> индекс с условием (например, только active записи) — меньше, быстрее, если фильтр частый.</li>
+</ul>
 <pre><code class="language-sql">-- B-Tree (default):
 CREATE INDEX idx_orders_user_id ON orders(user_id);
 
@@ -565,34 +539,30 @@ CREATE INDEX idx_active_orders ON orders(user_id) WHERE status = 'ACTIVE';
 -- Covering (INCLUDE): запрос удовлетворяется из индекса (index-only scan)
 CREATE INDEX idx_orders_user ON orders(user_id) INCLUDE (total, created_at);
 </code></pre>
-<p><strong>Мониторинг:</strong>
-- <strong>pg_stat_statements:</strong> топ медленных запросов (по времени, частоте) — найти N+1, Seq Scan.
-- <strong>pg_stat_user_tables:</strong> bloat (dead tuples), index usage (какой индекс используется, какой — нет).
-- <strong>pg_stat_activity:</strong> активные соединения, длительные запросы.
-- <strong>EXPLAIN ANALYZE:</strong> план конкретного запроса — Seq Scan vs Index Scan.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как найти N+1 запросы в Hibernate?» → Включить <code>spring.jpa.show-sql=true</code> + <code>logging.level.org.hibernate.SQL=DEBUG</code> → посчитать: 100 сущностей + 100 запросов на детей = N+1. Решение: <code>JOIN FETCH</code>, <code>@EntityGraph</code>, <code>@BatchSize</code>.
-- «Когда partial index лучше обычного?» → Если запрос всегда фильтрует по условию (например, <code>WHERE status = 'ACTIVE'</code>) — partial index меньше, быстрее (меньше строк в индексе). Но если фильтр меняется — нужен обычный индекс.
-- «Что такое covering index и когда он помогает?» → Индекс с <code>INCLUDE (col1, col2)</code> — запрос <code>SELECT col1, col2 FROM t WHERE key = ?</code> удовлетворяется из индекса (index-only scan), без обращения к таблице. Помогает, если выбранные колонки в индексе.
-- «Как настроить HikariCP для cloud-БД (RDS)?» → <code>maximum-pool-size</code> = 10–20 (DB — bottleneck, не приложение). <code>max-lifetime</code> &lt; <code>idle timeout</code> RDS (чтобы не получить разрыв соединения).</p>
+<strong>Мониторинг:</strong>
+<ul>
+<li><strong>pg_stat_statements:</strong> топ медленных запросов (по времени, частоте) — найти N+1, Seq Scan.</li><li><strong>pg_stat_user_tables:</strong> bloat (dead tuples), index usage (какой индекс используется, какой — нет).</li><li><strong>pg_stat_activity:</strong> активные соединения, длительные запросы.</li><li><strong>EXPLAIN ANALYZE:</strong> план конкретного запроса — Seq Scan vs Index Scan.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как найти N+1 запросы в Hibernate?» → Включить <code>spring.jpa.show-sql=true</code> + <code>logging.level.org.hibernate.SQL=DEBUG</code> → посчитать: 100 сущностей + 100 запросов на детей = N+1. Решение: <code>JOIN FETCH</code>, <code>@EntityGraph</code>, <code>@BatchSize</code>.</li><li>«Когда partial index лучше обычного?» → Если запрос всегда фильтрует по условию (например, <code>WHERE status = 'ACTIVE'</code>) — partial index меньше, быстрее (меньше строк в индексе). Но если фильтр меняется — нужен обычный индекс.</li><li>«Что такое covering index и когда он помогает?» → Индекс с <code>INCLUDE (col1, col2)</code> — запрос <code>SELECT col1, col2 FROM t WHERE key = ?</code> удовлетворяется из индекса (index-only scan), без обращения к таблице. Помогает, если выбранные колонки в индексе.</li><li>«Как настроить HikariCP для cloud-БД (RDS)?» → <code>maximum-pool-size</code> = 10–20 (DB — bottleneck, не приложение). <code>max-lifetime</code> &lt; <code>idle timeout</code> RDS (чтобы не получить разрыв соединения).</li>
+</ul>
 <h3 id="7-network-performance-batching">7. Network performance: сжатие, batching, переиспользование соединений</h3>
 <p>Сетевая производительность определяет latency распределённых систем. Три ключевых направления: сжатие данных (compression), объединение запросов (batching), переиспользование соединений (connection reuse).</p>
-<p><strong>Compression (сжатие):</strong>
-- <strong>gzip/deflate:</strong> текстовые данные (JSON, HTML, XML) сжимаются на 70–90%.
-- <strong>В Spring Boot:</strong> <code>server.compression.enabled=true</code> (Tomcat/Undertow/Jetty).
-- <strong>Когда применять:</strong> ответ &gt; 1 КБ (иначе overhead сжатия больше выигрыша). Для бинарных данных (images, video) — не работает.
-- <strong>Trade-off:</strong> CPU overhead (сжатие/распаковка) vs bandwidth (меньше данных в сети). Для LAN — bandwidth не критичен, compression может не окупиться.</p>
+<strong>Compression (сжатие):</strong>
+<ul>
+<li><strong>gzip/deflate:</strong> текстовые данные (JSON, HTML, XML) сжимаются на 70–90%.</li><li><strong>В Spring Boot:</strong> <code>server.compression.enabled=true</code> (Tomcat/Undertow/Jetty).</li><li><strong>Когда применять:</strong> ответ &gt; 1 КБ (иначе overhead сжатия больше выигрыша). Для бинарных данных (images, video) — не работает.</li><li><strong>Trade-off:</strong> CPU overhead (сжатие/распаковка) vs bandwidth (меньше данных в сети). Для LAN — bandwidth не критичен, compression может не окупиться.</li>
+</ul>
 <pre><code class="language-yaml">server:
   compression:
     enabled: true
     min-response-size: 1024          # сжимать только ответы &gt; 1 КБ
     mime-types: application/json,text/html,text/plain,text/css,application/xml
 </code></pre>
-<p><strong>Batching (объединение запросов):</strong>
-- <strong>Принцип:</strong> один запрос вместо N — меньше round-trips (сетевых обращений), меньше overhead.
-- <strong>Пример (JPA):</strong> загрузка 100 пользователей → один запрос <code>WHERE id IN (1,2,...,100)</code> вместо 100 запросов <code>findById</code>.
-- <strong>Kafka:</strong> batch producer (<code>batch.size=64KB</code>, <code>linger.ms=5</code>) — сообщения группируются в батчи, меньше сетевых вызовов.
-- <strong>JDBC:</strong> <code>rewriteBatchedStatements=true</code> (MySQL) — драйвер объединяет INSERT в один запрос.</p>
+<strong>Batching (объединение запросов):</strong>
+<ul>
+<li><strong>Принцип:</strong> один запрос вместо N — меньше round-trips (сетевых обращений), меньше overhead.</li><li><strong>Пример (JPA):</strong> загрузка 100 пользователей → один запрос <code>WHERE id IN (1,2,...,100)</code> вместо 100 запросов <code>findById</code>.</li><li><strong>Kafka:</strong> batch producer (<code>batch.size=64KB</code>, <code>linger.ms=5</code>) — сообщения группируются в батчи, меньше сетевых вызовов.</li><li><strong>JDBC:</strong> <code>rewriteBatchedStatements=true</code> (MySQL) — драйвер объединяет INSERT в один запрос.</li>
+</ul>
 <pre><code class="language-java">// ❌ N запросов (N round-trips):
 for (Long id : ids) {
     repo.findById(id);  // 1 запрос на id → N запросов всего
@@ -601,10 +571,10 @@ for (Long id : ids) {
 // ✅ 1 запрос (1 round-trip):
 List&lt;User&gt; users = repo.findAllById(ids);  // WHERE id IN (?, ?, ...)
 </code></pre>
-<p><strong>Connection Reuse (переиспользование соединений):</strong>
-- <strong>HTTP Keep-Alive:</strong> соединение TCP используется повторно для нескольких HTTP-запросов (без нового TCP handshake). Default в HTTP/1.1.
-- <strong>HTTP/2:</strong> multiplexing — N запросов на одном соединении (без head-of-line blocking для HTTP-запросов, но есть для TCP-level).
-- <strong>Connection Pooling</strong> (HttpClient, WebClient): пул соединений — не создавать новое соединение на каждый запрос, переиспользовать существующие.</p>
+<strong>Connection Reuse (переиспользование соединений):</strong>
+<ul>
+<li><strong>HTTP Keep-Alive:</strong> соединение TCP используется повторно для нескольких HTTP-запросов (без нового TCP handshake). Default в HTTP/1.1.</li><li><strong>HTTP/2:</strong> multiplexing — N запросов на одном соединении (без head-of-line blocking для HTTP-запросов, но есть для TCP-level).</li><li><strong>Connection Pooling</strong> (HttpClient, WebClient): пул соединений — не создавать новое соединение на каждый запрос, переиспользовать существующие.</li>
+</ul>
 <pre><code class="language-java">// WebClient (Reactor Netty) с connection pooling:
 HttpClient httpClient = HttpClient.create()
     .option(ChannelOption.SO_KEEPALIVE, true)
@@ -617,27 +587,24 @@ WebClient client = WebClient.builder()
     .clientConnector(new ReactorClientHttpConnector(httpClient))
     .build();
 </code></pre>
-<p><strong>TCP Tuning (Linux):</strong>
-- <strong><code>net.core.somaxconn</code>:</strong> максимум соединений в backlog (default 128 → увеличить до 1024 для high-load).
-- <strong><code>net.ipv4.tcp_max_syn_backlog</code>:</strong> SYN backlog (default 128 → 1024).
-- <strong><code>net.ipv4.tcp_tw_reuse</code>:</strong> переиспользование TIME_WAIT соединений (уменьшает исчерпание портов).
-- <strong><code>net.ipv4.tcp_fin_timeout</code>:</strong> время удержания FIN_WAIT_2 (default 60 сек → уменьшить для быстрого освобождения).</p>
-<p><strong>Мониторинг:</strong>
-- <strong>Netty metrics:</strong> active connections, pending (в очереди), idle.
-- <strong>TCP connections:</strong> <code>ss -s</code> (сводка), <code>ss -tnp state established</code> (детали).
-- <strong>Latency:</strong> p95/p99 network round-trip ( замер между отправкой и получением ответа).
-- <strong>TIME_WAIT count:</strong> <code>ss -s | grep TIME-WAIT</code> — если &gt; 10K → проблемы с переиспользованием.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Когда compression не окупится?» → Для LAN (bandwidth не критичен), для мелких ответов (&lt; 1 КБ), для уже сжатых данных (images, video). CPU overhead сжатия больше выигрыша.
-- «Чем HTTP/2 отличается от HTTP Keep-Alive?» → Keep-Alive: переиспользование одного TCP-соединения для последовательных запросов. HTTP/2: multiplexing — N запросов параллельно на одном соединении (stream-level). HTTP/2 эффективнее для high-concurrency.
-- «Как настроить connection pool для WebClient?» → <code>PoolConfig.elasticConfig().maxConnections(50).pendingAcquireMaxCount(100)</code> — эластичный пул (расширяется под нагрузкой, до maxConnections). <code>responseTimeout</code> — таймаут ожидания ответа.
-- «Что делать, если TIME_WAIT исчерпан?» → Увеличить <code>net.ipv4.tcp_tw_reuse</code>, уменьшить <code>tcp_fin_timeout</code>, использовать connection reuse (пул), перейти на HTTP/2 (меньше соединений).</p>
+<strong>TCP Tuning (Linux):</strong>
+<ul>
+<li><strong><code>net.core.somaxconn</code>:</strong> максимум соединений в backlog (default 128 → увеличить до 1024 для high-load).</li><li><strong><code>net.ipv4.tcp_max_syn_backlog</code>:</strong> SYN backlog (default 128 → 1024).</li><li><strong><code>net.ipv4.tcp_tw_reuse</code>:</strong> переиспользование TIME_WAIT соединений (уменьшает исчерпание портов).</li><li><strong><code>net.ipv4.tcp_fin_timeout</code>:</strong> время удержания FIN_WAIT_2 (default 60 сек → уменьшить для быстрого освобождения).</li>
+</ul>
+<strong>Мониторинг:</strong>
+<ul>
+<li><strong>Netty metrics:</strong> active connections, pending (в очереди), idle.</li><li><strong>TCP connections:</strong> <code>ss -s</code> (сводка), <code>ss -tnp state established</code> (детали).</li><li><strong>Latency:</strong> p95/p99 network round-trip ( замер между отправкой и получением ответа).</li><li><strong>TIME_WAIT count:</strong> <code>ss -s | grep TIME-WAIT</code> — если &gt; 10K → проблемы с переиспользованием.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Когда compression не окупится?» → Для LAN (bandwidth не критичен), для мелких ответов (&lt; 1 КБ), для уже сжатых данных (images, video). CPU overhead сжатия больше выигрыша.</li><li>«Чем HTTP/2 отличается от HTTP Keep-Alive?» → Keep-Alive: переиспользование одного TCP-соединения для последовательных запросов. HTTP/2: multiplexing — N запросов параллельно на одном соединении (stream-level). HTTP/2 эффективнее для high-concurrency.</li><li>«Как настроить connection pool для WebClient?» → <code>PoolConfig.elasticConfig().maxConnections(50).pendingAcquireMaxCount(100)</code> — эластичный пул (расширяется под нагрузкой, до maxConnections). <code>responseTimeout</code> — таймаут ожидания ответа.</li><li>«Что делать, если TIME_WAIT исчерпан?» → Увеличить <code>net.ipv4.tcp_tw_reuse</code>, уменьшить <code>tcp_fin_timeout</code>, использовать connection reuse (пул), перейти на HTTP/2 (меньше соединений).</li>
+</ul>
 <h3 id="8-memory-optimization-object-pooling-primitive-collections-off-heap">8. Memory optimization: object pooling, primitive collections, off-heap</h3>
 <p>Оптимизация памяти в Java направлена на снижение allocation rate (частоты создания объектов), уменьшение overhead autoboxing и использование памяти вне heap для крупных буферов.</p>
-<p><strong>Object Pooling (переиспользование объектов):</strong>
-- <strong>Принцип:</strong> переиспользовать дорогие объекты вместо создания новых — меньше allocation, меньше GC-паузы.
-- <strong>Когда применять:</strong> DB connection, Buffer, StringBuilder, Thread (thread pool), любой объект с high allocation rate.
-- <strong>Примеры:</strong> HikariCP (connection pool), Apache Commons Pool, <code>Executors.newFixedThreadPool</code> (thread pool).</p>
+<strong>Object Pooling (переиспользование объектов):</strong>
+<ul>
+<li><strong>Принцип:</strong> переиспользовать дорогие объекты вместо создания новых — меньше allocation, меньше GC-паузы.</li><li><strong>Когда применять:</strong> DB connection, Buffer, StringBuilder, Thread (thread pool), любой объект с high allocation rate.</li><li><strong>Примеры:</strong> HikariCP (connection pool), Apache Commons Pool, <code>Executors.newFixedThreadPool</code> (thread pool).</li>
+</ul>
 <pre><code class="language-java">// ✅ Connection pool (HikariCP): соединения переиспользуются
 HikariConfig config = new HikariConfig();
 config.setMaximumPoolSize(20);
@@ -647,11 +614,10 @@ try (Connection conn = ds.getConnection()) {
     // работа с БД
 }  // conn автоматически возвращается в пул (close)
 </code></pre>
-<p><strong>Primitive Collections (примитивные коллекции):</strong>
-- <strong>Проблема:</strong> autoboxing — <code>Map&lt;String, Integer&gt;</code> хранит <code>Integer</code> объекты (16 байт на элемент) вместо <code>int</code> (4 байта). Для 1M элементов — 16 MB vs 4 MB + overhead объектов.
-- <strong>Решение:</strong> Eclipse Collections (<code>Int2ObjectOpenHashMap</code>, <code>LongArrayList</code>, <code>IntIntHashMap</code>) — хранят примитивы без boxing.
-- <strong>Плюсы:</strong> меньше память (4–8×), быстрее (нет allocation на get/put), cache-friendly (компактное хранение).
-- <strong>Минусы:</strong> меньше API (не все методы <code>java.util.Collection</code>), зависимость от библиотеки.</p>
+<strong>Primitive Collections (примитивные коллекции):</strong>
+<ul>
+<li><strong>Проблема:</strong> autoboxing — <code>Map&lt;String, Integer&gt;</code> хранит <code>Integer</code> объекты (16 байт на элемент) вместо <code>int</code> (4 байта). Для 1M элементов — 16 MB vs 4 MB + overhead объектов.</li><li><strong>Решение:</strong> Eclipse Collections (<code>Int2ObjectOpenHashMap</code>, <code>LongArrayList</code>, <code>IntIntHashMap</code>) — хранят примитивы без boxing.</li><li><strong>Плюсы:</strong> меньше память (4–8×), быстрее (нет allocation на get/put), cache-friendly (компактное хранение).</li><li><strong>Минусы:</strong> меньше API (не все методы <code>java.util.Collection</code>), зависимость от библиотеки.</li>
+</ul>
 <pre><code class="language-java">// ❌ Autoboxing: Integer объекты (16+ байт на элемент)
 Map&lt;Integer, String&gt; map = new HashMap&lt;&gt;();
 map.put(42, &quot;value&quot;);  // Integer(42) → 16 байт
@@ -660,10 +626,10 @@ map.put(42, &quot;value&quot;);  // Integer(42) → 16 байт
 IntObjectOpenHashMap&lt;String&gt; map = IntObjectOpenHashMap.newHashMap();
 map.put(42, &quot;value&quot;);  // int (4 байта)
 </code></pre>
-<p><strong>Off-Heap Memory (память вне heap):</strong>
-- <strong>DirectByteBuffer</strong> (NIO): память выделяется вне JVM heap (через <code>malloc</code>), не собирается GC.
-- <strong>Когда применять:</strong> крупные буферы (file I/O, network buffers, Kafka producer), low-latency (GC-паузы критичны).
-- <strong>Проблема:</strong> утечки — если buffer не освободить вручную, память не вернётся (GC не видит). Нужно использовать <code>try-finally</code> + <code>cleaner().clean()</code> или <code>ByteBuffer</code> с auto-close (Java 9+).</p>
+<strong>Off-Heap Memory (память вне heap):</strong>
+<ul>
+<li><strong>DirectByteBuffer</strong> (NIO): память выделяется вне JVM heap (через <code>malloc</code>), не собирается GC.</li><li><strong>Когда применять:</strong> крупные буферы (file I/O, network buffers, Kafka producer), low-latency (GC-паузы критичны).</li><li><strong>Проблема:</strong> утечки — если buffer не освободить вручную, память не вернётся (GC не видит). Нужно использовать <code>try-finally</code> + <code>cleaner().clean()</code> или <code>ByteBuffer</code> с auto-close (Java 9+).</li>
+</ul>
 <pre><code class="language-java">// Off-heap buffer (NIO):
 ByteBuffer buffer = ByteBuffer.allocateDirect(1 &lt;&lt; 20);  // 1 MB вне heap
 try {
@@ -674,35 +640,28 @@ try {
     buffer.clear();
 }
 </code></pre>
-<p><strong>Memory Optimization Checklist:</strong>
-- [ ] Object pooling для дорогих объектов (connections, buffers, threads).
-- [ ] Primitive collections (Eclipse Collections, Koloboke) вместо autoboxing в hot path.
-- [ ] Off-heap для крупных буферов (&gt; 100 MB) — NIO, Kafka, Netty.
-- [ ] Не использовать <code>String.intern()</code> в hot path (metaspace растёт, GC не собирает).
-- [ ] <code>StringBuilder</code> вместо <code>+</code> для конкатенации в циклах (JIT оптимизирует <code>+</code> для 1–2 конкатенаций, но не для циклов).
-- [ ] Мониторинг heap: JFR (allocation rate), Prometheus (<code>jvm_memory_used_bytes</code>), GC-лог.
-- [ ] Профилирование allocation: async-profiler (<code>-e alloc</code>) → flame graph → найти источники.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Когда primitive collections не помогут?» → Если нужен API <code>java.util.Collection</code> (stream, sort), если данные небольшие (&lt; 1K элементов) — overhead autoboxing не критичен. Для 1M+ элементов в hot path — обязательно.
-- «Как найти утечку off-heap памяти?» → JFR (Direct ByteBuffer allocation), <code>NativeMemoryTracking</code> (NMT): <code>-XX:NativeMemoryTracking=detail</code> → <code>jcmd &lt;pid&gt; VM.native_memory detail</code>. Если off-heap растёт — поиск источника.
-- «Чем DirectByteBuffer отличается от ByteBuffer?» → <code>ByteBuffer</code> — в heap (собирается GC), <code>DirectByteBuffer</code> — вне heap (не собирается GC, нужно освобождать вручную). Direct быстрее для I/O (нет копирования в user space), но риск утечки.
-- «Как выбрать между object pooling и созданием нового объекта?» → Если объект создаётся &gt; 1000 раз/сек и дорог (DB connection, Buffer) — pooling. Если создаётся редко (&lt; 100/сек) — creation overhead не критичен, pooling усложняет код.</p>
+<strong>Memory Optimization Checklist:</strong>
+<ul>
+<li>[ ] Object pooling для дорогих объектов (connections, buffers, threads).</li><li>[ ] Primitive collections (Eclipse Collections, Koloboke) вместо autoboxing в hot path.</li><li>[ ] Off-heap для крупных буферов (&gt; 100 MB) — NIO, Kafka, Netty.</li><li>[ ] Не использовать <code>String.intern()</code> в hot path (metaspace растёт, GC не собирает).</li><li>[ ] <code>StringBuilder</code> вместо <code>+</code> для конкатенации в циклах (JIT оптимизирует <code>+</code> для 1–2 конкатенаций, но не для циклов).</li><li>[ ] Мониторинг heap: JFR (allocation rate), Prometheus (<code>jvm_memory_used_bytes</code>), GC-лог.</li><li>[ ] Профилирование allocation: async-profiler (<code>-e alloc</code>) → flame graph → найти источники.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Когда primitive collections не помогут?» → Если нужен API <code>java.util.Collection</code> (stream, sort), если данные небольшие (&lt; 1K элементов) — overhead autoboxing не критичен. Для 1M+ элементов в hot path — обязательно.</li><li>«Как найти утечку off-heap памяти?» → JFR (Direct ByteBuffer allocation), <code>NativeMemoryTracking</code> (NMT): <code>-XX:NativeMemoryTracking=detail</code> → <code>jcmd &lt;pid&gt; VM.native_memory detail</code>. Если off-heap растёт — поиск источника.</li><li>«Чем DirectByteBuffer отличается от ByteBuffer?» → <code>ByteBuffer</code> — в heap (собирается GC), <code>DirectByteBuffer</code> — вне heap (не собирается GC, нужно освобождать вручную). Direct быстрее для I/O (нет копирования в user space), но риск утечки.</li><li>«Как выбрать между object pooling и созданием нового объекта?» → Если объект создаётся &gt; 1000 раз/сек и дорог (DB connection, Buffer) — pooling. Если создаётся редко (&lt; 100/сек) — creation overhead не критичен, pooling усложняет код.</li>
+</ul>
 <h3 id="9-gc-tuning-g1-zgc-shenandoah">9. GC tuning: как выбрать и настроить сборщик (G1, ZGC, Shenandoah)</h3>
 <p>Выбор сборщика мусора определяется нагрузкой: размер heap, допустимый pause time, throughput. Три основных GC для production: G1 (default), ZGC (low-latency), Shenandoah (аналог ZGC).</p>
-<p><strong>G1 (Garbage-First, default Java 9+):</strong>
-- <strong>Архитектура:</strong> region-based — heap разделён на регионы (1–32 MB), каждый регион — young, old или humongous.
-- <strong>Алгоритм:</strong> mixed GC (собирает young + часть old), целевая pause (<code>-XX:MaxGCPauseMillis=200</code>).
-- <strong>Когда применять:</strong> heap 4–64 GB, pause до 200 мс допустимы (большинство server-приложений).
-- <strong>Особенность:</strong> G1 адаптирует размер young/old под нагрузку (adaptive sizing).</p>
-<p><strong>ZGC (Java 15+, production):</strong>
-- <strong>Архитектура:</strong> colored pointers — метки состояния объекта (finalizable, remapped, etc.) хранятся в старших битах указателя.
-- <strong>Алгоритм:</strong> почти все фазы (mark, relocate) идут параллельно с приложением, pause &lt; 1 мс независимо от размера heap.
-- <strong>Когда применять:</strong> heap 64 GB+, low-latency (trading, real-time), pause &lt; 1 мс критична.
-- <strong>Java 21:</strong> генерационный ZGC (<code>-XX:+ZGenerational</code>) — быстрее, меньше overhead.</p>
-<p><strong>Shenandoah (Red Hat, Java 11+):</strong>
-- <strong>Архитектура:</strong> forwarding pointers — указатели на старые объекты хранятся в header, GC перенаправляет на новые.
-- <strong>Алгоритм:</strong> concurrent compaction, pause &lt; 10 мс (аналог ZGC, но без colored pointers).
-- <strong>Когда применять:</strong> как ZGC, но если используется Red Hat JVM (OpenJDK без ZGC).</p>
+<strong>G1 (Garbage-First, default Java 9+):</strong>
+<ul>
+<li><strong>Архитектура:</strong> region-based — heap разделён на регионы (1–32 MB), каждый регион — young, old или humongous.</li><li><strong>Алгоритм:</strong> mixed GC (собирает young + часть old), целевая pause (<code>-XX:MaxGCPauseMillis=200</code>).</li><li><strong>Когда применять:</strong> heap 4–64 GB, pause до 200 мс допустимы (большинство server-приложений).</li><li><strong>Особенность:</strong> G1 адаптирует размер young/old под нагрузку (adaptive sizing).</li>
+</ul>
+<strong>ZGC (Java 15+, production):</strong>
+<ul>
+<li><strong>Архитектура:</strong> colored pointers — метки состояния объекта (finalizable, remapped, etc.) хранятся в старших битах указателя.</li><li><strong>Алгоритм:</strong> почти все фазы (mark, relocate) идут параллельно с приложением, pause &lt; 1 мс независимо от размера heap.</li><li><strong>Когда применять:</strong> heap 64 GB+, low-latency (trading, real-time), pause &lt; 1 мс критична.</li><li><strong>Java 21:</strong> генерационный ZGC (<code>-XX:+ZGenerational</code>) — быстрее, меньше overhead.</li>
+</ul>
+<strong>Shenandoah (Red Hat, Java 11+):</strong>
+<ul>
+<li><strong>Архитектура:</strong> forwarding pointers — указатели на старые объекты хранятся в header, GC перенаправляет на новые.</li><li><strong>Алгоритм:</strong> concurrent compaction, pause &lt; 10 мс (аналог ZGC, но без colored pointers).</li><li><strong>Когда применять:</strong> как ZGC, но если используется Red Hat JVM (OpenJDK без ZGC).</li>
+</ul>
 <p><strong>Флаги (G1):</strong></p>
 <pre><code class="language-bash">-Xms4g -Xmx4g                    # фиксированный heap (без resize)
 -XX:+UseG1GC
@@ -719,23 +678,18 @@ try {
 -XX:ZAllocationStefLimit=64m     # лимит allocation stef (не использовать)
 -Xlog:gc*:file=gc.log
 </code></pre>
-<p><strong>Метрики для оценки GC:</strong>
-- <strong>Pause time</strong> (средняя, p99): G1 = 20–200 мс, ZGC &lt; 1 мс, Shenandoah &lt; 10 мс.
-- <strong>Throughput</strong> (доля времени без GC): G1 = 95–99%, ZGC = 97–99%.
-- <strong>Heap usage</strong> (после GC): если &gt; 80% — нужно увеличить heap или оптимизировать allocation.
-- <strong>Allocation rate</strong> (MB/сек): если очень высокий (&gt; 100 MB/сек) — ищите объекты в hot path (async-profiler <code>-e alloc</code>).
-- <strong>GC frequency:</strong> если Young GC каждые 10 сек — allocation слишком высокий; если Full GC каждые 5 мин — утечка или маленький old gen.</p>
-<p><strong>Когда что:</strong>
-- <strong>G1:</strong> heap 4–64 GB, pause до 200 мс допустимы (большинство server-приложений, REST API).
-- <strong>ZGC:</strong> heap 64 GB+ или low-latency (trading, real-time), pause &lt; 1 мс критична.
-- <strong>Shenandoah:</strong> как ZGC, но если Red Hat JVM (OpenJDK без ZGC).
-- <strong>Parallel:</strong> high-throughput batch (pause не критичен, throughput важен).
-- <strong>Epsilon:</strong> short-lived приложения (serverless, CLI), где heap не успевает заполнить.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Чем colored pointers (ZGC) отличаются от forwarding pointers (Shenandoah)?» → Colored pointers: метки состояния хранятся в старших битах указателя (быстро, но ограничивает адресное пространство). Forwarding pointers: указатели на старые объекты в header (медленнее, но не ограничивает адресное пространство).
-- «Как определить, что GC — bottleneck?» → GC-лог: если pause time &gt; 100 мс (G1) или &gt; 1 мс (ZGC) — GC влияет на latency. JFR: GC-фаза занимает &gt; 5% времени. Resolution: сменить GC (G1 → ZGC), увеличить heap, оптимизировать allocation.
-- «Что такое evacuation failure в G1?» → G1 не смог переместить объекты в to-space (нет свободного места) → Full GC (stop-the-world). Решение: увеличить <code>-XX:G1ReservePercent</code>, увеличить heap.
-- «Как настроить генерационный ZGC (Java 21)?» → <code>-XX:+ZGenerational</code> — ZGC разделяет young/old, собирает young чаще (меньше overhead). Подходит для большинства приложений, быстрее non-generational ZGC.</p>
+<strong>Метрики для оценки GC:</strong>
+<ul>
+<li><strong>Pause time</strong> (средняя, p99): G1 = 20–200 мс, ZGC &lt; 1 мс, Shenandoah &lt; 10 мс.</li><li><strong>Throughput</strong> (доля времени без GC): G1 = 95–99%, ZGC = 97–99%.</li><li><strong>Heap usage</strong> (после GC): если &gt; 80% — нужно увеличить heap или оптимизировать allocation.</li><li><strong>Allocation rate</strong> (MB/сек): если очень высокий (&gt; 100 MB/сек) — ищите объекты в hot path (async-profiler <code>-e alloc</code>).</li><li><strong>GC frequency:</strong> если Young GC каждые 10 сек — allocation слишком высокий; если Full GC каждые 5 мин — утечка или маленький old gen.</li>
+</ul>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>G1:</strong> heap 4–64 GB, pause до 200 мс допустимы (большинство server-приложений, REST API).</li><li><strong>ZGC:</strong> heap 64 GB+ или low-latency (trading, real-time), pause &lt; 1 мс критична.</li><li><strong>Shenandoah:</strong> как ZGC, но если Red Hat JVM (OpenJDK без ZGC).</li><li><strong>Parallel:</strong> high-throughput batch (pause не критичен, throughput важен).</li><li><strong>Epsilon:</strong> short-lived приложения (serverless, CLI), где heap не успевает заполнить.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Чем colored pointers (ZGC) отличаются от forwarding pointers (Shenandoah)?» → Colored pointers: метки состояния хранятся в старших битах указателя (быстро, но ограничивает адресное пространство). Forwarding pointers: указатели на старые объекты в header (медленнее, но не ограничивает адресное пространство).</li><li>«Как определить, что GC — bottleneck?» → GC-лог: если pause time &gt; 100 мс (G1) или &gt; 1 мс (ZGC) — GC влияет на latency. JFR: GC-фаза занимает &gt; 5% времени. Resolution: сменить GC (G1 → ZGC), увеличить heap, оптимизировать allocation.</li><li>«Что такое evacuation failure в G1?» → G1 не смог переместить объекты в to-space (нет свободного места) → Full GC (stop-the-world). Решение: увеличить <code>-XX:G1ReservePercent</code>, увеличить heap.</li><li>«Как настроить генерационный ZGC (Java 21)?» → <code>-XX:+ZGenerational</code> — ZGC разделяет young/old, собирает young чаще (меньше overhead). Подходит для большинства приложений, быстрее non-generational ZGC.</li>
+</ul>
 <h3 id="10-thread-pool-sizing">10. Thread pool sizing: как подобрать количество потоков</h3>
 <p>Размер пула потоков определяет баланс между утилизацией CPU и ожиданием I/O. Слишком мало потоков — CPU простаивает, слишком много — context switching и конкуренция.</p>
 <p><strong>Формула (Brewster's formula):</strong></p>
@@ -748,12 +702,14 @@ try {
 <li><strong>C</strong> — время ожидания I/O (I/O wait).</li>
 <li><strong>W/C</strong> — ratio: если W &gt;&gt; C (CPU-bound), если C &gt;&gt; W (I/O-bound).</li>
 </ul>
-<p><strong>CPU-bound (W &gt;&gt; C):</strong>
-- Потоки ≈ N_cpu × U_cpu (например, 8 ядер × 0.8 = 6–7 потоков).
-- Больше потоков → context switching без выигрыша (CPU не простаивает, поток блокируется только на I/O редко).</p>
-<p><strong>I/O-bound (C &gt;&gt; W):</strong>
-- Потоки = N_cpu × U_cpu × (1 + C/W). Может быть 10–100× N_cpu.
-- Пример: C/W = 4 (80% времени в I/O) → потоки = N_cpu × 0.8 × 5 = 4 × N_cpu.</p>
+<strong>CPU-bound (W &gt;&gt; C):</strong>
+<ul>
+<li>Потоки ≈ N_cpu × U_cpu (например, 8 ядер × 0.8 = 6–7 потоков).</li><li>Больше потоков → context switching без выигрыша (CPU не простаивает, поток блокируется только на I/O редко).</li>
+</ul>
+<strong>I/O-bound (C &gt;&gt; W):</strong>
+<ul>
+<li>Потоки = N_cpu × U_cpu × (1 + C/W). Может быть 10–100× N_cpu.</li><li>Пример: C/W = 4 (80% времени в I/O) → потоки = N_cpu × 0.8 × 5 = 4 × N_cpu.</li>
+</ul>
 <pre><code class="language-java">// Пример: I/O-bound (80% времени в ожидании, C/W = 4)
 int cpus = Runtime.getRuntime().availableProcessors();
 int threads = (int) (cpus * 0.8 * (1 + 4));  // cpus × 4
@@ -765,22 +721,18 @@ ThreadPoolExecutor pool = new ThreadPoolExecutor(
     new ThreadPoolExecutor.CallerRunsPolicy()  // backpressure
 );
 </code></pre>
-<p><strong>Virtual Threads (Java 21):</strong>
-- Для I/O-bound — <code>Executors.newVirtualThreadPerTaskExecutor()</code>: не нужно подбирать размер.
-- JVM управляет: миллионы virtual threads на ограниченном числе carrier threads (N_cpu).
-- <strong>Проблема:</strong> <code>synchronized</code> на hot path → pinning carrier thread (virtual thread не размонтируется, carrier блокируется).
-- <strong>Решение:</strong> заменить <code>synchronized</code> на <code>ReentrantLock</code> (не pinning) или вынести lock из hot path.</p>
-<p><strong>Мониторинг пула:</strong>
-- <strong>Active threads vs pool size:</strong> если всегда 100% (active = max) — увеличить пул или оптимизировать задачи.
-- <strong>Queue size:</strong> если растёт — consumer не успевает, увеличить пул или оптимизировать.
-- <strong>Context switches:</strong> высокий (<code>vmstat 1</code> → <code>cs</code> колонка) — слишком много потоков, уменьшить.
-- <strong>Rejected tasks:</strong> если есть (<code>ThreadPoolExecutor.getRejectedTaskCount()</code>) — пул исчерпан, увеличить или drop policy.
-- <strong>Thread state:</strong> <code>jstack</code> → если много WAITING/BLOCKED — проблемы с I/O или lock contention.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как определить, CPU-bound или I/O-bound задача?» → Профилирование: async-profiler (<code>-e cpu</code>) — если CPU-фаза занимает &gt; 50% времени → CPU-bound. JFR (I/O operations) — если I/O-фаза &gt; 50% → I/O-bound. Или замерить: время задачи vs время I/O (например, HTTP-запрос).
-- «Почему virtual threads не работают для CPU-bound?» → Virtual threads размонтируются на I/O, но не на CPU. Для CPU-bound задача выполняется на carrier thread, и больше virtual threads = больше context switching без выигрыша. Нужен fixed pool = N_cpu.
-- «Что такое pinning virtual thread и как избежать?» → <code>synchronized</code> на hot path → virtual thread не размонтируется, carrier блокируется. Избежать: заменить <code>synchronized</code> на <code>ReentrantLock</code>, или вынести lock из hot path.
-- «Как настроить backpressure для thread pool?» → Bounded queue (<code>LinkedBlockingQueue(1000)</code>) + rejection policy (<code>CallerRunsPolicy</code> — producer блокируется, <code>AbortPolicy</code> — бросить, <code>DiscardPolicy</code> — бросить старое). Или reactive: <code>onBackpressureBuffer</code>, <code>onBackpressureDrop</code>.</p>
+<strong>Virtual Threads (Java 21):</strong>
+<ul>
+<li>Для I/O-bound — <code>Executors.newVirtualThreadPerTaskExecutor()</code>: не нужно подбирать размер.</li><li>JVM управляет: миллионы virtual threads на ограниченном числе carrier threads (N_cpu).</li><li><strong>Проблема:</strong> <code>synchronized</code> на hot path → pinning carrier thread (virtual thread не размонтируется, carrier блокируется).</li><li><strong>Решение:</strong> заменить <code>synchronized</code> на <code>ReentrantLock</code> (не pinning) или вынести lock из hot path.</li>
+</ul>
+<strong>Мониторинг пула:</strong>
+<ul>
+<li><strong>Active threads vs pool size:</strong> если всегда 100% (active = max) — увеличить пул или оптимизировать задачи.</li><li><strong>Queue size:</strong> если растёт — consumer не успевает, увеличить пул или оптимизировать.</li><li><strong>Context switches:</strong> высокий (<code>vmstat 1</code> → <code>cs</code> колонка) — слишком много потоков, уменьшить.</li><li><strong>Rejected tasks:</strong> если есть (<code>ThreadPoolExecutor.getRejectedTaskCount()</code>) — пул исчерпан, увеличить или drop policy.</li><li><strong>Thread state:</strong> <code>jstack</code> → если много WAITING/BLOCKED — проблемы с I/O или lock contention.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как определить, CPU-bound или I/O-bound задача?» → Профилирование: async-profiler (<code>-e cpu</code>) — если CPU-фаза занимает &gt; 50% времени → CPU-bound. JFR (I/O operations) — если I/O-фаза &gt; 50% → I/O-bound. Или замерить: время задачи vs время I/O (например, HTTP-запрос).</li><li>«Почему virtual threads не работают для CPU-bound?» → Virtual threads размонтируются на I/O, но не на CPU. Для CPU-bound задача выполняется на carrier thread, и больше virtual threads = больше context switching без выигрыша. Нужен fixed pool = N_cpu.</li><li>«Что такое pinning virtual thread и как избежать?» → <code>synchronized</code> на hot path → virtual thread не размонтируется, carrier блокируется. Избежать: заменить <code>synchronized</code> на <code>ReentrantLock</code>, или вынести lock из hot path.</li><li>«Как настроить backpressure для thread pool?» → Bounded queue (<code>LinkedBlockingQueue(1000)</code>) + rejection policy (<code>CallerRunsPolicy</code> — producer блокируется, <code>AbortPolicy</code> — бросить, <code>DiscardPolicy</code> — бросить старое). Или reactive: <code>onBackpressureBuffer</code>, <code>onBackpressureDrop</code>.</li>
+</ul>
 <h3 id="11-n1-join-fetch-join-batch-entitygraph">11. Оптимизация N+1 запросов: JOIN, fetch join, batch, EntityGraph</h3>
 <p><strong>N+1 problem</strong> — типичная ошибка ORM: 1 запрос на родительскую сущность + N запросов на связанные сущности. При N=100 → 101 запросов (вместо 1). Это главный источник latency в JPA-приложениях.</p>
 <p><strong>Решения (Hibernate/JPA):</strong></p>
@@ -826,17 +778,14 @@ logging.level.org.hibernate.SQL=DEBUG
 # 100 заказов → 101 SELECT (1 + 100) = N+1
 # 100 заказов → 1 SELECT (fetch join) = ок
 </code></pre>
-<p><strong>Когда каждое решение:</strong>
-- <strong>Fetch join:</strong> когда нужны все связанные сущности (полная загрузка).
-- <strong>EntityGraph:</strong> когда загрузка зависит от контекста (разные сценарии → разные пути).
-- <strong>Batch fetching:</strong> когда lazy-загрузка, но много сущностей (меньше запросов, чем N+1).
-- <strong>DTO projection:</strong> когда нужны только некоторые поля (read-only, отчёты).
-- <strong>Batch (ручная):</strong> когда нужно контролировать загрузку (сложные сценарии).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как найти N+1 в production?» → SQL log (Hibernate): <code>logging.level.org.hibernate.SQL=DEBUG</code> → посчитать запросы. Или pg_stat_statements: топ запросов — если <code>SELECT ... WHERE order_id = ?</code> с 1 параметром появляется 100 раз — N+1.
-- «Чем fetch join отличается от entity graph?» → Fetch join: фиксированный JOIN в <code>@Query</code>. EntityGraph: гибкое управление загрузкой (можно включить/отключить пути, один метод — разные графы). Fetch join проще, EntityGraph гибче.
-- «Когда batch fetching лучше, чем fetch join?» → Batch fetching: lazy-загрузка + <code>@BatchSize</code> — меньше SQL (1 запрос на 50 родителей), но не все данные сразу. Fetch join: все данные в 1 запросе, но SQL может быть большим (множество JOIN). Для 100+ связанных сущностей — fetch join лучше.
-- «Как оптимизировать N+1 без изменения кода?» → <code>@BatchSize</code> на annotation (не нужно менять метод), или <code>hibernate.default_batch_fetching</code> (глобальный). Но лучше явное решение (fetch join, entity graph) — более предсказуемо.</p>
+<strong>Когда каждое решение:</strong>
+<ul>
+<li><strong>Fetch join:</strong> когда нужны все связанные сущности (полная загрузка).</li><li><strong>EntityGraph:</strong> когда загрузка зависит от контекста (разные сценарии → разные пути).</li><li><strong>Batch fetching:</strong> когда lazy-загрузка, но много сущностей (меньше запросов, чем N+1).</li><li><strong>DTO projection:</strong> когда нужны только некоторые поля (read-only, отчёты).</li><li><strong>Batch (ручная):</strong> когда нужно контролировать загрузку (сложные сценарии).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как найти N+1 в production?» → SQL log (Hibernate): <code>logging.level.org.hibernate.SQL=DEBUG</code> → посчитать запросы. Или pg_stat_statements: топ запросов — если <code>SELECT ... WHERE order_id = ?</code> с 1 параметром появляется 100 раз — N+1.</li><li>«Чем fetch join отличается от entity graph?» → Fetch join: фиксированный JOIN в <code>@Query</code>. EntityGraph: гибкое управление загрузкой (можно включить/отключить пути, один метод — разные графы). Fetch join проще, EntityGraph гибче.</li><li>«Когда batch fetching лучше, чем fetch join?» → Batch fetching: lazy-загрузка + <code>@BatchSize</code> — меньше SQL (1 запрос на 50 родителей), но не все данные сразу. Fetch join: все данные в 1 запросе, но SQL может быть большим (множество JOIN). Для 100+ связанных сущностей — fetch join лучше.</li><li>«Как оптимизировать N+1 без изменения кода?» → <code>@BatchSize</code> на annotation (не нужно менять метод), или <code>hibernate.default_batch_fetching</code> (глобальный). Но лучше явное решение (fetch join, entity graph) — более предсказуемо.</li>
+</ul>
 <h3 id="12-connection-pooling-hikaricp">12. Connection pooling (HikariCP): настройки и оптимизация</h3>
 <p><strong>HikariCP</strong> (default Spring Boot) — самый быстрый JDBC-пул (минимальный overhead, 10K+ соединений/сек). Правильная настройка пула — ключ к производительности БД.</p>
 <p><strong>Ключевые параметры:</strong></p>
@@ -859,11 +808,10 @@ logging.level.org.hibernate.SQL=DEBUG
 <li>8 cores, 2 SSD → pool = 18.</li>
 <li>Для cloud-БД (RDS): обычно 10–20 (DB — bottleneck, не приложение).</li>
 </ul>
-<p><strong>Почему не увеличивать пул:</strong>
-- Много соединений → DB contention (lock, memory, CPU).
-- Каждый connection = memory в БД (2–10 MB на соединение).
-- 100 connections × 10 MB = 1 GB памяти БД (займёт ресурсы у других клиентов).
-- DB не масштабируется линейно с числом соединений (limit: max_connections).</p>
+<strong>Почему не увеличивать пул:</strong>
+<ul>
+<li>Много соединений → DB contention (lock, memory, CPU).</li><li>Каждый connection = memory в БД (2–10 MB на соединение).</li><li>100 connections × 10 MB = 1 GB памяти БД (займёт ресурсы у других клиентов).</li><li>DB не масштабируется линейно с числом соединений (limit: max_connections).</li>
+</ul>
 <p><strong>Мониторинг (HikariCP metrics):</strong></p>
 <pre><code class="language-java">// JMX: HikariPool-1
 // Metrics: active, idle, waiting, timeout
@@ -879,16 +827,14 @@ hikaricp_connections_timeout_total // timeout'ы (пул исчерпан)
 <li><strong>Timeout &gt; 0</strong> → пул исчерпан, запросы ждут &gt; connection-timeout.</li>
 <li><strong>Idle ≈ max постоянно</strong> → пул слишком большой, уменьшить.</li>
 </ul>
-<p><strong>Антипаттерны:</strong>
-- ❌ <strong>Общий пул для нескольких сервисов</strong> → contention (одна транзакция блокирует соединения для других).
-- ❌ <strong>Держать соединение долго</strong> (не завершать транзакцию) → блокирует пул, другие запросы ждут.
-- ❌ <strong><code>maximum-pool-size = 100</code> «на всякий случай»</strong> → DB падает (memory, lock contention).
-- ❌ <strong><code>minimum-idle &lt; maximum-pool-size</code></strong> → пул resize'ится (overhead), лучше фиксированный (minimum = maximum).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как выбрать размер пула для cloud-БД (RDS)?» → <code>maximum-pool-size</code> = 10–20 (DB — bottleneck). <code>max-lifetime</code> &lt; <code>idle timeout</code> RDS (чтобы не получить разрыв). Проверить: <code>hikaricp_connections_active</code> vs <code>max</code> — если всегда 100% → увеличить или оптимизировать запросы.
-- «Что делать, если <code>hikaricp_connections_waiting</code> &gt; 0?» → Пул загружен: увеличить <code>maximum-pool-size</code> (если DB выдержит), или оптимизировать запросы (N+1, long transactions), или увеличить <code>connection-timeout</code> (дать больше времени ждать).
-- «Как детектировать утечку соединения?» → <code>leak-detection-threshold = 60000</code> (60 сек) — если соединение используется &gt; 60 сек, HikariCP логирует stack trace. Или JMX: <code>hikaricp_connections_active</code> растёт без возвратов → утечка.
-- «Чем HikariCP отличается от C3P0 / DBCP?» → HikariCP: минимальный overhead (fast path, no reflection), 10K+ соединений/сек. C3P0/DBCP: медленнее (reflection, synchronization), legacy. HikariCP — default Spring Boot, рекомендую для всех новых проектов.</p>
+<strong>Антипаттерны:</strong>
+<ul>
+<li>❌ <strong>Общий пул для нескольких сервисов</strong> → contention (одна транзакция блокирует соединения для других).</li><li>❌ <strong>Держать соединение долго</strong> (не завершать транзакцию) → блокирует пул, другие запросы ждут.</li><li>❌ <strong><code>maximum-pool-size = 100</code> «на всякий случай»</strong> → DB падает (memory, lock contention).</li><li>❌ <strong><code>minimum-idle &lt; maximum-pool-size</code></strong> → пул resize'ится (overhead), лучше фиксированный (minimum = maximum).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как выбрать размер пула для cloud-БД (RDS)?» → <code>maximum-pool-size</code> = 10–20 (DB — bottleneck). <code>max-lifetime</code> &lt; <code>idle timeout</code> RDS (чтобы не получить разрыв). Проверить: <code>hikaricp_connections_active</code> vs <code>max</code> — если всегда 100% → увеличить или оптимизировать запросы.</li><li>«Что делать, если <code>hikaricp_connections_waiting</code> &gt; 0?» → Пул загружен: увеличить <code>maximum-pool-size</code> (если DB выдержит), или оптимизировать запросы (N+1, long transactions), или увеличить <code>connection-timeout</code> (дать больше времени ждать).</li><li>«Как детектировать утечку соединения?» → <code>leak-detection-threshold = 60000</code> (60 сек) — если соединение используется &gt; 60 сек, HikariCP логирует stack trace. Или JMX: <code>hikaricp_connections_active</code> растёт без возвратов → утечка.</li><li>«Чем HikariCP отличается от C3P0 / DBCP?» → HikariCP: минимальный overhead (fast path, no reflection), 10K+ соединений/сек. C3P0/DBCP: медленнее (reflection, synchronization), legacy. HikariCP — default Spring Boot, рекомендую для всех новых проектов.</li>
+</ul>
 <h3 id="13-query-optimization-explain-covering-index-partial-index">13. Query optimization: EXPLAIN, индексы, covering index, partial index</h3>
 <p>Оптимизация запросов — главный источник производительности БД. Ключевые инструменты: EXPLAIN (анализ плана), индексы (ускорение поиска), covering/partial index (оптимизация под конкретные запросы).</p>
 <p><strong>EXPLAIN (PostgreSQL):</strong></p>
@@ -903,17 +849,14 @@ SELECT * FROM orders WHERE user_id = 123 AND status = 'ACTIVE';
 <li><strong>Hash Join</strong>: если обе стороны большие — построение hash-таблицы.</li>
 <li><strong>Seq Scan on Index</strong>: если индекс не помогает (selectivity низкая, planner выбирает seq scan).</li>
 </ul>
-<p><strong>Типы индексов:</strong>
-- <strong>B-tree</strong> (default): для <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>IN</code>, <code>ORDER BY</code>. Подходит для 90% случаев.
-- <strong>Composite index:</strong> <code>CREATE INDEX idx ON orders(user_id, status);</code> — порядок колонок важен (leftmost prefix): запрос <code>WHERE user_id = ?</code> использует индекс, <code>WHERE status = ?</code> — нет.
-- <strong>Covering index</strong> (INCLUDE): <code>CREATE INDEX idx ON orders(user_id) INCLUDE (total, created_at);</code> — запрос <code>SELECT total, created_at FROM orders WHERE user_id = ?</code> удовлетворяется из индекса (index-only scan), без обращения к таблице.
-- <strong>Partial index:</strong> <code>CREATE INDEX idx ON orders(user_id) WHERE status = 'ACTIVE';</code> — меньше, быстрее, если фильтр частый (только active строки в индексе).
-- <strong>GIN/GiST:</strong> для full-text (GIN), геоданных (GiST), JSONB (GIN), массивов (GIN).</p>
-<p><strong>Когда индекс не помогает:</strong>
-- <strong>Selectivity</strong> (&lt; 10% или &gt; 90% строк): planner выбирает seq scan (индекс не эффективен).
-- <strong>Function on column:</strong> <code>WHERE UPPER(email) = 'X'</code> — индекс на <code>email</code> не работает (функция меняет значение). Решение: expression index <code>CREATE INDEX ON orders(UPPER(email));</code>.
-- <strong>OR:</strong> <code>WHERE a = 1 OR b = 2</code> — два отдельных индекса (bitmap OR), или переписать запрос (UNION).
-- <strong>Type mismatch:</strong> <code>WHERE varchar_col = 123</code> (implicit cast) — индекс не используется. Решение: явный cast <code>WHERE varchar_col = '123'</code>.</p>
+<strong>Типы индексов:</strong>
+<ul>
+<li><strong>B-tree</strong> (default): для <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>IN</code>, <code>ORDER BY</code>. Подходит для 90% случаев.</li><li><strong>Composite index:</strong> <code>CREATE INDEX idx ON orders(user_id, status);</code> — порядок колонок важен (leftmost prefix): запрос <code>WHERE user_id = ?</code> использует индекс, <code>WHERE status = ?</code> — нет.</li><li><strong>Covering index</strong> (INCLUDE): <code>CREATE INDEX idx ON orders(user_id) INCLUDE (total, created_at);</code> — запрос <code>SELECT total, created_at FROM orders WHERE user_id = ?</code> удовлетворяется из индекса (index-only scan), без обращения к таблице.</li><li><strong>Partial index:</strong> <code>CREATE INDEX idx ON orders(user_id) WHERE status = 'ACTIVE';</code> — меньше, быстрее, если фильтр частый (только active строки в индексе).</li><li><strong>GIN/GiST:</strong> для full-text (GIN), геоданных (GiST), JSONB (GIN), массивов (GIN).</li>
+</ul>
+<strong>Когда индекс не помогает:</strong>
+<ul>
+<li><strong>Selectivity</strong> (&lt; 10% или &gt; 90% строк): planner выбирает seq scan (индекс не эффективен).</li><li><strong>Function on column:</strong> <code>WHERE UPPER(email) = 'X'</code> — индекс на <code>email</code> не работает (функция меняет значение). Решение: expression index <code>CREATE INDEX ON orders(UPPER(email));</code>.</li><li><strong>OR:</strong> <code>WHERE a = 1 OR b = 2</code> — два отдельных индекса (bitmap OR), или переписать запрос (UNION).</li><li><strong>Type mismatch:</strong> <code>WHERE varchar_col = 123</code> (implicit cast) — индекс не используется. Решение: явный cast <code>WHERE varchar_col = '123'</code>.</li>
+</ul>
 <p><strong>Оптимизация (пример):</strong></p>
 <pre><code class="language-sql">-- ❌ Seq Scan (100K строк):
 SELECT * FROM orders WHERE user_id = 123;
@@ -924,16 +867,14 @@ CREATE INDEX idx_orders_user ON orders(user_id);
 SELECT * FROM orders WHERE user_id = 123;
 -- EXPLAIN: Index Scan using idx_orders_user (cost=0.42..8.44 rows=1)
 </code></pre>
-<p><strong>VACUUM / ANALYZE:</strong>
-- <strong>VACUUM:</strong> удаляет dead tuples (после UPDATE/DELETE), обновляет statistics, уменьшает bloat.
-- <strong>ANALYZE:</strong> обновляет statistics для planner (распределение данных, selectivity).
-- <strong>Autovacuum:</strong> автоматически (по умолчанию каждые 15 мин, настраивается через <code>autovacuum_naptime</code>).
-- <strong>Мониторинг:</strong> <code>pg_stat_user_tables</code> (n_dead_tup, last_autovacuum, last_analyze) — если n_dead_tup растёт → bloat, нужно VACUUM.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как выбрать между B-tree и GIN?» → B-tree: точечный поиск, диапазон (90% случаев). GIN: JSONB, full-text, массивы (если колонка содержит сложные структуры). GIN медленнее на чтение, но быстрее на сложных фильтрах.
-- «Когда covering index не поможет?» → Если запрос выбирает колонки, которых нет в <code>INCLUDE</code> — нужен index-only scan, но он не сработает. Или если <code>SELECT *</code> (все колонки) — covering не поможет.
-- «Как определить, что индекс не используется?» → EXPLAIN: если <code>Seq Scan</code> вместо <code>Index Scan</code> — индекс не используется. Причины: selectivity, function on column, type mismatch. <code>pg_stat_user_tables</code>: <code>idx_scan</code> = 0 (индекс не сканировался).
-- «Что делать с bloat (dead tuples)?» → VACUUM (удалить dead tuples), ANALYZE (обновить statistics). Autovacuum (автоматически). Если bloat критичен — <code>VACUUM (FULL, VERBOSE)</code> (перестроить таблицу, но блокирует).</p>
+<strong>VACUUM / ANALYZE:</strong>
+<ul>
+<li><strong>VACUUM:</strong> удаляет dead tuples (после UPDATE/DELETE), обновляет statistics, уменьшает bloat.</li><li><strong>ANALYZE:</strong> обновляет statistics для planner (распределение данных, selectivity).</li><li><strong>Autovacuum:</strong> автоматически (по умолчанию каждые 15 мин, настраивается через <code>autovacuum_naptime</code>).</li><li><strong>Мониторинг:</strong> <code>pg_stat_user_tables</code> (n_dead_tup, last_autovacuum, last_analyze) — если n_dead_tup растёт → bloat, нужно VACUUM.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как выбрать между B-tree и GIN?» → B-tree: точечный поиск, диапазон (90% случаев). GIN: JSONB, full-text, массивы (если колонка содержит сложные структуры). GIN медленнее на чтение, но быстрее на сложных фильтрах.</li><li>«Когда covering index не поможет?» → Если запрос выбирает колонки, которых нет в <code>INCLUDE</code> — нужен index-only scan, но он не сработает. Или если <code>SELECT *</code> (все колонки) — covering не поможет.</li><li>«Как определить, что индекс не используется?» → EXPLAIN: если <code>Seq Scan</code> вместо <code>Index Scan</code> — индекс не используется. Причины: selectivity, function on column, type mismatch. <code>pg_stat_user_tables</code>: <code>idx_scan</code> = 0 (индекс не сканировался).</li><li>«Что делать с bloat (dead tuples)?» → VACUUM (удалить dead tuples), ANALYZE (обновить statistics). Autovacuum (автоматически). Если bloat критичен — <code>VACUUM (FULL, VERBOSE)</code> (перестроить таблицу, но блокирует).</li>
+</ul>
 <h3 id="14-serialization-overhead-json-vs-protobuf-vs-avro">14. Serialization overhead: JSON vs Protobuf vs Avro, когда что</h3>
 <p>Выбор формата сериализации определяет latency и bandwidth распределённых систем. Три основных формата: JSON (человекочитаемый), Protobuf (бинарный, schema-driven), Avro (бинарный, schema evolution).</p>
 <p><strong>Сравнение:</strong></p>
@@ -975,16 +916,14 @@ SELECT * FROM orders WHERE user_id = 123;
 </tr>
 </tbody>
 </table>
-<p><strong>Когда что:</strong>
-- <strong>JSON:</strong> REST API (external), config files, logging. Простота и человекочитаемость &gt; скорость. Подходит для low-throughput (&lt; 1K msg/сек).
-- <strong>Protobuf:</strong> gRPC (internal microservices), high-throughput (1M+ msg/сек). Binary + schema = компактно + быстро. Подходит для high-load API, real-time.
-- <strong>Avro:</strong> Kafka (data pipelines), schema evolution (добавление полей без breaking change). Подходит для event-driven, batch processing.</p>
-<p><strong>Оптимизация JSON (если нужно остаться на JSON):</strong>
-- <strong>Compact:</strong> без whitespace, без pretty print (<code>mapper.writeValueAsString</code> по умолчанию compact).
-- <strong>Field naming:</strong> короткие имена (<code>id</code>, <code>ts</code> вместо <code>createdAt</code>, <code>description</code>).
-- <strong>Streaming:</strong> Jackson <code>JsonParser</code> (не парсить весь JSON в объект, читать по полям).
-- <strong>Zero-copy:</strong> <code>byte[]</code> вместо <code>String</code> (если не нужна обработка текста).
-- <strong>Compression:</strong> gzip (10:1 для JSON, но CPU overhead) — для ответов &gt; 1 КБ.</p>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>JSON:</strong> REST API (external), config files, logging. Простота и человекочитаемость &gt; скорость. Подходит для low-throughput (&lt; 1K msg/сек).</li><li><strong>Protobuf:</strong> gRPC (internal microservices), high-throughput (1M+ msg/сек). Binary + schema = компактно + быстро. Подходит для high-load API, real-time.</li><li><strong>Avro:</strong> Kafka (data pipelines), schema evolution (добавление полей без breaking change). Подходит для event-driven, batch processing.</li>
+</ul>
+<strong>Оптимизация JSON (если нужно остаться на JSON):</strong>
+<ul>
+<li><strong>Compact:</strong> без whitespace, без pretty print (<code>mapper.writeValueAsString</code> по умолчанию compact).</li><li><strong>Field naming:</strong> короткие имена (<code>id</code>, <code>ts</code> вместо <code>createdAt</code>, <code>description</code>).</li><li><strong>Streaming:</strong> Jackson <code>JsonParser</code> (не парсить весь JSON в объект, читать по полям).</li><li><strong>Zero-copy:</strong> <code>byte[]</code> вместо <code>String</code> (если не нужна обработка текста).</li><li><strong>Compression:</strong> gzip (10:1 для JSON, но CPU overhead) — для ответов &gt; 1 КБ.</li>
+</ul>
 <pre><code class="language-java">// ✅ Streaming (Jackson): читать только нужные поля
 JsonParser parser = mapper.getFactory().createParser(json);
 long id = 0;
@@ -1022,11 +961,10 @@ byte[] data = order.toByteArray();  // 10× компактнее JSON
 }
 </code></pre>
 <p><strong>Плюс:</strong> schema evolution (добавление полей без breaking change, backward/forward compatibility).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Когда JSON лучше, чем Protobuf?» → Когда нужна человекочитаемость (debug, logging), dynamic schema (неизвестные поля), low-throughput (&lt; 1K msg/сек). Для high-load API — Protobuf (10× компактнее, 3–10× быстрее).
-- «Как реализовать schema evolution в Avro?» → Добавить поле с default значением (backward compatible), или optional поле (forward compatible). Avro-валидатор проверит совместимость. Protobuf: field number нельзя менять, только добавлять (reserved numbers).
-- «Как оптимизировать JSON-сериализацию в hot path?» → Streaming (Jackson <code>JsonParser</code>), DTO (только нужные поля), object reuse (статический <code>ObjectMapper</code>), compact (без pretty print). Bench (JMH): Jackson vs Protobuf — если Protobuf 10× быстрее — перейти на Protobuf.
-- «Что такое zero-copy в сериализации?» → Передача данных без копирования (Netty <code>ByteBuf</code> — данные не копируются в String). Для high-throughput (1M+ msg/сек) — снижает CPU overhead.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Когда JSON лучше, чем Protobuf?» → Когда нужна человекочитаемость (debug, logging), dynamic schema (неизвестные поля), low-throughput (&lt; 1K msg/сек). Для high-load API — Protobuf (10× компактнее, 3–10× быстрее).</li><li>«Как реализовать schema evolution в Avro?» → Добавить поле с default значением (backward compatible), или optional поле (forward compatible). Avro-валидатор проверит совместимость. Protobuf: field number нельзя менять, только добавлять (reserved numbers).</li><li>«Как оптимизировать JSON-сериализацию в hot path?» → Streaming (Jackson <code>JsonParser</code>), DTO (только нужные поля), object reuse (статический <code>ObjectMapper</code>), compact (без pretty print). Bench (JMH): Jackson vs Protobuf — если Protobuf 10× быстрее — перейти на Protobuf.</li><li>«Что такое zero-copy в сериализации?» → Передача данных без копирования (Netty <code>ByteBuf</code> — данные не копируются в String). Для high-throughput (1M+ msg/сек) — снижает CPU overhead.</li>
+</ul>
 <h3 id="15-string-stringbuilder-string-concatenation-bottleneck">15. String и StringBuilder: когда string concatenation становится bottleneck</h3>
 <p>Конкатенация строк в циклах — типичный источник allocation rate и GC-пауз. <code>+=</code> создаёт новый <code>String</code> на каждую итерацию (копирование всей строки), что даёт O(n²) времени и O(n²) allocation. Для n=1000: 1000 объектов String, 500 500 символов скопировано. <code>StringBuilder</code> решает проблему: 1 буфер, append O(1) (амортизированно), 1 allocation.</p>
 <p><strong>Проблема:</strong></p>
@@ -1045,19 +983,18 @@ for (int i = 0; i &lt; 1000; i++) {
 }
 String result = sb.toString();  // 1 allocation
 </code></pre>
-<p><strong>Когда string concatenation (<code>+=</code>) допустима:</strong>
-- <strong>Мало итераций</strong> (&lt; 10): JIT оптимизирует (внутренне использует <code>StringBuilder</code>).
-- <strong>Короткая строка</strong> (&lt; 100 chars): overhead allocation мал.
-- <strong>Редкий путь выполнения:</strong> не hot code (не вызывается чаще 100 раз/сек).</p>
-<p><strong>Когда <code>StringBuilder</code> обязателен:</strong>
-- <strong>Hot loop</strong> (1000+ итераций): <code>+=</code> даёт O(n²) allocation.
-- <strong>Длинные строки</strong> (10K+ chars): копирование на каждую итерацию дорого.
-- <strong>High throughput</strong> (1M строк/сек): allocation rate критичен.</p>
-<p><strong>Другие оптимизации:</strong>
-- <strong><code>String.intern()</code>:</strong> для повторяющихся строк (deduplication в string pool), но <strong>не использовать в hot path</strong> (metaspace растёт, GC не собирает).
-- <strong><code>String.valueOf()</code></strong> vs <code>"" + x</code>: аналогично, <code>String.valueOf</code> чище (явно показывает намерение).
-- <strong><code>String.format()</code>:</strong> медленно (Locale, regex), <strong>избегать в hot path</strong>.
-- <strong><code>String.join(",", list)</code>:</strong> читабельно, внутренне использует <code>StringBuilder</code> (без O(n²)).</p>
+<strong>Когда string concatenation (<code>+=</code>) допустима:</strong>
+<ul>
+<li><strong>Мало итераций</strong> (&lt; 10): JIT оптимизирует (внутренне использует <code>StringBuilder</code>).</li><li><strong>Короткая строка</strong> (&lt; 100 chars): overhead allocation мал.</li><li><strong>Редкий путь выполнения:</strong> не hot code (не вызывается чаще 100 раз/сек).</li>
+</ul>
+<strong>Когда <code>StringBuilder</code> обязателен:</strong>
+<ul>
+<li><strong>Hot loop</strong> (1000+ итераций): <code>+=</code> даёт O(n²) allocation.</li><li><strong>Длинные строки</strong> (10K+ chars): копирование на каждую итерацию дорого.</li><li><strong>High throughput</strong> (1M строк/сек): allocation rate критичен.</li>
+</ul>
+<strong>Другие оптимизации:</strong>
+<ul>
+<li><strong><code>String.intern()</code>:</strong> для повторяющихся строк (deduplication в string pool), но <strong>не использовать в hot path</strong> (metaspace растёт, GC не собирает).</li><li><strong><code>String.valueOf()</code></strong> vs <code>"" + x</code>: аналогично, <code>String.valueOf</code> чище (явно показывает намерение).</li><li><strong><code>String.format()</code>:</strong> медленно (Locale, regex), <strong>избегать в hot path</strong>.</li><li><strong><code>String.join(",", list)</code>:</strong> читабельно, внутренне использует <code>StringBuilder</code> (без O(n²)).</li>
+</ul>
 <p><strong>Bench (JMH, n=1000):</strong></p>
 <pre><code class="language-java">@Benchmark
 public String concat(Data d) {
@@ -1074,17 +1011,14 @@ public String builder(Data d) {
 }
 // Результат: concat = 50 мкс, builder = 5 мкс (10× быстрее)
 </code></pre>
-<p><strong>Практические рекомендации:</strong>
-- Для 1–2 конкатенаций — <code>+</code> (JIT оптимизирует, создаёт StringBuilder).
-- Для цикла — <code>StringBuilder</code> (предвыделить capacity: <code>new StringBuilder(expectedSize)</code>).
-- Для <code>String.format</code> в hot path — избегать (Locale, regex), использовать <code>StringBuilder</code>.
-- Для <code>String.join</code> — ок для одного вызова, для цикла — <code>StringBuilder</code>.
-- Для <code>String.intern</code> — только для повторяющихся строк (enum, country codes), не в hot path.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Почему <code>+=</code> в цикле O(n²)?» → Каждая итерация создаёт новый <code>String</code> (копирование всей текущей строки + новый символ). Для n=1000: 1000 копирований, суммарно 1+2+...+1000 = 500 500 символов скопировано. <code>StringBuilder</code> — 1 буфер, append O(1) (амортизированно).
-- «Когда <code>String.intern()</code> поможет?» → Когда много повторяющихся строк (например, enum values, country codes). <code>intern()</code> дедуплицирует в string pool. Но <strong>не использовать в hot path</strong> — metaspace растёт, GC не собирает intern'ed strings.
-- «Чем <code>String.join</code> отличается от <code>StringBuilder</code>?» → <code>String.join(",", list)</code> — convenience method, внутренне использует <code>StringBuilder</code>. Для одного вызова — ок. Для цикла — явно <code>StringBuilder</code> (контроль capacity, append).
-- «Как оптимизировать <code>String.format</code>?» → Избегать в hot path (Locale, regex). Если нужно — предвычислить формат (Pattern), или использовать <code>StringBuilder</code> + <code>append</code> (быстрее).</p>
+<strong>Практические рекомендации:</strong>
+<ul>
+<li>Для 1–2 конкатенаций — <code>+</code> (JIT оптимизирует, создаёт StringBuilder).</li><li>Для цикла — <code>StringBuilder</code> (предвыделить capacity: <code>new StringBuilder(expectedSize)</code>).</li><li>Для <code>String.format</code> в hot path — избегать (Locale, regex), использовать <code>StringBuilder</code>.</li><li>Для <code>String.join</code> — ок для одного вызова, для цикла — <code>StringBuilder</code>.</li><li>Для <code>String.intern</code> — только для повторяющихся строк (enum, country codes), не в hot path.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Почему <code>+=</code> в цикле O(n²)?» → Каждая итерация создаёт новый <code>String</code> (копирование всей текущей строки + новый символ). Для n=1000: 1000 копирований, суммарно 1+2+...+1000 = 500 500 символов скопировано. <code>StringBuilder</code> — 1 буфер, append O(1) (амортизированно).</li><li>«Когда <code>String.intern()</code> поможет?» → Когда много повторяющихся строк (например, enum values, country codes). <code>intern()</code> дедуплицирует в string pool. Но <strong>не использовать в hot path</strong> — metaspace растёт, GC не собирает intern'ed strings.</li><li>«Чем <code>String.join</code> отличается от <code>StringBuilder</code>?» → <code>String.join(",", list)</code> — convenience method, внутренне использует <code>StringBuilder</code>. Для одного вызова — ок. Для цикла — явно <code>StringBuilder</code> (контроль capacity, append).</li><li>«Как оптимизировать <code>String.format</code>?» → Избегать в hot path (Locale, regex). Если нужно — предвычислить формат (Pattern), или использовать <code>StringBuilder</code> + <code>append</code> (быстрее).</li>
+</ul>
 <h3 id="16-object-allocation-rate">16. Object allocation rate: как найти и устранить</h3>
 <p>Высокий allocation rate (100+ MB/сек) — главный источник GC-пауз и потери throughput. Оптимизация allocation снижает нагрузку на GC и улучшает latency. Типичные источники: autoboxing, stream intermediate, string creation, collection growth. Диагностика: async-profiler (<code>-e alloc</code>), JFR (Memory → Allocation).</p>
 <p><strong>Диагностика:</strong></p>
@@ -1126,28 +1060,25 @@ for (Item item : items) {
     results.add(process(item));
 }
 </code></pre>
-<p><strong>Метрики:</strong>
-- <strong>Allocation rate</strong> (MB/сек): JFR (Memory → Allocation), GC log.
-- <strong>Object count</strong> (after GC): если растёт — memory leak (объекты не собираются).
-- <strong>GC frequency:</strong> если Young GC каждые 10 сек — allocation слишком высокий, оптимизировать.
-- <strong>Top allocating classes:</strong> async-profiler (<code>-e alloc</code>) → flame graph → топ-5 классов по allocation.</p>
+<strong>Метрики:</strong>
+<ul>
+<li><strong>Allocation rate</strong> (MB/сек): JFR (Memory → Allocation), GC log.</li><li><strong>Object count</strong> (after GC): если растёт — memory leak (объекты не собираются).</li><li><strong>GC frequency:</strong> если Young GC каждые 10 сек — allocation слишком высокий, оптимизировать.</li><li><strong>Top allocating classes:</strong> async-profiler (<code>-e alloc</code>) → flame graph → топ-5 классов по allocation.</li>
+</ul>
 <strong>Практический чек-лист:</strong>
 
 <ol>
 <li>Замерить allocation rate (JFR, GC log) — baseline.</li><li>async-profiler (<code>-e alloc</code>) → flame graph → топ-5 аллокаторов.</li><li>Для каждого: можно ли заменить на primitive, for loop, предвыделение?</li><li>Bench (JMH) до/после — замерить эффект.</li><li>Load test — проверить в production-условиях.</li>
 </ol>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как найти топ-5 источников allocation?» → async-profiler (<code>-e alloc -d 30 &lt;pid&gt;</code>) → flame graph → широкие блоки наверху = топ аллокаторы. Или JFR (Memory → Allocation) → сортировка по классу.
-- «Почему stream allocates больше, чем for loop?» → Stream создаёт объекты: <code>Stream</code>, <code>Spliterator</code>, lambda (для <code>map</code>, <code>filter</code>). For loop — нет промежуточных объектов. Для hot path (1M+ элементов) — for loop быстрее.
-- «Когда autoboxing не критичен?» → Если allocation rate низкий (&lt; 10 MB/сек), если данные небольшие (&lt; 1K элементов). Для 1M+ элементов в hot path — обязательно primitive collections.
-- «Как проверить, что оптимизация allocation дала эффект?» → Сравнить GC-лог до/после: allocation rate (MB/сек), GC frequency, pause time. Если allocation rate снизился на 50%+ и GC реже — оптимизация работает.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как найти топ-5 источников allocation?» → async-profiler (<code>-e alloc -d 30 &lt;pid&gt;</code>) → flame graph → широкие блоки наверху = топ аллокаторы. Или JFR (Memory → Allocation) → сортировка по классу.</li><li>«Почему stream allocates больше, чем for loop?» → Stream создаёт объекты: <code>Stream</code>, <code>Spliterator</code>, lambda (для <code>map</code>, <code>filter</code>). For loop — нет промежуточных объектов. Для hot path (1M+ элементов) — for loop быстрее.</li><li>«Когда autoboxing не критичен?» → Если allocation rate низкий (&lt; 10 MB/сек), если данные небольшие (&lt; 1K элементов). Для 1M+ элементов в hot path — обязательно primitive collections.</li><li>«Как проверить, что оптимизация allocation дала эффект?» → Сравнить GC-лог до/после: allocation rate (MB/сек), GC frequency, pause time. Если allocation rate снизился на 50%+ и GC реже — оптимизация работает.</li>
+</ul>
 <h3 id="17-cpu-profiling-async-profiler-jfr-hot-spots">17. CPU profiling: async-profiler, JFR, hot spots</h3>
 <p>CPU профилирование — первый шаг в диагностике CPU-bound проблем. Два основных инструмента: async-profiler (flame graph, low overhead) и JFR (built-in, continuous recording).</p>
-<p><strong>Инструменты:</strong>
-- <strong>async-profiler</strong> (рекомендуется): low overhead (&lt; 1%), sampling (1000 Hz), HTML flame graph. Режимы: cpu, alloc, lock, wall.
-- <strong>JFR (Java Flight Recorder):</strong> built-in (Java 8+), low overhead, continuous recording. Данные: CPU, GC, allocation, lock, I/O.
-- <strong>VisualVM:</strong> simple (attach/detach), но high overhead. Для quick checks.
-- <strong>Arthas</strong> (Alibaba): online debugging, <code>profiler start/stop</code> (по сути обёртка над async-profiler).</p>
+<strong>Инструменты:</strong>
+<ul>
+<li><strong>async-profiler</strong> (рекомендуется): low overhead (&lt; 1%), sampling (1000 Hz), HTML flame graph. Режимы: cpu, alloc, lock, wall.</li><li><strong>JFR (Java Flight Recorder):</strong> built-in (Java 8+), low overhead, continuous recording. Данные: CPU, GC, allocation, lock, I/O.</li><li><strong>VisualVM:</strong> simple (attach/detach), но high overhead. Для quick checks.</li><li><strong>Arthas</strong> (Alibaba): online debugging, <code>profiler start/stop</code> (по сути обёртка над async-profiler).</li>
+</ul>
 <p><strong>async-profiler (примеры):</strong></p>
 <pre><code class="language-bash"># CPU profile (30 сек) → HTML flame graph:
 ./profiler.sh -e cpu -d 30 &lt;pid&gt;
@@ -1170,27 +1101,23 @@ jcmd &lt;pid&gt; JFR.start duration=60s filename=rec.jfr
 jcmd &lt;pid&gt; JFR.dump filename=rec.jfr
 </code></pre>
 <p>Открыть: <strong>JDK Mission Control (JMC)</strong> → Timeline (CPU, GC, Memory), Allocation, Locks.</p>
-<p><strong>Как читать flame graph:</strong>
-- <strong>Широта</strong> блока = доля CPU (чем шире, тем больше времени).
-- <strong>Высота</strong> = глубина stack (чем выше, тем глубже вызов).
-- <strong>Hot spot</strong> = широкий блок наверху (частый метод, занимает много CPU).
-- <strong>Red blocks</strong> (async-profiler) = native code (JNI, C++).
-- <strong>Сравнение:</strong> два flame graph (до/после оптимизации) — увидеть, что изменилось.</p>
-<p><strong>Типичные hot spots:</strong>
-- <strong>Serialization</strong> (Jackson, Gson): 20–40% CPU в JSON-heavy приложениях. Оптимизация: Protobuf, streaming, DTO.
-- <strong>Regex</strong> (Pattern, Matcher): если complex pattern в hot loop. Оптимизация: предкомпиляция Pattern, simplification.
-- <strong>String operations:</strong> <code>split</code>, <code>replaceAll</code> (regex-based), <code>concat</code> (allocation). Оптимизация: <code>StringBuilder</code>, <code>indexOf</code>.
-- <strong>Lock contention</strong> (synchronized, ReentrantLock): профиль <code>-e lock</code> → где блокировки. Оптимизация: уменьшить critical section, lock-free.</p>
+<strong>Как читать flame graph:</strong>
+<ul>
+<li><strong>Широта</strong> блока = доля CPU (чем шире, тем больше времени).</li><li><strong>Высота</strong> = глубина stack (чем выше, тем глубже вызов).</li><li><strong>Hot spot</strong> = широкий блок наверху (частый метод, занимает много CPU).</li><li><strong>Red blocks</strong> (async-profiler) = native code (JNI, C++).</li><li><strong>Сравнение:</strong> два flame graph (до/после оптимизации) — увидеть, что изменилось.</li>
+</ul>
+<strong>Типичные hot spots:</strong>
+<ul>
+<li><strong>Serialization</strong> (Jackson, Gson): 20–40% CPU в JSON-heavy приложениях. Оптимизация: Protobuf, streaming, DTO.</li><li><strong>Regex</strong> (Pattern, Matcher): если complex pattern в hot loop. Оптимизация: предкомпиляция Pattern, simplification.</li><li><strong>String operations:</strong> <code>split</code>, <code>replaceAll</code> (regex-based), <code>concat</code> (allocation). Оптимизация: <code>StringBuilder</code>, <code>indexOf</code>.</li><li><strong>Lock contention</strong> (synchronized, ReentrantLock): профиль <code>-e lock</code> → где блокировки. Оптимизация: уменьшить critical section, lock-free.</li>
+</ul>
 <strong>Оптимизация после профилирования:</strong>
 
 <ol>
 <li>Найти топ-5 горячих методов (flame graph → широкие блоки).</li><li>Для каждого: можно ли избежать (cache, batch, async, оптимизация алгоритма)?</li><li>Bench (JMH) до/после — замерить эффект.</li><li>Load test — проверить в production-условиях.</li>
 </ol>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Чем async-profiler отличается от JFR?» → async-profiler: sampling (1000 Hz), flame graph, low overhead (&lt; 1%). JFR: continuous recording (не sampling), детальные данные (GC, allocation, lock), built-in. Для quick check — async-profiler, для deep dive — JFR.
-- «Как найти lock contention?» → async-profiler (<code>-e lock</code>) → flame graph → блокировки (сynchronized, ReentrantLock). JFR (Locks) → какие мониторы, сколько времени. Thread dump (<code>jstack</code>) → BLOCKED потоки.
-- «Что делать, если flame graph показывает 50% в одном методе?» → Оптимизировать этот метод: можно ли избежать (cache, batch), оптимизировать алгоритм (O(n²) → O(n log n)), вынести предвычисление. Bench (JMH) до/после.
-- «Как профилировать production без остановки?» → async-profiler (attach к процессу, low overhead), JFR (continuous recording, low overhead). Не использовать VisualVM (high overhead, attach/detach).</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Чем async-profiler отличается от JFR?» → async-profiler: sampling (1000 Hz), flame graph, low overhead (&lt; 1%). JFR: continuous recording (не sampling), детальные данные (GC, allocation, lock), built-in. Для quick check — async-profiler, для deep dive — JFR.</li><li>«Как найти lock contention?» → async-profiler (<code>-e lock</code>) → flame graph → блокировки (сynchronized, ReentrantLock). JFR (Locks) → какие мониторы, сколько времени. Thread dump (<code>jstack</code>) → BLOCKED потоки.</li><li>«Что делать, если flame graph показывает 50% в одном методе?» → Оптимизировать этот метод: можно ли избежать (cache, batch), оптимизировать алгоритм (O(n²) → O(n log n)), вынести предвычисление. Bench (JMH) до/после.</li><li>«Как профилировать production без остановки?» → async-profiler (attach к процессу, low overhead), JFR (continuous recording, low overhead). Не использовать VisualVM (high overhead, attach/detach).</li>
+</ul>
 <h3 id="18-memory-profiling-heap-dump-leak-detection">18. Memory profiling: heap dump, leak detection</h3>
 <p>Memory leak (heap растёт, GC не собирает) → OOM (OutOfMemoryError). Диагностика: heap dump + анализ в Eclipse MAT. Типичные утечки: ThreadLocal, unbounded collections, listeners, inner classes, static caches. Monitoring: heap usage, GC frequency, old gen usage.</p>
 <p><strong>Диагностика:</strong></p>
@@ -1219,22 +1146,18 @@ jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;
        context.remove();  // обязательно
    }</code></li><li><strong>Collection растёт без bound:</strong> <code>static List cache = new ArrayList&lt;&gt;();</code> → добавить limit (Caffeine, LRU, size cap).</li><li><strong>Listener не deregistered:</strong> <code>eventBus.addListener(l);</code> без <code>removeListener(l)</code> → listener живёт, держит reference.</li><li><strong>Inner class → outer:</strong> анонимный класс держит reference на outer → если inner живёт долго (в коллекции) → outer тоже не собирается.</li><li><strong>Cached result (static Map):</strong> <code>static Map&lt;Key, Result&gt; cache</code> → TTL, size limit, или Caffeine (auto-eviction).</li>
 </ol>
-<p><strong>Мониторинг:</strong>
-- <strong>Heap usage</strong> (Prometheus): <code>jvm_memory_used_bytes{area="heap"}</code> — если растёт без GC → leak.
-- <strong>GC frequency:</strong> если Young GC чаще 1/мин — allocation высокий; если Full GC чаще 1/5 мин — утечка.
-- <strong>Old gen usage:</strong> если old gen &gt; 80% после full GC — leak (объекты не собираются).
-- <strong>Allocation rate</strong> (JFR): если &gt; 100 MB/сек — high allocation, проверить источники.</p>
-<p><strong>Профилактика:</strong>
-- <strong>Unit tests (memory):</strong> создать N объектов, проверить heap (JOL — Object Layout, Instrumentation).
-- <strong>Интеграционные тесты:</strong> load test (1 час), проверить heap trend (растёт ли без GC).
-- <strong>CI:</strong> heap dump в CI (если OOM на load test) — автоматический анализ.
-- <strong>Code review:</strong> проверять ThreadLocal (remove в finally), unbounded collections, listeners.
-- <strong>Мониторинг в production:</strong> алерт на old gen &gt; 80%, Full GC &gt; 1/5 мин.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как отличить утечку от нормального роста heap?» → Нормальный рост: heap растёт до 70–80%, затем GC собирает (возвращается к 30–40%). Утечка: heap растёт до 100%, GC не помогает (old gen &gt; 80% после full GC). Heap dump + MAT: если один объект занимает &gt; 50% heap — утечка.
-- «Как найти GC root для утечки?» → Eclipse MAT: GC Root Paths → показать, откуда идёт ссылка (thread, static field, cache). Если static field → утечка в static коллекции. Если thread → ThreadLocal не очищен.
-- «Что делать, если heap dump &gt; 10 GB?» → <code>jmap -dump:live</code> (только живые объекты, меньше). Или <code>-XX:+HeapDumpOnOutOfMemoryError</code> (автоматически при OOM). Анализ в MAT (дольное, 10+ GB — медленно).
-- «Как настроить мониторинг heap в production?» → Prometheus: <code>jvm_memory_used_bytes{area="heap"}</code> + <code>jvm_gc_pause_seconds</code>. Алерт: если heap &gt; 80% или Full GC &gt; 1/5 мин. JFR (continuous recording) — allocation, GC.</p>
+<strong>Мониторинг:</strong>
+<ul>
+<li><strong>Heap usage</strong> (Prometheus): <code>jvm_memory_used_bytes{area="heap"}</code> — если растёт без GC → leak.</li><li><strong>GC frequency:</strong> если Young GC чаще 1/мин — allocation высокий; если Full GC чаще 1/5 мин — утечка.</li><li><strong>Old gen usage:</strong> если old gen &gt; 80% после full GC — leak (объекты не собираются).</li><li><strong>Allocation rate</strong> (JFR): если &gt; 100 MB/сек — high allocation, проверить источники.</li>
+</ul>
+<strong>Профилактика:</strong>
+<ul>
+<li><strong>Unit tests (memory):</strong> создать N объектов, проверить heap (JOL — Object Layout, Instrumentation).</li><li><strong>Интеграционные тесты:</strong> load test (1 час), проверить heap trend (растёт ли без GC).</li><li><strong>CI:</strong> heap dump в CI (если OOM на load test) — автоматический анализ.</li><li><strong>Code review:</strong> проверять ThreadLocal (remove в finally), unbounded collections, listeners.</li><li><strong>Мониторинг в production:</strong> алерт на old gen &gt; 80%, Full GC &gt; 1/5 мин.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как отличить утечку от нормального роста heap?» → Нормальный рост: heap растёт до 70–80%, затем GC собирает (возвращается к 30–40%). Утечка: heap растёт до 100%, GC не помогает (old gen &gt; 80% после full GC). Heap dump + MAT: если один объект занимает &gt; 50% heap — утечка.</li><li>«Как найти GC root для утечки?» → Eclipse MAT: GC Root Paths → показать, откуда идёт ссылка (thread, static field, cache). Если static field → утечка в static коллекции. Если thread → ThreadLocal не очищен.</li><li>«Что делать, если heap dump &gt; 10 GB?» → <code>jmap -dump:live</code> (только живые объекты, меньше). Или <code>-XX:+HeapDumpOnOutOfMemoryError</code> (автоматически при OOM). Анализ в MAT (дольное, 10+ GB — медленно).</li><li>«Как настроить мониторинг heap в production?» → Prometheus: <code>jvm_memory_used_bytes{area="heap"}</code> + <code>jvm_gc_pause_seconds</code>. Алерт: если heap &gt; 80% или Full GC &gt; 1/5 мин. JFR (continuous recording) — allocation, GC.</li>
+</ul>
 <h3 id="19-io-optimization-nio-async-io-virtual-threads">19. I/O optimization: NIO, async I/O, virtual threads</h3>
 <p>Оптимизация I/O направлена на уменьшение блокировок потоков. Три подхода: NIO (non-blocking, Selector), AIO (async, CompletableFuture), Virtual Threads (Java 21, размонтирование на I/O). Выбор зависит от версии Java и типа нагрузки: CPU-bound → platform threads, I/O-bound → Virtual Threads (Java 21+) или NIO (Java 8–17).</p>
 <p><strong>Blocking I/O (традиционно):</strong></p>
@@ -1282,34 +1205,28 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 }
 </code></pre>
 <p><strong>Плюс:</strong> простой blocking code (не нужно переписывать на NIO/AIO), миллионы потоков (каждый ~几 KB). <strong>Минус:</strong> не для CPU-bound (нет выигрыша), <code>synchronized</code> pinning (carrier thread блокируется).</p>
-<p><strong>Когда что:</strong>
-- <strong>CPU-bound:</strong> platform threads (fixed pool = N_cpu) — virtual threads не помогут.
-- <strong>I/O-bound:</strong> Virtual Threads (Java 21+) — просто, масштабируется (миллионы потоков).
-- <strong>Legacy (Java 8–17):</strong> NIO (Netty, Vert.x) или reactive (WebFlux) — virtual threads недоступны.</p>
-<p><strong>Оптимизация:</strong>
-- <strong>Batch I/O:</strong> 1000 запросов → 1 batch (JDBC: <code>addBatch</code>, <code>executeBatch</code>), меньше round-trips.
-- <strong>Async I/O:</strong> не блокировать request thread (CompletableFuture, reactive), параллельные запросы.
-- <strong>Compression:</strong> gzip (10:1, но CPU overhead) — для ответов &gt; 1 КБ.
-- <strong>Connection reuse:</strong> HTTP keep-alive, JDBC connection pool (HikariCP) — меньше TCP handshake.
-- <strong>Buffer size:</strong> optimal buffer size (8–64 KB) — слишком маленький → много read, слишком большой → overhead.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Чем Virtual Threads отличаются от NIO?» → Virtual Threads: blocking code, JVM размонтирует на I/O (просто). NIO: non-blocking code (Selector, callback), сложно. Virtual Threads — для I/O-bound, NIO — для legacy (Java 8–17).
-- «Когда Virtual Threads не помогут?» → CPU-bound задачи (нет выигрыша, context switching). <code>synchronized</code> на hot path (pinning carrier thread). Для CPU-bound — fixed pool = N_cpu.
-- «Как настроить Virtual Threads в Spring Boot?» → <code>spring.threads.virtual.enabled=true</code> (Spring Boot 3.2+). Или <code>Executors.newVirtualThreadPerTaskExecutor()</code> (ручной). Для HTTP-клиента: <code>HttpClient.newBuilder().executor(vtExecutor)</code>.
-- «Что такое pinning и как избежать?» → <code>synchronized</code> на hot path → virtual thread не размонтируется, carrier блокируется. Избежать: заменить <code>synchronized</code> на <code>ReentrantLock</code>, или вынести lock из hot path.</p>
+<strong>Когда что:</strong>
+<ul>
+<li><strong>CPU-bound:</strong> platform threads (fixed pool = N_cpu) — virtual threads не помогут.</li><li><strong>I/O-bound:</strong> Virtual Threads (Java 21+) — просто, масштабируется (миллионы потоков).</li><li><strong>Legacy (Java 8–17):</strong> NIO (Netty, Vert.x) или reactive (WebFlux) — virtual threads недоступны.</li>
+</ul>
+<strong>Оптимизация:</strong>
+<ul>
+<li><strong>Batch I/O:</strong> 1000 запросов → 1 batch (JDBC: <code>addBatch</code>, <code>executeBatch</code>), меньше round-trips.</li><li><strong>Async I/O:</strong> не блокировать request thread (CompletableFuture, reactive), параллельные запросы.</li><li><strong>Compression:</strong> gzip (10:1, но CPU overhead) — для ответов &gt; 1 КБ.</li><li><strong>Connection reuse:</strong> HTTP keep-alive, JDBC connection pool (HikariCP) — меньше TCP handshake.</li><li><strong>Buffer size:</strong> optimal buffer size (8–64 KB) — слишком маленький → много read, слишком большой → overhead.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Чем Virtual Threads отличаются от NIO?» → Virtual Threads: blocking code, JVM размонтирует на I/O (просто). NIO: non-blocking code (Selector, callback), сложно. Virtual Threads — для I/O-bound, NIO — для legacy (Java 8–17).</li><li>«Когда Virtual Threads не помогут?» → CPU-bound задачи (нет выигрыша, context switching). <code>synchronized</code> на hot path (pinning carrier thread). Для CPU-bound — fixed pool = N_cpu.</li><li>«Как настроить Virtual Threads в Spring Boot?» → <code>spring.threads.virtual.enabled=true</code> (Spring Boot 3.2+). Или <code>Executors.newVirtualThreadPerTaskExecutor()</code> (ручной). Для HTTP-клиента: <code>HttpClient.newBuilder().executor(vtExecutor)</code>.</li><li>«Что такое pinning и как избежать?» → <code>synchronized</code> на hot path → virtual thread не размонтируется, carrier блокируется. Избежать: заменить <code>synchronized</code> на <code>ReentrantLock</code>, или вынести lock из hot path.</li>
+</ul>
 <h3 id="20-latency-optimization-p99-tail-latency">20. Latency optimization: p99, tail latency, как снизить</h3>
 <p>Tail latency (p99, p99.9) — метрика, которая определяет UX для большинства пользователей. p99 &gt; p50 из-за редких, но долгих событий (GC, lock, cache miss).</p>
-<p><strong>Метрики:</strong>
-- <strong>p50</strong> (медиана): 50% запросов быстрее — типовой случай.
-- <strong>p95:</strong> 95% запросов быстрее — важно для SLA.
-- <strong>p99:</strong> 99% запросов быстрее — критично для UX (1% запросов медленнее).
-- <strong>p99.9:</strong> 99.9% запросов быстрее — для high-availability (1 на 1000 запросов).</p>
-<p><strong>Почему p99 &gt; p50 (источники tail latency):</strong>
-- <strong>GC pause</strong> (200 мс раз в минуту) → 1.67% запросов медленнее (пауза влияет на все запросы в этот момент).
-- <strong>Lock contention</strong> (редко, но долго) → один поток блокируется на lock, другие ждут.
-- <strong>Cold cache</strong> (первый запрос — DB, не cache) → первый запрос медленнее (cache miss).
-- <strong>Context switching</strong> (если много потоков) → OS переключает контекст, добавляет latency.
-- <strong>Network jitter</strong> (packet loss, retransmit) → сетевые задержки (TCP retransmit = 200 мс+).</p>
+<strong>Метрики:</strong>
+<ul>
+<li><strong>p50</strong> (медиана): 50% запросов быстрее — типовой случай.</li><li><strong>p95:</strong> 95% запросов быстрее — важно для SLA.</li><li><strong>p99:</strong> 99% запросов быстрее — критично для UX (1% запросов медленнее).</li><li><strong>p99.9:</strong> 99.9% запросов быстрее — для high-availability (1 на 1000 запросов).</li>
+</ul>
+<strong>Почему p99 &gt; p50 (источники tail latency):</strong>
+<ul>
+<li><strong>GC pause</strong> (200 мс раз в минуту) → 1.67% запросов медленнее (пауза влияет на все запросы в этот момент).</li><li><strong>Lock contention</strong> (редко, но долго) → один поток блокируется на lock, другие ждут.</li><li><strong>Cold cache</strong> (первый запрос — DB, не cache) → первый запрос медленнее (cache miss).</li><li><strong>Context switching</strong> (если много потоков) → OS переключает контекст, добавляет latency.</li><li><strong>Network jitter</strong> (packet loss, retransmit) → сетевые задержки (TCP retransmit = 200 мс+).</li>
+</ul>
 <strong>Как снизить p99:</strong>
 
 <ol>
@@ -1328,30 +1245,28 @@ histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))
 # p95
 histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как воспроизвести p99-проблему из production?» → Load test (Gatling/k6: 1000 users, 10 мин) → замерить p99. Если p99 &gt; SLA → профилирование (JFR, async-profiler) → найти источник (GC, lock, cache).
-- «Что такое hedged requests и когда применять?» → Послать 2 запроса (на разные реплики), взять первый ответ. Применяется, если p99.9 критичен (trading, real-time). Overhead: 2× запросы, но p99.9 лучше.
-- «Как снизить GC-induced tail latency?» → ZGC (pause &lt; 1 мс), или G1 с <code>-XX:MaxGCPauseMillis=50</code> (целевая pause). Monitoring: GC-лог (pause time p99). Если pause &gt; 100 мс → сменить GC.
-- «Почему p99 важнее, чем p50?» → p50 — типовой случай (50% пользователей). p99 — 1% пользователей, но для них UX плохой (10% запросов медленнее). SLA обычно на p95/p99, не на p50.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как воспроизвести p99-проблему из production?» → Load test (Gatling/k6: 1000 users, 10 мин) → замерить p99. Если p99 &gt; SLA → профилирование (JFR, async-profiler) → найти источник (GC, lock, cache).</li><li>«Что такое hedged requests и когда применять?» → Послать 2 запроса (на разные реплики), взять первый ответ. Применяется, если p99.9 критичен (trading, real-time). Overhead: 2× запросы, но p99.9 лучше.</li><li>«Как снизить GC-induced tail latency?» → ZGC (pause &lt; 1 мс), или G1 с <code>-XX:MaxGCPauseMillis=50</code> (целевая pause). Monitoring: GC-лог (pause time p99). Если pause &gt; 100 мс → сменить GC.</li><li>«Почему p99 важнее, чем p50?» → p50 — типовой случай (50% пользователей). p99 — 1% пользователей, но для них UX плохой (10% запросов медленнее). SLA обычно на p95/p99, не на p50.</li>
+</ul>
 <h3 id="21-endpoint-case-study-10-100">21. Как оптимизировать медленный endpoint (case study: 10 сек → 100 мс)</h3>
 <p>Конкретный кейс: endpoint <code>/api/orders/{id}</code> — p50 = 10 сек, p99 = 15 сек. Цель: снизить до p50 &lt; 200 мс, p99 &lt; 500 мс.</p>
-<p><strong>Шаг 1: Диагностика (5 мин):</strong>
-- <strong>Metrics:</strong> latency p50/p99, error rate (Grafana) — подтвердить проблему.
-- <strong>Tracing:</strong> OpenTelemetry (Jaeger/Tempo) — какой span долгий (app, DB, network?).
-- <strong>Logs:</strong> stack trace, slow query log (PostgreSQL <code>log_min_duration_statement=100ms</code>).</p>
-<p><strong>Шаг 2: Профилирование (10 мин):</strong>
-- <strong>async-profiler</strong> (<code>-e cpu -d 30 &lt;pid&gt;</code>): flame graph → hot spots (какой метод занимает CPU).
-- <strong>JFR</strong> (60 сек): allocation, GC, lock contention — найти GC-induced latency.
-- <strong>EXPLAIN ANALYZE:</strong> медленные запросы (DB) — Seq Scan vs Index Scan.</p>
-<p><strong>Шаг 3: Оптимизация (20 мин):</strong>
-- <strong>N+1</strong> → fetch join (1 запрос вместо 1000).
-- <strong>Missing index</strong> → <code>CREATE INDEX</code> (по колонкам в WHERE, JOIN).
-- <strong>Unnecessary serialization</strong> → DTO (только нужные поля, без лишних).
-- <strong>Synchronous I/O</strong> → async (CompletableFuture) или Virtual Threads (Java 21).
-- <strong>No cache</strong> → Caffeine (local, LRU) + Redis (distributed, если нужно).</p>
-<p><strong>Шаг 4: Верификация (5 мин):</strong>
-- <strong>Bench</strong> (JMH для микро, Gatling для макро): latency до/после.
-- <strong>Load test</strong> (1000 users, 10 мин): p99, error rate — убедиться, что улучшение реальное.</p>
+<strong>Шаг 1: Диагностика (5 мин):</strong>
+<ul>
+<li><strong>Metrics:</strong> latency p50/p99, error rate (Grafana) — подтвердить проблему.</li><li><strong>Tracing:</strong> OpenTelemetry (Jaeger/Tempo) — какой span долгий (app, DB, network?).</li><li><strong>Logs:</strong> stack trace, slow query log (PostgreSQL <code>log_min_duration_statement=100ms</code>).</li>
+</ul>
+<strong>Шаг 2: Профилирование (10 мин):</strong>
+<ul>
+<li><strong>async-profiler</strong> (<code>-e cpu -d 30 &lt;pid&gt;</code>): flame graph → hot spots (какой метод занимает CPU).</li><li><strong>JFR</strong> (60 сек): allocation, GC, lock contention — найти GC-induced latency.</li><li><strong>EXPLAIN ANALYZE:</strong> медленные запросы (DB) — Seq Scan vs Index Scan.</li>
+</ul>
+<strong>Шаг 3: Оптимизация (20 мин):</strong>
+<ul>
+<li><strong>N+1</strong> → fetch join (1 запрос вместо 1000).</li><li><strong>Missing index</strong> → <code>CREATE INDEX</code> (по колонкам в WHERE, JOIN).</li><li><strong>Unnecessary serialization</strong> → DTO (только нужные поля, без лишних).</li><li><strong>Synchronous I/O</strong> → async (CompletableFuture) или Virtual Threads (Java 21).</li><li><strong>No cache</strong> → Caffeine (local, LRU) + Redis (distributed, если нужно).</li>
+</ul>
+<strong>Шаг 4: Верификация (5 мин):</strong>
+<ul>
+<li><strong>Bench</strong> (JMH для микро, Gatling для макро): latency до/после.</li><li><strong>Load test</strong> (1000 users, 10 мин): p99, error rate — убедиться, что улучшение реальное.</li>
+</ul>
 <p><strong>Пример (конкретный код):</strong></p>
 <pre><code class="language-java">// ❌ До: 10 сек (N+1 + no index)
 public OrderDto getOrder(Long id) {
@@ -1367,15 +1282,14 @@ Order findByIdWithItems(@Param(&quot;id&quot;) Long id);
 // Индекс:
 CREATE INDEX idx_items_order ON items(order_id);
 </code></pre>
-<p><strong>Результат:</strong>
-- <strong>Before:</strong> p50 = 10 сек, p99 = 15 сек (N+1: 1000 запросов × 10 мс = 10 сек).
-- <strong>After:</strong> p50 = 80 мс, p99 = 150 мс (1 запрос + index + cache).
-- <strong>Улучшение:</strong> 100× (p50), 100× (p99).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как определить, что проблема в N+1, а не в отсутствии индекса?» → EXPLAIN ANALYZE: если <code>Seq Scan</code> на items (нет индекса по order_id) — missing index. Если 100 отдельных <code>SELECT ... WHERE order_id = ?</code> — N+1. Оба могут быть одновременно.
-- «Почему не просто увеличить timeout?» → Timeout — симптом, не решение. Если p99 = 15 сек, пользователи уйдут. Нужно оптимизировать (N+1, index, cache).
-- «Как проверить, что cache работает?» → Monitoring: cache hit ratio (Caffeine/Redis metrics). Если hit ratio &lt; 50% — cache неэффективен (не те ключи, или TTL слишком короткий).
-- «Что делать, если после оптимизации p99 всё ещё &gt; 500 мс?» → Вернуться к шагу 2 (профилирование): JFR (GC, allocation), async-profiler (lock, CPU), EXPLAIN (DB). Возможно, есть другая проблема (lock contention, GC pause).</p>
+<strong>Результат:</strong>
+<ul>
+<li><strong>Before:</strong> p50 = 10 сек, p99 = 15 сек (N+1: 1000 запросов × 10 мс = 10 сек).</li><li><strong>After:</strong> p50 = 80 мс, p99 = 150 мс (1 запрос + index + cache).</li><li><strong>Улучшение:</strong> 100× (p50), 100× (p99).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как определить, что проблема в N+1, а не в отсутствии индекса?» → EXPLAIN ANALYZE: если <code>Seq Scan</code> на items (нет индекса по order_id) — missing index. Если 100 отдельных <code>SELECT ... WHERE order_id = ?</code> — N+1. Оба могут быть одновременно.</li><li>«Почему не просто увеличить timeout?» → Timeout — симптом, не решение. Если p99 = 15 сек, пользователи уйдут. Нужно оптимизировать (N+1, index, cache).</li><li>«Как проверить, что cache работает?» → Monitoring: cache hit ratio (Caffeine/Redis metrics). Если hit ratio &lt; 50% — cache неэффективен (не те ключи, или TTL слишком короткий).</li><li>«Что делать, если после оптимизации p99 всё ещё &gt; 500 мс?» → Вернуться к шагу 2 (профилирование): JFR (GC, allocation), async-profiler (lock, CPU), EXPLAIN (DB). Возможно, есть другая проблема (lock contention, GC pause).</li>
+</ul>
 <h3 id="22-throughput-optimization-batching-parallelism-backpressure">22. Throughput optimization: batching, parallelism, backpressure</h3>
 <p>Throughput (операций/сек) и latency (мс на операцию) — trade-off: увеличить throughput → latency растёт (больше задач в очереди). Оптимизация: batching (меньше round-trips), parallelism (параллельные задачи), backpressure (защита от OOM). Выбор стратегии зависит от типа нагрузки: I/O-bound → parallelism, CPU-bound → batching, high-load → backpressure.</p>
 <p><strong>Batching (объединение операций):</strong></p>
@@ -1407,51 +1321,40 @@ try (var executor = Executors.newFixedThreadPool(100)) {
 }
 </code></pre>
 <p><strong>Внимание:</strong> I/O-bound → 100 threads ок (ожидание I/O). CPU-bound → N_cpu threads (больше = context switching без выигрыша).</p>
-<p><strong>Когда batching не поможет:</strong>
-- Если операция атомарная (нельзя объединить) — например, UPDATE с уникальным условием.
-- Если latency критичен (real-time) — ожидание batch заполнится добавит latency.
-- Если данные некоррелированы (batch по времени, не по ключу) — нет выигрыша.</p>
-<p><strong>Backpressure:</strong>
-- <strong>Проблема</strong>: producer быстрее consumer → queue растёт → OOM.
-- <strong>Решения</strong>:
-  - <strong>Bounded queue</strong> (LinkedBlockingQueue(1000)) → producer блокируется, если queue full.
-  - <strong>Drop policy</strong> (DiscardPolicy) → бросить старые (если некритично).
-  - <strong>Throttling</strong> (rate limit producer): 1000 msg/sec, не 10K.
-  - <strong>Reactive</strong> (WebFlux): <code>onBackpressureBuffer</code>, <code>onBackpressureDrop</code>.</p>
-<p><strong>Метрики:</strong>
-- <strong>Queue size</strong> (растёт — consumer не успевает).
-- <strong>Throughput</strong> (ops/sec — должен быть стабильным).
-- <strong>Rejection count</strong> (если есть — увеличить consumer или drop).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как выбрать размер batch?» → Зависит от нагрузки: 100–1000 операций в batch. Слишком маленький → много round-trips. Слишком большой → latency (ожидание, пока batch заполнится). Оптимально: замерить (JMH/load test) для конкретного сценария.
-- «Почему parallelism не всегда помогает?» → CPU-bound: больше threads = context switching (нет выигрыша). I/O-bound: параллельные запросы (выигрыш). Для CPU-bound — N_cpu threads, для I/O-bound — 10–100× N_cpu.
-- «Как настроить backpressure для Kafka consumer?» → <code>max.poll.records=1000</code> (ограничить batch), <code>auto.commit.interval.ms=5000</code> (регулярный commit). Если consumer не успевает → увеличить <code>max.poll.records</code> или добавить partition (параллелизм).
-- «Что делать, если queue растёт и throughput падает?» → Consumer не успевает: оптимизировать (batch, async), увеличить consumer (partition, threads), или drop policy (если некритично). Monitoring: queue size, throughput, rejection count.</p>
+<strong>Когда batching не поможет:</strong>
+<ul>
+<li>Если операция атомарная (нельзя объединить) — например, UPDATE с уникальным условием.</li><li>Если latency критичен (real-time) — ожидание batch заполнится добавит latency.</li><li>Если данные некоррелированы (batch по времени, не по ключу) — нет выигрыша.</li>
+</ul>
+<strong>Backpressure:</strong>
+<ul>
+<li><strong>Проблема</strong>: producer быстрее consumer → queue растёт → OOM.</li><li><strong>Решения</strong>:</li><li><strong>Bounded queue</strong> (LinkedBlockingQueue(1000)) → producer блокируется, если queue full.</li><li><strong>Drop policy</strong> (DiscardPolicy) → бросить старые (если некритично).</li><li><strong>Throttling</strong> (rate limit producer): 1000 msg/sec, не 10K.</li><li><strong>Reactive</strong> (WebFlux): <code>onBackpressureBuffer</code>, <code>onBackpressureDrop</code>.</li>
+</ul>
+<strong>Метрики:</strong>
+<ul>
+<li><strong>Queue size</strong> (растёт — consumer не успевает).</li><li><strong>Throughput</strong> (ops/sec — должен быть стабильным).</li><li><strong>Rejection count</strong> (если есть — увеличить consumer или drop).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как выбрать размер batch?» → Зависит от нагрузки: 100–1000 операций в batch. Слишком маленький → много round-trips. Слишком большой → latency (ожидание, пока batch заполнится). Оптимально: замерить (JMH/load test) для конкретного сценария.</li><li>«Почему parallelism не всегда помогает?» → CPU-bound: больше threads = context switching (нет выигрыша). I/O-bound: параллельные запросы (выигрыш). Для CPU-bound — N_cpu threads, для I/O-bound — 10–100× N_cpu.</li><li>«Как настроить backpressure для Kafka consumer?» → <code>max.poll.records=1000</code> (ограничить batch), <code>auto.commit.interval.ms=5000</code> (регулярный commit). Если consumer не успевает → увеличить <code>max.poll.records</code> или добавить partition (параллелизм).</li><li>«Что делать, если queue растёт и throughput падает?» → Consumer не успевает: оптимизировать (batch, async), увеличить consumer (partition, threads), или drop policy (если некритично). Monitoring: queue size, throughput, rejection count.</li>
+</ul>
 <h3 id="23-apm-tools-datadog-new-relic-dynatrace">23. APM tools: Datadog, New Relic, Dynatrace — что дают</h3>
 <p><strong>APM (Application Performance Monitoring)</strong> — end-to-end мониторинг производительности: distributed tracing, metrics, logging, continuous profiling.</p>
-<p><strong>Компоненты APM:</strong>
-- <strong>Tracing (distributed):</strong> <code>trace_id</code> передаётся через все сервисы (HTTP headers, gRPC metadata, Kafka headers). Инструмент: OpenTelemetry → Jaeger / Grafana Tempo / Datadog / New Relic.
-- <strong>Metrics (Prometheus):</strong> latency (p50/p95/p99), error rate, throughput. Dashboard: Grafana.
-- <strong>Logging (structured):</strong> JSON-логи с <code>trace_id</code> в MDC → Loki / Datadog / CloudWatch.
-- <strong>Profiling (continuous):</strong> async-profiler, JFR — hot spots в production (low overhead).</p>
-<p><strong>Коммерческие APM (Datadog / New Relic / Dynatrace):</strong>
-- <strong>Auto-instrumentation:</strong> Java agent автоматически трекает HTTP, JDBC, messaging (Kafka, RabbitMQ), Redis.
-- <strong>Real User Monitoring (RUM):</strong> browser/mobile → latency, errors, user experience.
-- <strong>Synthetic monitoring:</strong> synthetic requests (каждые 1 мин) → uptime, latency (до реального трафика).
-- <strong>Service map:</strong> визуализация зависимостей между сервисами (кто кого вызывает).
-- <strong>Стоимость:</strong> дорого (за хост, за GB данных). Для малой команды — Grafana Stack (open-source).</p>
-<p><strong>Открытые альтернативы (Grafana Stack):</strong>
-- <strong>Prometheus:</strong> metrics (pull-based, time-series database).
-- <strong>Loki:</strong> logs (structured, label-based).
-- <strong>Grafana:</strong> dashboards, alerting.
-- <strong>Jaeger / Tempo:</strong> distributed tracing (Tempo — дешевле, integrated с Grafana).
-- <strong>OpenTelemetry:</strong> vendor-neutral instrumentation (agent, SDK).</p>
-<p><strong>Что смотреть в APM:</strong>
-- <strong>Service map</strong> — зависимости между сервисами (кто кого вызывает, latency на каждом hop).
-- <strong>Error rate</strong> — 5xx, exceptions (per service).
-- <strong>Latency p99</strong> — per endpoint (SLA compliance).
-- <strong>Database queries</strong> — slow queries, N+1 (top по времени).
-- <strong>Dependency health</strong> — external APIs (payment, email, third-party).</p>
+<strong>Компоненты APM:</strong>
+<ul>
+<li><strong>Tracing (distributed):</strong> <code>trace_id</code> передаётся через все сервисы (HTTP headers, gRPC metadata, Kafka headers). Инструмент: OpenTelemetry → Jaeger / Grafana Tempo / Datadog / New Relic.</li><li><strong>Metrics (Prometheus):</strong> latency (p50/p95/p99), error rate, throughput. Dashboard: Grafana.</li><li><strong>Logging (structured):</strong> JSON-логи с <code>trace_id</code> в MDC → Loki / Datadog / CloudWatch.</li><li><strong>Profiling (continuous):</strong> async-profiler, JFR — hot spots в production (low overhead).</li>
+</ul>
+<strong>Коммерческие APM (Datadog / New Relic / Dynatrace):</strong>
+<ul>
+<li><strong>Auto-instrumentation:</strong> Java agent автоматически трекает HTTP, JDBC, messaging (Kafka, RabbitMQ), Redis.</li><li><strong>Real User Monitoring (RUM):</strong> browser/mobile → latency, errors, user experience.</li><li><strong>Synthetic monitoring:</strong> synthetic requests (каждые 1 мин) → uptime, latency (до реального трафика).</li><li><strong>Service map:</strong> визуализация зависимостей между сервисами (кто кого вызывает).</li><li><strong>Стоимость:</strong> дорого (за хост, за GB данных). Для малой команды — Grafana Stack (open-source).</li>
+</ul>
+<strong>Открытые альтернативы (Grafana Stack):</strong>
+<ul>
+<li><strong>Prometheus:</strong> metrics (pull-based, time-series database).</li><li><strong>Loki:</strong> logs (structured, label-based).</li><li><strong>Grafana:</strong> dashboards, alerting.</li><li><strong>Jaeger / Tempo:</strong> distributed tracing (Tempo — дешевле, integrated с Grafana).</li><li><strong>OpenTelemetry:</strong> vendor-neutral instrumentation (agent, SDK).</li>
+</ul>
+<strong>Что смотреть в APM:</strong>
+<ul>
+<li><strong>Service map</strong> — зависимости между сервисами (кто кого вызывает, latency на каждом hop).</li><li><strong>Error rate</strong> — 5xx, exceptions (per service).</li><li><strong>Latency p99</strong> — per endpoint (SLA compliance).</li><li><strong>Database queries</strong> — slow queries, N+1 (top по времени).</li><li><strong>Dependency health</strong> — external APIs (payment, email, third-party).</li>
+</ul>
 <pre><code class="language-java">// OpenTelemetry: instrumentation (Java agent — auto, или manual)
 // Auto: java -javaagent:opentelemetry-javaagent.jar -jar app.jar
 // Manual (для конкретного метода):
@@ -1469,10 +1372,10 @@ try (Scope scope = span.makeCurrent()) {
     span.end();
 }
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как выбрать между Datadog и Grafana Stack?» → Datadog: all-in-one (tracing, metrics, logs, profiling, RUM), дорого. Grafana Stack: open-source (Prometheus + Loki + Grafana + Jaeger/Tempo), дешевле, но нужно настраивать. Для стартапа — Grafana Stack, для enterprise — Datadog.
-- «Что такое continuous profiling и зачем он в APM?» → Профилирование в production без остановки: async-profiler (sampling, low overhead) или JFR (continuous recording). Показывает hot spots (какой метод занимает CPU) в реальном времени, не нужно запускать profiler вручную.
-- «Как связать logs с traces?» → <code>trace_id</code> в MDC (logs) → каждый лог содержит <code>trace_id</code> → в APM: search logs by <code>trace_id</code> (Grafana Loki: filter by <code>trace_id</code>). OpenTelemetry: <code>trace_id</code> в MDC автоматически.</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как выбрать между Datadog и Grafana Stack?» → Datadog: all-in-one (tracing, metrics, logs, profiling, RUM), дорого. Grafana Stack: open-source (Prometheus + Loki + Grafana + Jaeger/Tempo), дешевле, но нужно настраивать. Для стартапа — Grafana Stack, для enterprise — Datadog.</li><li>«Что такое continuous profiling и зачем он в APM?» → Профилирование в production без остановки: async-profiler (sampling, low overhead) или JFR (continuous recording). Показывает hot spots (какой метод занимает CPU) в реальном времени, не нужно запускать profiler вручную.</li><li>«Как связать logs с traces?» → <code>trace_id</code> в MDC (logs) → каждый лог содержит <code>trace_id</code> → в APM: search logs by <code>trace_id</code> (Grafana Loki: filter by <code>trace_id</code>). OpenTelemetry: <code>trace_id</code> в MDC автоматически.</li>
+</ul>
 <h3 id="24-performance-regression-testing">24. Performance regression testing: как не сломать производительность</h3>
 <p><strong>Проблема:</strong> новый код → медленнее (регрессия), но только заметили в production. Регрессия производительности — частая проблема: оптимизация одного метода может ухудшить другой, изменение алгоритма может увеличить allocation.</p>
 <strong>Решение:</strong>
@@ -1507,17 +1410,14 @@ class ApiPerfTest extends Simulation {
     gatling -r target/gatling/results
     python check_perf.py  # assert p99 &lt; 500 ms
 </code></pre>
-<p><strong>Метрики для assertion:</strong>
-- <strong>p99 latency</strong> &lt; 500 ms (SLA).
-- <strong>Error rate</strong> &lt; 1%.
-- <strong>Throughput</strong> &gt; 1000 req/sec.
-- <strong>GC pause p99</strong> &lt; 100 ms.
-- <strong>CPU usage</strong> &lt; 80% (не overload).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как нагрузить production (без риска)?» → <strong>canary</strong> (10% traffic) + <strong>monitoring</strong> (auto-rollback при 5xx &gt; 1%).
-- «Как воспроизвести production load в staging?» → <strong>traffic replay</strong> (Gore, tcpcopy) — записать production traffic, воспроизвести в staging.
-- «Как выбрать baseline для регрессии?» → Сохранить metrics (p50, p99, throughput) для main branch. Сравнить PR с baseline: если p99 &gt; 10% хуже — alert. Baseline обновляется после каждого merge в main.
-- «Что делать, если JMH в CI занимает &gt; 10 мин?» → Запускать только critical methods (serialization, parsing), не все бенчмарки. Или использовать <code>@Fork(1)</code> (меньше форков), <code>@Measurement(iterations = 3)</code> (меньше итераций).</p>
+<strong>Метрики для assertion:</strong>
+<ul>
+<li><strong>p99 latency</strong> &lt; 500 ms (SLA).</li><li><strong>Error rate</strong> &lt; 1%.</li><li><strong>Throughput</strong> &gt; 1000 req/sec.</li><li><strong>GC pause p99</strong> &lt; 100 ms.</li><li><strong>CPU usage</strong> &lt; 80% (не overload).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как нагрузить production (без риска)?» → <strong>canary</strong> (10% traffic) + <strong>monitoring</strong> (auto-rollback при 5xx &gt; 1%).</li><li>«Как воспроизвести production load в staging?» → <strong>traffic replay</strong> (Gore, tcpcopy) — записать production traffic, воспроизвести в staging.</li><li>«Как выбрать baseline для регрессии?» → Сохранить metrics (p50, p99, throughput) для main branch. Сравнить PR с baseline: если p99 &gt; 10% хуже — alert. Baseline обновляется после каждого merge в main.</li><li>«Что делать, если JMH в CI занимает &gt; 10 мин?» → Запускать только critical methods (serialization, parsing), не все бенчмарки. Или использовать <code>@Fork(1)</code> (меньше форков), <code>@Measurement(iterations = 3)</code> (меньше итераций).</li>
+</ul>
 <h3 id="25-startup-time-jvm-spring-boot">25. Как оптимизировать startup time (JVM + Spring Boot)</h3>
 <p><strong>Проблема:</strong> Spring Boot app: 30 сек startup. Для Kubernetes (health check) и scale — критично.</p>
 <p><strong>Диагностика:</strong></p>
@@ -1526,11 +1426,10 @@ java -jar app.jar --logging.level.org.springframework=DEBUG
 # или:
 -Dspring.boot.diagnostics.enabled=true
 </code></pre>
-<p><strong>Что занимает время при старте:</strong>
-- <strong>Bean creation</strong> (DI): 1000 beans × 10 ms = 10 сек.
-- <strong>Class loading</strong>: 5000 классов × 1 ms = 5 сек.
-- <strong>DB connection</strong>: 5 сек (сеть).
-- <strong>Caching</strong>: прогрев кэша (Redis, Elasticsearch).</p>
+<strong>Что занимает время при старте:</strong>
+<ul>
+<li><strong>Bean creation</strong> (DI): 1000 beans × 10 ms = 10 сек.</li><li><strong>Class loading</strong>: 5000 классов × 1 ms = 5 сек.</li><li><strong>DB connection</strong>: 5 сек (сеть).</li><li><strong>Caching</strong>: прогрев кэша (Redis, Elasticsearch).</li>
+</ul>
 <strong>Оптимизация:</strong>
 
 <ol>
@@ -1549,30 +1448,29 @@ java -jar app.jar --logging.level.org.springframework=DEBUG
    - <code>HikariCP</code>: <code>initializationFailTimeout=1</code> (не ждать DB при startup).
    - <strong>Lazy</strong>: <code>spring.datasource.hikari.initialization-fail-timeout=1</code>.</li>
 </ol>
-<p><strong>Метрики:</strong>
-- <strong>Startup time</strong> (Prometheus: <code>jvm_start_time_seconds</code>).
-- <strong>Bean creation time</strong> (Spring Boot diagnostics).
-- <strong>First request latency</strong> (если lazy init — first request медленнее).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как GraalVM Native Image с Spring Boot 3?» → <code>@NativeImage</code> + <code>native-maven-plugin</code> + <code>build-native</code> profile. Build time: 10 мин, но startup: 100 мс (vs 30 сек JVM).
-- «Как CDS в Kubernetes?» → InitContainer (создать archive: <code>java -XX:ArchiveClassesAtExit=app.jsa -jar app.jar</code>) → main container (use archive: <code>java -XX:SharedArchiveFile=app.jsa -jar app.jar</code>).
-- «Когда lazy initialization не поможет?» → Если все beans используются при первом запросе (first request медленнее). Lazy init — для beans, которые используются редко (admin, reporting).
-- «Как оптимизировать class loading?» → CDS (Class Data Sharing) — pre-load classes в shared archive. Или GraalVM Native Image (AOT — классы не загружаются во время runtime).</p>
+<strong>Метрики:</strong>
+<ul>
+<li><strong>Startup time</strong> (Prometheus: <code>jvm_start_time_seconds</code>).</li><li><strong>Bean creation time</strong> (Spring Boot diagnostics).</li><li><strong>First request latency</strong> (если lazy init — first request медленнее).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как GraalVM Native Image с Spring Boot 3?» → <code>@NativeImage</code> + <code>native-maven-plugin</code> + <code>build-native</code> profile. Build time: 10 мин, но startup: 100 мс (vs 30 сек JVM).</li><li>«Как CDS в Kubernetes?» → InitContainer (создать archive: <code>java -XX:ArchiveClassesAtExit=app.jsa -jar app.jar</code>) → main container (use archive: <code>java -XX:SharedArchiveFile=app.jsa -jar app.jar</code>).</li><li>«Когда lazy initialization не поможет?» → Если все beans используются при первом запросе (first request медленнее). Lazy init — для beans, которые используются редко (admin, reporting).</li><li>«Как оптимизировать class loading?» → CDS (Class Data Sharing) — pre-load classes в shared archive. Или GraalVM Native Image (AOT — классы не загружаются во время runtime).</li>
+</ul>
 <h3 id="26-zero-copy-off-heap-memory">26. Zero-copy и off-heap memory: когда и как</h3>
 <p><strong>Zero-copy</strong> — передача данных без копирования (kernel → user space → kernel). Применяется для file I/O (FileChannel.transferTo), network (Netty FileRegion), Kafka (sendfile). <strong>Off-heap memory</strong> — данные вне JVM heap (не собираются GC), применяется для крупных буферов (&gt; 100 MB) и low-latency (trading, real-time).</p>
-<p><strong>Примеры:</strong>
-- <strong>File I/O</strong> (Java NIO): <code>FileChannel.transferTo()</code> — данные не копируются в user space.
+<strong>Примеры:</strong>
+<ul>
+<li><strong>File I/O</strong> (Java NIO): <code>FileChannel.transferTo()</code> — данные не копируются в user space.
   <code>java
   FileChannel in = FileChannel.open(Path.of("input.dat"));
   SocketChannel out = SocketChannel.open(address);
-  in.transferTo(0, in.size(), out);  // zero-copy</code>
-- <strong>Kafka</strong>: <code>sendfile</code> (Linux) — данные из page cache напрямую в socket (без user space).
-- <strong>Netty</strong>: <code>FileRegion</code> — zero-copy file transfer.</p>
+  in.transferTo(0, in.size(), out);  // zero-copy</code></li><li><strong>Kafka</strong>: <code>sendfile</code> (Linux) — данные из page cache напрямую в socket (без user space).</li><li><strong>Netty</strong>: <code>FileRegion</code> — zero-copy file transfer.</li>
+</ul>
 <p><strong>Off-heap memory</strong>: данные вне JVM heap (не собираются GC).</p>
-<p><strong>Когда off-heap:</strong>
-- <strong>Большой буфер</strong> (&gt; 100 MB): GC pause (copy, mark) → off-heap (нет GC).
-- <strong>Low-latency</strong>: GC pause критичен (trading, real-time).
-- <strong>Examples</strong>: Netty <code>PooledByteBufAllocator</code> (off-heap), Chronicle Queue, AGPL.</p>
+<strong>Когда off-heap:</strong>
+<ul>
+<li><strong>Большой буфер</strong> (&gt; 100 MB): GC pause (copy, mark) → off-heap (нет GC).</li><li><strong>Low-latency</strong>: GC pause критичен (trading, real-time).</li><li><strong>Examples</strong>: Netty <code>PooledByteBufAllocator</code> (off-heap), Chronicle Queue, AGPL.</li>
+</ul>
 <p><strong>Пример (Netty off-heap):</strong></p>
 <pre><code class="language-java">ByteBufAllocator alloc = PooledByteBufAllocator.DEFAULT;
 ByteBuf buf = alloc.directBuffer(10 * 1024 * 1024);  // 10 MB off-heap
@@ -1580,25 +1478,24 @@ buf.writeBytes(data);
 // Нет GC pressure (вне heap)
 // Освобождение: buf.release() (reference counting)
 </code></pre>
-<p><strong>Компромиссы:</strong>
-- <strong>Zero-copy</strong>: быстрее (нет копирования), но complex (NIO, kernel features).
-- <strong>Off-heap</strong>: нет GC, но <strong>memory leak</strong> (нет GC для cleanup), complex (manual memory management).
-- <strong>Выбор:</strong> для большинства приложений — JVM heap + G1/ZGC достаточно. Off-heap/zero-copy — для high-load, low-latency.</p>
-<p><strong>Когда не использовать:</strong>
-- <strong>Небольшие данные</strong> (&lt; 10 MB): overhead zero-copy/off-heap &gt; выигрыш.
-- <strong>CPU-bound</strong>: zero-copy не помогает (CPU bottleneck).
-- <strong>Простое приложение</strong>: JVM heap + G1/ZGC достаточно.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Что такое zero-copy и когда он помогает?» → Передача данных без копирования (kernel → user space → kernel). Помогает для file I/O (FileChannel.transferTo), network (Netty FileRegion), Kafka (sendfile). Для CPU-bound не помогает.
-- «Как найти утечку off-heap памяти?» → JFR (Direct ByteBuffer allocation), <code>NativeMemoryTracking</code> (NMT): <code>-XX:NativeMemoryTracking=detail</code> → <code>jcmd &lt;pid&gt; VM.native_memory detail</code>. Если off-heap растёт — поиск источника (buffer не освобождён).
-- «Чем DirectByteBuffer отличается от ByteBuffer?» → <code>ByteBuffer</code> — в heap (собирается GC), <code>DirectByteBuffer</code> — вне heap (не собирается GC, нужно освобождать вручную). Direct быстрее для I/O (нет копирования в user space), но риск утечки.
-- «Когда off-heap лучше, чем heap?» → Когда GC pause критичен (trading, real-time), или буфер &gt; 100 MB (GC copy/mark дорог). Для большинства приложений — heap + G1/ZGC достаточно.</p>
+<strong>Компромиссы:</strong>
+<ul>
+<li><strong>Zero-copy</strong>: быстрее (нет копирования), но complex (NIO, kernel features).</li><li><strong>Off-heap</strong>: нет GC, но <strong>memory leak</strong> (нет GC для cleanup), complex (manual memory management).</li><li><strong>Выбор:</strong> для большинства приложений — JVM heap + G1/ZGC достаточно. Off-heap/zero-copy — для high-load, low-latency.</li>
+</ul>
+<strong>Когда не использовать:</strong>
+<ul>
+<li><strong>Небольшие данные</strong> (&lt; 10 MB): overhead zero-copy/off-heap &gt; выигрыш.</li><li><strong>CPU-bound</strong>: zero-copy не помогает (CPU bottleneck).</li><li><strong>Простое приложение</strong>: JVM heap + G1/ZGC достаточно.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Что такое zero-copy и когда он помогает?» → Передача данных без копирования (kernel → user space → kernel). Помогает для file I/O (FileChannel.transferTo), network (Netty FileRegion), Kafka (sendfile). Для CPU-bound не помогает.</li><li>«Как найти утечку off-heap памяти?» → JFR (Direct ByteBuffer allocation), <code>NativeMemoryTracking</code> (NMT): <code>-XX:NativeMemoryTracking=detail</code> → <code>jcmd &lt;pid&gt; VM.native_memory detail</code>. Если off-heap растёт — поиск источника (buffer не освобождён).</li><li>«Чем DirectByteBuffer отличается от ByteBuffer?» → <code>ByteBuffer</code> — в heap (собирается GC), <code>DirectByteBuffer</code> — вне heap (не собирается GC, нужно освобождать вручную). Direct быстрее для I/O (нет копирования в user space), но риск утечки.</li><li>«Когда off-heap лучше, чем heap?» → Когда GC pause критичен (trading, real-time), или буфер &gt; 100 MB (GC copy/mark дорог). Для большинства приложений — heap + G1/ZGC достаточно.</li>
+</ul>
 <h3 id="27-distributed-tracing">27. Как профилировать распределённое приложение (distributed tracing)</h3>
 <p><strong>Проблема</strong>: 10 микросервисов, request = A → B → C → D. Latency 500 ms, но где bottleneck?</p>
-<p><strong>Решение: distributed tracing</strong> (OpenTelemetry):
-- <strong>Trace</strong>: один request (A → B → C → D) = один <code>trace_id</code>.
-- <strong>Span</strong>: одна операция в сервисе (A: <code>handleRequest</code>, B: <code>process</code>, ...).
-- <strong>Context propagation</strong>: <code>trace_id</code> + <code>span_id</code> передаются через headers (HTTP, gRPC, Kafka).</p>
+<strong>Решение: distributed tracing</strong> (OpenTelemetry):
+<ul>
+<li><strong>Trace</strong>: один request (A → B → C → D) = один <code>trace_id</code>.</li><li><strong>Span</strong>: одна операция в сервисе (A: <code>handleRequest</code>, B: <code>process</code>, ...).</li><li><strong>Context propagation</strong>: <code>trace_id</code> + <code>span_id</code> передаются через headers (HTTP, gRPC, Kafka).</li>
+</ul>
 <p><strong>Instrumentation (OpenTelemetry):</strong></p>
 <pre><code class="language-java">// Auto-instrumentation (Java agent):
 java -javaagent:opentelemetry-javaagent.jar -jar app.jar
@@ -1616,25 +1513,22 @@ try (Scope scope = span.makeCurrent()) {
     span.end();
 }
 </code></pre>
-<p><strong>Storage / Visualization:</strong>
-- <strong>Jaeger</strong>: open-source, distributed tracing.
-- <strong>Grafana Tempo</strong>: integrated with Grafana, дешевле.
-- <strong>Datadog / New Relic</strong>: commercial, APM + tracing.</p>
-<p><strong>Как читать trace:</strong>
-- <strong>Waterfall</strong>: каждый span = строка, ширина = время.
-- <strong>Bottleneck</strong>: самый широкий span (долгий метод).
-- <strong>Parallel spans</strong>: если spans параллельны (fan-out) — суммировать время.
-- <strong>Error</strong>: span с exception (красный).</p>
-<p><strong>Метрики:</strong>
-- <strong>Trace duration</strong> (p50, p99): total time.
-- <strong>Span duration</strong> (per service): где bottleneck.
-- <strong>Error rate</strong> (per service): какой сервис падает.
-- <strong>Throughput</strong> (traces/sec): load.</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как sampling?» → <strong>head-based</strong> (10% traces — решение на клиенте) или <strong>tail-based</strong> (all errors + 1% random — решение на коллекторе). Tail-based лучше: не теряем errors.
-- «Как correlation с logs?» → <code>trace_id</code> в MDC (logs) → каждый лог содержит <code>trace_id</code> → search logs by <code>trace_id</code> (Grafana Loki, Datadog).
-- «Что такое head-based vs tail-based sampling?» → Head-based: решение на клиенте (10% traces). Tail-based: решение на коллекторе (all errors + 1% random). Tail-based лучше: не теряем errors, но overhead выше (все traces передаются).
-- «Как оптимизировать overhead tracing?» → Sampling (10% traces), не все атрибуты (только нужные), async (не блокировать request thread). OpenTelemetry: <code>Sampler.parentBasedAlwaysSample()</code> (если parent sampled — sample).</p>
+<strong>Storage / Visualization:</strong>
+<ul>
+<li><strong>Jaeger</strong>: open-source, distributed tracing.</li><li><strong>Grafana Tempo</strong>: integrated with Grafana, дешевле.</li><li><strong>Datadog / New Relic</strong>: commercial, APM + tracing.</li>
+</ul>
+<strong>Как читать trace:</strong>
+<ul>
+<li><strong>Waterfall</strong>: каждый span = строка, ширина = время.</li><li><strong>Bottleneck</strong>: самый широкий span (долгий метод).</li><li><strong>Parallel spans</strong>: если spans параллельны (fan-out) — суммировать время.</li><li><strong>Error</strong>: span с exception (красный).</li>
+</ul>
+<strong>Метрики:</strong>
+<ul>
+<li><strong>Trace duration</strong> (p50, p99): total time.</li><li><strong>Span duration</strong> (per service): где bottleneck.</li><li><strong>Error rate</strong> (per service): какой сервис падает.</li><li><strong>Throughput</strong> (traces/sec): load.</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как sampling?» → <strong>head-based</strong> (10% traces — решение на клиенте) или <strong>tail-based</strong> (all errors + 1% random — решение на коллекторе). Tail-based лучше: не теряем errors.</li><li>«Как correlation с logs?» → <code>trace_id</code> в MDC (logs) → каждый лог содержит <code>trace_id</code> → search logs by <code>trace_id</code> (Grafana Loki, Datadog).</li><li>«Что такое head-based vs tail-based sampling?» → Head-based: решение на клиенте (10% traces). Tail-based: решение на коллекторе (all errors + 1% random). Tail-based лучше: не теряем errors, но overhead выше (все traces передаются).</li><li>«Как оптимизировать overhead tracing?» → Sampling (10% traces), не все атрибуты (только нужные), async (не блокировать request thread). OpenTelemetry: <code>Sampler.parentBasedAlwaysSample()</code> (если parent sampled — sample).</li>
+</ul>
 <h3 id="28-serialization-jackson-gson-protobuf">28. Как оптимизировать serialization (Jackson, Gson, Protobuf)</h3>
 <p><strong>Проблема</strong>: JSON serialization = 20–40% CPU в API-heavy приложениях. Сериализация — один из главных источников CPU overhead в REST API. Оптимизация: streaming (Jackson), DTO (только нужные поля), Protobuf (бинарный формат, 10× компактнее), object reuse (статический ObjectMapper).</p>
 <p><strong>Оптимизация Jackson:</strong></p>
@@ -1659,19 +1553,19 @@ private static final ObjectMapper MAPPER = new ObjectMapper();
 mapper.writeValueAsString(obj);  // compact (по умолчанию)
 // mapper.writerWithDefaultPrettyPrinter().writeValueAsString(obj);  // pretty (медленно)
 </code></pre>
-<p><strong>Gson vs Jackson:</strong>
-- <strong>Gson</strong>: проще (reflection), но медленнее (no streaming, no DTO projection).
-- <strong>Jackson</strong>: быстрее (streaming, DTO), но complex (configuration).
-- <strong>Выбор:</strong> для hot path — Jackson (streaming, DTO), для простого кода — Gson.</p>
+<strong>Gson vs Jackson:</strong>
+<ul>
+<li><strong>Gson</strong>: проще (reflection), но медленнее (no streaming, no DTO projection).</li><li><strong>Jackson</strong>: быстрее (streaming, DTO), но complex (configuration).</li><li><strong>Выбор:</strong> для hot path — Jackson (streaming, DTO), для простого кода — Gson.</li>
+</ul>
 <strong>Оптимизация Jackson (чек-лист):</strong>
 
 <ol>
 <li><strong>Object reuse:</strong> статический <code>ObjectMapper</code> (не <code>new ObjectMapper()</code> per request).</li><li><strong>DTO:</strong> только нужные поля (без лишних, без entity).</li><li><strong>Streaming:</strong> <code>JsonParser</code> (не парсить весь JSON в объект).</li><li><strong>Compact:</strong> без pretty print (default).</li><li><strong>Field naming:</strong> короткие имена (<code>id</code>, <code>ts</code> вместо <code>createdAt</code>).</li>
 </ol>
-<p><strong>Оптимизация Protobuf:</strong>
-- <strong><code>toByteString()</code></strong> (lazy evaluation) вместо <code>toByteArray()</code> (копирует).
-- <strong>gRPC:</strong> auto (framework оптимизирует serialization).
-- <strong>Schema:</strong> field number нельзя менять, только добавлять (reserved numbers).</p>
+<strong>Оптимизация Protobuf:</strong>
+<ul>
+<li><strong><code>toByteString()</code></strong> (lazy evaluation) вместо <code>toByteArray()</code> (копирует).</li><li><strong>gRPC:</strong> auto (framework оптимизирует serialization).</li><li><strong>Schema:</strong> field number нельзя менять, только добавлять (reserved numbers).</li>
+</ul>
 <p><strong>Protobuf (gRPC):</strong></p>
 <pre><code class="language-java">// .proto:
 message Order {
@@ -1710,11 +1604,10 @@ public int protobufSerialize(Data d) {
 // JSON: 500 bytes, 10 мкс
 // Protobuf: 50 bytes, 1 мкс (10× быстрее)
 </code></pre>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «Как compression?» → gzip (10:1 для JSON, но CPU overhead). Для 1 KB+ — ок, для 100 bytes — нет. Для бинарных данных (images, video) — не работает.
-- «Как zero-copy?» → Netty <code>ByteBuf</code> (не копировать в String). Для high-throughput (1M+ msg/сек) — снижает CPU overhead.
-- «Когда Gson лучше, чем Jackson?» → Когда нужен простой API (reflection, без configuration). Jackson быстрее (streaming, DTO projection), но complex (configuration). Для hot path — Jackson, для простого кода — Gson.
-- «Как оптимизировать Protobuf?» → Использовать <code>toByteString()</code> (lazy evaluation), не <code>toByteArray()</code> (копирует). Для gRPC — auto (framework оптимизирует).</p>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«Как compression?» → gzip (10:1 для JSON, но CPU overhead). Для 1 KB+ — ок, для 100 bytes — нет. Для бинарных данных (images, video) — не работает.</li><li>«Как zero-copy?» → Netty <code>ByteBuf</code> (не копировать в String). Для high-throughput (1M+ msg/сек) — снижает CPU overhead.</li><li>«Когда Gson лучше, чем Jackson?» → Когда нужен простой API (reflection, без configuration). Jackson быстрее (streaming, DTO projection), но complex (configuration). Для hot path — Jackson, для простого кода — Gson.</li><li>«Как оптимизировать Protobuf?» → Использовать <code>toByteString()</code> (lazy evaluation), не <code>toByteArray()</code> (копирует). Для gRPC — auto (framework оптимизирует).</li>
+</ul>
 </main>
 </div>
 

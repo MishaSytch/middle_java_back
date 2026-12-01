@@ -111,10 +111,10 @@ public record Rectangle(double w, double h) implements Shape {}
 public non-sealed class Polygon implements Shape {}              // открыт для всех
 // class Hexagon implements Shape {}  &lt;- ошибка компиляции: нет в permits
 </code></pre>
-<p>Зачем это нужно:
-- <strong>Доменные модели с конечным набором вариантов</strong> — как enum, но с полями и данными (сумма/перевод/возврат в платёжном домене).
-- <strong>Исчерпывающий pattern matching</strong> (см. следующий вопрос): компилятор проверяет, что switch покрыл все подтипы — добавили новый вариант, и все незакрытые switch'и в проекте перестали компилироваться.
-- <strong>Инкапсуляция API</strong>: библиотека открывает расширение только там, где хочет.</p>
+Зачем это нужно:
+<ul>
+<li><strong>Доменные модели с конечным набором вариантов</strong> — как enum, но с полями и данными (сумма/перевод/возврат в платёжном домене).</li><li><strong>Исчерпывающий pattern matching</strong> (см. следующий вопрос): компилятор проверяет, что switch покрыл все подтипы — добавили новый вариант, и все незакрытые switch'и в проекте перестали компилироваться.</li><li><strong>Инкапсуляция API</strong>: библиотека открывает расширение только там, где хочет.</li>
+</ul>
 <p>Sealed-типы + records + pattern matching образуют «алгебраические типы данных» — фундамент для надёжного моделирования состояний (например, <code>sealed interface OrderState permits New, Paid, Shipped, Cancelled</code>).</p>
 <h3 id="4-pattern-matching-for-instanceof-java-16">4. Что такое Pattern Matching for instanceof (Java 16)</h3>
 <p>Классическая последовательность «проверь тип — приведи — используй» сжимается в одно выражение с <strong>привязанной переменной</strong>, область видимости которой — только ветка, где условие истинно:</p>
@@ -437,13 +437,14 @@ String report = &quot;Пользователь %s: %d&quot;.formatted(name, coun
 </code></pre>
 <h3 id="19-virtual-threads-java-21">19. Что такое Virtual Threads (Java 21) и как они работают</h3>
 <p><strong>Virtual Threads</strong> (Java 21) = <strong>лёгкие</strong> <strong>потоки</strong> (не <strong>OS threads</strong>).</p>
-<p><strong>Проблема</strong>:
-- <strong>Platform threads</strong> = <strong>OS threads</strong> (1 <strong>MB</strong> stack, <strong>1</strong> <strong>thread</strong> → <strong>1</strong> <strong>CPU core</strong>).
-- <strong>10 000</strong> <strong>threads</strong> → <strong>10 GB</strong> <strong>memory</strong> (не <strong>масштабируется</strong>).</p>
-<p><strong>Virtual Threads</strong>:
-- <strong>1</strong> <strong>virtual thread</strong> = <strong>1</strong> <strong>KB</strong> <strong>stack</strong> (не <strong>1 MB</strong>).
-- <strong>1</strong> <strong>platform thread</strong> → <strong>N</strong> <strong>virtual threads</strong> (multiplexing).
-- <strong>10 000</strong> <strong>virtual threads</strong> → <strong>10 MB</strong> <strong>memory</strong>.</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>Platform threads</strong> = <strong>OS threads</strong> (1 <strong>MB</strong> stack, <strong>1</strong> <strong>thread</strong> → <strong>1</strong> <strong>CPU core</strong>).</li><li><strong>10 000</strong> <strong>threads</strong> → <strong>10 GB</strong> <strong>memory</strong> (не <strong>масштабируется</strong>).</li>
+</ul>
+<strong>Virtual Threads</strong>:
+<ul>
+<li><strong>1</strong> <strong>virtual thread</strong> = <strong>1</strong> <strong>KB</strong> <strong>stack</strong> (не <strong>1 MB</strong>).</li><li><strong>1</strong> <strong>platform thread</strong> → <strong>N</strong> <strong>virtual threads</strong> (multiplexing).</li><li><strong>10 000</strong> <strong>virtual threads</strong> → <strong>10 MB</strong> <strong>memory</strong>.</li>
+</ul>
 <p><strong>Пример</strong>:</p>
 <pre><code class="language-java">// Platform thread (blocking):
 ExecutorService executor = Executors.newFixedThreadPool(10);
@@ -470,16 +471,17 @@ spring:
     virtual:
       enabled: true  # Use virtual threads
 </code></pre>
-<p><strong>Ограничения</strong>:
-- <strong>Pinning</strong>: <strong>synchronized</strong> → <strong>pin</strong> virtual thread (не <strong>unmount</strong>).
-- <strong>ThreadLocal</strong>: <strong>не</strong> <strong>рекомендуется</strong> (virtual threads <strong>lightweight</strong>).
-- <strong>Native code</strong>: <strong>pin</strong> virtual thread (не <strong>unmount</strong>).</p>
+<strong>Ограничения</strong>:
+<ul>
+<li><strong>Pinning</strong>: <strong>synchronized</strong> → <strong>pin</strong> virtual thread (не <strong>unmount</strong>).</li><li><strong>ThreadLocal</strong>: <strong>не</strong> <strong>рекомендуется</strong> (virtual threads <strong>lightweight</strong>).</li><li><strong>Native code</strong>: <strong>pin</strong> virtual thread (не <strong>unmount</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>Virtual Threads</strong> = <strong>лёгкие</strong> <strong>потоки</strong> (1 <strong>KB</strong> stack, <strong>1</strong> <strong>platform thread</strong> → <strong>N</strong> <strong>virtual threads</strong>). <strong>Spring Boot</strong>: <strong>spring.threads.virtual.enabled=true</strong>. <strong>Ограничения</strong>: <strong>pinning</strong> (<strong>synchronized</strong>), <strong>ThreadLocal</strong>.</p>
 <h3 id="20-structured-concurrency-java-21-preview">20. Что такое structured concurrency (Java 21 preview)</h3>
 <p><strong>Structured Concurrency</strong> = <strong>группа</strong> <strong>virtual threads</strong> с <strong>общим</strong> <strong>lifecycle</strong> (вместе <strong>start</strong>, вместе <strong>cancel</strong>).</p>
-<p><strong>Проблема</strong>:
-- <strong>Virtual threads</strong> = <strong>лёгкие</strong>, но <strong>не</strong> <strong>управляемые</strong> (1 <strong>thread</strong> <strong>может</strong> <strong>утечь</strong>).
-- <strong>Нужно</strong>: <strong>управлять</strong> <strong>группой</strong> <strong>threads</strong> (вместе <strong>cancel</strong>, вместе <strong>join</strong>).</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>Virtual threads</strong> = <strong>лёгкие</strong>, но <strong>не</strong> <strong>управляемые</strong> (1 <strong>thread</strong> <strong>может</strong> <strong>утечь</strong>).</li><li><strong>Нужно</strong>: <strong>управлять</strong> <strong>группой</strong> <strong>threads</strong> (вместе <strong>cancel</strong>, вместе <strong>join</strong>).</li>
+</ul>
 <p><strong>Structured Concurrency (Java 21 preview)</strong>:</p>
 <pre><code class="language-java">// ScopedValue + StructuredTaskScope:
 try (var scope = StructuredTaskScope.open()) {
@@ -532,13 +534,14 @@ String formatted = STR.&quot;Date: \{date as ISO_LOCAL_DATE}&quot;;
 <p><strong>Вывод</strong>: <strong>String templates</strong> = <strong>template</strong> <strong>strings</strong> с <strong>embedded</strong> <strong>expressions</strong>. <strong>STR."..."</strong>: <strong>interpolation</strong> (<strong>{expr}</strong>). <strong>Raw string</strong>: <strong>no interpolation</strong>. <strong>Custom formatter</strong>: <strong>as</strong> <strong>FORMATTER</strong>.</p>
 <h3 id="22-graalvm">22. Как устроен GraalVM и почему он быстрый</h3>
 <p><strong>GraalVM</strong> = <strong>JVM</strong> + <strong>AOT</strong> (Ahead-Of-Time) <strong>compiler</strong> (Graal).</p>
-<p><strong>Проблема</strong>:
-- <strong>JVM</strong> = <strong>JIT</strong> (Just-In-Time) <strong>compiler</strong> (compile <strong>на</strong> <strong>runtime</strong>).
-- <strong>Startup time</strong>: <strong>JIT</strong> <strong>warmup</strong> (например: <strong>10 сек</strong>).</p>
-<p><strong>GraalVM</strong>:
-- <strong>AOT compiler</strong>: <strong>compile</strong> <strong>на</strong> <strong>build time</strong> (не <strong>runtime</strong>).
-- <strong>Startup time</strong>: <strong>&lt; 1 сек</strong> (no <strong>JIT warmup</strong>).
-- <strong>Memory</strong>: <strong>lower</strong> (no <strong>JIT metadata</strong>).</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>JVM</strong> = <strong>JIT</strong> (Just-In-Time) <strong>compiler</strong> (compile <strong>на</strong> <strong>runtime</strong>).</li><li><strong>Startup time</strong>: <strong>JIT</strong> <strong>warmup</strong> (например: <strong>10 сек</strong>).</li>
+</ul>
+<strong>GraalVM</strong>:
+<ul>
+<li><strong>AOT compiler</strong>: <strong>compile</strong> <strong>на</strong> <strong>build time</strong> (не <strong>runtime</strong>).</li><li><strong>Startup time</strong>: <strong>&lt; 1 сек</strong> (no <strong>JIT warmup</strong>).</li><li><strong>Memory</strong>: <strong>lower</strong> (no <strong>JIT metadata</strong>).</li>
+</ul>
 <p><strong>Native Image (GraalVM)</strong>:</p>
 <pre><code class="language-bash"># Build native image:
 native-image -H:Name=myapp -H:MainClass=com.example.Main
@@ -555,10 +558,10 @@ public class Main {
 <pre><code class="language-bash"># Build native image:
 ./mvnw native:compile
 </code></pre>
-<p><strong>Ограничения</strong>:
-- <strong>Reflection</strong>: <strong>need</strong> <strong>reflection config</strong> (<strong>native-image.properties</strong>).
-- <strong>Dynamic code</strong>: <strong>not supported</strong> (например: <strong>ClassLoader</strong>).
-- <strong>Build time</strong>: <strong>longer</strong> (AOT <strong>compile</strong>).</p>
+<strong>Ограничения</strong>:
+<ul>
+<li><strong>Reflection</strong>: <strong>need</strong> <strong>reflection config</strong> (<strong>native-image.properties</strong>).</li><li><strong>Dynamic code</strong>: <strong>not supported</strong> (например: <strong>ClassLoader</strong>).</li><li><strong>Build time</strong>: <strong>longer</strong> (AOT <strong>compile</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>GraalVM</strong> = <strong>JVM</strong> + <strong>AOT</strong> <strong>compiler</strong> (Graal). <strong>Native Image</strong>: <strong>AOT</strong> <strong>compile</strong> (no <strong>JIT warmup</strong>). <strong>Startup time</strong>: <strong>&lt; 1 сек</strong>. <strong>Ограничения</strong>: <strong>reflection</strong> (config), <strong>dynamic code</strong> (not supported).</p>
 <h3 id="23-record-patterns-java-21">23. Что такое record patterns и как они работают (Java 21)</h3>
 <p><strong>Record patterns</strong> = <strong>pattern matching</strong> для <strong>records</strong> (decompose <strong>record</strong> → <strong>fields</strong>).</p>
@@ -630,9 +633,10 @@ Consumer&lt;Point&gt; consumer = _ -&gt; {
 <p><strong>Вывод</strong>: <strong>Unnamed variables</strong> = <strong>placeholder</strong> для <strong>unnamed</strong> <strong>variables</strong> (<strong>_</strong>). <strong>Pattern matching</strong>: <strong>Point</strong>(int x, int _). <strong>Lambda</strong>: <strong>_</strong> → <strong>unused</strong>.</p>
 <h3 id="25-class-file-api-java-21-preview">25. Как устроен Class-File API (Java 21 preview)</h3>
 <p><strong>Class-File API</strong> = <strong>low-level</strong> <strong>API</strong> для <strong>чтения/записи</strong> <strong>.class</strong> <strong>файлов</strong> (без <strong>ClassLoader</strong>).</p>
-<p><strong>Проблема</strong>:
-- <strong>ClassFile</strong> = <strong>binary</strong> <strong>format</strong> (не <strong>source</strong>).
-- <strong>ClassLoader</strong> = <strong>load</strong> <strong>.class</strong> → <strong>Class</strong> <strong>object</strong> (но <strong>не</strong> <strong>modify</strong>).</p>
+<strong>Проблема</strong>:
+<ul>
+<li><strong>ClassFile</strong> = <strong>binary</strong> <strong>format</strong> (не <strong>source</strong>).</li><li><strong>ClassLoader</strong> = <strong>load</strong> <strong>.class</strong> → <strong>Class</strong> <strong>object</strong> (но <strong>не</strong> <strong>modify</strong>).</li>
+</ul>
 <p><strong>Class-File API (Java 21 preview)</strong>:</p>
 <pre><code class="language-java">// Read .class file:
 try (InputStream in = Files.newInputStream(Path.of(&quot;MyClass.class&quot;))) {
@@ -655,10 +659,10 @@ try (OutputStream out = Files.newOutputStream(Path.of(&quot;NewClass.class&quot;
   writer.write(classData);
 }
 </code></pre>
-<p><strong>Use cases</strong>:
-- <strong>Code generation</strong> (например: <strong>MapStruct</strong>, <strong>Lombok</strong>).
-- <strong>Bytecode manipulation</strong> (например: <strong>ASM</strong>, <strong>ByteBuddy</strong>).
-- <strong>AOT compilation</strong> (например: <strong>GraalVM</strong>).</p>
+<strong>Use cases</strong>:
+<ul>
+<li><strong>Code generation</strong> (например: <strong>MapStruct</strong>, <strong>Lombok</strong>).</li><li><strong>Bytecode manipulation</strong> (например: <strong>ASM</strong>, <strong>ByteBuddy</strong>).</li><li><strong>AOT compilation</strong> (например: <strong>GraalVM</strong>).</li>
+</ul>
 <p><strong>Вывод</strong>: <strong>Class-File API</strong> = <strong>low-level</strong> <strong>API</strong> для <strong>.class</strong> <strong>файлов</strong> (без <strong>ClassLoader</strong>). <strong>ClassReader</strong>: <strong>read</strong> <strong>.class</strong>. <strong>ClassWriter</strong>: <strong>write</strong> <strong>.class</strong>. <strong>Use cases</strong>: <strong>code generation</strong>, <strong>bytecode manipulation</strong>, <strong>AOT compilation</strong>.</p>
 </main>
 </div>

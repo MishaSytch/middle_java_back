@@ -78,16 +78,10 @@ pre code.hljs{background:transparent;padding:0}
 <main>
 <h1 id="_1">Коллекции</h1>
 <h3 id="1-collection-framework">1. Какие основные интерфейсы Collection Framework</h3>
-<p>Основные интерфейсы Java Collection Framework (фреймворк коллекций — набор интерфейсов и реализаций для хранения и обработки данных):
-- <strong><code>Collection</code></strong> (коллекция — общий базовый интерфейс) — корневой интерфейс для всех коллекций (кроме <code>Map</code>). Определяет базовые методы: <code>add</code>, <code>remove</code>, <code>size</code>, <code>iterator</code>, <code>contains</code>.
-- <strong><code>List</code></strong> (список — упорядоченная последовательность) — упорядоченная коллекция с доступом по индексу, допускает дубликаты. Реализации: <code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>, <code>Stack</code>.
-- <strong><code>Set</code></strong> (множество — коллекция без дубликатов) — коллекция, не допускающая дубликатов. Реализации: <code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code>, <code>EnumSet</code>.
-- <strong><code>Queue</code></strong> (очередь — дисциплина FIFO: первый пришёл — первый ушёл) — коллекция для организации очереди. Реализации: <code>LinkedList</code>, <code>PriorityQueue</code>, <code>ArrayDeque</code>, <code>BlockingQueue</code> и её наследники.
-- <strong><code>Deque</code></strong> (дек — двусторонняя очередь, double-ended queue) — очередь с операциями на обоих концах. Реализации: <code>ArrayDeque</code>, <code>LinkedList</code>.
-- <strong><code>Map</code></strong> (карта/таблица — отображение «ключ-значение», key-value mapping) — не наследует <code>Collection</code>, но входит в фреймворк. Реализации: <code>HashMap</code>, <code>LinkedHashMap</code>, <code>TreeMap</code>, <code>Hashtable</code>, <code>ConcurrentHashMap</code>, <code>WeakHashMap</code>.
-- <strong><code>SortedSet</code></strong> / <strong><code>NavigableSet</code></strong> (сортируемое множество — с поддержкой навигации: <code>first</code>, <code>last</code>, <code>lower</code>, <code>higher</code>) — расширения <code>Set</code> с поддержкой сортировки (<code>TreeSet</code>).
-- <strong><code>SortedMap</code></strong> / <strong><code>NavigableMap</code></strong> (сортируемая карта — ключи в отсортированном порядке) — расширения <code>Map</code> с сортировкой по ключу (<code>TreeMap</code>).
-- <strong><code>Iterable</code></strong> (итерируемый — интерфейс, обеспечивающий обход через <code>iterator()</code>) — корневой интерфейс иерархии.</p>
+Основные интерфейсы Java Collection Framework (фреймворк коллекций — набор интерфейсов и реализаций для хранения и обработки данных):
+<ul>
+<li><strong><code>Collection</code></strong> (коллекция — общий базовый интерфейс) — корневой интерфейс для всех коллекций (кроме <code>Map</code>). Определяет базовые методы: <code>add</code>, <code>remove</code>, <code>size</code>, <code>iterator</code>, <code>contains</code>.</li><li><strong><code>List</code></strong> (список — упорядоченная последовательность) — упорядоченная коллекция с доступом по индексу, допускает дубликаты. Реализации: <code>ArrayList</code>, <code>LinkedList</code>, <code>Vector</code>, <code>Stack</code>.</li><li><strong><code>Set</code></strong> (множество — коллекция без дубликатов) — коллекция, не допускающая дубликатов. Реализации: <code>HashSet</code>, <code>LinkedHashSet</code>, <code>TreeSet</code>, <code>EnumSet</code>.</li><li><strong><code>Queue</code></strong> (очередь — дисциплина FIFO: первый пришёл — первый ушёл) — коллекция для организации очереди. Реализации: <code>LinkedList</code>, <code>PriorityQueue</code>, <code>ArrayDeque</code>, <code>BlockingQueue</code> и её наследники.</li><li><strong><code>Deque</code></strong> (дек — двусторонняя очередь, double-ended queue) — очередь с операциями на обоих концах. Реализации: <code>ArrayDeque</code>, <code>LinkedList</code>.</li><li><strong><code>Map</code></strong> (карта/таблица — отображение «ключ-значение», key-value mapping) — не наследует <code>Collection</code>, но входит в фреймворк. Реализации: <code>HashMap</code>, <code>LinkedHashMap</code>, <code>TreeMap</code>, <code>Hashtable</code>, <code>ConcurrentHashMap</code>, <code>WeakHashMap</code>.</li><li><strong><code>SortedSet</code></strong> / <strong><code>NavigableSet</code></strong> (сортируемое множество — с поддержкой навигации: <code>first</code>, <code>last</code>, <code>lower</code>, <code>higher</code>) — расширения <code>Set</code> с поддержкой сортировки (<code>TreeSet</code>).</li><li><strong><code>SortedMap</code></strong> / <strong><code>NavigableMap</code></strong> (сортируемая карта — ключи в отсортированном порядке) — расширения <code>Map</code> с сортировкой по ключу (<code>TreeMap</code>).</li><li><strong><code>Iterable</code></strong> (итерируемый — интерфейс, обеспечивающий обход через <code>iterator()</code>) — корневой интерфейс иерархии.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
 classDiagram
     direction TB
@@ -155,25 +149,23 @@ classDiagram
 <li><code>iterator()</code> обход — <strong>O(n)</strong>.</li>
 </ul>
 <h3 id="7-vector-arraylist">7. Что такое Vector и чем он отличается от ArrayList</h3>
-<p><code>Vector</code> — устаревшая (с Java 1.0) реализация <code>List</code> на основе динамического массива, <strong>все методы которой синхронизированы</strong> (<code>synchronized</code>). Отличия от <code>ArrayList</code>:
-- Все операции потокобезопасны, но за счёт блокировки на каждом вызове — <strong>медленнее</strong> в однопоточной среде.
-- При resize увеличивает ёмкость <strong>вдвое</strong> (ArrayList — в 1.5 раза).
-- Поддерживает <code>Enumeration</code> (устаревший предшественник <code>Iterator</code>).</p>
+<code>Vector</code> — устаревшая (с Java 1.0) реализация <code>List</code> на основе динамического массива, <strong>все методы которой синхронизированы</strong> (<code>synchronized</code>). Отличия от <code>ArrayList</code>:
+<ul>
+<li>Все операции потокобезопасны, но за счёт блокировки на каждом вызове — <strong>медленнее</strong> в однопоточной среде.</li><li>При resize увеличивает ёмкость <strong>вдвое</strong> (ArrayList — в 1.5 раза).</li><li>Поддерживает <code>Enumeration</code> (устаревший предшественник <code>Iterator</code>).</li>
+</ul>
 <p>Современный подход: вместо <code>Vector</code> использовать <code>ArrayList</code> (для однопоточных сценариев) или <code>CopyOnWriteArrayList</code> / <code>Collections.synchronizedList()</code> (для многопоточных).</p>
 <h3 id="8-stack">8. Что такое Stack</h3>
 <p><code>Stack</code> — устаревший (Java 1.0) класс, наследующий <code>Vector</code>, реализующий структуру <strong>LIFO (Last-In-First-Out)</strong>. Основные методы: <code>push()</code>, <code>pop()</code>, <code>peek()</code>, <code>empty()</code>, <code>search()</code>. Все методы синхронизированы (наследуют синхронизацию <code>Vector</code>).</p>
 <p><strong>Не рекомендуется</strong> использовать <code>Stack</code> в новом коде. Современная альтернатива — <strong><code>ArrayDeque</code></strong> (реализует <code>Deque</code>, поддерживает <code>push</code>/<code>pop</code> и работает быстрее, без наследования синхронизации).</p>
 <h3 id="9-queue">9. Что такое Queue и какие реализации существуют</h3>
-<p><code>Queue</code> — интерфейс для коллекций, организованных по принципу очереди (обычно FIFO). Основные методы:
-- <code>offer(e)</code> — добавить элемент (возвращает <code>false</code>, если не удалось).
-- <code>poll()</code> — извлечь и удалить голову (возвращает <code>null</code>, если пусто).
-- <code>peek()</code> — посмотреть голову без удаления (возвращает <code>null</code>, если пусто).
-- <code>add(e)</code>, <code>remove()</code>, <code>element()</code> — варианты, бросающие исключения.</p>
-<p>Реализации:
-- <strong><code>LinkedList</code></strong> — реализует <code>Queue</code>/<code>Deque</code>.
-- <strong><code>ArrayDeque</code></strong> — быстрая реализация <code>Deque</code> на массиве (рекомендуется для очередей и стеков).
-- <strong><code>PriorityQueue</code></strong> — очередь с приоритетом (элементы извлекаются в порядке, определяемом <code>Comparator</code>/<code>Comparable</code>).
-- <strong><code>BlockingQueue</code></strong> и её наследники (<code>ArrayBlockingQueue</code>, <code>LinkedBlockingQueue</code>, <code>PriorityBlockingQueue</code>, <code>SynchronousQueue</code>) — для многопоточных producer-consumer сценариев.</p>
+<code>Queue</code> — интерфейс для коллекций, организованных по принципу очереди (обычно FIFO). Основные методы:
+<ul>
+<li><code>offer(e)</code> — добавить элемент (возвращает <code>false</code>, если не удалось).</li><li><code>poll()</code> — извлечь и удалить голову (возвращает <code>null</code>, если пусто).</li><li><code>peek()</code> — посмотреть голову без удаления (возвращает <code>null</code>, если пусто).</li><li><code>add(e)</code>, <code>remove()</code>, <code>element()</code> — варианты, бросающие исключения.</li>
+</ul>
+Реализации:
+<ul>
+<li><strong><code>LinkedList</code></strong> — реализует <code>Queue</code>/<code>Deque</code>.</li><li><strong><code>ArrayDeque</code></strong> — быстрая реализация <code>Deque</code> на массиве (рекомендуется для очередей и стеков).</li><li><strong><code>PriorityQueue</code></strong> — очередь с приоритетом (элементы извлекаются в порядке, определяемом <code>Comparator</code>/<code>Comparable</code>).</li><li><strong><code>BlockingQueue</code></strong> и её наследники (<code>ArrayBlockingQueue</code>, <code>LinkedBlockingQueue</code>, <code>PriorityBlockingQueue</code>, <code>SynchronousQueue</code>) — для многопоточных producer-consumer сценариев.</li>
+</ul>
 <h3 id="10-deque">10. Что такое Deque</h3>
 <p><code>Deque</code> (Double-Ended Queue) — интерфейс <strong>двусторонней очереди</strong>, позволяющий добавлять и извлекать элементы <strong>с обоих концов</strong>. Расширяет <code>Queue</code>. Основные методы: <code>addFirst</code>, <code>addLast</code>, <code>offerFirst</code>, <code>offerLast</code>, <code>pollFirst</code>, <code>pollLast</code>, <code>peekFirst</code>, <code>peekLast</code>, <code>push</code>, <code>pop</code>.</p>
 <p>Реализации: <strong><code>ArrayDeque</code></strong> (рекомендуется как для очередей, так и для стеков) и <code>LinkedList</code>. <code>Deque</code> можно использовать как <strong>FIFO-очередь</strong>, <strong>LIFO-стек</strong> или <strong>двустороннюю очередь</strong>.</p>
@@ -189,14 +181,10 @@ classDiagram
 <p><code>TreeSet</code> — реализация <code>Set</code> на основе <strong><code>TreeMap</code></strong>, который, в свою очередь, основан на <strong>красно-чёрном дереве</strong> (самобалансирующемся бинарном дереве поиска). Элементы хранятся <strong>в отсортированном порядке</strong>: по естественному порядку (<code>Comparable</code>) или по заданному при создании <code>Comparator</code>. Операции <code>add</code>/<code>contains</code>/<code>remove</code> — <strong>O(log n)</strong>. <code>TreeSet</code> реализует <code>NavigableSet</code>, предоставляя методы <code>first()</code>, <code>last()</code>, <code>headSet()</code>, <code>tailSet()</code>, <code>subSet()</code>, <code>floor()</code>, <code>ceiling()</code>, <code>higher()</code>, <code>lower()</code>. Дубликаты запрещены, а элементы должны быть сравнимы между собой, иначе <code>ClassCastException</code>.</p>
 <h3 id="14-map">14. Что такое Map и какие реализации существуют</h3>
 <p><code>Map</code> — интерфейс для структуры «<strong>ключ-значение</strong>», где каждый ключ уникален. Не наследует <code>Collection</code>, но входит в Collection Framework. Основные методы: <code>put</code>, <code>get</code>, <code>remove</code>, <code>containsKey</code>, <code>containsValue</code>, <code>keySet</code>, <code>values</code>, <code>entrySet</code>.</p>
-<p>Реализации:
-- <strong><code>HashMap</code></strong> — на хеш-таблице, без порядка, O(1) в среднем.
-- <strong><code>LinkedHashMap</code></strong> — <code>HashMap</code> + двусвязный список для сохранения порядка (вставки или доступа).
-- <strong><code>TreeMap</code></strong> — красно-чёрное дерево, сортировка по ключу, O(log n).
-- <strong><code>Hashtable</code></strong> — устаревшая синхронизированная реализация, запрещает <code>null</code>.
-- <strong><code>ConcurrentHashMap</code></strong> — потокобезопасная и высокопроизводительная реализация.
-- <strong><code>WeakHashMap</code></strong> — ключи хранятся через слабые ссылки.
-- <strong><code>EnumMap</code></strong> — оптимизированная map для ключей-<code>enum</code>.</p>
+Реализации:
+<ul>
+<li><strong><code>HashMap</code></strong> — на хеш-таблице, без порядка, O(1) в среднем.</li><li><strong><code>LinkedHashMap</code></strong> — <code>HashMap</code> + двусвязный список для сохранения порядка (вставки или доступа).</li><li><strong><code>TreeMap</code></strong> — красно-чёрное дерево, сортировка по ключу, O(log n).</li><li><strong><code>Hashtable</code></strong> — устаревшая синхронизированная реализация, запрещает <code>null</code>.</li><li><strong><code>ConcurrentHashMap</code></strong> — потокобезопасная и высокопроизводительная реализация.</li><li><strong><code>WeakHashMap</code></strong> — ключи хранятся через слабые ссылки.</li><li><strong><code>EnumMap</code></strong> — оптимизированная map для ключей-<code>enum</code>.</li>
+</ul>
 <h3 id="15-hashmap-linkedhashmap-treemap">15. В чём разница между HashMap, LinkedHashMap и TreeMap</h3>
 <ul>
 <li><strong><code>HashMap</code></strong> — не гарантирует <strong>порядок</strong> ключей. O(1) в среднем. Допускает один <code>null</code>-ключ и <code>null</code>-значения.</li>
@@ -204,10 +192,10 @@ classDiagram
 <li><strong><code>TreeMap</code></strong> — хранит ключи <strong>в отсортированном порядке</strong> (по <code>Comparable</code> или <code>Comparator</code>). Операции O(log n). Не допускает <code>null</code>-ключи (если <code>Comparator</code> не поддерживает). Реализует <code>NavigableMap</code>.</li>
 </ul>
 <h3 id="16-treemap">16. Когда использовать TreeMap</h3>
-<p><code>TreeMap</code> стоит использовать, когда:
-- Нужен <strong>отсортированный по ключу</strong> порядок итерации.
-- Требуются операции <strong>диапазонного поиска</strong> (<code>subMap</code>, <code>headMap</code>, <code>tailMap</code>), поиска ближайших ключей (<code>floorKey</code>, <code>ceilingKey</code>, <code>higherKey</code>, <code>lowerKey</code>), а также <code>firstKey</code>/<code>lastKey</code>.
-- Нужна реализация <code>NavigableMap</code>/<code>SortedMap</code>.</p>
+<code>TreeMap</code> стоит использовать, когда:
+<ul>
+<li>Нужен <strong>отсортированный по ключу</strong> порядок итерации.</li><li>Требуются операции <strong>диапазонного поиска</strong> (<code>subMap</code>, <code>headMap</code>, <code>tailMap</code>), поиска ближайших ключей (<code>floorKey</code>, <code>ceilingKey</code>, <code>higherKey</code>, <code>lowerKey</code>), а также <code>firstKey</code>/<code>lastKey</code>.</li><li>Нужна реализация <code>NavigableMap</code>/<code>SortedMap</code>.</li>
+</ul>
 <p>Не стоит использовать <code>TreeMap</code>, если сортировка не нужна: <code>HashMap</code> быстрее (O(1) против O(log n)).</p>
 <h3 id="17-weakhashmap">17. Что такое WeakHashMap</h3>
 <p><code>WeakHashMap</code> — реализация <code>Map</code>, в которой <strong>ключи хранятся через слабые ссылки</strong> (<code>WeakReference</code>). Если на ключ больше нет <strong>сильных ссылок</strong> извне, сборщик мусора может удалить его, и соответствующая запись автоматически исчезает из map. Это полезно для <strong>кэшей</strong>, где нужно автоматически освобождать память, когда ключ больше не используется. Значения хранятся через обычные ссылки, поэтому важно, чтобы значение не ссылалось на ключ (иначе ключ не будет собран).</p>
@@ -228,18 +216,17 @@ classDiagram
 <p><code>CopyOnWriteArrayList</code> — потокобезопасная реализация <code>List</code>, в которой <strong>любая модификация</strong> (<code>add</code>, <code>set</code>, <code>remove</code>) создаёт <strong>новую копию</strong> внутреннего массива. Читающие операции (<code>get</code>, <code>iterator</code>) работают с <strong>неизменяемым снимком</strong> и не блокируются. Итераторы <strong>fail-safe</strong>: они никогда не бросают <code>ConcurrentModificationException</code> и видят состояние на момент создания.</p>
 <p>Подходит для сценариев с <strong>преобладанием чтения</strong> над записью (например, список слушателей/подписчиков, конфигурации). При частых записях крайне неэффективен из-за копирования всего массива.</p>
 <h3 id="21-synchronized-collections">21. Когда использовать synchronized collections</h3>
-<p><code>Collections.synchronizedXxx()</code> (например, <code>Collections.synchronizedList</code>, <code>synchronizedMap</code>, <code>synchronizedSet</code>) стоит использовать, когда:
-- Нужна <strong>базовая потокобезопасность</strong> для legacy-кода или простых случаев, где конкуренция низкая.
-- Нет подходящей конкурентной реализации (например, для <code>List</code>, кроме <code>CopyOnWriteArrayList</code>).</p>
+<code>Collections.synchronizedXxx()</code> (например, <code>Collections.synchronizedList</code>, <code>synchronizedMap</code>, <code>synchronizedSet</code>) стоит использовать, когда:
+<ul>
+<li>Нужна <strong>базовая потокобезопасность</strong> для legacy-кода или простых случаев, где конкуренция низкая.</li><li>Нет подходящей конкурентной реализации (например, для <code>List</code>, кроме <code>CopyOnWriteArrayList</code>).</li>
+</ul>
 <p><strong>Не рекомендуется</strong> для высоконагруженных систем: синхронизация блокирует <strong>весь объект</strong> на каждой операции, что убивает параллелизм. Предпочтительнее использовать <code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>, <code>ConcurrentLinkedQueue</code> и другие классы из <code>java.util.concurrent</code>.</p>
 <p>Важно: даже синхронизированная коллекция требует <strong>внешней синхронизации при итерации</strong> (<code>synchronized (list) { ... }</code>), иначе возможен <code>ConcurrentModificationException</code>.</p>
 <h3 id="22-synchronized">22. Как получить synchronized коллекцию</h3>
-<p>С помощью статических методов класса <strong><code>Collections</code></strong>:
-- <code>Collections.synchronizedList(List&lt;T&gt; list)</code>
-- <code>Collections.synchronizedSet(Set&lt;T&gt; set)</code>
-- <code>Collections.synchronizedMap(Map&lt;K,V&gt; map)</code>
-- <code>Collections.synchronizedCollection(Collection&lt;T&gt; c)</code>
-- <code>Collections.synchronizedSortedSet(...)</code>, <code>synchronizedSortedMap(...)</code>, <code>synchronizedNavigableSet(...)</code>, <code>synchronizedNavigableMap(...)</code></p>
+С помощью статических методов класса <strong><code>Collections</code></strong>:
+<ul>
+<li><code>Collections.synchronizedList(List&lt;T&gt; list)</code></li><li><code>Collections.synchronizedSet(Set&lt;T&gt; set)</code></li><li><code>Collections.synchronizedMap(Map&lt;K,V&gt; map)</code></li><li><code>Collections.synchronizedCollection(Collection&lt;T&gt; c)</code></li><li><code>Collections.synchronizedSortedSet(...)</code>, <code>synchronizedSortedMap(...)</code>, <code>synchronizedNavigableSet(...)</code>, <code>synchronizedNavigableMap(...)</code></li>
+</ul>
 <p>Эти методы возвращают <strong>обёртку</strong>, все методы которой синхронизированы на внутреннем мьютексе (обычно <code>this</code> обёртки). Оригинальная коллекция остаётся доступной и изменяемой в обход синхронизации, что может привести к проблемам.</p>
 <h3 id="23-collectionsunmodifiablelist">23. Что такое Collections.unmodifiableList()</h3>
 <p><code>Collections.unmodifiableList(list)</code> возвращает <strong>неизменяемое представление (unmodifiable view)</strong> над исходным списком. Любая попытка модификации через это представление (<code>add</code>, <code>remove</code>, <code>set</code>) вызывает <code>UnsupportedOperationException</code>.</p>
@@ -331,13 +318,10 @@ classDiagram
 </tbody>
 </table>
 <h3 id="30-collection">30. Какие операции поддерживает интерфейс Collection</h3>
-<p><code>Collection&lt;E&gt;</code> определяет базовые операции:
-- <strong>Добавление</strong>: <code>add(E)</code>, <code>addAll(Collection&lt;? extends E&gt;)</code>.
-- <strong>Удаление</strong>: <code>remove(Object)</code>, <code>removeAll(Collection&lt;?&gt;)</code>, <code>retainAll(Collection&lt;?&gt;)</code>, <code>removeIf(Predicate&lt;? super E&gt;)</code> (Java 8+), <code>clear()</code>.
-- <strong>Проверка</strong>: <code>contains(Object)</code>, <code>containsAll(Collection&lt;?&gt;)</code>, <code>isEmpty()</code>, <code>size()</code>.
-- <strong>Преобразование</strong>: <code>toArray()</code>, <code>toArray(T[])</code>, <code>stream()</code> (Java 8+), <code>parallelStream()</code> (Java 8+).
-- <strong>Итерация</strong>: <code>iterator()</code> (из <code>Iterable</code>), <code>forEach(Consumer&lt;? super E&gt;)</code> (Java 8+).
-- <strong>Сравнение</strong>: <code>equals(Object)</code>, <code>hashCode()</code> (контракт определён, но реализации в подынтерфейсах разные).</p>
+<code>Collection&lt;E&gt;</code> определяет базовые операции:
+<ul>
+<li><strong>Добавление</strong>: <code>add(E)</code>, <code>addAll(Collection&lt;? extends E&gt;)</code>.</li><li><strong>Удаление</strong>: <code>remove(Object)</code>, <code>removeAll(Collection&lt;?&gt;)</code>, <code>retainAll(Collection&lt;?&gt;)</code>, <code>removeIf(Predicate&lt;? super E&gt;)</code> (Java 8+), <code>clear()</code>.</li><li><strong>Проверка</strong>: <code>contains(Object)</code>, <code>containsAll(Collection&lt;?&gt;)</code>, <code>isEmpty()</code>, <code>size()</code>.</li><li><strong>Преобразование</strong>: <code>toArray()</code>, <code>toArray(T[])</code>, <code>stream()</code> (Java 8+), <code>parallelStream()</code> (Java 8+).</li><li><strong>Итерация</strong>: <code>iterator()</code> (из <code>Iterable</code>), <code>forEach(Consumer&lt;? super E&gt;)</code> (Java 8+).</li><li><strong>Сравнение</strong>: <code>equals(Object)</code>, <code>hashCode()</code> (контракт определён, но реализации в подынтерфейсах разные).</li>
+</ul>
 <p><code>Collection</code> <strong>не</strong> предоставляет доступ по индексу — это прерогатива <code>List</code>. Также <code>Collection</code> не гарантирует порядка; порядок определяется конкретной реализацией.</p>
 <h3 id="31-map">31. Какие методы определяет интерфейс Map</h3>
 <p><code>Map&lt;K, V&gt;</code> — не наследует <code>Collection</code>, но входит в Collection Framework. Полный перечень методов:</p>

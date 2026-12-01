@@ -331,11 +331,10 @@ cat /sys/fs/cgroup/memory/memory.limit_in_bytes  # cgroup v1
 # 7. Мониторинг в реальном времени
 watch -n 1 &quot;free -h&quot;
 </code></pre>
-<p><strong>Типичные причины:</strong>
-- Недостаточный <code>-Xmx</code> (Java) — процесс растёт до лимита cgroup
-- Утечка памяти (memory leak)
-- Слишком много процессов одновременно
-- Swap исчерпан, ядро выбирает жертву по <code>oom_score</code></p>
+<strong>Типичные причины:</strong>
+<ul>
+<li>Недостаточный <code>-Xmx</code> (Java) — процесс растёт до лимита cgroup</li><li>Утечка памяти (memory leak)</li><li>Слишком много процессов одновременно</li><li>Swap исчерпан, ядро выбирает жертву по <code>oom_score</code></li>
+</ul>
 <h3 id="14-cpu">14. Как найти процесс, потребляющий много CPU</h3>
 <pre><code class="language-bash"># 1. Посмотреть топ по CPU
 top -o %CPU | head -15
@@ -403,10 +402,10 @@ ss -tnp | grep TIME_WAIT | wc -l
 cat /proc/sys/fs/file-max
 sysctl fs.file-max
 </code></pre>
-<p><strong>Типичные причины утечки fd:</strong>
-- Не закрытые файлы/сокеты
-- Connection pool без лимита
-- Забытый <code>close()</code> в исключении</p>
+<strong>Типичные причины утечки fd:</strong>
+<ul>
+<li>Не закрытые файлы/сокеты</li><li>Connection pool без лимита</li><li>Забытый <code>close()</code> в исключении</li>
+</ul>
 <h3 id="17-io-bottleneck">17. Как диагностировать проблему с диском (I/O bottleneck)</h3>
 <pre><code class="language-bash"># 1. Посмотреть загрузку дисков
 iostat -x 1 5

@@ -134,25 +134,23 @@ graph TD
     class C5 n3
 </pre>
 <h3 id="1-synchronized-volatile">1. В чём разница между synchronized и volatile</h3>
-<p><code>volatile</code> и <code>synchronized</code> решают разные задачи в модели памяти Java (JMM):
-- <strong><code>volatile</code></strong> (волатильный — изменение сразу видно всем потокам) обеспечивает только <strong>видимость</strong> и <strong>упорядоченность</strong> (запрет переупорядочивания инструкций вокруг volatile-переменной), но <strong>не обеспечивает атомарность</strong> (atomicity — неделимость операции на части) составных операций (например, <code>count++</code> не будет потокобезопасным) и <strong>не использует взаимную блокировку</strong> (mutual exclusion — только один поток одновременно).
-- <strong><code>synchronized</code></strong> (синхронизированный — блокирует доступ к ресурсу) обеспечивает и <strong>взаимное исключение</strong> (только один поток одновременно выполняет блок), и <strong>видимость</strong> (все записи, сделанные до выхода из synchronized-блока, становятся видимыми потоку, который войдёт в блок с тем же монитором позже).</p>
-<p><strong>Trade-offs:</strong>
-- <code>volatile</code> — дешевле (no lock acquisition), подходит для флага <code>running</code>/<code>stopped</code>, но не для <code>count++</code> (нужен <code>AtomicInteger</code>).
-- <code>synchronized</code> — дороже (lock contention при высокой конкуренции), но проще (не нужно думать о атомарности).
-- Альтернатива: <code>ReentrantLock</code> (гибче — tryLock, fairness, conditions) или <code>Atomic</code>-классы (CAS — compare-and-swap, lock-free).</p>
-<p><strong>Follow-up (что спросит интервьюер):</strong>
-- «А <code>count++</code> с volatile?» → Не атомарно: read-modify-write = 3 инструкции, между которыми может влезть другой поток. Нужен <code>AtomicInteger.incrementAndGet()</code>.
-- «А difference between <code>synchronized</code> method и <code>synchronized</code> block?» → Метод блокирует весь <code>this</code>/<code>Class</code>, блок — только указанный монитор. Блок точнее, меньше contention.
-- «А <code>Lock</code> vs <code>synchronized</code>?» → Lock: tryLock (non-blocking), interruptible, fairness policy, multiple Condition objects.</p>
+<code>volatile</code> и <code>synchronized</code> решают разные задачи в модели памяти Java (JMM):
+<ul>
+<li><strong><code>volatile</code></strong> (волатильный — изменение сразу видно всем потокам) обеспечивает только <strong>видимость</strong> и <strong>упорядоченность</strong> (запрет переупорядочивания инструкций вокруг volatile-переменной), но <strong>не обеспечивает атомарность</strong> (atomicity — неделимость операции на части) составных операций (например, <code>count++</code> не будет потокобезопасным) и <strong>не использует взаимную блокировку</strong> (mutual exclusion — только один поток одновременно).</li><li><strong><code>synchronized</code></strong> (синхронизированный — блокирует доступ к ресурсу) обеспечивает и <strong>взаимное исключение</strong> (только один поток одновременно выполняет блок), и <strong>видимость</strong> (все записи, сделанные до выхода из synchronized-блока, становятся видимыми потоку, который войдёт в блок с тем же монитором позже).</li>
+</ul>
+<strong>Trade-offs:</strong>
+<ul>
+<li><code>volatile</code> — дешевле (no lock acquisition), подходит для флага <code>running</code>/<code>stopped</code>, но не для <code>count++</code> (нужен <code>AtomicInteger</code>).</li><li><code>synchronized</code> — дороже (lock contention при высокой конкуренции), но проще (не нужно думать о атомарности).</li><li>Альтернатива: <code>ReentrantLock</code> (гибче — tryLock, fairness, conditions) или <code>Atomic</code>-классы (CAS — compare-and-swap, lock-free).</li>
+</ul>
+<strong>Follow-up (что спросит интервьюер):</strong>
+<ul>
+<li>«А <code>count++</code> с volatile?» → Не атомарно: read-modify-write = 3 инструкции, между которыми может влезть другой поток. Нужен <code>AtomicInteger.incrementAndGet()</code>.</li><li>«А difference between <code>synchronized</code> method и <code>synchronized</code> block?» → Метод блокирует весь <code>this</code>/<code>Class</code>, блок — только указанный монитор. Блок точнее, меньше contention.</li><li>«А <code>Lock</code> vs <code>synchronized</code>?» → Lock: tryLock (non-blocking), interruptible, fairness policy, multiple Condition objects.</li>
+</ul>
 <h3 id="2-happens-before-relationship">2. Что такое happens-before relationship</h3>
-<p><strong>Happens-before</strong> — это фундаментальное отношение в JMM, которое гарантирует, что результат записи, сделанной в одном действии, будет виден в другом действии, если первое <strong>happens-before</strong> второго. Без этого отношения JVM и процессор могут переупорядочивать инструкции, что приводит к неожиданным результатам. Ключевые правила:
-- <strong>Program order</strong>: каждое действие в потоке happens-before последующего действия в том же потоке.
-- <strong>Monitor lock</strong>: выход из synchronized-блока (unlock) happens-before входа в synchronized-блок (lock) на <strong>том же мониторе</strong>.
-- <strong>Volatile</strong>: запись в volatile-переменную happens-before последующего чтения этой же переменной.
-- <strong>Thread start</strong>: вызов <code>Thread.start()</code> happens-before любого действия в запущенном потоке.
-- <strong>Thread join</strong>: все действия в потоке happen-before успешного возврата из <code>join()</code> этого потока в другом потоке.
-- <strong>Transitivity</strong>: если A happens-before B, и B happens-before C, то A happens-before C.</p>
+<strong>Happens-before</strong> — это фундаментальное отношение в JMM, которое гарантирует, что результат записи, сделанной в одном действии, будет виден в другом действии, если первое <strong>happens-before</strong> второго. Без этого отношения JVM и процессор могут переупорядочивать инструкции, что приводит к неожиданным результатам. Ключевые правила:
+<ul>
+<li><strong>Program order</strong>: каждое действие в потоке happens-before последующего действия в том же потоке.</li><li><strong>Monitor lock</strong>: выход из synchronized-блока (unlock) happens-before входа в synchronized-блок (lock) на <strong>том же мониторе</strong>.</li><li><strong>Volatile</strong>: запись в volatile-переменную happens-before последующего чтения этой же переменной.</li><li><strong>Thread start</strong>: вызов <code>Thread.start()</code> happens-before любого действия в запущенном потоке.</li><li><strong>Thread join</strong>: все действия в потоке happen-before успешного возврата из <code>join()</code> этого потока в другом потоке.</li><li><strong>Transitivity</strong>: если A happens-before B, и B happens-before C, то A happens-before C.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant Main as Main thread
@@ -318,24 +316,20 @@ sequenceDiagram
 <h3 id="11-atomic-synchronized">11. В чём преимущество Atomic классов перед synchronized</h3>
 <p>Основное преимущество — <strong>производительность при низком и среднем уровне конкуренции</strong>. Atomic-классы используют <strong>неблокирующий CAS</strong> вместо пессимистичной блокировки, что позволяет избежать накладных расходов на блокировку, парковку и пробуждение потоков, а также переключение контекста. В бенчмарках Atomic-операции часто показывают <strong>в 2–3 раза более высокую пропускную способность</strong>, чем <code>synchronized</code> для простых операций над одной переменной. Однако при <strong>высокой конкуренции</strong> CAS-циклы могут приводить к CPU-спиннингу и падению производительности; в таких случаях <code>LongAdder</code> или блокировки могут быть лучше.</p>
 <h3 id="12-thread-pool">12. Что такое пул потоков (Thread Pool)</h3>
-<p><strong>Пул потоков</strong> — это паттерн и механизм, при котором заранее создаётся набор <strong>переиспользуемых рабочих потоков</strong>. Задачи помещаются в очередь, и свободные потоки забирают их оттуда и выполняют. Это позволяет:
-- <strong>Сократить накладные расходы</strong> на создание и уничтожение потоков для каждой задачи.
-- <strong>Контролировать количество потоков</strong>, предотвращая перегрузку системы при большом числе одновременных задач.
-- <strong>Управлять очередью задач</strong> и политикой отказа при переполнении.</p>
+<strong>Пул потоков</strong> — это паттерн и механизм, при котором заранее создаётся набор <strong>переиспользуемых рабочих потоков</strong>. Задачи помещаются в очередь, и свободные потоки забирают их оттуда и выполняют. Это позволяет:
+<ul>
+<li><strong>Сократить накладные расходы</strong> на создание и уничтожение потоков для каждой задачи.</li><li><strong>Контролировать количество потоков</strong>, предотвращая перегрузку системы при большом числе одновременных задач.</li><li><strong>Управлять очередью задач</strong> и политикой отказа при переполнении.</li>
+</ul>
 <h3 id="13-thread-pool-java">13. Какие типы Thread Pool существуют в Java</h3>
-<p>Через фабрику <code>Executors</code> можно создать несколько типов пулов:
-- <strong><code>newFixedThreadPool(n)</code></strong>: пул с <strong>фиксированным</strong> числом потоков; задачи ждут в неограниченной очереди.
-- <strong><code>newCachedThreadPool()</code></strong>: пул, создающий <strong>новые потоки по мере необходимости</strong> и переиспользующий свободные; потоки, простаивающие 60 секунд, завершаются.
-- <strong><code>newSingleThreadExecutor()</code></strong>: пул с <strong>одним потоком</strong>, задачи выполняются последовательно.
-- <strong><code>newScheduledThreadPool(n)</code></strong>: пул для <strong>отложенного или периодического</strong> выполнения задач.
-- <strong><code>newWorkStealingPool()</code></strong> (Java 8+): пул на основе <code>ForkJoinPool</code> с <strong>work-stealing</strong> алгоритмом.
-- <strong><code>newVirtualThreadPerTaskExecutor()</code></strong> (Java 21+): создаёт <strong>виртуальный поток на каждую задачу</strong>.</p>
+Через фабрику <code>Executors</code> можно создать несколько типов пулов:
+<ul>
+<li><strong><code>newFixedThreadPool(n)</code></strong>: пул с <strong>фиксированным</strong> числом потоков; задачи ждут в неограниченной очереди.</li><li><strong><code>newCachedThreadPool()</code></strong>: пул, создающий <strong>новые потоки по мере необходимости</strong> и переиспользующий свободные; потоки, простаивающие 60 секунд, завершаются.</li><li><strong><code>newSingleThreadExecutor()</code></strong>: пул с <strong>одним потоком</strong>, задачи выполняются последовательно.</li><li><strong><code>newScheduledThreadPool(n)</code></strong>: пул для <strong>отложенного или периодического</strong> выполнения задач.</li><li><strong><code>newWorkStealingPool()</code></strong> (Java 8+): пул на основе <code>ForkJoinPool</code> с <strong>work-stealing</strong> алгоритмом.</li><li><strong><code>newVirtualThreadPerTaskExecutor()</code></strong> (Java 21+): создаёт <strong>виртуальный поток на каждую задачу</strong>.</li>
+</ul>
 <h3 id="14-executorservice">14. Что делает ExecutorService</h3>
-<p><code>ExecutorService</code> — это интерфейс, представляющий <strong>асинхронный механизм выполнения задач</strong>. Он расширяет базовый <code>Executor</code> и предоставляет:
-- <strong><code>submit()</code></strong>: принимает <code>Runnable</code> или <code>Callable</code> и возвращает <code>Future</code> для получения результата или отмены задачи.
-- <strong><code>execute()</code></strong>: принимает только <code>Runnable</code>, ничего не возвращает.
-- <strong>Управление жизненным циклом</strong>: <code>shutdown()</code> (плавное завершение, дожидается выполнения всех задач) и <code>shutdownNow()</code> (немедленная попытка остановки).
-- <strong>Проверку состояния</strong>: <code>isShutdown()</code>, <code>isTerminated()</code>.</p>
+<code>ExecutorService</code> — это интерфейс, представляющий <strong>асинхронный механизм выполнения задач</strong>. Он расширяет базовый <code>Executor</code> и предоставляет:
+<ul>
+<li><strong><code>submit()</code></strong>: принимает <code>Runnable</code> или <code>Callable</code> и возвращает <code>Future</code> для получения результата или отмены задачи.</li><li><strong><code>execute()</code></strong>: принимает только <code>Runnable</code>, ничего не возвращает.</li><li><strong>Управление жизненным циклом</strong>: <code>shutdown()</code> (плавное завершение, дожидается выполнения всех задач) и <code>shutdownNow()</code> (немедленная попытка остановки).</li><li><strong>Проверку состояния</strong>: <code>isShutdown()</code>, <code>isTerminated()</code>.</li>
+</ul>
 <h3 id="15-executorsnewfixedthreadpool-newcachedthreadpool">15. В чём разница между Executors.newFixedThreadPool() и newCachedThreadPool()</h3>
 <ul>
 <li><strong><code>newFixedThreadPool(n)</code></strong>: количество потоков <strong>фиксировано</strong> (<code>n</code>). Если все потоки заняты, новые задачи ожидают в <strong>неограниченной очереди</strong>. Неиспользуемые потоки не завершаются. Подходит для <strong>CPU-bound</strong> задач, где нужно ограничить параллелизм.</li>
@@ -435,10 +429,10 @@ sequenceDiagram
 <li><strong>Взаимное исключение (Mutual Exclusion)</strong>: ресурс может быть занят только одним потоком.</li><li><strong>Удержание и ожидание (Hold and Wait)</strong>: поток удерживает хотя бы один ресурс и ожидает другие.</li><li><strong>Отсутствие принудительного освобождения (No Preemption)</strong>: ресурс не может быть отобран у потока; он освобождается только добровольно.</li><li><strong>Циклическое ожидание (Circular Wait)</strong>: существует замкнутая цепочка потоков, каждый из которых ожидает ресурс, удерживаемый следующим в цепочке.</li>
 </ol>
 <h3 id="19-deadlock">19. Как предотвратить deadlock</h3>
-<p>Самый распространённый и надёжный способ — <strong>упорядочивание захвата блокировок (lock ordering)</strong>. Если все потоки захватывают несколько блокировок <strong>в одном и том же глобальном порядке</strong>, циклическое ожидание становится невозможным. Другие подходы:
-- <strong>Таймауты</strong>: использовать <code>tryLock()</code> с таймаутом; если блокировку не удалось получить за отведённое время, отказаться от удержания уже захваченных блокировок и повторить попытку позже.
-- <strong>Минимизация блокировок</strong>: уменьшить количество одновременно удерживаемых блокировок (например, захватывать одну блокировку на критическую секцию).
-- <strong>Обнаружение (deadlock detection)</strong>: использовать инструменты (например, <code>jstack</code>, ThreadMXBean) для диагностики, но это не предотвращает, а лишь помогает найти проблему.</p>
+Самый распространённый и надёжный способ — <strong>упорядочивание захвата блокировок (lock ordering)</strong>. Если все потоки захватывают несколько блокировок <strong>в одном и том же глобальном порядке</strong>, циклическое ожидание становится невозможным. Другие подходы:
+<ul>
+<li><strong>Таймауты</strong>: использовать <code>tryLock()</code> с таймаутом; если блокировку не удалось получить за отведённое время, отказаться от удержания уже захваченных блокировок и повторить попытку позже.</li><li><strong>Минимизация блокировок</strong>: уменьшить количество одновременно удерживаемых блокировок (например, захватывать одну блокировку на критическую секцию).</li><li><strong>Обнаружение (deadlock detection)</strong>: использовать инструменты (например, <code>jstack</code>, ThreadMXBean) для диагностики, но это не предотвращает, а лишь помогает найти проблему.</li>
+</ul>
 <h3 id="20-race-condition">20. Что такое race condition</h3>
 <p><strong>Race condition (состояние гонки)</strong> — это ситуация, когда корректность программы зависит от <strong>непредсказуемого порядка</strong> доступа нескольких потоков к общим данным. Классический пример — операция <code>count++</code> (чтение-изменение-запись): два потока могут одновременно прочитать одно и то же значение, оба увеличить его на 1 и записать обратно, в результате чего одно из обновлений будет потеряно, и итоговое значение окажется меньше ожидаемого.</p>
 <pre><code class="language-java">// Race condition с count++
@@ -547,10 +541,10 @@ sequenceDiagram
 <p>Виртуальные потоки идеально подходят для <strong>I/O-интенсивных задач (I/O-bound)</strong>, где потоки большую часть времени проводят в ожидании (сетевые вызовы, запросы к базе данных, чтение файлов, ожидание в очередях). В таких сценариях традиционные пулы потоков быстро исчерпываются, а виртуальные потоки позволяют достичь высокой пропускной способности с простым блокирующим кодом.</p>
 <p><strong>Не рекомендуется</strong> использовать виртуальные потоки для <strong>CPU-интенсивных задач (CPU-bound)</strong>: они не дают выигрыша в производительности, так как реальная вычислительная работа всё равно выполняется на ограниченном числе ядер. Для CPU-bound задач лучше подходят традиционные пулы фиксированного размера, равного числу ядер.</p>
 <h3 id="25-structured-concurrency">25. Что такое structured concurrency</h3>
-<p><strong>Structured concurrency (структурированная конкурентность)</strong> — это подход к конкурентному программированию, при котором группа связанных задач (подзадач) рассматривается как <strong>единая единица работы</strong>. Основные принципы:
-- Подзадачи <strong>не могут пережить</strong> свою родительскую задачу: если родительская задача завершается (успешно или с ошибкой), все её подзадачи автоматически отменяются.
-- Ошибки в подзадачах <strong>распространяются</strong> на родительскую задачу предсказуемым образом.
-- Жизненный цикл подзадач <strong>вложен</strong> в жизненный цикл родителя, что упрощает отмену, обработку ошибок и наблюдаемость, устраняя утечки потоков.</p>
+<strong>Structured concurrency (структурированная конкурентность)</strong> — это подход к конкурентному программированию, при котором группа связанных задач (подзадач) рассматривается как <strong>единая единица работы</strong>. Основные принципы:
+<ul>
+<li>Подзадачи <strong>не могут пережить</strong> свою родительскую задачу: если родительская задача завершается (успешно или с ошибкой), все её подзадачи автоматически отменяются.</li><li>Ошибки в подзадачах <strong>распространяются</strong> на родительскую задачу предсказуемым образом.</li><li>Жизненный цикл подзадач <strong>вложен</strong> в жизненный цикл родителя, что упрощает отмену, обработку ошибок и наблюдаемость, устраняя утечки потоков.</li>
+</ul>
 <p>В Java structured concurrency реализуется через API <code>StructuredTaskScope</code> (в preview в JDK 21+), который хорошо сочетается с виртуальными потоками.</p>
 <h3 id="26-thread-runnable">26. В чём разница между Thread и Runnable</h3>
 <ul>
@@ -569,10 +563,10 @@ sequenceDiagram
 </ul>
 <p><code>Callable</code> обычно передаётся в <code>ExecutorService.submit()</code>, который возвращает <code>Future</code> для последующего получения результата.</p>
 <h3 id="28-waitnotify">28. Как работает wait/notify</h3>
-<p><code>wait()</code>, <code>notify()</code> и <code>notifyAll()</code> — это методы класса <code>Object</code>, которые работают через <strong>монитор</strong> объекта. Вызов можно делать только из <strong><code>synchronized</code>-блока</strong> на этом же объекте (иначе выбрасывается <code>IllegalMonitorStateException</code>). Механика:
-- <strong><code>wait()</code></strong>: поток <strong>освобождает</strong> монитор объекта и блокируется, переходя в состояние <strong>wait set (набор ожидания)</strong> монитора. Поток остаётся заблокированным, пока другой поток не вызовет <code>notify()</code>/<code>notifyAll()</code>.
-- <strong><code>notify()</code></strong>: пробуждает <strong>один</strong> произвольно выбранный поток из wait set. Пробуждённый поток <strong>не продолжает выполнение немедленно</strong> — он должен заново захватить монитор (перейти в <strong>entry set</strong>), что произойдёт только после освобождения монитора.
-- <strong><code>notifyAll()</code></strong>: пробуждает <strong>все</strong> потоки из wait set; только один из них сможет продолжить первым.</p>
+<code>wait()</code>, <code>notify()</code> и <code>notifyAll()</code> — это методы класса <code>Object</code>, которые работают через <strong>монитор</strong> объекта. Вызов можно делать только из <strong><code>synchronized</code>-блока</strong> на этом же объекте (иначе выбрасывается <code>IllegalMonitorStateException</code>). Механика:
+<ul>
+<li><strong><code>wait()</code></strong>: поток <strong>освобождает</strong> монитор объекта и блокируется, переходя в состояние <strong>wait set (набор ожидания)</strong> монитора. Поток остаётся заблокированным, пока другой поток не вызовет <code>notify()</code>/<code>notifyAll()</code>.</li><li><strong><code>notify()</code></strong>: пробуждает <strong>один</strong> произвольно выбранный поток из wait set. Пробуждённый поток <strong>не продолжает выполнение немедленно</strong> — он должен заново захватить монитор (перейти в <strong>entry set</strong>), что произойдёт только после освобождения монитора.</li><li><strong><code>notifyAll()</code></strong>: пробуждает <strong>все</strong> потоки из wait set; только один из них сможет продолжить первым.</li>
+</ul>
 <p>Ключевая тонкость: после <code>wait()</code> значение условия может измениться «ложным пробуждением» (spurious wakeup) или другим потоком, поэтому <strong>всегда</strong> проверяют условие в цикле: <code>while (!condition) lock.wait();</code> — не в <code>if</code>.</p>
 <pre><code class="language-java">// Producer-consumer через wait/notify
 class BoundedBuffer {
@@ -630,10 +624,10 @@ sequenceDiagram
     end
 </pre>
 <h3 id="29-blockingqueue">29. Что такое BlockingQueue</h3>
-<p><strong><code>BlockingQueue</code></strong> — это очередь, реализующая <strong>producer-consumer (производитель-потребитель)</strong> модель с блокирующими операциями. Основные реализации: <code>ArrayBlockingQueue</code> (фиксированный размер), <code>LinkedBlockingQueue</code> (по умолчанию неограниченная), <code>PriorityBlockingQueue</code> (с приоритетом), <code>SynchronousQueue</code> (без буферизации — каждая вставка ждёт соответствующего извлечения). Методы:
-- <strong><code>put(e)</code></strong>: блокируется, пока очередь <strong>полна</strong>.
-- <strong><code>take()</code></strong>: блокируется, пока очередь <strong>пуста</strong>.
-- <strong><code>offer(e, timeout, unit)</code> / <code>poll(timeout, unit)</code></strong>: то же, но с таймаутом (возвращают <code>true</code>/<code>null</code>).</p>
+<strong><code>BlockingQueue</code></strong> — это очередь, реализующая <strong>producer-consumer (производитель-потребитель)</strong> модель с блокирующими операциями. Основные реализации: <code>ArrayBlockingQueue</code> (фиксированный размер), <code>LinkedBlockingQueue</code> (по умолчанию неограниченная), <code>PriorityBlockingQueue</code> (с приоритетом), <code>SynchronousQueue</code> (без буферизации — каждая вставка ждёт соответствующего извлечения). Методы:
+<ul>
+<li><strong><code>put(e)</code></strong>: блокируется, пока очередь <strong>полна</strong>.</li><li><strong><code>take()</code></strong>: блокируется, пока очередь <strong>пуста</strong>.</li><li><strong><code>offer(e, timeout, unit)</code> / <code>poll(timeout, unit)</code></strong>: то же, но с таймаутом (возвращают <code>true</code>/<code>null</code>).</li>
+</ul>
 <p>Блокировка реализована на <code>Lock</code> + <code>Condition</code> (на основе <code>AQS</code>), поэтому <code>BlockingQueue</code> потокобезопасен и эффективнее ручного <code>wait/notify</code>: нет ложных пробуждений, есть таймауты.</p>
 <pre><code class="language-java">// Producer
 executor.submit(() -&gt; {
@@ -683,22 +677,16 @@ sequenceDiagram
     end
 </pre>
 <h3 id="30-executor">30. Что такое Executor и его иерархия</h3>
-<p>Иерархия интерфейсов <code>java.util.concurrent</code>:
-- <strong><code>Executor</code></strong>: базовый интерфейс с одним методом <code>execute(Runnable)</code> — просто запускает задачу.
-- <strong><code>ExecutorService</code></strong> (расширяет <code>Executor</code>): добавляет <code>submit()</code> (с <code>Future</code>), <code>invokeAll()</code>, <code>invokeAny()</code>, управление жизненным циклом (<code>shutdown</code>, <code>shutdownNow</code>).
-- <strong><code>AbstractExecutorService</code></strong>: частично реализует <code>ExecutorService</code> через <code>execute()</code>.
-- <strong><code>ThreadPoolExecutor</code></strong>: основная реализация, использующая пул потоков и очередь задач.
-- <strong><code>ScheduledExecutorService</code></strong>: добавляет планирование отложенных и периодических задач (<code>schedule</code>, <code>scheduleAtFixedRate</code>, <code>scheduleWithFixedDelay</code>).
-- <strong><code>ForkJoinPool</code></strong>: пул для разбиваемых задач с work-stealing.</p>
+Иерархия интерфейсов <code>java.util.concurrent</code>:
+<ul>
+<li><strong><code>Executor</code></strong>: базовый интерфейс с одним методом <code>execute(Runnable)</code> — просто запускает задачу.</li><li><strong><code>ExecutorService</code></strong> (расширяет <code>Executor</code>): добавляет <code>submit()</code> (с <code>Future</code>), <code>invokeAll()</code>, <code>invokeAny()</code>, управление жизненным циклом (<code>shutdown</code>, <code>shutdownNow</code>).</li><li><strong><code>AbstractExecutorService</code></strong>: частично реализует <code>ExecutorService</code> через <code>execute()</code>.</li><li><strong><code>ThreadPoolExecutor</code></strong>: основная реализация, использующая пул потоков и очередь задач.</li><li><strong><code>ScheduledExecutorService</code></strong>: добавляет планирование отложенных и периодических задач (<code>schedule</code>, <code>scheduleAtFixedRate</code>, <code>scheduleWithFixedDelay</code>).</li><li><strong><code>ForkJoinPool</code></strong>: пул для разбиваемых задач с work-stealing.</li>
+</ul>
 <p><strong><code>ExecutorService</code> vs <code>ScheduledExecutorService</code></strong>: первый — для однократного асинхронного выполнения; второй — для <strong>отложенного</strong> (<code>schedule</code>) или <strong>периодического</strong> (<code>scheduleAtFixedRate</code> / <code>scheduleWithFixedDelay</code>) выполнения. <code>scheduleAtFixedRate</code> планирует задачи <strong>с фиксированной частотой</strong> (может «догонять» пропущенные), <code>scheduleWithFixedDelay</code> — <strong>с фиксированной задержкой</strong> после завершения предыдущей (пропуски не догоняются).</p>
 <h3 id="31-threadpoolexecutor">31. Как устроен ThreadPoolExecutor</h3>
-<p><code>ThreadPoolExecutor</code> — это основной движок всех пулов потоков. Его ключевые параметры:
-- <strong><code>corePoolSize</code></strong>: число постоянных (ядерных) потоков, создаваемых <strong>наперёд</strong>.
-- <strong><code>maximumPoolSize</code></strong>: максимальное число потоков (ядро + временные).
-- <strong><code>keepAliveTime</code></strong>: время жизни <strong>лишних</strong> (неядерных) потоков, после которого они завершаются.
-- <strong><code>workQueue</code></strong>: очередь задач, если все core-потоки заняты.
-- <strong><code>threadFactory</code></strong>: фабрика создания потоков (можно задать имена).
-- <strong><code>handler</code></strong>: <strong>RejectionPolicy</strong> — что делать при переполнении (очередь полна и потоков <code>maximumPoolSize</code>).</p>
+<code>ThreadPoolExecutor</code> — это основной движок всех пулов потоков. Его ключевые параметры:
+<ul>
+<li><strong><code>corePoolSize</code></strong>: число постоянных (ядерных) потоков, создаваемых <strong>наперёд</strong>.</li><li><strong><code>maximumPoolSize</code></strong>: максимальное число потоков (ядро + временные).</li><li><strong><code>keepAliveTime</code></strong>: время жизни <strong>лишних</strong> (неядерных) потоков, после которого они завершаются.</li><li><strong><code>workQueue</code></strong>: очередь задач, если все core-потоки заняты.</li><li><strong><code>threadFactory</code></strong>: фабрика создания потоков (можно задать имена).</li><li><strong><code>handler</code></strong>: <strong>RejectionPolicy</strong> — что делать при переполнении (очередь полна и потоков <code>maximumPoolSize</code>).</li>
+</ul>
 <strong>Алгоритм принятия задачи:</strong>
 
 <ol>
@@ -761,10 +749,10 @@ sequenceDiagram
     }
 }
 </code></pre>
-<p><strong>Ключевые правила:</strong>
-- <strong>Не глотайте</strong> <code>InterruptedException</code>: если вы его поймали, либо завершите поток, либо <strong>восстановите</strong> флаг через <code>Thread.currentThread().interrupt()</code> (важно, если метод вызывает ещё блокирующие операции выше).
-- <strong><code>Thread.stop()</code></strong> — устарел и опасен (может привести к неконсистентному состоянию), <strong>не использовать</strong>.
-- <code>interrupt()</code> — единственный безопасный способ попросить поток остановиться.</p>
+<strong>Ключевые правила:</strong>
+<ul>
+<li><strong>Не глотайте</strong> <code>InterruptedException</code>: если вы его поймали, либо завершите поток, либо <strong>восстановите</strong> флаг через <code>Thread.currentThread().interrupt()</code> (важно, если метод вызывает ещё блокирующие операции выше).</li><li><strong><code>Thread.stop()</code></strong> — устарел и опасен (может привести к неконсистентному состоянию), <strong>не использовать</strong>.</li><li><code>interrupt()</code> — единственный безопасный способ попросить поток остановиться.</li>
+</ul>
 <pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
 sequenceDiagram
     participant Main as Main thread
@@ -813,10 +801,10 @@ public void handler() {
 }
 </code></pre>
 <h3 id="34-countdownlatch">34. Что такое CountDownLatch</h3>
-<p><strong><code>CountDownLatch</code></strong> — это <strong>одноразовый</strong> механизм синхронизации, представляющий <strong>счётчик</strong>, от которого потоки <strong>блокируются до его обнуления</strong>. Создаётся с начальным значением <code>N</code>:
-- <strong><code>countDown()</code></strong>: уменьшает счётчик на 1 (вызывается, когда задача завершена).
-- <strong><code>await()</code></strong>: блокирует поток, пока счётчик <strong>не станет 0</strong>.
-- <strong><code>await(timeout, unit)</code></strong>: то же, но с таймаутом (возвращает <code>false</code> при таймауте).</p>
+<strong><code>CountDownLatch</code></strong> — это <strong>одноразовый</strong> механизм синхронизации, представляющий <strong>счётчик</strong>, от которого потоки <strong>блокируются до его обнуления</strong>. Создаётся с начальным значением <code>N</code>:
+<ul>
+<li><strong><code>countDown()</code></strong>: уменьшает счётчик на 1 (вызывается, когда задача завершена).</li><li><strong><code>await()</code></strong>: блокирует поток, пока счётчик <strong>не станет 0</strong>.</li><li><strong><code>await(timeout, unit)</code></strong>: то же, но с таймаутом (возвращает <code>false</code> при таймауте).</li>
+</ul>
 <p><strong>Типичное применение</strong>: один поток ждёт завершения <strong>N параллельных задач</strong> (например, загрузки N ресурсов) перед продолжением.</p>
 <pre><code class="language-java">int N = 3;
 CountDownLatch latch = new CountDownLatch(N);
@@ -871,10 +859,10 @@ sequenceDiagram
 </pre>
 <h3 id="35-cyclicbarrier">35. Что такое CyclicBarrier</h3>
 <p><strong><code>CyclicBarrier</code></strong> — это механизм <strong>синхронизации N потоков на «барьере»</strong>: все потоки <strong>встречаются</strong> в одной точке, и когда <strong>все N</strong> потоков достигают барьера, они <strong>все одновременно</strong> разблокируются и продолжают выполнение. В отличие от <code>CountDownLatch</code>, <code>CyclicBarrier</code> <strong>циклический</strong> (можно использовать многократно) и <strong>взаимный</strong> (все потоки ждут друг друга, а не один ждёт N).</p>
-<p><strong>Методы:</strong>
-- <strong><code>await()</code></strong>: блокирует поток, пока <strong>все N</strong> потоков не достигнут барьера. Когда все собрались, барьер <strong>сбрасывается</strong> (count = N), и все потоки продолжают.
-- <strong><code>await(timeout, unit)</code></strong>: с таймаутом.
-- Можно задать <strong>barrierAction</strong> — задача, выполняемая <strong>один раз</strong> при каждом сбросе барьера (например, логирование или сбор результатов).</p>
+<strong>Методы:</strong>
+<ul>
+<li><strong><code>await()</code></strong>: блокирует поток, пока <strong>все N</strong> потоков не достигнут барьера. Когда все собрались, барьер <strong>сбрасывается</strong> (count = N), и все потоки продолжают.</li><li><strong><code>await(timeout, unit)</code></strong>: с таймаутом.</li><li>Можно задать <strong>barrierAction</strong> — задача, выполняемая <strong>один раз</strong> при каждом сбросе барьера (например, логирование или сбор результатов).</li>
+</ul>
 <pre><code class="language-java">int N = 3;
 CyclicBarrier barrier = new CyclicBarrier(N, () -&gt;
     System.out.println(&quot;Все 3 потока достигли барьера&quot;));
@@ -942,18 +930,15 @@ for (int i = 0; i &lt; 10; i++) {
 }
 pool.shutdown();
 </code></pre>
-<p><strong>Типичные применения:</strong>
-- <strong>Ограничение одновременных соединений</strong> к базе данных или внешнему API (например, максимум 10 параллельных HTTP-запросов).
-- <strong>Ограничение размера пула</strong> в <code>ThreadPoolExecutor</code> (через <code>SynchronousQueue</code> + <code>Semaphore</code>).
-- <strong>Бинарный семафор</strong> (<code>new Semaphore(1)</code>) — эквивалент mutex (взаимного исключения) через <code>acquire</code>/<code>release</code>.</p>
+<strong>Типичные применения:</strong>
+<ul>
+<li><strong>Ограничение одновременных соединений</strong> к базе данных или внешнему API (например, максимум 10 параллельных HTTP-запросов).</li><li><strong>Ограничение размера пула</strong> в <code>ThreadPoolExecutor</code> (через <code>SynchronousQueue</code> + <code>Semaphore</code>).</li><li><strong>Бинарный семафор</strong> (<code>new Semaphore(1)</code>) — эквивалент mutex (взаимного исключения) через <code>acquire</code>/<code>release</code>.</li>
+</ul>
 <h3 id="37-completablefuture">37. Что такое CompletableFuture</h3>
-<p><strong><code>CompletableFuture&lt;T&gt;</code></strong> — это мощная реализация <code>Future</code>, добавляющая возможности <strong>асинхронного</strong>, <strong>цепочного</strong> и <strong>композируемого</strong> выполнения. В отличие от <code>Future</code>, он поддерживает:
-- <strong><code>thenApply(fn)</code></strong>: асинхронное преобразование результата.
-- <strong><code>thenAccept(fn)</code></strong>: асинхронная обработка результата (без возврата).
-- <strong><code>thenCombine(other, fn)</code></strong>: объединение результатов двух <code>CompletableFuture</code>.
-- <strong><code>exceptionally(fn)</code></strong>: обработка исключения.
-- <strong><code>allOf(cf1, cf2, ...)</code></strong>: будущее, завершающееся когда <strong>все</strong> входящие завершены.
-- <strong><code>anyOf(cf1, cf2, ...)</code></strong>: будущее, завершающееся когда <strong>хотя бы одно</strong> завершено.</p>
+<strong><code>CompletableFuture&lt;T&gt;</code></strong> — это мощная реализация <code>Future</code>, добавляющая возможности <strong>асинхронного</strong>, <strong>цепочного</strong> и <strong>композируемого</strong> выполнения. В отличие от <code>Future</code>, он поддерживает:
+<ul>
+<li><strong><code>thenApply(fn)</code></strong>: асинхронное преобразование результата.</li><li><strong><code>thenAccept(fn)</code></strong>: асинхронная обработка результата (без возврата).</li><li><strong><code>thenCombine(other, fn)</code></strong>: объединение результатов двух <code>CompletableFuture</code>.</li><li><strong><code>exceptionally(fn)</code></strong>: обработка исключения.</li><li><strong><code>allOf(cf1, cf2, ...)</code></strong>: будущее, завершающееся когда <strong>все</strong> входящие завершены.</li><li><strong><code>anyOf(cf1, cf2, ...)</code></strong>: будущее, завершающееся когда <strong>хотя бы одно</strong> завершено.</li>
+</ul>
 <p><strong>Async-варианты</strong> (<code>thenApplyAsync</code>, <code>thenAcceptAsync</code>) позволяют выполнять следующий этап <strong>в другом потоке</strong> (по умолчанию в <code>ForkJoinPool.commonPool()</code> или в переданном <code>Executor</code>).</p>
 <pre><code class="language-java">CompletableFuture&lt;String&gt; future =
     fetchDataAsync()                          // асинхронная загрузка
@@ -1002,10 +987,10 @@ String result = future.join();  // или get()
 </table>
 <h3 id="38-join-threadjoin">38. Как работает Join (метод Thread.join)</h3>
 <p><strong><code>thread.join()</code></strong> — это метод, который <strong>блокирует текущий поток</strong> до тех пор, пока <strong>цельный поток</strong> не <strong>завершится</strong>. То есть вызов <code>t.join()</code> в потоке A означает: «подожди, пока поток t не завершится, прежде чем продолжить выполнение в A».</p>
-<p><strong>Варианты:</strong>
-- <strong><code>join()</code></strong>: ждать бесконечно.
-- <strong><code>join(timeout)</code></strong>: ждать не более <code>timeout</code> мс.
-- <strong><code>join(timeout, millis)</code></strong>: ждать не более <code>timeout</code> секунд + <code>millis</code> мс.</p>
+<strong>Варианты:</strong>
+<ul>
+<li><strong><code>join()</code></strong>: ждать бесконечно.</li><li><strong><code>join(timeout)</code></strong>: ждать не более <code>timeout</code> мс.</li><li><strong><code>join(timeout, millis)</code></strong>: ждать не более <code>timeout</code> секунд + <code>millis</code> мс.</li>
+</ul>
 <p><strong>Внутренняя реализация</strong>: <code>join()</code> использует <strong><code>wait()</code></strong> на объекте <code>Thread</code> (мониторе потока). Когда поток завершается, JVM вызывает <code>notifyAll()</code> на этом объекте, что пробуждает все потоки, ожидающие в <code>join()</code>.</p>
 <p><strong>Отношение happens-before</strong>: все действия в потоке T happen-before успешного возврата из <code>T.join()</code> в другом потоке (п. 2).</p>
 <pre><code class="language-java">Thread t1 = new Thread(() -&gt; {
@@ -1046,12 +1031,10 @@ sequenceDiagram
 </pre>
 <h3 id="39-aqs-abstractqueuedsynchronizer">39. Что такое AQS (AbstractQueuedSynchronizer)</h3>
 <p><strong><code>AQS</code></strong> — это абстрактный класс из <code>java.util.concurrent.locks</code>, лежащий в основе большинства <strong>блокирующих</strong> конкурентных примитивов в Java: <code>ReentrantLock</code>, <code>Semaphore</code>, <code>CountDownLatch</code>, <code>ThreadPoolExecutor.Worker</code>, <code>ForkJoinPool</code>.</p>
-<p><strong>Как работает AQS:</strong>
-- Внутри хранится одно <strong><code>volatile int state</code></strong> (счётчик: например, число потоков, удерживающих блокировку, число permits семафора, счётчик latch).
-- Также есть <strong>FIFO-очередь</strong> (CLH-вариант) <strong>узлов</strong>, каждый из которых представляет <strong>заблокированный поток</strong>, ожидающий изменения <code>state</code>.
-- Методы <strong><code>tryAcquire()</code></strong> и <strong><code>tryRelease()</code></strong> — <strong>абстрактные</strong>: конкретная реализация определяет логику (например, <code>ReentrantLock</code> проверяет, равен ли <code>state == 0</code> и кто владеет блокировкой).
-- Когда <code>tryAcquire</code> возвращает <code>false</code> (не удалось), поток <strong>добавляется в очередь</strong> и <strong>паркится</strong> (<code>LockSupport.park()</code>).
-- Когда <code>tryRelease</code> возвращает <code>true</code> (успешно освобождено), <strong>следующий узел в очереди</strong> <strong>разпаркится</strong> (<code>LockSupport.unpark()</code>) и попробует захватить.</p>
+<strong>Как работает AQS:</strong>
+<ul>
+<li>Внутри хранится одно <strong><code>volatile int state</code></strong> (счётчик: например, число потоков, удерживающих блокировку, число permits семафора, счётчик latch).</li><li>Также есть <strong>FIFO-очередь</strong> (CLH-вариант) <strong>узлов</strong>, каждый из которых представляет <strong>заблокированный поток</strong>, ожидающий изменения <code>state</code>.</li><li>Методы <strong><code>tryAcquire()</code></strong> и <strong><code>tryRelease()</code></strong> — <strong>абстрактные</strong>: конкретная реализация определяет логику (например, <code>ReentrantLock</code> проверяет, равен ли <code>state == 0</code> и кто владеет блокировкой).</li><li>Когда <code>tryAcquire</code> возвращает <code>false</code> (не удалось), поток <strong>добавляется в очередь</strong> и <strong>паркится</strong> (<code>LockSupport.park()</code>).</li><li>Когда <code>tryRelease</code> возвращает <code>true</code> (успешно освобождено), <strong>следующий узел в очереди</strong> <strong>разпаркится</strong> (<code>LockSupport.unpark()</code>) и попробует захватить.</li>
+</ul>
 <p><strong>Почему это важно</strong>: AQS — это <strong>единый механизм</strong>, на котором построены все блокирующие конкурентные классы Java. Понимание AQS = понимание того, как работают <code>ReentrantLock</code>, <code>Semaphore</code>, <code>CountDownLatch</code> и другие под капотом.</p>
 <pre><code class="language-java">// Упрощённая логика ReentrantLock поверх AQS
 static final class Sync extends AQS {
@@ -1082,15 +1065,18 @@ static final class Sync extends AQS {
 }
 </code></pre>
 <h3 id="40-volatile">40. Как работает volatile (внутренняя механика)</h3>
-<p><strong><code>volatile</code></strong> — это модификатор поля, который гарантирует <strong>видимость</strong> изменений между потоками и <strong>запрещает переупорядочивание</strong> инструкций вокруг volatile-переменной. Внутренняя механика:
-- При <strong>записи</strong> в volatile-переменную JVM выпускает <strong>memory barrier (StoreLoad)</strong>: все предыдущие записи становятся видимыми другим потокам <strong>до</strong> этой записи.
-- При <strong>чтении</strong> volatile-переменной JVM выпускает <strong>memory barrier (LoadLoad)</strong>: последующие чтения не будут упорядочены <strong>до</strong> этой загрузки.</p>
-<p><strong>Что volatile НЕ даёт:</strong>
-- <strong>Не атомарность</strong> составных операций: <code>volatile int count; count++</code> — <strong>не</strong> потокобезопасно (чтение-изменение-запись — три инструкции, между которыми другой поток может вмешаться).
-- <strong>Не взаимное исключение</strong>: два потока могут одновременно читать и писать (без блокировки).</p>
-<p><strong>Типичные применения:</strong>
-- <strong>Флаг-состояние</strong>: <code>volatile boolean running = true;</code> — один поток устанавливает в <code>false</code>, другие читают и останавливаются.
-- <strong>Лениная инициализация (lazy initialization)</strong>: double-checked locking (п. 41).</p>
+<strong><code>volatile</code></strong> — это модификатор поля, который гарантирует <strong>видимость</strong> изменений между потоками и <strong>запрещает переупорядочивание</strong> инструкций вокруг volatile-переменной. Внутренняя механика:
+<ul>
+<li>При <strong>записи</strong> в volatile-переменную JVM выпускает <strong>memory barrier (StoreLoad)</strong>: все предыдущие записи становятся видимыми другим потокам <strong>до</strong> этой записи.</li><li>При <strong>чтении</strong> volatile-переменной JVM выпускает <strong>memory barrier (LoadLoad)</strong>: последующие чтения не будут упорядочены <strong>до</strong> этой загрузки.</li>
+</ul>
+<strong>Что volatile НЕ даёт:</strong>
+<ul>
+<li><strong>Не атомарность</strong> составных операций: <code>volatile int count; count++</code> — <strong>не</strong> потокобезопасно (чтение-изменение-запись — три инструкции, между которыми другой поток может вмешаться).</li><li><strong>Не взаимное исключение</strong>: два потока могут одновременно читать и писать (без блокировки).</li>
+</ul>
+<strong>Типичные применения:</strong>
+<ul>
+<li><strong>Флаг-состояние</strong>: <code>volatile boolean running = true;</code> — один поток устанавливает в <code>false</code>, другие читают и останавливаются.</li><li><strong>Лениная инициализация (lazy initialization)</strong>: double-checked locking (п. 41).</li>
+</ul>
 <pre><code class="language-java">// Флаг остановки
 public class Service {
     private volatile boolean running = true;
@@ -1125,17 +1111,19 @@ public class Service {
 }
 </code></pre>
 <p><strong>Почему <code>volatile</code> обязателен</strong>: без <code>volatile</code> операция <code>new Singleton()</code> состоит из трёх шагов: (1) выделить память, (2) инициализировать объект, (3) присвоить ссылку. Без <code>volatile</code> JVM/процессор могут <strong>переупорядочить</strong> шаги 2 и 3: сначала присвоить ссылку, потом инициализировать. Тогда другой поток может прочитать <strong>не-нулевую</strong>, но <strong>не инициализированную</strong> ссылку. <code>volatile</code> запрещает такое переупорядочивание (см. п. 40).</p>
-<p><strong>Почему две проверки:</strong>
-- <strong>1-я (без блокировки)</strong>: если объект уже инициализирован, возвращаем его без захвата монитора — это быстрый путь (fast path), без накладных расходов на синхронизацию.
-- <strong>2-я (с блокировкой)</strong>: проверяем ещё раз <strong>внутри</strong> synchronized-блока, потому что между первой проверкой и захватом блокировки другой поток мог уже инициализировать объект.</p>
+<strong>Почему две проверки:</strong>
+<ul>
+<li><strong>1-я (без блокировки)</strong>: если объект уже инициализирован, возвращаем его без захвата монитора — это быстрый путь (fast path), без накладных расходов на синхронизацию.</li><li><strong>2-я (с блокировкой)</strong>: проверяем ещё раз <strong>внутри</strong> synchronized-блока, потому что между первой проверкой и захватом блокировки другой поток мог уже инициализировать объект.</li>
+</ul>
 <h3 id="42-readwritelock">42. Что такое ReadWriteLock</h3>
-<p><strong><code>ReadWriteLock</code></strong> — это интерфейс, предоставляющий <strong>две блокировки</strong> на один объект:
-- <strong>Read lock (разделяемая)</strong>: может быть захвачена <strong>многими</strong> потоками <strong>одновременно</strong> (readers не блокируют друг друга).
-- <strong>Write lock (исключительная)</strong>: захватывается <strong>только одним</strong> потоком; блокирует всех readers и других writers.</p>
-<p><strong>Реализация <code>ReentrantReadWriteLock</code>:</strong>
-- <strong>Reader</strong>: может читать данные одновременно с другими readers.
-- <strong>Writer</strong>: эксклюзивный доступ; если writer работает, все новые readers и writers блокируются.
-- <strong>Репентерабельность</strong>: поток, удерживающий read lock, может <strong>повысить его до write lock</strong> (read-to-write upgrade), но <strong>не может понизить</strong> (write-to-read downgrade) — это может привести к deadlock.</p>
+<strong><code>ReadWriteLock</code></strong> — это интерфейс, предоставляющий <strong>две блокировки</strong> на один объект:
+<ul>
+<li><strong>Read lock (разделяемая)</strong>: может быть захвачена <strong>многими</strong> потоками <strong>одновременно</strong> (readers не блокируют друг друга).</li><li><strong>Write lock (исключительная)</strong>: захватывается <strong>только одним</strong> потоком; блокирует всех readers и других writers.</li>
+</ul>
+<strong>Реализация <code>ReentrantReadWriteLock</code>:</strong>
+<ul>
+<li><strong>Reader</strong>: может читать данные одновременно с другими readers.</li><li><strong>Writer</strong>: эксклюзивный доступ; если writer работает, все новые readers и writers блокируются.</li><li><strong>Репентерабельность</strong>: поток, удерживающий read lock, может <strong>повысить его до write lock</strong> (read-to-write upgrade), но <strong>не может понизить</strong> (write-to-read downgrade) — это может привести к deadlock.</li>
+</ul>
 <pre><code class="language-java">private final ReadWriteLock rwLock = new ReentrantReadWriteLock();
 private final Map&lt;String, Object&gt; cache = new HashMap&lt;&gt;();
 

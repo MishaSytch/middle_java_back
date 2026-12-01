@@ -126,11 +126,10 @@ public int divide(int a, int b) {
 <h3 id="5">5. Что находится в вершине иерархии исключений</h3>
 <p>В вершине иерархии находится класс <strong><code>java.lang.Throwable</code></strong>. От него наследуются два основных поддерева: <code>Error</code> и <code>Exception</code>. Всё, что можно «бросить» (<code>throw</code>) или поймать (<code>catch</code>), является наследником <code>Throwable</code>.</p>
 <h3 id="6-throwable">6. Что такое Throwable</h3>
-<p><code>Throwable</code> — корневой класс для всех ошибок и исключений в Java. Он содержит:
-- <strong><code>message</code></strong> — текстовое описание.
-- <strong><code>cause</code></strong> — причина (другое <code>Throwable</code>, из-за которого возникло это).
-- <strong><code>stackTrace</code></strong> — массив <code>StackTraceElement</code> с информацией о стеке вызовов в момент создания.
-- Методы <code>getMessage()</code>, <code>getCause()</code>, <code>printStackTrace()</code>, <code>addSuppressed()</code>, <code>fillInStackTrace()</code>.</p>
+<code>Throwable</code> — корневой класс для всех ошибок и исключений в Java. Он содержит:
+<ul>
+<li><strong><code>message</code></strong> — текстовое описание.</li><li><strong><code>cause</code></strong> — причина (другое <code>Throwable</code>, из-за которого возникло это).</li><li><strong><code>stackTrace</code></strong> — массив <code>StackTraceElement</code> с информацией о стеке вызовов в момент создания.</li><li>Методы <code>getMessage()</code>, <code>getCause()</code>, <code>printStackTrace()</code>, <code>addSuppressed()</code>, <code>fillInStackTrace()</code>.</li>
+</ul>
 <p>Создавать и бросать можно только наследников <code>Throwable</code>.</p>
 <h3 id="7-error-exception">7. В чём разница между Error и Exception</h3>
 <ul>
@@ -155,12 +154,10 @@ flowchart TD
     class Catch catchBlock
     class Finally finallyBlock
 </pre>
-<p>Блок <code>finally</code> выполняется <strong>почти всегда</strong>: и при нормальном завершении, и при исключении, и при <code>return</code>/<code>break</code>/<code>continue</code> из <code>try</code>/<code>catch</code>. <strong>Не выполнится</strong> только в исключительных случаях:
-- <code>System.exit()</code> — JVM завершается.
-- <code>Runtime.getRuntime().halt()</code>.
-- Бесконечный цикл/зависание в <code>try</code>.
-- Аварийное завершение JVM (kill -9, сбой питания).
-- Если поток, выполняющий <code>finally</code>, был прерван (<code>Thread.stop()</code> — устаревший и опасный).</p>
+Блок <code>finally</code> выполняется <strong>почти всегда</strong>: и при нормальном завершении, и при исключении, и при <code>return</code>/<code>break</code>/<code>continue</code> из <code>try</code>/<code>catch</code>. <strong>Не выполнится</strong> только в исключительных случаях:
+<ul>
+<li><code>System.exit()</code> — JVM завершается.</li><li><code>Runtime.getRuntime().halt()</code>.</li><li>Бесконечный цикл/зависание в <code>try</code>.</li><li>Аварийное завершение JVM (kill -9, сбой питания).</li><li>Если поток, выполняющий <code>finally</code>, был прерван (<code>Thread.stop()</code> — устаревший и опасный).</li>
+</ul>
 <h3 id="9-try-with-resources">9. Что такое try-with-resources</h3>
 <p><code>try-with-resources</code> (Java 7+) — конструкция, которая <strong>автоматически закрывает</strong> ресурсы, объявленные в заголовке <code>try</code>, после завершения блока (нормального или из-за исключения). Ресурс должен реализовывать <code>AutoCloseable</code>. Это устраняет необходимость писать <code>finally</code> с ручным <code>close()</code> и корректно обрабатывает подавленные исключения.</p>
 <pre><code class="language-java">try (FileInputStream in = new FileInputStream(&quot;file.txt&quot;);
@@ -195,9 +192,10 @@ flowchart TD
 </ul>
 <p>Не стоит создавать своё исключение, если подходит стандартное (<code>IllegalArgumentException</code>, <code>IllegalStateException</code>, <code>UnsupportedOperationException</code> и т.д.).</p>
 <h3 id="15-exception-runtimeexception">15. Что лучше: наследоваться от Exception или RuntimeException</h3>
-<p>Зависит от природы ошибки:
-- <strong>От <code>RuntimeException</code></strong> — если ошибка представляет <strong>программную ошибку</strong> (нарушение контракта, неверный аргумент, недопустимое состояние), которую вызывающий код не обязан обрабатывать. Это современный тренд: многие фреймворки (Spring) предпочитают unchecked-исключения, чтобы не «загрязнять» сигнатуры методов.
-- <strong>От <code>Exception</code></strong> — если ошибка <strong>ожидаема</strong> и вызывающий код <strong>обязан</strong> её обработать для восстановления (например, <code>InsufficientFundsException</code> в банковском API, где клиент должен решить, что делать).</p>
+Зависит от природы ошибки:
+<ul>
+<li><strong>От <code>RuntimeException</code></strong> — если ошибка представляет <strong>программную ошибку</strong> (нарушение контракта, неверный аргумент, недопустимое состояние), которую вызывающий код не обязан обрабатывать. Это современный тренд: многие фреймворки (Spring) предпочитают unchecked-исключения, чтобы не «загрязнять» сигнатуры методов.</li><li><strong>От <code>Exception</code></strong> — если ошибка <strong>ожидаема</strong> и вызывающий код <strong>обязан</strong> её обработать для восстановления (например, <code>InsufficientFundsException</code> в банковском API, где клиент должен решить, что делать).</li>
+</ul>
 <p>Правило: если сомневаетесь — выбирайте <code>RuntimeException</code>, но убедитесь, что ошибка действительно программная, а не ожидаемая внешняя проблема.</p>
 <h3 id="16-stack-trace">16. Что такое stack trace</h3>
 <p><strong>Stack trace (трассировка стека)</strong> — это снимок <strong>стека вызовов</strong> в момент создания исключения. Он содержит последовательность <code>StackTraceElement</code> — имя класса, имя метода, имя файла и номер строки для каждого кадра стека, от места создания исключения до точки его перехвата (или до <code>main</code>). Это главный инструмент для диагностики: он показывает, <strong>где именно</strong> произошла ошибка и <strong>какой путь</strong> привёл к ней.</p>
@@ -214,10 +212,10 @@ flowchart TD
 <li>Для проверяемых исключений, которые обрабатываются, логировать только при необходимости.</li>
 </ul>
 <h3 id="19-wrapping">19. Что такое оборачивание (wrapping) исключений</h3>
-<p><strong>Wrapping (оборачивание)</strong> — это перехват исключения и бросание нового исключения, содержащего оригинал в качестве <strong>cause</strong>. Это позволяет:
-- Добавить <strong>контекст</strong> («не удалось сохранить заказ»), не теряя исходную причину.
-- <strong>Сменить тип</strong> исключения (например, checked <code>SQLException</code> → unchecked <code>DataAccessException</code>), чтобы не «протекать» деталям инфраструктуры в бизнес-слой.
-- Сохранить <strong>stack trace</strong> оригинала через <code>initCause()</code> или конструктор с <code>cause</code>.</p>
+<strong>Wrapping (оборачивание)</strong> — это перехват исключения и бросание нового исключения, содержащего оригинал в качестве <strong>cause</strong>. Это позволяет:
+<ul>
+<li>Добавить <strong>контекст</strong> («не удалось сохранить заказ»), не теряя исходную причину.</li><li><strong>Сменить тип</strong> исключения (например, checked <code>SQLException</code> → unchecked <code>DataAccessException</code>), чтобы не «протекать» деталям инфраструктуры в бизнес-слой.</li><li>Сохранить <strong>stack trace</strong> оригинала через <code>initCause()</code> или конструктор с <code>cause</code>.</li>
+</ul>
 <p>Пример: <code>throw new OrderProcessingException("Failed to save order " + id, e);</code></p>
 <pre><code class="language-java">// Wrapping: SQLException → DataAccessException (Spring)
 @Transactional
@@ -236,10 +234,10 @@ public void saveOrder(Order order) {
 //     Caused by: IOException: Network unreachable
 </code></pre>
 <h3 id="20-catch-empty">20. Почему не стоит глотать исключения (catch empty)</h3>
-<p>Пустой <code>catch</code> <strong>скрывает проблему</strong>: программа продолжает работу в некорректном состоянии, ошибка не логируется, и её причина остаётся неизвестной. Это приводит к:
-- <strong>Трудноуловимым багам</strong>: данные могут быть в несогласованном состоянии, а симптом проявится далеко от места ошибки.
-- <strong>Потере диагностики</strong>: stack trace и причина теряются навсегда.
-- <strong>Нарушению контракта</strong>: вызывающий код думает, что операция успешна.</p>
+Пустой <code>catch</code> <strong>скрывает проблему</strong>: программа продолжает работу в некорректном состоянии, ошибка не логируется, и её причина остаётся неизвестной. Это приводит к:
+<ul>
+<li><strong>Трудноуловимым багам</strong>: данные могут быть в несогласованном состоянии, а симптом проявится далеко от места ошибки.</li><li><strong>Потере диагностики</strong>: stack trace и причина теряются навсегда.</li><li><strong>Нарушению контракта</strong>: вызывающий код думает, что операция успешна.</li>
+</ul>
 <p>Если исключение действительно можно игнорировать, это нужно <strong>явно задокументировать</strong> комментарием и хотя бы залогировать на уровне <code>debug</code>/<code>warn</code>.</p>
 <pre><code class="language-java">// ❌ Плохо: пустой catch
 try {
@@ -259,17 +257,17 @@ try {
 <h3 id="21-throws">21. Что делает ключевое слово throws</h3>
 <p><code>throws</code> в сигнатуре метода <strong>объявляет</strong>, какие checked-исключения метод может пробросить. Это часть контракта: вызывающий код обязан либо обработать их, либо пробросить дальше. <code>throws</code> не обрабатывает исключение и не влияет на unchecked — их можно объявлять, но компилятор этого не требует.</p>
 <h3 id="22-checked-exception-throws">22. Можно ли пробросить checked exception из метода без throws</h3>
-<p><strong>Нет, напрямую нельзя</strong>. Компилятор потребует либо объявить его в <code>throws</code>, либо обработать. Однако существуют обходные пути, нарушающие проверку компилятора:
-- <strong>«Sneaky throw»</strong> через generic-хак (<code>@SuppressWarnings("unchecked")</code> и приведение <code>Throwable</code> к <code>RuntimeException</code>) — исключение пробрасывается, но компилятор «не видит» checked-типа.
-- <strong>Рефлексия</strong> и <code>Unsafe.throwException()</code>.
-- <strong>Лямбды/обёртки</strong>, скрывающие checked-исключение внутри unchecked.</p>
+<strong>Нет, напрямую нельзя</strong>. Компилятор потребует либо объявить его в <code>throws</code>, либо обработать. Однако существуют обходные пути, нарушающие проверку компилятора:
+<ul>
+<li><strong>«Sneaky throw»</strong> через generic-хак (<code>@SuppressWarnings("unchecked")</code> и приведение <code>Throwable</code> к <code>RuntimeException</code>) — исключение пробрасывается, но компилятор «не видит» checked-типа.</li><li><strong>Рефлексия</strong> и <code>Unsafe.throwException()</code>.</li><li><strong>Лямбды/обёртки</strong>, скрывающие checked-исключение внутри unchecked.</li>
+</ul>
 <p>Все эти приёмы считаются хаками и должны использоваться крайне осторожно, так как нарушают контракт метода и сбивают с толку вызывающий код.</p>
 <h3 id="23-finally">23. Что произойдёт, если в блоке finally тоже возникнет исключение</h3>
 <p>Если в <code>finally</code> возникает исключение, оно <strong>заменяет</strong> (подавляет) исключение, возникшее в <code>try</code> или <code>catch</code>. Исходное исключение <strong>теряется</strong>, и вызывающий код увидит только исключение из <code>finally</code>. Это классическая ловушка: например, <code>finally</code> вызывает <code>close()</code>, который бросает <code>IOException</code>, и настоящее исключение из <code>try</code> пропадает.</p>
-<p>Решения:
-- Использовать <strong><code>try-with-resources</code></strong>, который корректно обрабатывает подавленные исключения (<code>addSuppressed()</code>).
-- В <code>finally</code> оборачивать потенциально опасный код в собственный <code>try-catch</code>, чтобы не подавить основное исключение.
-- Использовать <code>Throwable.addSuppressed()</code> вручную, если пишете свою логику закрытия ресурсов.</p>
+Решения:
+<ul>
+<li>Использовать <strong><code>try-with-resources</code></strong>, который корректно обрабатывает подавленные исключения (<code>addSuppressed()</code>).</li><li>В <code>finally</code> оборачивать потенциально опасный код в собственный <code>try-catch</code>, чтобы не подавить основное исключение.</li><li>Использовать <code>Throwable.addSuppressed()</code> вручную, если пишете свою логику закрытия ресурсов.</li>
+</ul>
 <h3 id="24-suppressed-exceptions">24. Что такое suppressed exceptions</h3>
 <p><strong>Suppressed exceptions (подавленные исключения)</strong> — это механизм (Java 7+), позволяющий прикрепить к основному исключению <strong>дополнительные</strong> исключения, возникшие при обработке (например, при закрытии ресурсов в <code>try-with-resources</code>), не теряя их. Они доступны через <code>Throwable.getSuppressed()</code>. <code>try-with-resources</code> автоматически добавляет исключения из <code>close()</code> как suppressed к основному исключению из <code>try</code>, если <code>close()</code> тоже бросил исключение. Это решает проблему потери исключений из <code>finally</code>.</p>
 <h3 id="25-catch-try">25. Можно ли несколько catch блоков для одного try</h3>
