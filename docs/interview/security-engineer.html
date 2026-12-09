@@ -1,0 +1,2218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security Engineer (Middle)</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
+.mermaid .error{color:#d03050}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+pre code.hljs{background:transparent;padding:0}
+.hljs{color:var(--fg);background:transparent}
+.hljs-keyword{color:#cf222e;font-weight:600}
+.hljs-type,.hljs-literal{color:#0550ae}
+.hljs-string{color:#0a3069}
+.hljs-number{color:#0550ae}
+.hljs-comment{color:#6e7781;font-style:italic}
+.hljs-function{color:#8250df}
+.hljs-title,.hljs-name{color:#8250df}
+.hljs-built_in,.hljs-builtin-name{color:#953800}
+.hljs-attr,.hljs-attribute{color:#0550ae}
+.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
+.hljs-meta{color:#cf222e}
+.hljs-regexp{color:#116329}
+.hljs-params{color:#24292f}
+.hljs-tag{color:#116329}
+.hljs-selector-class,.hljs-selector-id{color:#953800}
+.hljs-doctag{color:#cf222e}
+.hljs-quote{color:#57606a}
+.hljs-variable,.hljs-template-variable{color:#953800}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Security Engineer (Middle)</h1>
+<p class="sub">Подготовка к собеседованию с нуля до уверенного Middle+. 60 вопросов, 7 блоков. Каждый вопрос: определение → механизм → код → Follow-up / trade-off.</p>
+</header>
+<main>
+
+<h2 id="b1">Блок 1: Основы и криптография</h2>
+
+<h3 id="q1">1. CIA-триада и как она нарушается в веб-приложении</h3>
+<p><strong>CIA-триада</strong> — три базовых принципа информационной безопасности:</p>
+<ul>
+<li><strong>Confidentiality</strong> — данные доступны только авторизованным</li>
+<li><strong>Integrity</strong> — данные не изменены несанкционированно</li>
+<li><strong>Availability</strong> — сервисы работают когда нужны</li>
+</ul>
+<table>
+<thead><tr><th>Принцип</th><th>Нарушение</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td>Confidentiality</td><td>SQL-инъекция</td><td><code>' OR 1=1 --</code> вытаскивает все пароли</td></tr>
+<tr><td>Integrity</td><td>XSS + CSRF</td><td>Скрипт меняет баланс через сессию жертвы</td></tr>
+<tr><td>Availability</td><td>DDoS</td><td>1M req/s → сервер не отвечает</td></tr>
+</tbody>
+</table>
+<p><strong>Практика:</strong> при инциденте первым делом классифицируешь какой принцип нарушен — это определяет приоритет. Утечка (confidentiality) → изоляция + расследование. DDoS (availability) → mitigation на сети.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как нарушение одного принципа ведёт к другим? (SQLi → утечка → компрометация инфраструктуры → DDoS)</li>
+<li>Что важнее в banking: confidentiality или availability? (Оба, но downtime = убытки в $/мин, утечка = репутация + регулятор)</li>
+</ul>
+
+<h3 id="q2">2. OWASP Top 10 (2021) — каждый пункт с атакой и защитой</h3>
+<p><strong>OWASP Top 10</strong> — категории главных угроз веб-приложений. Обновляется каждые ~3 года.</p>
+<ol>
+<li><strong>A01: Broken Access Control</strong> — доступ к чужим данным. Атака: <code>GET /api/orders/42</code> → чужой заказ. Защита: проверка ownership (IDOR).</li>
+<li><strong>A02: Cryptographic Failures</strong> — слабое/отсутствующее шифрование. Атака: MD5 для паролей, plaintext. Защита: TLS 1.2+, Argon2.</li>
+<li><strong>A03: Injection</strong> — внедрение кода. Атака: SQLi, XSS, command injection. Защита: parameterized queries, экранирование.</li>
+<li><strong>A04: Insecure Design</strong> — небезопасная архитектура. Атака: массовая выгрузка без лимита. Защита: threat modeling, rate limiting.</li>
+<li><strong>A05: Security Misconfiguration</strong> — неправильные настройки. Атака: debug mode, default credentials. Защита: hardening checklist.</li>
+<li><strong>A06: Vulnerable Components</strong> — уязвимые зависимости. Атака: Log4j RCE (CVE-2021-44228). Защита: SCA, timely updates.</li>
+<li><strong>A07: Auth Failures</strong> — слабая аутентификация. Атака: brute force, нет MFA. Защита: rate limiting, MFA.</li>
+<li><strong>A08: Integrity Failures</strong> — нарушение целостности. Атака: подмена библиотеки в supply chain. Защита: подписи, checksums.</li>
+<li><strong>A09: Logging/Monitoring Failures</strong> — нет логов. Атака: недели без обнаружения. Защита: SIEM, anomaly detection.</li>
+<li><strong>A10: SSRF</strong> — подделка серверных запросов. Атака: <code>?url=http://169.254.169.254</code>. Защита: allowlist, блок internal IPs.</li>
+</ol>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Какой пункт наиболее частый в реальных инцидентах? (A01 — IDOR/BOLA)</li>
+<li>Как OWASP Top 10 маппится на ISO 27001 controls?</li>
+</ul>
+
+<h3 id="q3">3. SQL-инъекция: механизм, виды, защита, ограничения prepared statements</h3>
+<p><strong>SQL-инъекция</strong> — внедрение SQL-кода через входные данные. Приложение конкатенирует input в запрос без параметризации.</p>
+<pre><code class="language-java">
+// ❌ Уязвимо
+String sql = "SELECT * FROM users WHERE name = '" + userName + "'";
+// userName = "'; DROP TABLE users; --" → catastrophe
+</code></pre>
+<p><strong>Виды:</strong></p>
+<ul>
+<li><strong>In-band</strong> — данные сразу в ответе</li>
+<li><strong>Blind</strong> — нет прямого вывода; boolean-based (<code>AND 1=1</code>) или time-based (<code>AND SLEEP(5)</code>)</li>
+<li><strong>Out-of-band</strong> — данные через DNS/HTTP</li>
+</ul>
+<p><strong>Защита:</strong></p>
+<pre><code class="language-java">
+// ✅ Parameterized query
+String sql = "SELECT * FROM users WHERE name = ?";
+List&lt;User&gt; users = jdbcTemplate.query(sql, mapper, userName);
+</code></pre>
+<p><strong>Важное уточнение (Middle):</strong> prepared statements защищают <strong>параметры</strong>, но <strong>не защищают динамические идентификаторы</strong> — имена таблиц, колонок, <code>ORDER BY</code>. Если нужно подставить имя колонки — используй <strong>allowlist</strong>:</p>
+<pre><code class="language-java">
+// ❌ ORDER BY через parameter → не работает
+String sql = "SELECT * FROM users ORDER BY ?";
+jdbcTemplate.query(sql, mapper, sortColumn); // SQLException
+
+// ✅ Allowlist для ORDER BY
+Set&lt;String&gt; ALLOWED_SORTS = Set.of("name", "created_at", "email");
+if (!ALLOWED_SORTS.contains(sortColumn)) {
+    throw new IllegalArgumentException("Invalid sort column");
+}
+String sql = "SELECT * FROM users ORDER BY " + sortColumn; // безопасная конкатенация
+</code></pre>
+<p><strong>Слои защиты:</strong></p>
+<ul>
+<li>Parameterized queries (основной слой)</li>
+<li>ORM (Hibernate, Spring Data) — параметризует автоматически</li>
+<li>Input validation — whitelist формата</li>
+<li>Least privilege — DB-пользователь не имеет DROP/ALTER</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как защитить от SQLi если используем raw SQL с динамическими table names?</li>
+<li>Что такое second-order SQLi и почему prepared statements не помогают?</li>
+<li>Как работает blind time-based SQLi на практике?</li>
+</ul>
+
+<h3 id="q4">4. XSS: типы, атака, защита (CSP, SameSite, HttpOnly)</h3>
+<p><strong>XSS</strong> — внедрение JavaScript в веб-страницу. Скрипт выполняется в браузере жертвы с её сессией.</p>
+<table>
+<thead><tr><th>Тип</th><th>Механизм</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td><strong>Reflected</strong></td><td>Скрипт в URL, отражается</td><td><code>?q=&lt;script&gt;steal()&lt;/script&gt;</code></td></tr>
+<tr><td><strong>Stored</strong></td><td>В БД, каждый видит</td><td>Комментарий с <code>&lt;script&gt;alert(1)&lt;/script&gt;</code></td></tr>
+<tr><td><strong>DOM-based</strong></td><td>Client-side JS (innerHTML, eval)</td><td><code>el.innerHTML = location.hash</code></td></tr>
+</tbody>
+</table>
+<p><strong>Защита (по слоям):</strong></p>
+<ul>
+<li><strong>HTML-экранирование вывода</strong> — основной слой: <code>&lt;</code> → <code>&amp;lt;</code></li>
+<li><strong>CSP (Content-Security-Policy)</strong> — запрет inline-скриптов: <code>script-src 'self'</code></li>
+<li><strong>HttpOnly cookie</strong> — JS не может прочитать cookie (частичная защита от кражи сессии)</li>
+<li><strong>SameSite cookie</strong> — cookie не передаётся на cross-site запросы (помогает против <strong>CSRF</strong>, не против XSS напрямую)</li>
+</ul>
+<pre><code class="language-http">
+// ✅ CSP
+Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'
+Set-Cookie: session=abc; HttpOnly; Secure; SameSite=Strict
+</code></pre>
+<p><strong>Уточнение (Middle):</strong> SameSite защищает от CSRF, не от XSS. От XSS защищают: экранирование + CSP. HttpOnly — от кражи cookie через XSS, но не от действий в сессии (скрипт всё равно может делать fetch() с текущей сессией).</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как работает CSP и какие директивы критичны? (script-src, object-src, frame-ancestors)</li>
+<li>DOM-based XSS: почему его сложнее найти и защитить?</li>
+<li>Что случится если CSP нет и XSS-скрипт загрузил external JS?</li>
+</ul>
+
+<h3 id="q5">5. CSRF: механизм, защита (токены, SameSite, Origin check)</h3>
+<p><strong>CSRF</strong> — принуждение авторизованного пользователя выполнить запрос без его ведома. Атакующий <strong>изменяет состояние</strong>, не читает данные.</p>
+<pre><code class="language-html">
+&lt;!-- ❌ Атакующая страница (evil.com) --&gt;
+&lt;img src="https://bank.com/transfer?to=attacker&amp;amount=1000" /&gt;
+&lt;!-- Браузер шлёт cookie bank.com автоматически --&gt;
+</code></pre>
+<p><strong>Уточнение (Middle):</strong> CSRF не зависит от HTTP-метода. POST через форму тоже может быть CSRF без защиты. Критично: <strong>запрос изменяет состояние</strong> И <strong>отсутствует защита</strong> (токен, SameSite, Origin check).</p>
+<p><strong>Защита (слои):</strong></p>
+<ul>
+<li><strong>CSRF-токен</strong> — уникальный в каждой сессии/форме, сервер проверяет</li>
+<li><strong>SameSite=Strict/Lax</strong> — cookie не шлётся на cross-site (Lax: только top-level GET)</li>
+<li><strong>Double-submit cookie</strong> — токен в cookie + в форме, сервер сравнивает</li>
+<li><strong>Origin/Referer check</strong> — сервер проверяет header</li>
+</ul>
+<pre><code class="language-html">
+&lt;!-- ✅ Форма с CSRF-токеном --&gt;
+&lt;form action="/transfer" method="POST"&gt;
+  &lt;input type="hidden" name="_csrf" value="a3f8b2c9-..."&gt;
+  &lt;input name="to" value="friend"&gt;
+  &lt;button&gt;Перевести&lt;/button&gt;
+&lt;/form&gt;
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему SameSite=Lax не защищает полностью? (top-level GET всё равно проходит)</li>
+<li>Как работает double-submit и почему атакующий не может подделать cookie?</li>
+<li>State-changing GET vs POST: что хуже и почему?</li>
+</ul>
+
+<h3 id="q6">6. Аутентификация vs Авторизация: порядок в запросе</h3>
+<p><strong>Аутентификация</strong> — кто ты? (проверка личности). <strong>Авторизация</strong> — что тебе можно? (проверка прав).</p>
+<p><strong>Аналогия:</strong> паспорт в аэропорту (AuthN) vs пропуска в зоны (AuthZ).</p>
+<table>
+<thead><tr><th>Аспект</th><th>Аутентификация</th><th>Авторизация</th></tr></thead>
+<tbody>
+<tr><td>Вопрос</td><td>Кто ты?</td><td>Что можно?</td></tr>
+<tr><td>Методы</td><td>Пароль, MFA, OAuth2+OIDC, JWT</td><td>RBAC, ABAC, ACL</td></tr>
+<tr><td>Когда</td><td>Перед сессией</td><td>Каждый запрос</td></tr>
+<tr><td>Пример</td><td>Login + 2FA</td><td><code>@PreAuthorize("hasRole('ADMIN')")</code></td></tr>
+</tbody>
+</table>
+<p><strong>Порядок в HTTP-запросе:</strong></p>
+<pre><code class="language-bash">
+1. TLS handshake → шифрование канала
+2. AuthN → проверка JWT/сесии (кто ты)
+3. AuthZ → проверка прав (что можно)
+4. Обработка → бизнес-логика
+5. Ответ
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Можно ли авторизовать без аутентификации? (публичный API — да, но права минимальные)</li>
+<li>RBAC vs ABAC для микросервисов: что выбрать и почему?</li>
+</ul>
+
+<h3 id="q7">7. OAuth2 и OpenID Connect: flows, PKCE, где что использовать</h3>
+<p><strong>OAuth2</strong> — протокол <strong>авторизации/делегирования доступа</strong> (не аутентификации!). Позволяет приложению A получить access token к ресурсам пользователя в приложении B без передачи пароля.</p>
+<p><strong>OpenID Connect (OIDC)</strong> — слой <strong>аутентификации</strong> поверх OAuth2. Добавляет ID token (JWT с claims пользователя).</p>
+<table>
+<thead><tr><th>Flow</th><th>Тип клиента</th><th>Когда</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td><strong>Auth Code + PKCE</strong></td><td>Публичный (SPA, mobile)</td><td>Web/mobile login</td><td>GitHub login в SPA</td></tr>
+<tr><td><strong>Client Credentials</strong></td><td>Конфиденциальный (сервис)</td><td>API-to-API</td><td>Backend → third-party API</td></tr>
+<tr><td><strong>Device Code</strong></td><td>Публичный (TV, IoT)</td><td>Без браузера</td><td>Netflix на TV</td></tr>
+</tbody>
+</table>
+<p><strong>Authorization Code + PKCE (основной flow):</strong></p>
+<pre class="mermaid">sequenceDiagram
+    participant C as Client (SPA)
+    participant A as Auth Server (OIDC)
+    participant R as Resource Server
+    Note over C,A: 1. Auth + AuthZ
+    C->>A: GET /authorize?client_id=app&response_type=code&code_challenge=...&code_challenge_method=S256&scope=openid profile
+    A-->>C: 302 /callback?code=abc123
+    Note over C,A: 2. Token exchange
+    C->>A: POST /token code=abc123&code_verifier=...
+    A-->>C: access_token + id_token (JWT) + refresh_token
+    Note over C,R: 3. API call
+    C->>R: GET /api/data Authorization: Bearer access_token
+    R-->>C: 200
+</pre>
+<p><strong>PKCE:</strong> защита от interception authorization code. Клиент генерирует <code>code_verifier</code> (43–128 chars random), шлёт <code>code_challenge = BASE64URL(SHA256(verifier))</code>. При token exchange сервер проверяет соответствие. Без PKCE: перехватили code → подменили token.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему Implicit flow устарел? (access token в URL → утечка через Referer, history)</li>
+<li>Refresh token rotation: зачем, как работает, что при replay?</li>
+<li>Перехватили authorization code без PKCE — что происходит?</li>
+</ul>
+
+<h3 id="q8">8. JWT: структура, подписи, валидация, типовые ошибки</h3>
+<p><strong>JWT</strong> — компактный токен: <code>header.payload.signature</code>. Stateless: сервер не хранит сессии.</p>
+<pre><code class="language-json">
+// Header
+{"alg":"RS256","typ":"JWT","kid":"key-1"}
+// Payload
+{"sub":"user123","role":"ADMIN","exp":1735689600,"iat":1735603200,"aud":"api.example.com","iss":"auth.example.com"}
+</code></pre>
+<p><strong>Типы подписи:</strong></p>
+<table>
+<thead><tr><th>Алгоритм</th><th>Тип</th><th>Когда</th><th>Ключ</th></tr></thead>
+<tbody>
+<tr><td>HS256</td><td>Symmetric (HMAC)</td><td>Одна сторона</td><td>Shared secret</td></tr>
+<tr><td>RS256</td><td>Asymmetric (RSA)</td><td>Многие стороны</td><td>Приватный + публичный</td></tr>
+<tr><td>ES256</td><td>Asymmetric (ECDSA)</td><td>Быстрее RSA</td><td>Приватный + публичный</td></tr>
+</tbody>
+</table>
+<p><strong>Типовые ошибки (Middle):</strong></p>
+<pre><code class="language-java">
+// ❌ 1. alg=none — атакующий подменяет header
+// {"alg":"none"} → подпись не проверяется → токен принят
+// Защита: библиотека должна ЯВНО запрещать "none" и фиксировать допустимые алгоритмы
+
+// ❌ 2. Не проверяется aud/iss
+// Токен от auth.example.com принят сервисом из другой доменной зоны
+
+// ❌ 3. HS256 в SPA — secret в JS → украден
+// ✅ RS256: сервер подписывает приватным, клиенты проверяют публичным (JWKS)
+
+// ✅ Правильная валидация
+JwtParser.parse(token)
+    .withPublicKey(publicKey)        // проверяем подпись
+    .requireAudience("api.example.com") // aud
+    .requireIssuer("auth.example.com")  // iss
+    .build()
+    .verify();                       // exp, nbf
+</code></pre>
+<p><strong>Ротация ключей:</strong> <code>kid</code> в header → какой ключ. Сервер хранит несколько публичных (JWKS endpoint <code>/.well-known/jwks.json</code>). Клиент выбирает по kid.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>JWT stateless — как "отозвать" токен? (deny list, короткая exp, refresh token rotation)</li>
+<li>Что будет если библиотека не фиксирует алгоримы? (key confusion: HS256 ключом RS256)</li>
+<li>Размер JWT: что допустимо? (&lt; 2KB, иначе header bloat)</li>
+</ul>
+
+<h3 id="q9">9. TLS handshake, PKI, сертификаты, revocation</h3>
+<p><strong>TLS (Transport Layer Security)</strong> — шифрование канала. Версия 1.3 — 1-RTT, убрал слабые алгоритмы.</p>
+<p><strong>TLS 1.3 handshake (1-RTT):</strong></p>
+<ol>
+<li><strong>Client Hello</strong> — client шлёт: list cipher suites, <code>key_share</code> (ECDHE public key), supported groups</li>
+<li><strong>Server Hello</strong> — server выбирает: cipher suite, свой <code>key_share</code>, сертификат (или cert chain)</li>
+<li><strong>Key derivation</strong> — оба вычисляют shared secret (ECDHE), затем session keys (HKDF)</li>
+<li><strong>Finished</strong> — оба шлют <code>Finished</code> (MAC), подтверждают handshake</li>
+</ol>
+<p><strong>PKI (Public Key Infrastructure):</strong></p>
+<ul>
+<li><strong>CA (Certificate Authority)</strong> — выдаёт сертификаты (Let's Encrypt, DigiCert, internal CA)</li>
+<li><strong>Цепочка доверия</strong>: leaf cert → intermediate CA → root CA (root в trust store браузера)</li>
+<li><strong>OCSP</strong> — Online Certificate Status Protocol: real-time проверка revocation (запрос к CA)</li>
+<li><strong>CRL</strong> — Certificate Revocation List: файл с отозванными сертификатами (less real-time)</li>
+<li><strong>OCSP Stapling</strong> — server кэширует OCSP ответ и шлёт клиенту (быстрее, privacy)</li>
+</ul>
+<pre><code class="language-bash">
+# Проверка TLS
+openssl s_client -connect example.com:443 -showcerts
+# Видим: leaf cert, intermediate, root, cipher suite, protocol version
+
+# Проверка OCSP
+openssl ocsp -issuer ca.pem -cert leaf.pem -responder http://ocsp.example.com
+</code></pre>
+<p><strong>Типовые проблемы:</strong></p>
+<ul>
+<li>Неполная цепочка (нет intermediate) → браузер не доверяет</li>
+<li>Истёкший сертификат → handshake fail</li>
+<li>Hostname mismatch (SAN не совпадает) → warning</li>
+<li>Self-signed → требует manual trust</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему TLS 1.3 быстрее 1.2? (1-RTT vs 2-RTT, removal of RSA key exchange)</li>
+<li>Что случится если intermediate CA отозвали? (leaf cert становится недоверенным)</li>
+<li>Zero Trust + mTLS: как работает mutual auth в TLS?</li>
+</ul>
+
+<h3 id="q10">10. Password hashing: bcrypt vs Argon2, KDF, cost factor</h3>
+<p><strong>Хеширование паролей</strong> — односторонняя функция + соль. Цель: сделать brute force медленным.</p>
+<table>
+<thead><tr><th>Алгоритм</th><th>Тип</th><th>Параметры</th><th>Когда</th></tr></thead>
+<tbody>
+<tr><td><strong>MD5/SHA-256</strong></td><td>Fast hash</td><td>—</td><td>❌ НЕ для паролей (быстрый = перебор)</td></tr>
+<tr><td><strong>bcrypt</strong></td><td>KDF (memory-hard)</td><td>cost factor (10–14)</td><td>Стандарт, 10+ лет</td></tr>
+<tr><td><strong>scrypt</strong></td><td>KDF (memory-hard)</td><td>N, r, p</td><td>Альтернатива bcrypt</td></tr>
+<tr><td><strong>Argon2</strong></td><td>KDF (memory-hard, winner PHC 2015)</td><td>memory, iterations, parallelism</td><td>Рекомендуемый (2020+)</td></tr>
+</tbody>
+</table>
+<p><strong>Argon2id (рекомендуемый):</strong></p>
+<pre><code class="language-java">
+// ✅ Argon2id
+Argon2PasswordEncoder encoder = new Argon2PasswordEncoder(
+    64 * 1024,  // memory: 64MiB
+    3,          // iterations
+    4,          // parallelism
+    32         // salt length
+);
+String hash = encoder.encode("password123");
+// $argon2id$v=19$m=65536,t=3,p=4$salt$hash
+boolean matches = encoder.matches("password123", hash);
+</code></pre>
+<p><strong>Соль:</strong> случайная строка (16–32 bytes), хранится вместе с хешем. Обеспечивает: одинаковые пароли → разные хеши. Без соли — радужные таблицы.</p>
+<p><strong>Rehash on login (Middle):</strong></p>
+<ul>
+<li>При успешном логине: если cost factor устарел (напр., bcrypt cost=10, а сейчас 12) → перехэшировать</li>
+<li>Позволяет постепенно повышать безопасность без принудительной смены паролей</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему fast hash (SHA-256) не подходит для паролей? (GPU перебирает 100M/s)</li>
+<li>Argon2id vs Argon2i: в чём разница и почему id?</li>
+<li>Как настроить rehash on login в Spring Security?</li>
+</ul>
+
+<h3 id="q11">11. KMS, HSM, key rotation, secrets management</h3>
+<p><strong>KMS (Key Management Service)</strong> — сервис управления криптографическими ключами.</p>
+<p><strong>HSM (Hardware Security Module)</strong> — аппаратное устройство для генерации/хранения/использования ключей. Ключи никогда не покидают HSM.</p>
+<p><strong>Key rotation:</strong> периодическая замена ключей. Зачем: ограничивает окно компрометации, compliance.</p>
+<pre><code class="language-bash">
+# AWS KMS: rotation
+aws kms rotate-key --key-id alias/my-app-key
+# Ключ меняется, старые версии остаются для расшифровки
+
+# Vault: dynamic secrets
+vault write database/creds/app ttl=1h
+# Возвращает временный DB-credential, истекает через 1ч
+</code></pre>
+<p><strong>Secrets management (Vault):</strong></p>
+<ul>
+<li><strong>Dynamic credentials</strong> — временные DB/API-креды, истекают</li>
+<li><strong>Encryption as a Service</strong> — шифрование/расшифрование через API</li>
+<li><strong>Lease system</strong> — TTL на секреты</li>
+<li><strong>Audit logging</strong> — кто, когда, какой секрет получил</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Ключ в env var vs Vault: trade-off?</li>
+<li>Как настроить Vault для Kubernetes (CSI driver)?</li>
+<li>Что случится если KMS key скомпрометирован?</li>
+</ul>
+
+<h2 id="b2">Блок 2: API и веб-безопасность</h2>
+
+<h3 id="q12">12. OWASP API Top 10, BOLA/IDOR в деталях</h3>
+<p><strong>OWASP API Top 10 (2023)</strong> — отдельный список для API (не web). Главное отличие: API-безопасность — не только "инъекции", а <strong>логика доступа</strong>.</p>
+<ol>
+<li><strong>API1:2023 — BOLA (Broken Object Level Authorization)</strong> — IDOR: доступ к чужим объектам по ID</li>
+<li><strong>API2:2023 — Broken Authentication</strong> — weak auth, no MFA, credential stuffing</li>
+<li><strong>API3:2023 — Broken Object Property Level Authorization</strong> — mass assignment / excessive data exposure</li>
+<li><strong>API4:2023 — Unrestricted Resource Consumption</strong> — no rate limiting, resource exhaustion</li>
+<li><strong>API5:2023 — BFLA (Broken Function Level Authorization)</strong> — доступ к функциям с низшими привилегиями</li>
+<li><strong>API6:2023 — Unrestricted Access to Sensitive Business Flows</strong> — workflow bypass, replay attacks</li>
+<li><strong>API7:2023 — SSRF (Server Side Request Forgery)</strong> — сервер делает запрос по указке атакующего</li>
+<li><strong>API8:2023 — Security Misconfiguration</strong> — verbose errors, default creds, missing headers</li>
+<li><strong>API9:2023 — Improper Inventory Management</strong> — undocumented/deprecated endpoints, debug APIs</li>
+<li><strong>API10:2023 — Unsafe Consumption of APIs</strong> — trust in third-party APIs, weak input validation</li>
+</ol>
+<p><strong>Приоритизация (Middle+):</strong> для конкретного API начни с BOLA (API1) и BFLA (API5) — это логика доступа, SAST её не видит. Затем SSRF (API7) если есть outbound requests. Unrestricted Resource Consumption (API4) — если нет rate limiting.</p>
+<p><strong>BOLA/IDOR (самый частый):</strong></p>
+<pre><code class="language-java">
+// ❌ BOLA: не проверяется ownership
+@GetMapping("/api/orders/{id}")
+public Order getOrder(@PathVariable Long id) {
+    return orderRepo.findById(id).orElseThrow();
+    // Любой пользователь может получить любой заказ: /orders/1, /orders/2, ...
+}
+
+// ✅ Проверка ownership
+@GetMapping("/api/orders/{id}")
+public Order getOrder(@PathVariable Long id, @AuthenticationPrincipal User user) {
+    Order order = orderRepo.findById(id).orElseThrow();
+    if (!order.getUserId().equals(user.getId())) {
+        throw new AccessDeniedException("Not your order");
+    }
+    return order;
+}
+</code></pre>
+<p><strong>Mass assignment:</strong></p>
+<pre><code class="language-json">
+// ❌ Клиент может передать "role": "ADMIN" в register
+{"name":"Иван","email":"i@mail.com","role":"ADMIN"}
+// ✅ Whitelist полей
+@JacksonAnnotationIntrospector // только @JsonProperty
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как автоматизировать поиск BOLA? (DAST с двумя аккаунтами, сравнение ответов)</li>
+<li>GraphQL: как защитить от mass assignment и injection?</li>
+</ul>
+
+<h3 id="q13">13. Rate limiting, quotas, API gateway security</h3>
+<p><strong>Rate limiting</strong> — ограничение запросов на единицу времени. Защита от brute force, DDoS, resource exhaustion.</p>
+<p><strong>Алгоритмы:</strong></p>
+<table>
+<thead><tr><th>Алгоритм</th><th>Как работает</th><th>Плюс/Минус</th></tr></thead>
+<tbody>
+<tr><td><strong>Fixed window</strong></td><td>Счётчик на минуту, сброс в 00:00</td><td>Просто, но burst на границе окна</td></tr>
+<tr><td><strong>Sliding window</strong></td><td>Скользящее окно (последние 60 сек)</td><td>Гладко, но сложнее</td></tr>
+<tr><td><strong>Token bucket</strong></td><td>Корзина токенов, пополняется со скоростью R</td><td>Баланс burst + rate</td></tr>
+<tr><td><strong>Leaky bucket</strong></td><td>Очередь, обработка со скоростью R</td><td>Гладкий выход, но задержка</td></tr>
+</tbody>
+</table>
+<pre><code class="language-java">
+// ✅ Spring Rate Limiting (Bucket4j)
+@RateLimiter(key = "#user.id", limit = "10/1m")
+@PostMapping("/api/login")
+public LoginResponse login(@RequestBody LoginRequest req) { ... }
+</code></pre>
+<p><strong>API Gateway security:</strong></p>
+<ul>
+<li><strong>AuthN/AuthZ</strong> — проверка JWT на gateway (не в каждом сервисе)</li>
+<li><strong>Rate limiting</strong> — per-client, per-endpoint</li>
+<li><strong>Throttling</strong> — ограничение по tenant</li>
+<li><strong>Request validation</strong> — schema validation на gateway</li>
+<li><strong>mTLS</strong> — сервис-то-сервис (K8s service mesh)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Rate limit на IP vs на user: что лучше и почему?</li>
+<li>Quota billing: как реализовать fair use в SaaS?</li>
+</ul>
+
+<h3 id="q14">14. SSRF: механизм, обход защиты, защита</h3>
+<p><strong>SSRF</strong> — атакующий заставляет сервер сделать запрос. Сервер доверяет себе, internal IPs не заблокированы.</p>
+<pre><code class="language-java">
+// ❌ Уязвимо
+@GetMapping("/fetch")
+public String fetch(@RequestParam String url) {
+    return httpClient.get(url).body();
+    // url = "http://169.254.169.254/latest/meta-data/" → AWS credentials!
+}
+</code></pre>
+<p><strong>Цели:</strong></p>
+<ul>
+<li>Cloud metadata (AWS: 169.254.169.254, GCP: metadata.google.internal)</li>
+<li>Internal services (Redis 6379, DB 5432, admin panel)</li>
+<li>Network scanning (port detection через timing)</li>
+</ul>
+<p><strong>Защита:</strong></p>
+<pre><code class="language-java">
+// ✅ Allowlist + IP check
+private static final Set&lt;String&gt; ALLOWED_HOSTS = Set.of("api.example.com", "cdn.example.com");
+
+public String fetch(String url) throws Exception {
+    URI uri = URI.create(url);
+    if (!ALLOWED_HOSTS.contains(uri.getHost())) throw new SecurityException("Host not allowed");
+    
+    InetAddress addr = InetAddress.getByName(uri.getHost());
+    if (addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress()) {
+        throw new SecurityException("Internal IP not allowed");
+    }
+    return httpClient.get(uri).body();
+}
+</code></pre>
+<p><strong>Обходы (Middle):</strong></p>
+<ul>
+<li><strong>DNS rebinding</strong> — первый lookup разрешает в public IP, второй в 127.0.0.1</li>
+<li><strong>Decimal IP</strong> — <code>http://2130706433</code> = 127.0.0.1</li>
+<li><strong>IPv6</strong> — <code>http://[::1]</code></li>
+<li><strong>Redirect</strong> — server делает 302 на internal IP</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как защититься от DNS rebinding? (resolve и использовать IP, не hostname)</li>
+<li>Почему allowlist лучше blocklist?</li>
+</ul>
+
+<h3 id="q15">15. CORS: браузерное ограничение, не авторизация</h3>
+<p><strong>CORS</strong> — механизм, позволяющий <strong>браузеру</strong> делать cross-origin запросы. Это <strong>не серверная авторизация</strong> — без CORS-headers браузер блокирует <code>fetch()</code>, но curl/Postman работают.</p>
+<p><strong>Basic vs Preflight:</strong></p>
+<ul>
+<li><strong>Simple</strong> — GET, POST (без custom headers) → прямой запрос</li>
+<li><strong>Preflight</strong> — PUT, DELETE, custom headers → OPTIONS сначала</li>
+</ul>
+<pre><code class="language-http">
+// Preflight
+OPTIONS /api/data HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: Authorization
+
+// Ответ
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: POST
+Access-Control-Allow-Headers: Authorization
+Access-Control-Max-Age: 86400
+</code></pre>
+<p><strong>❌ vs ✅:</strong></p>
+<pre><code class="language-java">
+// ❌ origins="*" + credentials = несовместимо, опасно
+@CrossOrigin(origins = "*", allowCredentials = "true")
+
+// ✅ Только свои домены
+@CrossOrigin(origins = "https://app.example.com")
+
+// ✅ Для credentials: точный origin, не wildcard
+@CrossOrigin(origins = "https://app.example.com", allowCredentials = "true")
+</code></pre>
+<p><strong>Уточнение (Middle):</strong> CORS защищает от <strong>браузерного</strong> cross-origin доступа. Не защищает от: curl, Postman, server-side attacks. Если endpoint публичный — CORS не нужна как защита. CORS — convenience для SPA, не security boundary.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему <code>Access-Control-Allow-Origin: *</code> не работает с credentials?</li>
+<li>Что если Origin header подделан? (сервер должен проверять, не просто отражать)</li>
+</ul>
+
+<h3 id="q16">16. File upload security: magic bytes, AV, storage</h3>
+<p><strong>File upload</strong> — уязвимый endpoint. Атакующий загружает вредоносный файл.</p>
+<p><strong>Проверки (по слоям):</strong></p>
+<ul>
+<li><strong>Magic bytes</strong> — проверяешь первые N байт (не Content-Type! он от клиента)</li>
+<li><strong>Size limit</strong> — 10MB max</li>
+<li><strong>Filename</strong> — UUID, не original (path traversal)</li>
+<li><strong>Storage</strong> — вне webroot, S3 bucket с ACL</li>
+<li><strong>AV scan</strong> — ClamAV / cloud AV перед сохранением</li>
+<li><strong>Image re-encoding</strong> — декодируешь и кодируешь заново (убирает embedded scripts)</li>
+</ul>
+<pre><code class="language-java">
+// ✅ Безопасный upload
+@PostMapping("/upload")
+public String upload(@RequestParam("file") MultipartFile file) throws Exception {
+    if (file.getSize() > 10_485_760) throw new RuntimeException("Too large");
+    
+    // Magic bytes для PNG
+    byte[] header = new byte[8];
+    file.getInputStream().read(header);
+    if (!Arrays.equals(header, new byte[]{(byte)0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A})) {
+        throw new SecurityException("Not a valid PNG");
+    }
+    
+    // AV scan
+    if (!avScanner.isClean(file.getInputStream())) throw new SecurityException("Malicious file");
+    
+    String safeName = UUID.randomUUID() + ".png";
+    s3.putObject("uploads", safeName, file.getInputStream());
+    return "https://cdn.example.com/" + safeName;
+}
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Что такое polyglot file и как он обходит MIME check?</li>
+<li>Почему image re-encoding критично?</li>
+</ul>
+
+<h3 id="q17">17. Security headers: HSTS, CSP, X-Frame-Options — trade-off</h3>
+<p><strong>Security headers</strong> — HTTP-заголовки, которые направляют браузер. Не заменяют server-side защиту, но закрывают класс атак на клиенте.</p>
+<table>
+<thead><tr><th>Header</th><th>Что делает</th><th>Trade-off (Middle+)</th></tr></thead>
+<tbody>
+<tr><td><strong>HSTS</strong></td><td>Принудительный HTTPS</td><td><code>includeSubDomains</code> + <code>preload</code>: если один поддомен не поддерживает HTTPS — он сломан. Выкатка preload: сначала <code>max-age=31536000</code> для всех поддоменов, только потом submit в preload list. Без preload HSTS не работает до первого визита.</td></tr>
+<tr><td><strong>CSP</strong></td><td>Запрет inline/external scripts</td><td><code>script-src 'self'</code> ломает legacy-фронтенд (inline-скрипты). Переход: <code>'self' 'nonce-...'</code> → <code>'self' 'hash-...'</code> → <code>'self'</code>. <code>unsafe-inline</code> часто остаётся — от него уходишь nonce-подходом: сервер генерирует nonce, вставляет в HTML, CSP разрешает только скрипты с этим nonce.</td></tr>
+<tr><td><strong>X-Frame-Options / frame-ancestors</strong></td><td>Запрет встраивания в iframe (clickjacking)</td><td><code>frame-ancestors</code> в CSP приоритетнее XFO: XFO = DENY/SAMEORIGIN только, CSP = список доменов. Clickjacking через <code>&lt;iframe srcdoc&gt;</code>: XFO не защищает (srcdoc — inline content, не cross-origin). CSP <code>frame-ancestors 'none'</code> блокирует.</td></tr>
+<tr><td><strong>Referrer-Policy</strong></td><td>Что шлём в Referer</td><td><code>no-referrer</code> vs <code>strict-origin-when-cross-origin</code> (default Chrome). Для API с sensitive data — <code>no-referrer</code>.</td></tr>
+<tr><td><strong>Permissions-Policy</strong></td><td>Запрет camera/microphone/geolocation</td><td>Полезно для SPA, которые не используют эти API. <code>camera=(), microphone=(), geolocation=()</code></td></tr>
+</tbody>
+</table>
+<pre><code class="language-http">
+// ✅ Полный набор
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-abc123'; frame-ancestors 'none'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как внедрить CSP в legacy-приложение без слома? (report-only mode: <code>Content-Security-Policy-Report-Only</code> — собираешь violations 2-4 недели, затем переходишь на enforce)</li>
+<li>Почему <code>unsafe-inline</code> часто остаётся и как от него уйти? (nonce/hash, миграция inline → external JS)</li>
+<li>Clickjacking через <code>&lt;iframe srcdoc&gt;</code>: работает ли XFO? (Нет — srcdoc inline, не cross-origin. Нужен CSP frame-ancestors 'none')</li>
+</ul>
+
+<h3 id="q18">18. XXE, Insecure deserialization, HTTP smuggling, Open redirect, Business logic</h3>
+<p><strong>Классы атак, которые гарантированно спрашивают на Middle+:</strong></p>
+
+<p><strong>XXE (XML External Entity):</strong></p>
+<pre><code class="language-xml">
+&lt;!-- ❌ Уязвимый XML-парсер --&gt;
+&lt;note&gt;
+  &lt;to&gt;John&lt;/to&gt;
+  &lt;body&gt;&lt;![CDATA[
+    &lt;!DOCTYPE note [ &lt;!ENTITY xxe SYSTEM "file:///etc/passwd"&gt; ]&gt;
+    &amp;xxe;
+  ]]&gt;&lt;/body&gt;
+&lt;/note&gt;
+</code></pre>
+<p><strong>Почему <code>disallow-doctype-decl</code> обязателен:</strong> XXE может читать локальные файлы (<code>/etc/passwd</code>), делать SSRF (<code>SYSTEM "http://internal/..."</code>), DDoS (billion laughs). Защита: <code>factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)</code> — запрещает DOCTYPE вообще.</p>
+
+<p><strong>Insecure deserialization:</strong></p>
+<pre><code class="language-java">
+// ❌ Java ObjectInputStream — gadget chain
+ObjectInput in = new ObjectInputStream(request.getInputStream());
+User user = (User) in.readObject();
+// Атакующий шлёт сериализованный объект с malicious gadget → RCE
+
+// ✅ Белая маркировка + подпись
+// 1. Только ожидаемые классы (allowlist)
+// 2. Целостность: HMAC над serialized bytes
+// 3. Если gadget chain в classpath — подпись не спасает
+</code></pre>
+<p><strong>Уточнение (Middle+):</strong> подпись данных не спасает, если gadget chain уже в classpath — атакующий знает классы, может сформировать payload. Единственная защита: allowlist классов + removal gadget chains (upgrade libs).</p>
+
+<p><strong>HTTP Request Smuggling (CL.TE / TE.CL):</strong></p>
+<pre><code class="language-http">
+// ❌ CL.TE: Content-Length и Transfer-Encoding конфликтуют
+POST / HTTP/1.1
+Content-Length: 6
+Transfer-Encoding: chunked
+
+0
+
+GET /admin HTTP/1.1
+Host: internal
+</code></pre>
+<p>Проблема балансировщиков: фронт-прокси использует CL, бэкенд — TE. Атакующий "прятает" второй запрос в body первого. Бэкенд видит его как отдельный. Защита: normalize headers на ingress, запрет одного из CL/TE, не использовать оба одновременно.</p>
+
+<p><strong>Open redirect → кража OAuth code:</strong></p>
+<pre><code class="language-java">
+// ❌ Уязвимо
+@GetMapping("/redirect")
+public ResponseEntity<?> redirect(@RequestParam String url) {
+    return ResponseEntity.status(302).location(url).build();
+    // url = "https://evil.com?code=abc123" → OAuth code украден
+}
+
+// ✅ Allowlist доменов
+Set&lt;String&gt; ALLOWED = Set.of("example.com", "sub.example.com");
+if (!ALLOWED.stream().anyMatch(url::endsWith)) {
+    throw new SecurityException("Redirect not allowed");
+}
+</code></pre>
+<p><strong>Почему allowlist, а не «блокировка <code>//</code>»:</strong> <code>///evil.com</code>, <code>https:/evil.com</code>, <code>https://@evil.com</code> — обходы. Allowlist — единственный надёжный способ.</p>
+
+<p><strong>Business logic / race conditions (refund endpoint):</strong></p>
+<pre><code class="language-java">
+// ❌ Race condition: два одновременных refund → двойная выплата
+@PostMapping("/refund")
+public void refund(@PathVariable Long orderId) {
+    Order order = orderRepo.findById(orderId);
+    if (!order.isRefunded()) {
+        order.setRefunded(true);
+        paymentService.charge(order.getAmount()); // два раза!
+        orderRepo.save(order);
+    }
+}
+
+// ✅ Idempotency key + locking
+@PostMapping("/refund")
+public void refund(@RequestHeader("Idempotency-Key") String key,
+                   @PathVariable Long orderId) {
+    if (idempotencyRepo.exists(key)) return; // уже обработано
+    Order order = orderRepo.findByIdForUpdate(orderId); // SELECT ... FOR UPDATE
+    if (!order.isRefunded()) {
+        order.setRefunded(true);
+        paymentService.charge(order.getAmount());
+        orderRepo.save(order);
+        idempotencyRepo.save(key);
+    }
+}
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как обнаружить race condition в проде? (duplicate transactions в audit log, invariant checks)</li>
+<li>HTTP smuggling: как тестировать? (Burp Suite: CL.TE / TE.CL probes, сравнение ответов фронта и бэка)</li>
+<li>Insecure deserialization: как найти gadget chains? (ysoserial, gadget inspector, upgrade libs)</li>
+</ul>
+
+<h2 id="b3">Блок 3: Инфраструктура</h2>
+
+<h3 id="q19">19. Zero Trust: mTLS, microsegmentation, trade-off при внедрении</h3>
+<p><strong>Zero Trust</strong> — «не доверяй никому, проверяй всегда». Каждый запрос авторизуется, даже из внутренней сети.</p>
+<table>
+<thead><tr><th>Аспект</th><th>Периметр</th><th>Zero Trust</th></tr></thead>
+<tbody>
+<tr><td>Доверие</td><td>Internal = доверяем</td><td>Нет доверия</td></tr>
+<tr><td>AuthZ</td><td>Один раз при login</td><td>Каждый запрос</td></tr>
+<tr><td>Сети</td><td>DMZ + internal</td><td>Microsegmentation</td></tr>
+</tbody>
+</table>
+<p><strong>mTLS (mutual TLS):</strong> клиент И сервер предъявляют сертификаты. Оба проверяют друг друга.</p>
+<pre class="mermaid">flowchart TB
+    subgraph ZT ["Zero Trust"]
+        C["Client (cert)"]
+        GW["Service Mesh (mTLS)"]
+        POL["Policy Engine"]
+        S1["Service A"]
+        S2["Service B"]
+    end
+    C -->|"TLS + client cert"| GW
+    GW -->|"check policy"| POL
+    POL -->|"allow"| S1
+    POL -->|"allow"| S2
+</pre>
+<p><strong>Внедрение (Middle trade-off):</strong></p>
+<ul>
+<li><strong>Начни с identity</strong> — MFA, centralized auth (IdP)</li>
+<li><strong>Затем microsegmentation</strong> — K8s NetworkPolicy, service mesh</li>
+<li><strong>Потом mTLS</strong> — Istio/Linkerd</li>
+<li><strong>Проблема:</strong> legacy-системы без certs → нужно время на миграцию</li>
+<li><strong>Trade-off:</strong> overhead (TLS handshake) vs security benefit</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как внедрить Zero Trust в legacy-компанию с 500 сервисами?</li>
+<li>Service mesh overhead: какой latency добавляет mTLS?</li>
+</ul>
+
+<h3 id="q20">20. Kubernetes security: RBAC, NetworkPolicy, Pod Security</h3>
+<p><strong>K8s security</strong> — многоуровневая: API → RBAC → Network → Pod → Container.</p>
+<p><strong>RBAC:</strong></p>
+<pre><code class="language-yaml">
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: prod
+  name: pod-reader
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list"]
+</code></pre>
+<p><strong>NetworkPolicy:</strong></p>
+<pre><code class="language-yaml">
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend
+  namespace: prod
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: frontend
+    ports:
+    - port: 8080
+</code></pre>
+<p><strong>Уточнение (Middle+):</strong> NetworkPolicy работает только если <strong>CNI поддерживает</strong> (Calico, Cilium, Weave Net). По умолчанию, если ни одна политика не применена — <strong>весь трафик разрешён</strong>. Политика изолирует <strong>выбранные pod'ы</strong> (по podSelector) <strong>в указанном направлении</strong> (ingress/egress). Например: <code>podSelector: app=backend</code> + ingress → только frontend может писать в backend. Остальные pod'ы кластера остаются доступными, если для них нет отдельной политики.</p>
+<p><strong>Pod Security Standards:</strong></p>
+<ul>
+<li><strong>Restricted</strong> — non-root, read-only, seccomp, no privileged</li>
+<li><strong>Baseline</strong> — no privileged, no hostNetwork</li>
+<li><strong>Privileged</strong> — всё (не использовать)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как проверить какие pods нарушают PSS? (<code>kubectl get ns --show-managed-fields</code>)</li>
+<li>Что если CNI не поддерживает NetworkPolicy? (альтернативы: service mesh, iptables)</li>
+</ul>
+
+<h3 id="q21">21. Docker security: minimal images, non-root, scanning</h3>
+<p><strong>Docker security</strong> — минимизация attack surface.</p>
+<ul>
+<li><strong>Minimal base</strong> — distroless (минимальный runtime без shell/package manager), Alpine (BusyBox)</li>
+<li><strong>Non-root</strong> — <code>USER nonroot</code> в Dockerfile</li>
+<li><strong>Read-only FS</strong> — <code>--read-only</code>, tmpfs для /tmp</li>
+<li><strong>No secrets in image</strong> — env vars, Vault</li>
+<li><strong>Scanning</strong> — Trivy/Grype перед push</li>
+</ul>
+<pre><code class="language-dockerfile">
+# ✅ Безопасный
+FROM gcr.io/distroless/java17-debian12@sha256:abc123
+COPY --from=builder /app/app.jar /app.jar
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app.jar"]
+</code></pre>
+<pre><code class="language-bash">
+trivy image myapp:v1.0 --severity HIGH,CRITICAL --exit-code 1
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Distroless vs Alpine: trade-off? (distroless: нет shell для debug, Alpine: 100+ пакетов)</li>
+<li>Как настроить Trivy blocking в GitLab CI?</li>
+</ul>
+
+<h3 id="q22">22. Cloud IAM: roles vs users, trust policies, IMDSv2, SCP</h3>
+<p><strong>Cloud IAM</strong> — управление доступом. Shared responsibility: провайдер защищает infra, ты — данные.</p>
+<p><strong>Roles vs Users (AWS):</strong></p>
+<table>
+<thead><tr><th>Тип</th><th>Когда</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td><strong>User</strong></td><td>Люди (admin, developer)</td><td>John → S3 read</td></tr>
+<tr><td><strong>Role</strong></td><td>Сервисы (EC2, Lambda, K8s pods)</td><td>EC2 instance → RDS access</td></tr>
+<tr><td><strong>Trust policy</strong></td><td>Кто может assume role</td><td>ec2.amazonaws.com</td></tr>
+</tbody>
+</table>
+<pre><code class="language-json">
+// Trust policy: только EC2 может assume
+{"Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}
+</code></pre>
+<p><strong>IMDSv2 (Instance Metadata Service):</strong></p>
+<ul>
+<li>IMDSv1: простой GET → credentials (уязвимо к SSRF — атакующий делает один запрос)</li>
+<li>IMDSv2: PUT token (TTL до 6ч, по умолчанию 1ч) → GET credentials. Двухшаговый процесс усложняет SSRF: атакующий должен выполнить PUT + GET в рамках TTL</li>
+</ul>
+<p><strong>Уточнение (Middle+):</strong> IMDSv2 — не абсолютная защита от SSRF (двухшаговый запрос можно автоматизировать), но повышает порог атаки. Полная защита: block 169.254.169.254 на network layer + IMDSv2.</p>
+<p><strong>SCP (Service Control Policy):</strong> organization-level deny. Даже если IAM policy разрешает — SCP может запретить.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить least privilege для Lambda?</li>
+<li>Что случится при SSRF на EC2 с IMDSv1?</li>
+</ul>
+
+<h3 id="q23">23. Network segmentation: VLAN, DMZ, microsegmentation, firewall/IDS</h3>
+<p><strong>Segmentation</strong> — разделение сети на зоны для ограничения трафика.</p>
+<pre class="mermaid">flowchart TB
+    subgraph DMZ ["DMZ"]
+        LB["Load Balancer"]
+        WEB["Web Servers"]
+    end
+    subgraph APP ["Application"]
+        API["API Servers"]
+        CACHE["Redis"]
+    end
+    subgraph DATA ["Data"]
+        DB["Database"]
+    end
+    INTERNET["Internet"] --> LB
+    LB --> WEB
+    WEB -->|"443 only"| API
+    API -->|"6379 only"| CACHE
+    API -->|"5432 only"| DB
+</pre>
+<p><strong>Firewall типы:</strong></p>
+<ul>
+<li><strong>Stateless</strong> — каждый пакет независимо</li>
+<li><strong>Stateful</strong> — отслеживает TCP handshake</li>
+<li><strong>NGFW</strong> — deep packet inspection, IPS</li>
+</ul>
+<p><strong>IDS/IPS:</strong></p>
+<ul>
+<li><strong>Signature-based</strong> — известные паттерны</li>
+<li><strong>Anomaly-based</strong> — отклонение от нормы</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как реализовать microsegmentation в K8s? (NetworkPolicy + service mesh)</li>
+<li>WAF vs Firewall: что за что отвечает?</li>
+</ul>
+
+<h2 id="b4">Блок 4: DevSecOps и Vulnerability Management</h2>
+
+<h3 id="q24">24. SAST/DAST/SCA: что, когда, блокирование</h3>
+<table>
+<thead><tr><th>Тип</th><th>Что</th><th>Когда</th><th>Инструменты</th><th>Находит</th></tr></thead>
+<tbody>
+<tr><td><strong>SAST</strong></td><td>Анализ кода</td><td>Commit/PR</td><td>SonarQube, Semgrep, Checkmarx</td><td>SQLi, XSS, secrets</td></tr>
+<tr><td><strong>DAST</strong></td><td>Running app</td><td>Staging</td><td>ZAP, Burp</td><td>Runtime-уязвимости</td></tr>
+<tr><td><strong>SCA</strong></td><td>Зависимости</td><td>Commit (lock file)</td><td>Snyk, Dependabot</td><td>Уязвимые libs</td></tr>
+</tbody>
+</table>
+<p><strong>CI/CD pipeline:</strong></p>
+<pre class="mermaid">flowchart LR
+    C["Commit"] --> S["SAST + secrets"]
+    S --> B["Build"]
+    B --> SC["SCA"]
+    SC --> T["Tests"]
+    T --> DS["Deploy staging"]
+    DS --> D["DAST"]
+    D --> I["Image scan"]
+    I --> P["Policy check"]
+    P --> DP["Deploy prod"]
+</pre>
+<p><strong>Blocking vs Non-blocking:</strong></p>
+<ul>
+<li><strong>Blocking</strong> — critical/high блокирует merge (SAST, SCA)</li>
+<li><strong>Non-blocking</strong> — алерт, не блокирует (DAST, low severity)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Разработчики против SAST (blocking). Что делаешь? (см. Q29)</li>
+<li>Почему DAST на staging, не prod?</li>
+</ul>
+
+<h3 id="q25">25. CSPM, Runtime security (Falco), Admission control</h3>
+<p><strong>CSPM (Cloud Security Posture Management):</strong> проверка конфигурации облака на misconfiguration.</p>
+<ul>
+<li><strong>Что проверяет:</strong> публичные S3, открытые security groups, отсутствие encryption, missing MFA на root</li>
+<li><strong>CI-интеграция:</strong> checkov/tfsec на PR-стадии (IaC scan)</li>
+<li><strong>Регулярный скан:</strong> ежедневный CSPM scan + drift detection (кто менял config вручную)</li>
+<li><strong>Инструменты:</strong> AWS Config, Azure Policy, Prisma Cloud, Wiz</li>
+</ul>
+<p><strong>Runtime security в Kubernetes (Falco):</strong></p>
+<pre><code class="language-yaml">
+# Falco rule: запуск shell в контейнере
+- rule: Shell spawned in container
+  desc: Detect shell spawned in a container (possible compromise)
+  condition: spawned_process and container
+  output: "Shell spawned in container (user=%user.name cmd=%process.cmdline container=%container.name)"
+  severity: WARNING
+  tags: [mitre_execution, mitre_persistence]
+</code></pre>
+<p><strong>Что детектит Falco (eBPF-based):</strong></p>
+<ul>
+<li>Запуск shell (<code>bash</code>, <code>sh</code>) в контейнере без shell-образа</li>
+<li>Неожиданный outbound traffic (exfiltration)</li>
+<li>Запись в <code>/etc</code>, <code>/root</code>, <code>/boot</code></li>
+<li>Привилегированные syscalls (<code>mount</code>, <code>ptrace</code>)</li>
+</ul>
+<p><strong>Admission control + policy (Kyverno/OPA):</strong></p>
+<pre><code class="language-yaml">
+# Kyverno: поэтапное внедрение
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-non-root
+spec:
+  # Сначала Audit (логирует, не блокирует)
+  validationFailureAction: Audit
+  # Затем Enforce (блокирует) — после 2 недель audit
+  # validationFailureAction: Enforce
+  rules:
+  - name: check-run-as-non-root
+    match:
+      resources:
+        kinds: [Deployment]
+    validate:
+      message: "Container must run as non-root"
+      pattern:
+        spec:
+          template:
+            spec:
+              containers:
+              - runAsNonRoot: true
+</code></pre>
+<p><strong>Trade-off (Middle+):</strong> CSPM проверяет конфигурацию (before deploy), Falco — runtime (during). Одно сканирование конфигов недостаточно: контейнер может быть уязвим в рантайме (компрометация, unexpected syscall). Admission control — enforce на этапе deploy, но не в рантайме. Нужны все три слоя.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Чем CSPM отличается от CWPP/runtime? (CSPM = posture/config, CWPP = runtime endpoint protection)</li>
+<li>Как настроить Kyverno audit → enforce migration? (2 недели audit, анализ findings, затем enforce)</li>
+<li>Falco vs K8s audit log: что за что? (Falco = anomaly detection, audit log = full request log)</li>
+</ul>
+
+<h3 id="q26">26. Image security: scanning, signing (Cosign/Sigstore), SBOM, SLSA</h3>
+<p><strong>Scanning:</strong> Trivy/Grype перед push.</p>
+<p><strong>Signing — два подхода:</strong></p>
+<pre><code class="language-bash">
+# 1. Key-based (традиционно)
+cosign sign myapp:v1.0 --key private.key
+cosign verify myapp:v1.0 --key public.key
+
+# 2. Keyless (Sigstore + OIDC identity)
+# GitHub Actions: identity = OIDC token от GitHub
+cosign sign myapp:v1.0 --yes
+# Запись в Rekor (transparency log) — публичный log, нельзя подделать
+
+# Verify на admission (K8s)
+cosign verify myapp:v1.0 --bundle rekor.json
+</code></pre>
+<p><strong>Сигstore keyless:</strong> подпись через OIDC identity (GitHub Actions), запись в Rekor (transparency log). <strong>Подпись без верификации на admission бесполезна</strong> — нужно проверить на этапе deploy (Kyverno/OPA admission controller).</p>
+<p><strong>SLSA (Supply-chain Levels for Software Artifacts):</strong></p>
+<table>
+<thead><tr><th>Уровень</th><th>Что обеспечивает</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td><strong>L1</strong></td><td>Provenance (кто, когда, откуда)</td><td>SBOM + build metadata</td></tr>
+<tr><td><strong>L2</strong></td><td>Hosted build + signed provenance</td><td>GitHub Actions + Cosign keyless + Rekor</td></tr>
+<tr><td><strong>L3</strong></td><td>Hardened build platform (isolated)</td><td>Дедicated build infra, не GitHub Actions</td></tr>
+</tbody>
+</table>
+<p><strong>SBOM (Software Bill of Materials):</strong> список всех зависимостей (CycloneDX, SPDX).</p>
+<pre><code class="language-bash">
+cyclonedx-gomvn -o sbom.json
+</code></pre>
+<p><strong>Четыре слоя защиты supply chain:</strong></p>
+<ol>
+<li><strong>SBOM</strong> — прозрачность (что внутри)</li>
+<li><strong>SCA</strong> — уязвимости (что сломано)</li>
+<li><strong>Signing/attestation</strong> — целостность (кто собрал)</li>
+<li><strong>Admission verification</strong> — enforcement (проверка на deploy)</li>
+</ol>
+<p><strong>Trade-off:</strong> SBOM генерирует много low-severity шума. Нужен triage workflow (по EPSS + reachability), иначе команда перестаёт смотреть.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить Cosign keyless в GitHub Actions + admission controller?</li>
+<li>Зачем SBOM если есть lock file? (SBOM = runtime deps, lock file = build deps)</li>
+<li>SLSA L2 vs L3: когда достаточно L2?</li>
+</ul>
+
+<h3 id="q27">27. IaC scanning, secrets scanning, Policy as Code</h3>
+<p><strong>IaC scanning</strong> — проверка Terraform/CloudFormation на misconfiguration.</p>
+<pre><code class="language-bash">
+checkov -d ./terraform/ --framework terraform
+tfsec ./terraform/
+</code></pre>
+<p><strong>Secrets scanning:</strong></p>
+<pre><code class="language-bash">
+gitleaks detect --source . --no-banner
+trufflehog git file://. --no-update
+</code></pre>
+<p><strong>Policy as Code (OPA/Kyverno):</strong></p>
+<pre><code class="language-yaml">
+# Kyverno: запрет privileged pods
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged
+spec:
+  validationFailureAction: Enforce
+  rules:
+  - name: check-privileged
+    match:
+      resources:
+        kinds: [Pod]
+    validate:
+      pattern:
+        spec:
+          securityContext:
+            privileged: "false"
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как подключить OPA как admission controller?</li>
+<li>Checkov vs tfsec: различия?</li>
+</ul>
+
+<h3 id="q28">28. Vulnerability management: CVSS, EPSS, SLA, exception, метрики</h3>
+<p><strong>CVSS (Common Vulnerability Scoring System)</strong> — оценка критичности 0–10.</p>
+<table>
+<thead><tr><th>Сcore</th><th>Уровень</th><th>SLA на патч</th></tr></thead>
+<tbody>
+<tr><td>9.0–10</td><td>Critical</td><td>24–72h</td></tr>
+<tr><td>7.0–8.9</td><td>High</td><td>7 дней</td></tr>
+<tr><td>4.0–6.9</td><td>Medium</td><td>30 дней</td></tr>
+<tr><td>0.1–3.9</td><td>Low</td><td>90 дней</td></tr>
+</tbody>
+</table>
+<p><strong>EPSS (Exploit Prediction Scoring System)</strong> — вероятность эксплуатации (0–100%). Дополняет CVSS: уязвимость с CVSS 7 но EPSS 90% приоритетнее CVSS 8 с EPSS 5%.</p>
+<p><strong>Exception process:</strong></p>
+<ul>
+<li>Business case: почему не чиним?</li>
+<li>Risk acceptance: кто одобряет (CISO)?</li>
+<li>Expiration: exception истекает через N дней</li>
+<li>Compensating controls: что делаем вместо патча?</li>
+</ul>
+<p><strong>Метрики (Middle+ — язык для бизнеса):</strong></p>
+<table>
+<thead><tr><th>Метрика</th><th>Что измеряет</th><th>Почему важна</th></tr></thead>
+<tbody>
+<tr><td><strong>MTTR (Mean Time to Remediate)</strong></td><td>Время от обнаружения до фикса</td><td>Тренд важнее абсолютного значения. Если MTTR растёт — процесс деградирует</td></tr>
+<tr><td><strong>SLA Compliance Rate</strong></td><td>% уязвимостей, закрытых в SLA, <strong>по тирам</strong></td><td>Общий MTTR может выглядеть хорошо, пока critical висит. Считай отдельно critical/high/medium/low</td></tr>
+<tr><td><strong>Time to Patch in Production</strong></td><td>Время от патча в репо до патча в проде</td><td>Отдельно от MTTR: патч в коде ≠ патч в проде (deploy cycle)</td></tr>
+<tr><td><strong>MTTD (Mean Time to Detect)</strong></td><td>Как быстро узнаёшь, что атака идёт</td><td>Без detection MTTR не имеет смысла. MTTD → MTTR = total incident duration</td></tr>
+</tbody>
+</table>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как приоритизировать 500 уязвимостей? (CVSS + EPSS + <strong>reachability</strong> (используется ли уязвимый код) + business impact)</li>
+<li>Что если critical уязвимость в legacy-коде без roadmap? (exception process + compensating controls + WAF)</li>
+<li>Как отчитываться о security-метриках C-level? (dashboard: MTTR trend, SLA compliance by tier, # open critical)</li>
+</ul>
+
+<h3 id="q29">29. Supply chain: SBOM, typosquatting, dependency confusion</h3>
+<p><strong>Угрозы:</strong></p>
+<ul>
+<li><strong>Outdated</strong> — уязвимая версия</li>
+<li><strong>Typosquatting</strong> — <code>express</code> vs <code>expres</code></li>
+<li><strong>Dependency confusion</strong> — публичный пакет с именем приватного</li>
+</ul>
+<p><strong>Защита:</strong></p>
+<ul>
+<li><strong>Lock files</strong> — фиксируют версии</li>
+<li><strong>Private registry</strong> — npm/PyPI private</li>
+<li><strong>SBOM</strong> — полный список зависимостей</li>
+<li><strong>SCA</strong> — сканирование lock files</li>
+<li><strong>Verified publishers</strong> — проверка имени автора</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить Dependabot/GitHub Actions для auto-updates?</li>
+<li>Что такое OSV (Open Source Vulnerabilities) database?</li>
+</ul>
+
+<h2 id="b5">Блок 5: Incident Response, форензика, аудит</h2>
+
+<h3 id="q30">30. Incident response: NIST 800-61, MITRE ATT&CK, evidence</h3>
+<p><strong>NIST 800-61 — 6 фаз:</strong></p>
+<ol>
+<li><strong>Preparation</strong> — план, обучение, инструменты</li>
+<li><strong>Detection &amp; Analysis</strong> — обнаружение, классификация</li>
+<li><strong>Containment</strong> — изоляция</li>
+<li><strong>Eradication</strong> — удаление атакующего</li>
+<li><strong>Recovery</strong> — восстановление</li>
+<li><strong>Lessons Learned</strong> — post-mortem</li>
+</ol>
+<p><strong>MITRE ATT&CK</strong> — база техник атакующих (TTPs). Структура: Tactics (цели) → Techniques (методы) → Procedures (конкретные).</p>
+<pre class="mermaid">flowchart LR
+    TA["Tactics"] --> TE["Techniques"]
+    TE --> PR["Procedures"]
+    TA -.-> T1["Initial Access"]
+    TA -.-> T2["Execution"]
+    TA -.-> T3["Persistence"]
+    TA -.-> T4["Privilege Escalation"]
+    TA -.-> T5["Exfiltration"]
+</pre>
+<p><strong>Evidence collection:</strong></p>
+<ul>
+<li><strong>Chain of custody</strong> — кто, когда, где, как хранил доказательство</li>
+<li><strong>Memory dump</strong> — Volatility (до reboot!)</li>
+<li><strong>Disk image</strong> — dd/bitcarve, read-only</li>
+<li><strong>Network capture</strong> — PCAP</li>
+<li><strong>Timeline</strong> — корреляция событий из разных источников</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему memory dump до reboot? (RAM очищается)</li>
+<li>Как использовать MITRE ATT&CK для detection engineering?</li>
+</ul>
+
+<h3 id="q31">31. Реальный сценарий: ransomware (timeline, communication, escalation)</h3>
+<p><strong>Сценарий:</strong> 10 серверов зашифрованы, найдена записка <code>DECRYPT_YOUR_FILES.txt</code>.</p>
+<pre><code class="language-bash">
+# 00:00 — Алерт: аномальный write на disk
+# 00:15 — Detection: ransomware (file encryption pattern)
+# 00:20 — Containment:
+#   - Изоляция 10 серверов от сети (security group / firewall)
+#   - Блокировка SMB (порт 445) между серверами (если lateral movement через SMB)
+# 00:30 — Escalation:
+#   - Уведомление CISO
+#   - Активация IR team
+#   - Проверка: есть ли другие затронутые системы?
+# 01:00 — Analysis:
+#   - Как проникли? (phishing, RDP brute force, exposed service)
+#   - Есть ли backup? (последний успешный)
+#   - Шифруют ли ещё?
+# 02:00 — Eradication:
+#   - Очистка (антивирус не поможет после шифрования)
+#   - Переустановка ОС
+# 04:00 — Recovery:
+#   - Restore из backup
+#   - Мониторинг 48ч
+# 08:00 — Lessons Learned:
+#   - Почему backup не обновлялся 30 дней?
+#   - Как злоумышленник проник?
+#   - Что улучшить?
+</code></pre>
+<p><strong>Communication:</strong></p>
+<ul>
+<li>Внутренний: IR team + CISO + Legal</li>
+<li>Внешний: регулятор (если персональные данные — 72h GDPR), клиенты</li>
+<li>Документация: timeline, actions taken, evidence</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Платить ли выкуп? (не рекомендуется — нет гарантии, финансирует преступность)</li>
+<li>Как настроить алерты для раннего обнаружения ransomware?</li>
+</ul>
+
+<h3 id="q32">32. SIEM: correlation, UEBA, детект-инжиниринг</h3>
+<p><strong>SIEM</strong> — агрегация логов + корреляция + алерты.</p>
+<p><strong>Correlation rule (пример):</strong></p>
+<pre><code class="language-text">
+IF count(failed_login, user, 5min) >= 5
+AND successful_login(user, 5min) == 1
+THEN alert: "Possible brute force: " + user
+</code></pre>
+<p><strong>UEBA (User and Entity Behavior Analytics):</strong></p>
+<ul>
+<li>Базовый профиль поведения (время, volume, pattern)</li>
+<li>Отклонение → алерт</li>
+<li>Пример: пользователь всегда логится в 9–18, вдруг в 3:00</li>
+</ul>
+<p><strong>Детект-инжиниринг (Middle+):</strong></p>
+<p><strong>Почему дефолтные правила SIEM плохи:</strong></p>
+<ul>
+<li>Алертят на одиночные события, а не на последовательности</li>
+<li>Не учитывают контекст окружения: 5 фейлов в компании на 10 000 пользователей — норма, на 200 — аномалия</li>
+<li>Нет маппинга на MITRE ATT&CK → не знаешь, какие attack paths покрыты</li>
+</ul>
+<p><strong>Мульти-стадийное правило (пример):</strong></p>
+<pre><code class="language-text">
+// Brute force → successful login → privilege escalation → lateral movement
+STAGE 1: count(failed_login, user, 5min) >= 5
+STAGE 2: successful_login(user) within 10min after STAGE 1
+STAGE 3: privilege_escalation(user) within 30min after STAGE 2
+STAGE 4: lateral_movement(user, target_ip) within 1h after STAGE 3
+→ alert: "Credential compromise chain: " + user
+</code></pre>
+<p>Именно такие цепочки отличают intelligence от шума. Одиночный failed login — шум. Цепочка из 4 событий — инцидент.</p>
+<p><strong>Threat modeling как основа детекта:</strong></p>
+<ul>
+<li>Начинай не с правил, а с вопроса: «какие attack paths наиболее вероятны для наших активов?»</li>
+<li>Маппинг на MITRE ATT&CK: какие техники атакующий использует, какие логи нужны для их детекта</li>
+<li>Нормализация логов: единые имена полей (<code>src_ip</code> всегда <code>src_ip</code>), иначе корреляция ломается</li>
+</ul>
+<p><strong>Проблемы SIEM:</strong></p>
+<ul>
+<li>Alert fatigue — слишком много false positive</li>
+<li>Без правил бесполезен</li>
+<li>Дорогой (Splunk $/GB)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Спроектируй детект для credential compromise в AWS: какие audit logs, на какие поля, какие aggregation windows?</li>
+<li>Как снизить alert fatigue? (tuning, correlation, ML, multi-stage rules)</li>
+<li>Splunk vs Elastic vs Graylog: trade-off?</li>
+</ul>
+
+<h3 id="q33">33. Threat modeling: STRIDE, trust boundaries, workshop</h3>
+<p><strong>STRIDE:</strong></p>
+<table>
+<thead><tr><th>Буква</th><th>Угроза</th><th>Пример для API</th></tr></thead>
+<tbody>
+<tr><td>S — Spoofing</td><td>Подделка идентичности</td><td>Фейковый JWT</td></tr>
+<tr><td>T — Tampering</td><td>Изменение данных</td><td>SQLi: изменение баланса</td></tr>
+<tr><td>R — Repudiation</td><td>Отрицание</td><td>Нет audit log</td></tr>
+<tr><td>I — Information Disclosure</td><td>Утечка</td><td>IDOR: чужие данные</td></tr>
+<tr><td>D — Denial of Service</td><td>Отказ</td><td>Unlimited requests</td></tr>
+<tr><td>E — Elevation of Privilege</td><td>Повышение</td><td>Mass assignment: role=ADMIN</td></tr>
+</tbody>
+</table>
+<p><strong>Exercise: threat model для нового REST API</strong></p>
+<pre class="mermaid">flowchart TB
+    ROOT["API: /api/payments"]
+    ROOT --> S["Spoofing"]
+    ROOT --> T["Tampering"]
+    ROOT --> R["Repudiation"]
+    ROOT --> I["Disclosure"]
+    ROOT --> D["DoS"]
+    ROOT --> E["Elevation"]
+    S --> S1["Фейковый JWT"]
+    T --> T1["Изменение amount"]
+    I --> I1["IDOR: чужие платежи"]
+    D --> D1["Unlimited POST /payments"]
+    E --> E1["Mass assignment: role"]
+</pre>
+<p><strong>Workshop формат (Middle+):</strong></p>
+<ol>
+<li><strong>Data flow diagram:</strong> external entities, processes, data stores, <strong>trust boundaries</strong> (интернет→API, API→БД, система→third party)</li>
+<li><strong>STRIDE к каждому потоку, пересекающему trust boundary</strong> (не к системе в целом)</li>
+<li><strong>Для каждой угрозы:</strong> likelihood (High/Med/Low), impact, mitigating control, owner, <strong>тест, который докажет, что фикс работает</strong></li>
+<li><strong>Выход:</strong> 5–10 тикетов за часовой воркшоп для небольшого API</li>
+</ol>
+<p><strong>Пример Middle+ вопроса:</strong> «Threat-model endpoint <code>/api/notes/{id}</code>. Где trust boundaries? Какие STRIDE-угрозы приоритетны?»</p>
+<ul>
+<li><strong>BOLA на note id</strong> — High (любой user может получить чужую note)</li>
+<li><strong>Over-broad DB role</strong> — Medium (дешёвый фикс: restrict SELECT на свою note)</li>
+<li><strong>Отсутствие audit log</strong> — Medium (Repudiation: кто читал чужую note?)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как провести threat modeling workshop (2ч, 5 человек)? (DFD → STRIDE → тикеты)</li>
+<li>Threat modeling vs pentest: когда что? (TM = design phase, pentest = post-deploy)</li>
+</ul>
+
+<h3 id="q34">34. Аудит: VA vs pentest, scope, rules of engagement</h3>
+<table>
+<thead><tr><th>Аспект</th><th>Vulnerability Assessment</th><th>Penetration Test</th></tr></thead>
+<tbody>
+<tr><td>Что</td><td>Скан на CVE</td><td>Эксплуатация</td></tr>
+<tr><td>Кто</td><td>Автоматизация</td><td>Человек</td></tr>
+<tr><td>Частота</td><td>Еженедельно</td><td>1–2/год</td></tr>
+<tr><td>Результат</td><td>Список CVE</td><td>Proof of exploit + рекомендации</td></tr>
+</tbody>
+</table>
+<p><strong>Типы pentest:</strong></p>
+<ul>
+<li><strong>Black box</strong> — без знания (внешний)</li>
+<li><strong>Gray box</strong> — credentials, docs (инсайдер)</li>
+<li><strong>White box</strong> — code, architecture (аудит)</li>
+</ul>
+<p><strong>Rules of engagement (Middle):</strong></p>
+<ul>
+<li>Scope: какие системы в/вне</li>
+<li>Time window: когда можно атаковать</li>
+<li>Emergency stop: как остановить если production упал</li>
+<li>Data handling: что делать с найденными данными</li>
+<li>Reporting: format, timeline</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как подготовить систему к pentest? (backup, monitoring, comms plan)</li>
+<li>Retest: когда и что перепроверять?</li>
+</ul>
+
+<h3 id="q35">35. Стандарты: ISO 27001, NIST, PCI DSS, GDPR — что проверяют</h3>
+<table>
+<thead><tr><th>Стандарт</th><th>Что</th><th>Когда</th><th>Ключевые controls</th></tr></thead>
+<tbody>
+<tr><td><strong>ISO 27001</strong></td><td>ISMS</td><td>Любая компания</td><td>Access control, encryption, IR</td></tr>
+<tr><td><strong>NIST CSF</strong></td><td>5 функций</td><td>US + private</td><td>Identify, Protect, Detect, Respond, Recover</td></tr>
+<tr><td><strong>PCI DSS</strong></td><td>Платёжные карты</td><td>Экоммерция</td><td>Encryption, segmentation, logging</td></tr>
+<tr><td><strong>GDPR</strong></td><td>Персональные данные (ЕС)</td><td>EU-пользователи</td><td>Data minimization, DPO, breach 72h</td></tr>
+</tbody>
+</table>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>ISO 27001: stages и timeline (12–18 мес)?</li>
+<li>GDPR штраф: до 4% глобального оборота — что триггерит?</li>
+</ul>
+
+<h3 id="q36">36. Email security: SPF, DKIM, DMARC, phishing</h3>
+<p><strong>SPF (Sender Policy Framework):</strong> TXT-запись с IP-адресами, которые могут отправлять от домена.</p>
+<pre><code class="language-text">
+example.com. TXT "v=spf1 ip4:192.0.2.1 -all"
+</code></pre>
+<p><strong>DKIM (DomainKeys Identified Mail):</strong> цифровая подпись письма. Получатель проверяет публичным ключом из DNS.</p>
+<p><strong>DMARC:</strong> политика для получателя: что делать если SPF/DKIM не совпадают.</p>
+<pre><code class="language-text">
+_dmarc.example.com. TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com"
+</code></pre>
+<ul>
+<li><code>p=none</code> — только мониторинг</li>
+<li><code>p=quarantine</code> — в spam</li>
+<li><code>p=reject</code> — отклонить</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему SPF+DKIM не достаточно? (DMARC обеспечивает enforcement)</li>
+<li>Как настроить DMARC p=reject безопасно? (поэтапно: none → quarantine → reject)</li>
+</ul>
+
+<h3 id="q37">37. WAF, DDoS protection, bot management, EDR</h3>
+<p><strong>WAF (Web Application Firewall):</strong> фильтрация HTTP-трафика на уровне L7.</p>
+<ul>
+<li>Блокирует: SQLi, XSS, path traversal</li>
+<li>Reactive: обновляет правила при новых атаки</li>
+<li>Примеры: AWS WAF, Cloudflare, ModSecurity</li>
+</ul>
+<p><strong>DDoS protection:</strong></p>
+<ul>
+<li><strong>Network (L3/L4)</strong> — scrubbing center, Anycast</li>
+<li><strong>Application (L7)</strong> — rate limiting, bot detection</li>
+<li>Примеры: Cloudflare, AWS Shield, Akamai</li>
+</ul>
+<p><strong>Bot management:</strong></p>
+<ul>
+<li>Fingerprinting (TLS, JS, mouse movement)</li>
+<li>Challenge (CAPTCHA, JavaScript proof-of-work)</li>
+<li>Allowlist (поисковики, мониторинг)</li>
+</ul>
+<p><strong>EDR (Endpoint Detection and Response):</strong></p>
+<ul>
+<li>Мониторинг процессов, файлов, реестра на endpoint</li>
+<li>Блокировка известных malware (signature)</li>
+<li>Behavioral analysis (anomaly)</li>
+<li>Примеры: CrowdStrike, Carbon Black, Defender for Endpoint</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>WAF vs IDS: что за что?</li>
+<li>EDR vs AV: в чём разница?</li>
+</ul>
+
+<h2 id="b6">Блок 6: Практика и trade-off (Middle)</h2>
+
+<h3 id="q38">38. Trade-off вопросы (как бы ты решил)</h3>
+<p><strong>Q1: Legacy-компания, 500 сервисов, нет Zero Trust. Как внедрить?</strong></p>
+<ul>
+<li>Начни с identity: centralized IdP, MFA для людей</li>
+<li>Затем network: K8s NetworkPolicy для новых сервисов</li>
+<li>Потом mTLS: service mesh (Istio) для новых, legacy — позже</li>
+<li>Trade-off: overhead (TLS handshake +5ms) vs security benefit</li>
+<li>Timeline: 12–18 мес, поэтапно</li>
+</ul>
+<p><strong>Q2: SAST блокирует PR, разработчики против. Что делаешь?</strong></p>
+<ul>
+<li>Анализируй: сколько false positive?</li>
+<li>Если много: настрой severity threshold (только critical/high блокирует)</li>
+<li>Обучи: workshop "как читать SAST findings"</li>
+<li>Trade-off: blocking security vs developer velocity</li>
+<li>Метрика: MTTR (time to fix) — если 2 дня, это ок</li>
+</ul>
+<p><strong>Q3: Бюджет на security tools ограничен. Что покупаешь первым?</strong></p>
+<ul>
+<li>Приоритет: SIEM (видимость) → SCA (зависимости) → SAST (код)</li>
+<li>Бесплатно: Semgrep OSS, Trivy, Gitleaks, Checkov</li>
+<li>Платное: SIEM (Splunk/Elastic) — без этого слепой</li>
+<li>Trade-off: tools vs people (security engineer > tools)</li>
+</ul>
+<p><strong>Q4: Как измерить эффект от security-программы?</strong></p>
+<ul>
+<li><strong>Quantitative:</strong> MTTR (time to detect/respond), # critical vulns, # incidents</li>
+<li><strong>Qualitative:</strong> compliance, risk reduction, board confidence</li>
+<li><strong>Dashboard:</strong> monthly report: trends, top risks, improvements</li>
+</ul>
+<p><strong>Q5: Pentest нашёл critical, бизнес говорит "не критично". Аргументируешь?</strong></p>
+<ul>
+<li>CVSS score + EPSS (вероятность эксплуатации)</li>
+<li>Business impact: сколько данных, какой revenue</li>
+<li>Regulatory: GDPR/PCI требует патчинга</li>
+<li>Insurance: киберстраховка может отказать без patches</li>
+<li>Trade-off: cost of fix vs cost of breach</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как балансировать security vs velocity?</li>
+<li>Что если CISO против твоего решения?</li>
+</ul>
+
+<h3 id="q39">39. Secure code review: найди 5 уязвимостей</h3>
+<p><strong>Exercise:</strong> найди уязвимости в коде ниже.</p>
+<pre><code class="language-java">
+@GetMapping("/api/users/{id}/profile")
+public Profile getUserProfile(@PathVariable Long id) {
+    // 1. BOLA: нет проверки ownership
+    Profile profile = profileRepo.findById(id).orElseThrow();
+    
+    // 2. SQLi: конкатенация
+    String sql = "SELECT * FROM logs WHERE user_id = " + id;
+    jdbcTemplate.query(sql, mapper);
+    
+    // 3. Info disclosure: verbose error
+    try {
+        return profile;
+    } catch (Exception e) {
+        return new Profile("Error: " + e.getMessage() + " at " + e.getStackTrace()[0]);
+    }
+    
+    // 4. Hard-coded secret
+    String apiKey = "sk-1234567890";
+    
+    // 5. No rate limiting: можно brute force
+}
+</code></pre>
+<p><strong>Ответы:</strong></p>
+<ol>
+<li><strong>BOLA</strong> — не проверяется, что id принадлежит текущему пользователю</li>
+<li><strong>SQLi</strong> — <code>"...user_id = " + id</code> → <code>?id=1; DROP TABLE</code></li>
+<li><strong>Info disclosure</strong> — stack trace в ответе → атакующий узнает структуру</li>
+<li><strong>Hard-coded secret</strong> — API key в коде → в git → украден</li>
+<li><strong>No rate limiting</strong> — brute force на /users/{id} → IDOR</li>
+</ol>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как автоматизировать code review? (Semgrep custom rules)</li>
+<li>Что ещё можно найти в этом коде? (no input validation на id)</li>
+</ul>
+
+<h2 id="b7">Блок 7: Дополнительные вопросы (Middle+ depth)</h2>
+
+<h3 id="q40">40. WebSockets и SSE: безопасность</h3>
+<p><strong>WebSockets</strong> — full-duplex соединение. <strong>SSE (Server-Sent Events)</strong> — unidirectional push от сервера. Оба уязвимы к CSRF и unauthorized access.</p>
+<p><strong>Уязвимости:</strong></p>
+<ul>
+<li><strong>CSRF на upgrade:</strong> браузер шлёт cookie при WebSocket handshake. Без проверки Origin — атакующий может подключиться от имени жертвы</li>
+<li><strong>Нет authZ на уровне сообщения:</strong> после подключения любой может слать сообщения. Нужно проверять права на каждое действие</li>
+<li><strong>Origin spoofing:</strong> если сервер не проверяет <code>Origin</code> header — cross-site connection</li>
+</ul>
+<pre><code class="language-java">
+// ✅ WebSocket handshake: проверка Origin + auth
+@OnOpen
+public void onOpen(Session session, @Header("Origin") String origin,
+                  @Header("Authorization") String token) {
+    if (!ALLOWED_ORIGINS.contains(origin)) {
+        session.close(new CloseReason(CloseCode.VIOLATED_POLICY, "Bad origin"));
+        return;
+    }
+    AuthResult auth = authService.validate(token);
+    if (!auth.valid()) {
+        session.close(new CloseReason(CloseCode.UNAUTHORIZED, "Invalid token"));
+        return;
+    }
+    session.getUserProperties().put("userId", auth.getUserId());
+}
+
+// ✅ AuthZ на каждое сообщение
+@OnMessage
+public void onMessage(String message, Session session) {
+    Long userId = (Long) session.getUserProperties().get("userId");
+    Command cmd = parser.parse(message);
+    if (!authz.canPerform(userId, cmd.getType())) {
+        session.close(new CloseReason(CloseCode.VIOLATED_POLICY, "No permission"));
+        return;
+    }
+}
+</code></pre>
+<p><strong>SSE-защита:</strong></p>
+<ul>
+<li>Auth: token в query param или header (fetch с <code>EventSource</code> не шлёт custom headers → query param)</li>
+<li>Origin check на сервере</li>
+<li>Rate limiting на number of concurrent SSE connections</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему EventSource не шлёт Authorization header? (браузерная limitation → query param)</li>
+<li>Как защитить WebSocket от DDoS (флуд сообщений)? (rate limit per session, max message size)</li>
+<li>WSS vs WS: когда обязательно WSS? (всегда, если есть sensitive data)</li>
+</ul>
+
+<h3 id="q41">41. Principle of Least Privilege (PoLP)</h3>
+<p><strong>ПоLP</strong> — субъект получает минимальные привилегии, необходимые для выполнения задачи. Не больше.</p>
+<p><strong>Применение по слоям:</strong></p>
+<table>
+<thead><tr><th>Слой</th><th>Пример</th><th>Нарушение</th></tr></thead>
+<tbody>
+<tr><td>OS user</td><td>Web-сервер работает как <code>www-data</code>, не <code>root</code></td><td>Apache от root → RCE = full system compromise</td></tr>
+<tr><td>DB user</td><td>App-пользователь: SELECT/INSERT, нет DROP/ALTER</td><td>App-пользователь = DBA → SQLi = DROP TABLE</td></tr>
+<tr><td>Cloud IAM</td><td>Lambda: read S3, write CloudWatch только</td><td>Lambda: admin → compromise = full cloud</td></tr>
+<tr><td>K8s RBAC</td><td>Pod: read configmap, нет list secrets</td><td>Pod: cluster-admin → pod compromise = cluster</td></tr>
+<tr><td>App</td><td>Endpoint: только свои данные</td><td>Endpoint: все данные → BOLA</td></tr>
+</tbody>
+</table>
+<p><strong>Trade-off (Middle+):</strong> PoLP замедляет разработку (нужно запрашивать права). Решение: self-service IAM (пошаговый запрос + auto-expiry), не manual approval на каждое право.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как реализовать PoLP для microservices (каждый сервис — отдельный IAM entity)?</li>
+<li>Как audit'ить нарушение PoLP в проде? (CloudTrail/Azure Activity: кто, какое право, когда использовал)</li>
+</ul>
+
+<h3 id="q42">42. Секреты в CI/CD</h3>
+<p><strong>Проблема:</strong> CI/CD-пайплайнам нужны секреты (DB creds, API keys, TLS certs). Хранение в Git = утечка.</p>
+<p><strong>Решения (по зрелости):</strong></p>
+<table>
+<thead><tr><th>Уровень</th><th>Подход</th><th>Инструменты</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td>Basic</td><td>CI-variables (encrypted)</td><td>GitLab CI, GitHub Actions secrets</td><td>Зашифрованы, но доступ к CI = доступ к секретам</td></tr>
+<tr><td>Medium</td><td>External secrets manager</td><td>HashiCorp Vault, AWS Secrets Manager, GCP Secret Manager</td><td>Separation: CI не хранит, только запрашивает</td></tr>
+<tr><td>Advanced</td><td>Dynamic secrets + short TTL</td><td>Vault dynamic DB creds (TTL 1h), short-lived tokens</td><td>Секрет существует только на время пайплайна</td></tr>
+</tbody>
+</table>
+<pre><code class="language-bash">
+# GitHub Actions: Vault dynamic secret
+- name: Get DB credentials
+  id: vault
+  uses: hashicorp/vault-action@v0
+  with:
+    method: token
+    vaultAddr: https://vault.example.com
+    vaultToken: ${{ secrets.VAULT_TOKEN }}
+    secrets:
+      - database/creds/ci: DB_USER:username;DB_PASSWORD:password
+
+# Используй
+- name: Run migration
+  env:
+    DATABASE_URL: postgresql://${{ steps.vault.outputs.DB_USER }}:${{ steps.vault.outputs.DB_PASSWORD }}@db:5432/app
+  run: flyway migrate
+</code></pre>
+<p><strong>Best practices:</strong></p>
+<ul>
+<li>Никаких секретов в Git (gitleaks в pre-commit + CI)</li>
+<li>Short TTL на dynamic secrets (15-60 мин для CI)</li>
+<li>Separate secrets per environment (dev/staging/prod)</li>
+<li>Audit: кто, когда, какой секрет запрашивал</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Что если CI-runner скомпрометирован? (секреты уже получены → rotation, investigation)</li>
+<li>Как настроить Vault agent для K8s pods (CSI driver vs sidecar)?</li>
+</ul>
+
+<h3 id="q43">43. RBAC vs ABAC: когда что</h3>
+<p><strong>RBAC (Role-Based Access Control):</strong> права через роли. Роль = набор прав. Пользователь → роль → права.</p>
+<p><strong>ABAC (Attribute-Based Access Control):</strong> права через атрибуты (пользователя, ресурса, окружения). Policy = условие.</p>
+<table>
+<thead><tr><th>Аспект</th><th>RBAC</th><th>ABAC</th></tr></thead>
+<tbody>
+<tr><td>Пример</td><td><code>hasRole('ADMIN')</code></td><td><code>user.department == resource.owner.department && user.clearance >= resource.sensitivity</code></td></tr>
+<tr><td>Масштабируемость</td><td>Плохо: 1000 пользователей × 100 ресурсов = 100K правил</td><td>Хорошо: policy по атрибутам, не по парам</td></tr>
+<tr><td>Гибкость</td><td>Низкая: новая роль = новая роль</td><td>Высокая: новая policy без новой роли</td></tr>
+<tr><td>Аудит</td><td>Просто: "кто в роли X"</td><td>Сложно: "какая policy дала право"</td></tr>
+<tr><td>Когда</td><td>Небольшая система, мало ролей</td><td>Enterprise, микросервисы, мульти-tenant</td></tr>
+</tbody>
+</table>
+<pre><code class="language-java">
+// RBAC (Spring Security)
+@PreAuthorize("hasRole('ORDER_ADMIN')")
+@GetMapping("/api/orders/{id}")
+public Order getOrder(@PathVariable Long id) { ... }
+
+// ABAC (OPA/Kyverno policy)
+// policy.rego:
+allow {
+    input.user.department == input.resource.owner_department
+    input.user.clearance >= input.resource.sensitivity
+}
+</code></pre>
+<p><strong>Trade-off (Middle+):</strong> RBAC проще в разработке, ABAC проще в управлении при росте. Гибрид: RBAC для базовых прав, ABAC для context-aware (время, location, device).</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как реализовать ABAC в Spring Security? (Custom AccessDecisionManager)</li>
+<li>OPA vs Kyverno vs CASBIN: что выбрать для K8s?</li>
+</ul>
+
+<h3 id="q44">44. HashiCorp Vault: dynamic secrets, lease, rotation</h3>
+<p><strong>Vault</strong> — secrets management: хранение, выдача, rotation, audit.</p>
+<p><strong>Dynamic secrets:</strong> временные credentials, создаются на лету, истекают.</p>
+<pre><code class="language-bash">
+# Dynamic DB credential (PostgreSQL)
+vault write database/creds/ci ttl=1h
+# → {"username":"v-app-abc123","password":"...","lease_duration":3600}
+# Через 1ч credential автоматически отзывается
+
+# Dynamic AWS credential
+vault write aws/creds/ci ttl=30m
+# → {"access_key":"AKIA...","secret_key":"...","security_token":"..."}
+</code></pre>
+<p><strong>Lease system:</strong> каждый секрет имеет TTL. Когда TTL истекает — секрет отзывается (DB user drop, AWS credential revoke).</p>
+<p><strong>Key rotation:</strong></p>
+<ul>
+<li><strong>Automatic:</strong> Vault ротирует keys по расписанию (e.g. daily)</li>
+<li><strong>Manual:</strong> <code>vault write database/rotate/root</code></li>
+<li><strong>On-demand:</strong> при подозрении на компрометацию</li>
+</ul>
+<p><strong>Architecture:</strong></p>
+<ul>
+<li><strong>Storage backend:</strong> Consul, Raft, S3, K8s ConfigMap</li>
+<li><strong>Seal/Unseal:</strong> encryption at rest (HSM, KMS, Shamir)</li>
+<li><strong>Token auth:</strong> клиенты получают token (TTL + policies)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить Vault для K8s (CSI driver vs sidecar vs agent injector)?</li>
+<li>Vault HA: как работает failover (Raft vs active/standby)?</li>
+</ul>
+
+<h3 id="q45">45. Первые шаги при инциденте (IR playbook)</h3>
+<p><strong>Первые 15 минут критичны.</strong> Последовательность:</p>
+<ol>
+<li><strong>Подтверди инцидент</strong> — это действительно инцидент или false positive? (проверь алерт, логи, мониторинг)</li>
+<li><strong>Классифицируй</strong> — severity (Critical/High/Medium/Low), тип (ransomware, data breach, DDoS, malware)</li>
+<li><strong>Изолируй</strong> — ограничь распространение (security group, network isolation, disable account)</li>
+<li><strong>Зафиксируй</strong> — сохрани evidence (memory dump до reboot, disk image, PCAP, logs)</li>
+<li><strong>Эскалируй</strong> — CISO, Legal (если персональные данные), IR team</li>
+</ol>
+<p><strong>Чего НЕ делать:</strong></p>
+<ul>
+<li>❌ Не перезагружай (потеря RAM evidence)</li>
+<li>❌ Не отключай мониторинг (потеря timeline)</li>
+<li>❌ Не удаляй "подозрительные" файлы (нарушение chain of custody)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как составить IR playbook для конкретной атаки (ransomware, APT, DDoS)?</li>
+<li>Как провести table-top exercise (симуляция инцидента)?</li>
+</ul>
+
+<h3 id="q46">46. CVSS v4.0: векторы, environmental factors</h3>
+<p><strong>CVSS (Common Vulnerability Scoring System)</strong> — стандартизированная оценка критичности 0–10.</p>
+<p><strong>Векторы (v4.0):</strong></p>
+<table>
+<thead><tr><th>Группа</th><th>Векторы</th><th>Пример</th></tr></thead>
+<tbody>
+<tr><td>Base</td><td>Attack Vector (AV), Attack Complexity (AC), Privileges Required (PR), User Interaction (UI), Scope (S), Confidentiality (C), Integrity (I), Availability (A)</td><td>AV:N (network), PR:N (no privs), C:H (high impact)</td></tr>
+<tr><td>Temporal</td><td>Exploit Code Maturity (E), Remediation Level (R), Report Confidence (RC)</td><td>E:P (proof of concept exists)</td></tr>
+<tr><td>Environmental</td><td>Confidentiality Requirement (CR), Integrity Requirement (IR), Availability Requirement (AR)</td><td>CR:H (для этой организации данные критичны)</td></tr>
+</tbody>
+</table>
+<p><strong>Пример расчёта:</strong></p>
+<pre><code class="language-text">
+CVSS:4.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+= 10.0 (Critical)
+AV:N = атака по сети
+AC:L = низкая сложность
+PR:N = не нужны привилегии
+UI:N = без взаимодействия с пользователем
+S:C = scope изменён (влияет на другие системы)
+C:H/I:H/A:H = высокий impact
+</code></pre>
+<p><strong>EPSS + reachability:</strong> CVSS — статичная оценка. EPSS (0–100%) — вероятность эксплуатации. Reachability — используется ли уязвимый код в проде. Три вместе = приоритизация.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как приоритизировать 500 CVE? (CVSS + EPSS + reachability + business impact)</li>
+<li>CVSS vs EPSS: когда CVSS 7 важнее CVSS 8?</li>
+</ul>
+
+<h3 id="q47">47. SIEM + SOAR в SOC</h3>
+<p><strong>SIEM (Security Information and Event Management):</strong> агрегация логов + корреляция + алерты.</p>
+<p><strong>SOAR (Security Orchestration, Automation and Response):</strong> автоматизация response (playbooks).</p>
+<table>
+<thead><tr><th>Компонент</th><th>Что делает</th><th>Инструменты</th></tr></thead>
+<tbody>
+<tr><td>SIEM</td><td>Собирает логи, коррелирует, алертит</td><td>Splunk, Elastic Security, ArcSight, Graylog</td></tr>
+<tr><td>SOAR</td><td>Автоматизирует response (playbooks)</td><td>Palo Alto XSOAR, Splunk SOAR, Tines</td></tr>
+<tr><td>Threat Intel</td><td>Feeds: IOC, TTP, CVE</td><td>MISP, Recorded Future, AlienVault OTX</td></tr>
+<tr><td>UEBA</td><td>User/Entity Behavior Analytics</td><td>Splunk UEBA, Exabeam, Micro Focus</td></tr>
+</tbody>
+</table>
+<p><strong>Playbook пример (SOAR):</strong></p>
+<pre><code class="language-text">
+// Ransomware playbook
+TRIGGER: alert "ransomware detected"
+STEP 1: Auto-isolate affected hosts (call EDR API)
+STEP 2: Notify IR team (Slack/PagerDuty)
+STEP 3: Preserve evidence (memory dump, disk image)
+STEP 4: Create incident ticket (Jira/ServiceNow)
+STEP 5: Start containment timeline
+STEP 6: After 24h: auto-unisolate (if clean) or escalate
+</code></pre>
+<p><strong>Детект-инжиниринг (Middle+):</strong></p>
+<ul>
+<li>Мульти-стадийные правила (brute force → login → escalation → lateral)</li>
+<li>Контекст: 5 фейлов на 10K users = норма, на 200 = аномалия</li>
+<li>Нормализация логов: единые имена полей</li>
+<li>Маппинг на MITRE ATT&CK: какие техники покрыты</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как снизить alert fatigue? (tuning, correlation, ML, multi-stage)</li>
+<li>SOAR vs manual IR: что автоматизируем, что нет?</li>
+</ul>
+
+<h3 id="q48">48. Vulnerability Management: процесс, метрики</h3>
+<p><strong>Vuln Mgmt</strong> — цикл: discovery → prioritization → remediation → verification.</p>
+<p><strong>Процесс:</strong></p>
+<ol>
+<li><strong>Discovery:</strong> SAST (code), DAST (running), SCA (deps), VA (network), CSPM (cloud)</li>
+<li><strong>Prioritization:</strong> CVSS + EPSS + reachability + business impact</li>
+<li><strong>Remediation:</strong> patch, WAF rule, compensating control</li>
+<li><strong>Verification:</strong> retest, confirmation</li>
+<li><strong>Reporting:</strong> metrics, trends, compliance</li>
+</ol>
+<p><strong>Метрики (Middle+):</strong></p>
+<table>
+<thead><tr><th>Метрика</th><th>Что измеряет</th><th>Цель</th></tr></thead>
+<tbody>
+<tr><td>MTTR</td><td>Время от обнаружения до фикса</td><td>↓ (тренд)</td></tr>
+<tr><td>SLA Compliance</td><td>% закрытых в SLA, по тирам</td><td>≥ 90%</td></tr>
+<tr><td>Time to Patch in Prod</td><td>От патча в репо до патча в проде</td><td>↓</td></tr>
+<tr><td>MTTD</td><td>Время от атаки до обнаружения</td><td>↓ (hours → minutes)</td></tr>
+<tr><td># Open Critical</td><td>Открытых critical > SLA</td><td>0</td></tr>
+</tbody>
+</table>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как отчитываться C-level? (dashboard: MTTR trend, SLA by tier, # open critical)</li>
+<li>Exception process: когда и как?</li>
+</ul>
+
+<h3 id="q49">49. AES vs RSA vs ECC: симметричное vs асимметричное</h3>
+<p><strong>Симметричное (AES):</strong> один ключ для шифрования и расшифрования. Быстро.</p>
+<p><strong>Асимметричное (RSA, ECC):</strong> пара ключей (priv/pub). Медленно, но решает проблему key distribution.</p>
+<table>
+<thead><tr><th>Алгоритм</th><th>Тип</th><th>Размер ключа</th><th>Скорость</th><th>Когда</th></tr></thead>
+<tbody>
+<tr><td>AES-256</td><td>Symmetric</td><td>256 bit</td><td>~100x быстрее RSA</td><td>Шифрование данных (bulk)</td></tr>
+<tr><td>RSA-4096</td><td>Asymmetric</td><td>4096 bit</td><td>Медленно</td><td>Key exchange, подписи</td></tr>
+<tr><td>ECC (P-256)</td><td>Asymmetric</td><td>256 bit</td><td>Быстрее RSA, короче ключ</td><td>Key exchange (ECDHE), подписи</td></tr>
+</tbody>
+</table>
+<p><strong>Гибридный подход (TLS):</strong></p>
+<ol>
+<li>ECDHE — обмен ключами (асимметричное, 1 раз)</li>
+<li>AES-GCM — шифрование данных (симметричное, каждый пакет)</li>
+</ol>
+<p><strong>HMAC vs подпись:</strong></p>
+<ul>
+<li><strong>HMAC</strong> — симметричный (shared secret), целостность + auth</li>
+<li><strong>Подпись (RSA/ECDSA)</strong> — асимметричный (priv/pub), целостность + auth + non-repudiation</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему ECC быстрее RSA при том же уровне безопасности?</li>
+<li>AES-GCM vs AES-CBC: что безопаснее и почему?</li>
+</ul>
+
+<h3 id="q50">50. TLS 1.3: handshake, улучшения vs 1.2</h3>
+<p><strong>TLS 1.3 handshake (1-RTT):</strong></p>
+<ol>
+<li><strong>Client Hello</strong> — cipher suites, key_share (ECDHE pub), supported groups</li>
+<li><strong>Server Hello</strong> — cipher suite, server key_share, cert chain</li>
+<li><strong>Key derivation</strong> — shared secret (ECDHE) → session keys (HKDF)</li>
+<li><strong>Finished</strong> — MAC, подтверждение</li>
+</ol>
+<p><strong>Улучшения vs TLS 1.2:</strong></p>
+<table>
+<thead><tr><th>Аспект</th><th>TLS 1.2</th><th>TLS 1.3</th></tr></thead>
+<tbody>
+<tr><td>RTT</td><td>2-RTT</td><td>1-RTT (0-RTT для resumption)</td></tr>
+<tr><td>Cipher suites</td><td>50+ (включая слабые)</td><td>5 (все AEAD)</td></tr>
+<tr><td>Key exchange</td><td>RSA, DHE, ECDHE</td><td>Только ECDHE (PFS)</td></tr>
+<tr><td>Macros</td><td>MAC-then-encrypt</td><td>Encrypt-then-MAC (AEAD)</td></tr>
+<tr><td>Compression</td><td>Поддерживается (CRIME)</td><td>Убрана</td></tr>
+<tr><td>Renegotiation</td><td>Да (уязвимо)</td><td>Нет</td></tr>
+</tbody>
+</table>
+<p><strong>0-RTT (resumption):</strong> повторное соединение — данные сразу (без handshake). Trade-off: replay attack (нужно idempotency).</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Почему 0-RTT опасен? (replay: атакующий повторяет старое сообщение)</li>
+<li>TLS 1.3 + QUIC: как работает HTTP/3?</li>
+</ul>
+
+<h3 id="q51">51. ReDoS (Regular Expression DoS)</h3>
+<p><strong>ReDoS</strong> — Regular Expression Denial of Service. Злонамерная regex + input → экспоненциальное время выполнения.</p>
+<pre><code class="language-java">
+// ❌ Уязвимая regex (backtracking)
+Pattern p = Pattern.compile("^(a+)+$");
+// Input: "aaaaaaaaaaaaaaaaaaaa!"
+// Backtracking: 2^19 = 524 288 064 комбинаций → 30+ секунд
+p.matcher("a".repeat(20) + "!").matches(); // hangs
+
+// ✅ Safe regex (no nested quantifiers)
+Pattern p = Pattern.compile("^a+$");
+// Input: "aaaaaaaaaaaaaaaaaaaa!" → immediate fail
+</code></pre>
+<p><strong>Уязвимые паттерны:</strong></p>
+<ul>
+<li>Вложенные quantifiers: <code>(a+)+</code>, <code>(a*)*</code>, <code>(a|a)*</code></li>
+<li>Overlapping alternatives: <code>(a|ab)*</code></li>
+</ul>
+<p><strong>Защита:</strong></p>
+<ul>
+<li><strong>Timeout</strong> — ограничение времени regex (100ms)</li>
+<li><strong>Safe regex</strong> — без nested quantifiers (review)</li>
+<li><strong>Input length limit</strong> — max 100 chars</li>
+<li><strong>ReDoS scanner</strong> — Semgrep, RegExLinter (CI)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить timeout для regex в Java? (ExecutorService + Future.get(timeout))</li>
+<li>ReDoS в web framework: где чаще всего? (input validation, URL parsing)</li>
+</ul>
+
+<h3 id="q52">52. IAST: что, когда, отличие от SAST/DAST</h3>
+<p><strong>IAST (Interactive Application Security Testing):</strong> agent внутри приложения, мониторит runtime + анализирует код.</p>
+<table>
+<thead><tr><th>Тип</th><th>Что видит</th><th>Когда</th><th>False positive</th></tr></thead>
+<tbody>
+<tr><td>SAST</td><td>Code (static)</td><td>Commit/PR</td><td>Высокий (не видит runtime)</td></tr>
+<tr><td>DAST</td><td>HTTP (black box)</td><td>Staging</td><td>Средний (не видит код)</td></tr>
+<tr><td>IAST</td><td>Code + Runtime (agent)</td><td>Dev/Staging</td><td>Низкий (видит данные + код)</td></tr>
+<tr><td>SCA</td><td>Dependencies</td><td>Commit</td><td>Низкий (CVE database)</td></tr>
+</tbody>
+</table>
+<p><strong>IAST agent:</strong></p>
+<ul>
+<li>Instrumented hooks: HTTP, DB, file, crypto</li>
+<li>Tracks data flow: input → transform → output (taint tracking)</li>
+<li>Если tainted data попадает в unsafe sink → finding (с точным location в коде)</li>
+</ul>
+<pre><code class="language-yaml">
+# IAST в CI (пример: Checkmarx IAST / Contrast Security)
+test:
+  services:
+    app:
+      command: java -javaagent:/opt/iaast-agent.jar -jar app.jar
+  # Agent шлёт findings в dashboard
+  # Точный location: file:line, data flow trace
+</code></pre>
+<p><strong>Trade-off (Middle+):</strong> IAST нужен running app (не static). Overhead: agent замедляет приложение (5-15%). Для CI: запускай на staging, не на prod.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>IAST vs DAST: когда IAST лучше? (когда нужен exact code location + data flow)</li>
+<li>Как встроить IAST в CI без замедления пайплайна?</li>
+</ul>
+
+<h3 id="q53">53. Cloud Metadata: защита от SSRF (IMDSv2, block)</h3>
+<p><strong>Cloud Metadata Service:</strong> предоставляет instance credentials, IP, user data.</p>
+<ul>
+<li>AWS: <code>169.254.169.254</code></li>
+<li>GCP: <code>metadata.google.internal</code></li>
+<li>Azure: <code>169.254.169.254</code> (одинаково)</li>
+</ul>
+<p><strong>SSRF-атака:</strong></p>
+<pre><code class="language-java">
+// ❌ Приложение делает запрос по указке
+@GetMapping("/fetch")
+public String fetch(@RequestParam String url) {
+    return httpClient.get(url).body();
+    // url = "http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+    // → AWS credentials!
+}
+</code></pre>
+<p><strong>Защита (слои):</strong></p>
+<ol>
+<li><strong>IMDSv2</strong> (AWS): PUT token → GET credentials. TTL до 6ч. Усложняет SSRF (нужны 2 запроса)</li>
+<li><strong>Network block</strong>: firewall/SG — запрет 169.254.169.254 для non-system pods</li>
+<li><strong>Allowlist</strong>: только разрешённые hosts в outbound requests</li>
+<li><strong>IP check</strong>: resolve hostname → IP, если internal → reject</li>
+</ol>
+<pre><code class="language-java">
+// ✅ Полный SSRF-защита
+public String fetch(String url) throws Exception {
+    URI uri = URI.create(url);
+    if (!ALLOWED_HOSTS.contains(uri.getHost())) throw new SecurityException("Host not allowed");
+    InetAddress addr = InetAddress.getByName(uri.getHost());
+    if (addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress()) {
+        throw new SecurityException("Internal IP not allowed");
+    }
+    return httpClient.get(uri).body();
+}
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>IMDSv2 защищает полностью? (Нет — усложняет, но не блокирует. Нужен network block)</li>
+<li>Как настроить IMDSv2 на EC2? (<code>PutInstanceMetadataOptions --HttpTokens required</code>)</li>
+</ul>
+
+<h3 id="q54">54. Zero Trust: модель, внедрение, trade-off</h3>
+<p><strong>Zero Trust</strong> — "не доверяй никому, проверяй всегда". Каждый запрос авторизуется, даже из внутренней сети.</p>
+<table>
+<thead><tr><th>Принцип</th><th>Периметр</th><th>Zero Trust</th></tr></thead>
+<tbody>
+<tr><td>Identity</td><td>Login = доверяем</td><td>Каждый запрос: authN + authZ</td></tr>
+<tr><td>Network</td><td>Internal = доверяем</td><td>Microsegmentation, no implicit trust</td></tr>
+<tr><td>Device</td><td>Корпоративный = доверяем</td><td>Device posture check (patched, EDR)</td></tr>
+<tr><td>Access</td><td>Один раз при login</td><td>Каждый запрос: least privilege</td></tr>
+</tbody>
+</table>
+<p><strong>Внедрение (поэтапно):</strong></p>
+<ol>
+<li><strong>Identity</strong> — centralized IdP, MFA, SSO</li>
+<li><strong>Network</strong> — K8s NetworkPolicy, microsegmentation</li>
+<li><strong>mTLS</strong> — service mesh (Istio/Linkerd)</li>
+<li><strong>Device</strong> — endpoint posture (EDR, MDM)</li>
+<li><strong>Monitoring</strong> — continuous verification, anomaly detection</li>
+</ol>
+<p><strong>Trade-off (Middle+):</strong> overhead (TLS handshake +5-10ms) vs security. Legacy-системы без certs → время на миграцию. Начни с identity, затем network, затем mTLS.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Zero Trust для legacy-компания (500 сервисов)? (поэтапно: новые сервисы ZT, legacy — позже)</li>
+<li>Service mesh overhead: какой latency добавляет mTLS?</li>
+</ul>
+
+<h3 id="q55">55. mTLS для микросервисов</h3>
+<p><strong>mTLS (mutual TLS):</strong> клиент И сервер предъявляют сертификаты. Оба проверяют друг друга.</p>
+<pre class="mermaid">sequenceDiagram
+    participant C as Service A (client)
+    participant GW as Service Mesh (proxy)
+    participant S as Service B (server)
+    Note over C,S: 1. TLS handshake
+    C->>GW: ClientHello + client cert
+    GW->>S: ServerHello + server cert
+    Note over C,S: 2. Mutual verification
+    GW->>GW: Verify client cert (CN, SPIFFE ID)
+    GW->>S: Forward + client identity
+    S-->>C: 200 OK
+</pre>
+<p><strong>SPFFE ID:</strong> уникальный идентификатор сервиса (e.g. <code>spiffe://cluster/ns/svc</code>). Сертификат содержит SPIFFE ID — это identity для authZ.</p>
+<p><strong>Service mesh (Istio/Linkerd):</strong></p>
+<ul>
+<li>Sidecar proxy: mTLS transparent (приложение не знает)</li>
+<li>AuthZ: policy по SPIFFE ID (кто кому может звать)</li>
+<li>TLS certificate rotation: автоматическая (1ч)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>mTLS vs API key: что лучше для service-to-service?</li>
+<li>Как настроить Istio authorization policy (allow only service A → B)?</li>
+</ul>
+
+<h3 id="q56">56. Container Breakout: как предотвратить</h3>
+<p><strong>Container Breakout</strong> — атакующий в контейнере получает доступ к host.</p>
+<p><strong>Векторы:</strong></p>
+<ul>
+<li><strong>Privileged mode</strong> — <code>--privileged</code> = full host access</li>
+<li><strong>Host filesystem mount</strong> — <code>-v /:/host</code> → чтение/запись host</li>
+<li><strong>Kernel exploit</strong> — CVE в kernel (Dirty COW, CVE-2022-0185)</li>
+<li><strong>Docker socket</strong> — <code>-v /var/run/docker.sock:/var/run/docker.sock</code> → создать privileged container</li>
+</ul>
+<pre><code class="language-yaml">
+# ✅ Безопасный container
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+# ❌ ОПАСНО:
+# privileged: true
+# hostNetwork: true
+# hostPID: true
+# volumes: /var/run/docker.sock
+</code></pre>
+<p><strong>Защита:</strong></p>
+<ul>
+<li><strong>Pod Security Standards: Restricted</strong> — non-root, read-only, seccomp, no privileged</li>
+<li><strong>Seccomp profile</strong> — ограничение syscalls (RuntimeDefault)</li>
+<li><strong>AppArmor/SELinux</strong> — MAC policy на контейнер</li>
+<li><strong>No docker.sock mount</strong> — никогда не монтируй docker socket в контейнер</li>
+<li><strong>Kernel patches</strong> — держи kernel обновлённым</li>
+<li><strong>Falco</strong> — runtime detection (unexpected syscall, write to /etc)</li>
+</ul>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как проверить что контейнер не privileged? (<code>kubectl get pod -o yaml | grep privileged</code>)</li>
+<li>Seccomp vs AppArmor: что за что?</li>
+</ul>
+
+<h3 id="q57">57. WAF: ModSecurity, OWASP CRS, правила</h3>
+<p><strong>WAF (Web Application Firewall):</strong> фильтрация HTTP-трафика на L7.</p>
+<p><strong>OWASP CRS (Core Rule Set):</strong> open-source правила для ModSecurity.</p>
+<pre><code class="language-nginx">
+# nginx + ModSecurity + OWASP CRS
+server {
+    listen 443 ssl;
+    modsecurity_enabled on;
+    modsecurity_crs_setup 'setup=1; block=1;';
+    # Блокирует: SQLi, XSS, path traversal, RCE
+}
+</code></pre>
+<p><strong>Типы правил CRS:</strong></p>
+<table>
+<thead><tr><th>Категория</th><th>Пример</th><th>Severity</th></tr></thead>
+<tbody>
+<tr><td>SQLi</td><td><code>UNION SELECT</code>, <code>--</code>, <code>' OR 1=1</code></td><td>CRITICAL</td></tr>
+<tr><td>XSS</td><td><code>&lt;script&gt;</code>, <code>javascript:</code></td><td>HIGH</td></tr>
+<tr><td>Path traversal</td><td><code>../</code>, <code>%2e%2e%2f</code></td><td>HIGH</td></tr>
+<tr><td>RCE</td><td><code>eval(</code>, <code>exec(</code>, <code>system(</code></td><td>CRITICAL</td></tr>
+<tr><td>Scanning</td><td>User-Agent: nikto, sqlmap, nmap</td><td>MEDIUM</td></tr>
+</tbody>
+</table>
+<p><strong>Trade-off (Middle+):</strong> WAF = additional layer, не замена secure coding. False positive: легитимный запрос блокируется. Решение: tuning, whitelist для конкретных endpoint'ов.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>WAF vs IDS: что за что? (WAF = L7 HTTP, IDS = network layer)</li>
+<li>Как настроить WAF в blocking vs detection mode?</li>
+</ul>
+
+<h3 id="q58">58. DDoS: L3/L4 vs L7, mitigation</h3>
+<p><strong>DDoS по уровням:</strong></p>
+<table>
+<thead><tr><th>Уровень</th><th>Атака</th><th>Пример</th><th>Mitigation</th></tr></thead>
+<tbody>
+<tr><td>L3 (IP)</td><td>ICMP Flood</td><td>ICMP echo flood</td><td>Rate limit, drop ICMP</td></tr>
+<tr><td>L4 (TCP/UDP)</td><td>SYN Flood</td><td>Полуоткрытые TCP</td><td>SYN cookies, connection limit</td></tr>
+<tr><td>L4</td><td>UDP Amplification</td><td>DNS/NTP amplification</td><td>Block reflection ports, upstream</td></tr>
+<tr><td>L7 (HTTP)</td><td>HTTP Flood</td><td>Миллионы GET /</td><td>Rate limit, bot detection, CDN</td></tr>
+<tr><td>L7</td><td>SLOWLORIS</td><td>Медленные headers</td><td>Timeout, max headers</td></tr>
+</tbody>
+</table>
+<p><strong>Mitigation (слои):</strong></p>
+<ol>
+<li><strong>Upstream (ISP/CDN):</strong> scrubbing center, Anycast (Cloudflare, AWS Shield)</li>
+<li><strong>Network (L3/L4):</strong> SYN cookies, UDP rate limit, block amplification vectors</li>
+<li><strong>Application (L7):</strong> rate limiting, bot detection (fingerprinting, CAPTCHA), CDN caching</li>
+</ol>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить SYN cookies на Linux? (<code>net.ipv4.tcp_syncookies = 1</code>)</li>
+<li>CDN vs dedicated DDoS protection: что дешевле?</li>
+</ul>
+
+<h3 id="q59">59. Secrets in K8s: SealedSecrets, Vault, External Secrets</h3>
+<p><strong>Проблема:</strong> K8s Secrets = base64 (не шифрование), хранятся в etcd. Git + etcd = двойная утечка.</p>
+<table>
+<thead><tr><th>Подход</th><th>Как работает</th><th>Trade-off</th></tr></thead>
+<tbody>
+<tr><td><strong>Native K8s Secret</strong></td><td>base64 в etcd</td><td>Просто, но etcd compromise = все секреты</td></tr>
+<tr><td><strong>SealedSecrets</strong></td><td>Шифрование публичным ключом cluster'а, можно коммитить в Git</td><td>Git-safe, но key rotation = re-seal</td></tr>
+<tr><td><strong>Vault + CSI driver</strong></td><td>Vault хранит, CSI mount'ит secret в pod</td><td>Centralized, dynamic secrets, audit</td></tr>
+<tr><td><strong>External Secrets Operator</strong></td><td>Sync из external store (AWS SM, GCP SM, Vault) в K8s Secret</td><td>Multi-cloud, centralized</td></tr>
+</tbody>
+</table>
+<pre><code class="language-yaml">
+# External Secrets Operator
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-creds
+spec:
+  secretStoreRef:
+    name: aws-secrets-manager
+  target:
+    name: db-creds
+  data:
+  - secretKey: username
+    remoteKey: username
+  - secretKey: password
+    remoteKey: password
+</code></pre>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>SealedSecrets vs Vault CSI: что выбрать?</li>
+<li>Как настроить Vault agent injector для K8s pods?</li>
+</ul>
+
+<h3 id="q60">60. Auditd: аудит и логирование безопасности в Linux</h3>
+<p><strong>auditd</strong> — системный аудит: кто, что, когда, на каком файле/команде.</p>
+<pre><code class="language-bash">
+# /etc/audit/rules.d/security.rules
+# Аудит изменений в критичных файлах
+-w /etc/passwd -p wa -k identity_change
+-w /etc/shadow -p wa -k password_change
+-w /etc/sudoers -p wa -k sudo_change
+# Аудит privilege escalation
+-w /usr/bin/sudo -p x -k sudo_exec
+-w /usr/bin/passwd -p x -k passwd_exec
+# Аудит network connections
+-a always,exit -F arch=b64 -S connect -k network
+# Аудит deletion
+-w /var/log/ -p wa -k log_delete
+</code></pre>
+<p><strong>Запросы:</strong></p>
+<pre><code class="language-bash">
+# Кто менял /etc/passwd?
+ausearch -k identity_change --start today
+# Кто запускал sudo?
+ausearch -k sudo_exec
+# Кто удалял логи?
+ausearch -k log_delete
+# Поиск по UID
+ausearch -ui 1000
+</code></pre>
+<p><strong>Интеграция с SIEM:</strong> auditd → syslog/file → Filebeat/Fluentd → SIEM.</p>
+<p><strong>Follow-up:</strong></p>
+<ul>
+<li>Как настроить auditd для PCI DSS compliance?</li>
+<li>auditd vs journalctl: что за что?</li>
+</ul>
+
+</h2>
+
+<h2 id="itog">Итог</h2>
+<p><strong>Для Middle Security Engineer:</strong></p>
+<table>
+<thead><tr><th>Блок</th><th>Вопросы</th><th>Что должен уметь</th></tr></thead>
+<tbody>
+<tr><td>1. Основы + Crypto</td><td>Q1–Q11</td><td>CIA, OWASP, SQLi/XSS/CSRF, OAuth2/OIDC, JWT, TLS/PKI, Argon2, KMS</td></tr>
+<tr><td>2. API + Web</td><td>Q12–Q18</td><td>OWASP API 2023, BOLA, rate limiting, SSRF, CORS, file upload, security headers, XXE/deserialization/smuggling</td></tr>
+<tr><td>3. Инфраструктура</td><td>Q19–Q23</td><td>Zero Trust, K8s, Docker, Cloud IAM, segmentation</td></tr>
+<tr><td>4. DevSecOps + Vuln Mgmt</td><td>Q24–Q29</td><td>SAST/DAST/SCA, CSPM/Falco/admission, image signing/SLSA, IaC scanning, CVSS/EPSS/metrics, supply chain</td></tr>
+<tr><td>5. IR + Аудит</td><td>Q30–Q37</td><td>NIST IR, MITRE ATT&amp;CK, ransomware, SIEM/detection engineering, threat modeling, pentest, стандарты, email, WAF/EDR</td></tr>
+<tr><td>6. Практика</td><td>Q38–Q39</td><td>Trade-off, secure code review, аргументация</td></tr>
+<tr><td>7. Дополнительные</td><td>Q40–Q60</td><td>WebSockets/SSE, PoLP, RBAC/ABAC, Vault, IR playbook, CVSS, SIEM/SOAR, AES/RSA/ECC, TLS 1.3, ReDoS, IAST, Cloud Metadata, Zero Trust, mTLS, Container Breakout, WAF, DDoS, K8s secrets, auditd</td></tr>
+</tbody>
+</table>
+<p>Каждый вопрос: определение (с нуля) → механизм → код/пример → Follow-up для Middle+.</p>
+
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevOps Engineer (Middle)</title>
+<style>
+:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df;--success:#2ea44f;--danger:#d03050;--warning:#d4a72c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
+header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
+header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
+header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
+main{padding-top:8px}
+h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
+h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
+p{margin:0 0 1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+strong{font-weight:600}
+blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
+ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#f9fbfc}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:.86em;display:block}
+.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
+.backtop:hover{background:#084f99}
+
+/* Interactive elements */
+.interactive{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin:0 0 1.5em;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.interactive h4{margin-top:0;color:var(--accent)}
+.quiz-option{display:block;width:100%;text-align:left;padding:12px 16px;margin:.5em 0;border:2px solid var(--border);border-radius:8px;background:var(--code-bg);cursor:pointer;font-size:1em;transition:all .2s}
+.quiz-option:hover{border-color:var(--accent);background:#e7f3ff}
+.quiz-option.correct{border-color:var(--success);background:#dcffe4}
+.quiz-option.incorrect{border-color:var(--danger);background:#ffe5e8}
+.quiz-result{margin-top:1em;padding:12px;border-radius:8px;font-weight:600}
+.quiz-result.success{background:#dcffe4;color:var(--success)}
+.quiz-result.fail{background:#ffe5e8;color:var(--danger)}
+.scenario{background:var(--code-bg);border-left:4px solid var(--warning);padding:16px;margin:1em 0;border-radius:0 8px 8px 0}
+.scenario h4{color:var(--warning);margin-top:0}
+.scenario .options{margin-top:1em}
+.scenario .option{padding:10px;margin:.5em 0;border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .2s}
+.scenario .option:hover{background:#fff;border-color:var(--accent)}
+.scenario .option.selected{background:#e7f3ff;border-color:var(--accent)}
+.scenario .feedback{margin-top:1em;padding:12px;border-radius:8px;display:none}
+.scenario .feedback.show{display:block}
+.scenario .feedback.correct{background:#dcffe4}
+.scenario .feedback.incorrect{background:#ffe5e8}
+.calculator{background:var(--code-bg);padding:16px;border-radius:8px;margin:1em 0}
+.calculator label{display:block;margin:.5em 0;font-weight:600}
+.calculator input,.calculator select{width:100%;padding:10px;margin:.3em 0 .8em;border:1px solid var(--border);border-radius:6px;font-size:1em}
+.calculator .result{margin-top:1em;padding:12px;background:#fff;border-radius:8px;font-weight:600}
+.tab-container{margin:1em 0}
+.tab-buttons{display:flex;gap:4px;margin-bottom:-1px}
+.tab-button{padding:10px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--code-bg);cursor:pointer;font-weight:600}
+.tab-button.active{background:#fff;border-color:var(--accent)}
+.tab-content{display:none;padding:16px;background:#fff;border:1px solid var(--border);border-radius:0 0 8px 8px}
+.tab-content.active{display:block}
+
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>DevOps Engineer (Middle)</h1>
+<p class="sub">Реальные задачи, сценарии и интерактивные примеры работы DevOps инженера</p>
+</header>
+<main>
+
+<h1 id="devops">DevOps Engineer (Middle)</h1>
+<p>Чем занимается DevOps инженер, какие задачи решает каждый день, и как выглядит его работа на практике.</p>
+
+<h2 id="zanimayetsya">Чем занимается DevOps</h2>
+
+<h3>Типичные задачи</h3>
+<ul>
+<li><strong>CI/CD</strong> — настройка пайплайнов (Jenkins, GitLab CI, GitHub Actions)</li>
+<li><strong>Containerization</strong> — Docker, Docker Compose, Kubernetes</li>
+<li><strong>Infrastructure as Code</strong> — Terraform, Ansible, CloudFormation</li>
+<li><strong>Мониторинг</strong> — Prometheus, Grafana, ELK, алерты</li>
+<li><strong>Cloud</strong> — AWS, Azure, GCP, мультикауд</li>
+<li><strong>Сети</strong> — Load Balancer, Ingress, DNS, CDN</li>
+</ul>
+
+<h3>Инструменты</h3>
+<table>
+<thead><tr><th>Категория</th><th>Инструменты</th><th>Зачем</th></tr></thead>
+<tbody>
+<tr><td>CI/CD</td><td>Jenkins, GitLab CI, GitHub Actions</td><td>Автоматизация сборки и деплоя</td></tr>
+<tr><td>Container</td><td>Docker, Kubernetes, Helm</td><td>Containerization и оркестрация</td></tr>
+<tr><td>IaC</td><td>Terraform, Ansible, Pulumi</td><td>Инфраструктура как код</td></tr>
+<tr><td>Monitoring</td><td>Prometheus, Grafana, ELK</td><td>Мониторинг и алерты</td></tr>
+<tr><td>Cloud</td><td>AWS, Azure, GCP</td><td>Облачная инфраструктура</td></tr>
+<tr><td>Config</td><td>Consul, etcd, Vault</td><td>Конфигурация и секреты</td></tr>
+</tbody>
+</table>
+
+<h2 id="realnye">Реальные примеры работы</h2>
+
+<h3>Пример 1: Настройка CI/CD пайплайна</h3>
+<div class="interactive">
+<h4>Задача: Автоматизировать build, test, deploy</h4>
+<pre><code class="language-yaml">
+# .gitlab-ci.yml
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  IMAGE_TAG: $CI_COMMIT_SHA
+  REGISTRY: registry.example.com
+
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker login -u $USER -p $PASS $REGISTRY
+    - docker build -t $REGISTRY/app:$IMAGE_TAG .
+    - docker push $REGISTRY/app:$IMAGE_TAG
+
+test:
+  stage: test
+  image: python:3.11
+  script:
+    - pip install pytest
+    - pytest tests/
+
+deploy:
+  stage: deploy
+  image: kubectl:latest
+  script:
+    - kubectl set image deployment/app app=$REGISTRY/app:$IMAGE_TAG
+  environment:
+    name: production
+</code></pre>
+<p><strong>Результат:</strong> каждый push в main → build → test → deploy в production автоматически.</p>
+</div>
+
+<h3>Пример 2: Деплой на Kubernetes с Helm</h3>
+<div class="interactive">
+<h4>Задача: Развернуть приложение с Helm chart</h4>
+<pre><code class="language-bash">
+# values.yaml
+replicaCount: 3
+
+image:
+  repository: registry.example.com/app
+  tag: "v1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  host: app.example.com
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 10
+</code></pre>
+<pre><code class="language-bash">
+# Deploy
+helm install app ./chart -f values.yaml --namespace production
+</code></pre>
+</div>
+
+<h3>Пример 3: Настройка Prometheus + Grafana</h3>
+<div class="interactive">
+<h4>Задача: Мониторинг Kubernetes cluster</h4>
+<pre><code class="language-yaml">
+# prometheus-values.yaml (Helm)
+server:
+  retention: 15d
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+
+alertmanager:
+  enabled: true
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+grafana:
+  enabled: true
+  adminUser: admin
+  adminPassword: $GRAFANA_PASSWORD
+</code></pre>
+<p><strong>Результат:</strong> дашборды Kubernetes, алерты при high CPU/memory, retention 15 дней.</p>
+</div>
+
+<h2 id="interactive">Интерактивные примеры</h2>
+
+<h3>Викторина: Docker команды</h3>
+<div class="interactive">
+<h4>Задача 1: Как посмотреть логи контейнера?</h4>
+<button class="quiz-option" onclick="checkQuiz1(this)">
+A: <code>docker logs <container_id></code>
+</button>
+<button class="quiz-option" onclick="checkQuiz1(this)">
+B: <code>docker ps -a</code>
+</button>
+<button class="quiz-option" onclick="checkQuiz1(this)">
+C: <code>docker inspect <container_id></code>
+</button>
+<div class="quiz-result" id="quiz1-result"></div>
+</div>
+
+<div class="interactive">
+<h4>Задача 2: Как удалить все stopped контейнеры?</h4>
+<button class="quiz-option" onclick="checkQuiz2(this)">
+A: <code>docker container prune</code>
+</button>
+<button class="quiz-option" onclick="checkQuiz2(this)">
+B: <code>docker stop $(docker ps -a -q)</code>
+</button>
+<button class="quiz-option" onclick="checkQuiz2(this)">
+C: <code>docker system prune -a</code>
+</button>
+<div class="quiz-result" id="quiz2-result"></div>
+</div>
+
+<div class="interactive">
+<h4>Задача 3: Что делает Dockerfile <code>COPY . /app</code>?</h4>
+<button class="quiz-option" onclick="checkQuiz3(this)">
+Копирует весь текущий каталог в /app внутри образа
+</button>
+<button class="quiz-option" onclick="checkQuiz3(this)">
+Создает директорию /app
+</button>
+<button class="quiz-option" onclick="checkQuiz3(this)">
+Скачивает /app из интернета
+</button>
+<div class="quiz-result" id="quiz3-result"></div>
+</div>
+
+<h3>Калькулятор: Сколько pods нужно</h3>
+<div class="interactive">
+<h4>Оцените Kubernetes deployment</h4>
+<p>Введите параметры, получите рекомендацию:</p>
+<div class="calculator">
+<label>Ожидаемая нагрузка (запросов/сек):</label>
+<input type="number" id="req-per-sec" value="500" onchange="calculatePods()">
+
+<label>Среднее время обработки (мс):</label>
+<input type="number" id="proc-time" value="20" onchange="calculatePods()">
+
+<label>Коэффициент HA (zones):</label>
+<select id="ha-factor" onchange="calculatePods()">
+<option value="1">1 зона</option>
+<option value="2" selected>2 зоны</option>
+<option value="3">3 зоны</option>
+</select>
+
+<div class="result" id="pods-result">Необходимо: 3 pods</div>
+</div>
+
+<p><strong>Формула:</strong> <code>pods = ceil((запросов/сек × время_обработки) / 1000 × HA)</code></p>
+</div>
+
+<h3>Сценарий: Deployment падает</h3>
+<div class="interactive">
+<h4>Ситуация: Pod в состоянии CrashLoopBackOff</h4>
+<div class="scenario">
+<h4>Какой первый шаг?</h4>
+<div class="options">
+<div class="option" onclick="selectCrashOption(this, 1)">Перезапустить deployment</div>
+<div class="option" onclick="selectCrashOption(this, 2)">Посмотреть логи pod</div>
+<div class="option" onclick="selectCrashOption(this, 3)">Увеличить resources (CPU, memory)</div>
+</div>
+<div class="feedback" id="crash-feedback"></div>
+</div>
+<p><strong>Почему логи?</strong> CrashLoopBackOff = приложение падает при старте. Перезапуск не поможет, если код/конфиг бит. Resources увеличивать бессмысленно, если приложение падает за 1 секунду. Сначала <code>kubectl logs <pod></code>, потом <code>kubectl describe pod</code>.</p>
+</div>
+
+<h3>Вкладки: Разные фокусы DevOps</h3>
+<div class="interactive">
+<div class="tab-container">
+<div class="tab-buttons">
+<button class="tab-button active" onclick="switchTab(event, 'cicd')">CI/CD</button>
+<button class="tab-button" onclick="switchTab(event, 'k8s')">Kubernetes</button>
+<button class="tab-button" onclick="switchTab(event, 'cloud')">Cloud</button>
+</div>
+<div class="tab-content active" id="tab-cicd">
+<h4>CI/CD Engineer</h4>
+<p><strong>Чем занимается:</strong></p>
+<ul>
+<li>Настройка пайплайнов (GitLab CI, Jenkins)</li>
+<li>Автоматизация build, test, deploy</li>
+<li>Менеджмент артефактов (registry)</li>
+<li>Blue/Green, Canary deployments</li>
+</ul>
+<p><strong>Типичный день:</strong></p>
+<ul>
+<li>09:00 — Настроить пайплайн для нового сервиса</li>
+<li>11:00 — Fix broken pipeline (test failure)</li>
+<li>14:00 — Внедрить canary deployment</li>
+<li>16:00 — Оптимизировать build time</li>
+</ul>
+</div>
+<div class="tab-content" id="tab-k8s">
+<h4>Kubernetes Engineer</h4>
+<p><strong>Чем занимается:</strong></p>
+<ul>
+<li>Управление K8s cluster</li>
+<li>Настройка Helm charts</li>
+<li>Ingress, Service Mesh</li>
+<li>Autoscaling, HPA, VPA</li>
+</ul>
+<p><strong>Типичный день:</strong></p>
+<ul>
+<li>09:00 — Развернуть новый сервис (Helm)</li>
+<li>11:00 — Настроить HPA для API</li>
+<li>14:00 — Диагностика CrashLoopBackOff</li>
+<li>16:00 — Обновить Kubernetes cluster</li>
+</ul>
+</div>
+<div class="tab-content" id="tab-cloud">
+<h4>Cloud Engineer</h4>
+<p><strong>Чем занимается:</strong></p>
+<ul>
+<li>Инфраструктура в AWS/Azure/GCP</li>
+<li>Terraform, CloudFormation</li>
+<li>Сети (VPC, Load Balancer)</li>
+<li>Оптимизация затрат</li>
+</ul>
+<p><strong>Типичный день:</strong></p>
+<ul>
+<li>09:00 — Написать Terraform для нового VPC</li>
+<li>11:00 — Настроить Auto Scaling Group</li>
+<li>14:00 — Аудит затрат (Cost Explorer)</li>
+<li>16:00 — Миграция сервисов в cloud</li>
+</ul>
+</div>
+</div>
+</div>
+
+<h2 id="itog">Итог</h2>
+<p>DevOps Engineer — это <strong>автоматизация инфраструктуры</strong>, <strong>настройка CI/CD</strong>, <strong>управление Kubernetes</strong>, <strong>мониторинг</strong>. Ключевые навыки:</p>
+<ul>
+<li><strong>CI/CD:</strong> GitLab CI, Jenkins, GitHub Actions</li>
+<li><strong>Container:</strong> Docker, Kubernetes, Helm</li>
+<li><strong>IaC:</strong> Terraform, Ansible</li>
+<li><strong>Cloud:</strong> AWS, Azure, GCP</li>
+<li><strong>Monitoring:</strong> Prometheus, Grafana, ELK</li>
+</ul>
+<p>Для middle уровня: уверенное владение Docker/Kubernetes, опыт настройки 2-3 CI/CD пайплайнов, понимание cloud basics, умение писать Terraform/Ansible.</p>
+
+</main>
+</div>
+
+<script>
+// Quiz 1
+function checkQuiz1(el) {
+    const result = document.getElementById('quiz1-result');
+    const options = document.querySelectorAll('.interactive .quiz-option');
+    options.forEach(opt => opt.classList.remove('correct', 'incorrect'));
+    
+    if (el.textContent.includes('docker logs')) {
+        el.classList.add('correct');
+        result.className = 'quiz-result success';
+        result.textContent = '✅ Верно! docker logs <container_id> — правильный способ посмотреть логи контейнера.';
+    } else {
+        el.classList.add('incorrect');
+        result.className = 'quiz-result fail';
+        result.textContent = '❌ Неверно. docker ps -a показывает список контейнеров, docker inspect — метаданные.';
+    }
+}
+
+// Quiz 2
+function checkQuiz2(el) {
+    const result = document.getElementById('quiz2-result');
+    const options = document.querySelectorAll('.interactive .quiz-option');
+    options.forEach(opt => opt.classList.remove('correct', 'incorrect'));
+    
+    if (el.textContent.includes('container prune')) {
+        el.classList.add('correct');
+        result.className = 'quiz-result success';
+        result.textContent = '✅ Верно! docker container prune удаляет все stopped контейнеры.';
+    } else {
+        el.classList.add('incorrect');
+        result.className = 'quiz-result fail';
+        result.textContent = '❌ Неверно. docker stop останавливает running, docker system prune -a удаляет всё (образы, volumes).';
+    }
+}
+
+// Quiz 3
+function checkQuiz3(el) {
+    const result = document.getElementById('quiz3-result');
+    const options = document.querySelectorAll('.interactive .quiz-option');
+    options.forEach(opt => opt.classList.remove('correct', 'incorrect'));
+    
+    if (el.textContent.includes('Копирует')) {
+        el.classList.add('correct');
+        result.className = 'quiz-result success';
+        result.textContent = '✅ Верно! COPY . /app копирует весь текущий каталог (context) в /app внутри образа.';
+    } else {
+        el.classList.add('incorrect');
+        result.className = 'quiz-result fail';
+        result.textContent = '❌ Неверно. COPY — это копирование файлов из build context в образ, не создание директорий и не скачивание.';
+    }
+}
+
+// Pods calculator
+function calculatePods() {
+    const reqPerSec = parseInt(document.getElementById('req-per-sec').value) || 0;
+    const procTime = parseInt(document.getElementById('proc-time').value) || 0;
+    const haFactor = parseInt(document.getElementById('ha-factor').value) || 1;
+    
+    const pods = Math.ceil((reqPerSec * procTime / 1000) * haFactor);
+    const result = document.getElementById('pods-result');
+    result.textContent = `Необходимо: ${pods} pods`;
+}
+
+// Crash scenario
+function selectCrashOption(el, correct) {
+    const parent = el.closest('.scenario');
+    const options = parent.querySelectorAll('.option');
+    const feedback = parent.querySelector('.feedback');
+    options.forEach(opt => opt.classList.remove('selected'));
+    el.classList.add('selected');
+    
+    if (correct === 2) {
+        feedback.className = 'feedback show correct';
+        feedback.innerHTML = '<strong>✅ Правильно!</strong> CrashLoopBackOff = приложение падает. Сначала <code>kubectl logs</code>, потом <code>kubectl describe</code>. Перезапуск и resources не помогут, если код бит.';
+    } else {
+        feedback.className = 'feedback show incorrect';
+        feedback.innerHTML = '<strong>❌ Неверно.</strong> Перезапуск не решит проблему, если приложение падает при старте. Resources увеличивать бессмысленно, если падение за 1 сек. Сначала логи.';
+    }
+}
+
+// Tabs
+function switchTab(event, tabId) {
+    const container = event.target.closest('.tab-container');
+    const buttons = container.querySelectorAll('.tab-button');
+    const contents = container.querySelectorAll('.tab-content');
+    
+    buttons.forEach(btn => btn.classList.remove('active'));
+    contents.forEach(content => content.classList.remove('active'));
+    
+    event.target.classList.add('active');
+    document.getElementById('tab-' + tabId).classList.add('active');
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    calculatePods();
+});
+</script>
+
+</body>
+</html>

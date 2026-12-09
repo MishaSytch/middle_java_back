@@ -19,7 +19,6 @@ h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);pad
 p{margin:0 0 1em}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 strong{font-weight:600}
-blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
 ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
 hr{border:none;border-top:1px solid var(--border);margin:2em 0}
 table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
@@ -29,57 +28,38 @@ tbody tr:nth-child(even){background:#f9fbfc}
 code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
 pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
 pre code{background:none;padding:0;font-size:.86em;display:block}
-.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
-.mermaid .error{color:#d03050}
-.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
-.toc a{text-decoration:none;color:var(--fg)}
-.toc ul{margin:.2em 0;padding-left:1.3em}
 .backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
 .backtop:hover{background:#084f99}
-@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
 
-/* highlight.js theme overrides (light) */
-pre code.hljs{background:transparent;padding:0}
-.hljs{color:var(--fg);background:transparent}
-.hljs-keyword{color:#cf222e;font-weight:600}
-.hljs-type,.hljs-literal{color:#0550ae}
-.hljs-string{color:#0a3069}
-.hljs-number{color:#0550ae}
-.hljs-comment{color:#6e7781;font-style:italic}
-.hljs-function{color:#8250df}
-.hljs-title,.hljs-name{color:#8250df}
-.hljs-built_in,.hljs-builtin-name{color:#953800}
-.hljs-attr,.hljs-attribute{color:#0550ae}
-.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
-.hljs-meta{color:#cf222e}
-.hljs-regexp{color:#116329}
-.hljs-params{color:#24292f}
-.hljs-tag{color:#116329}
-.hljs-selector-class,.hljs-selector-id{color:#953800}
-.hljs-doctag{color:#cf222e}
-.hljs-quote{color:#57606a}
-.hljs-variable,.hljs-template-variable{color:#953800}
+/* Tabs */
+.main-tabs{display:flex;gap:8px;margin:0 0 32px;border-bottom:2px solid var(--border)}
+.main-tab{padding:14px 28px;border:none;border-bottom:3px solid transparent;background:transparent;font-size:1.1em;font-weight:600;color:var(--muted);cursor:pointer;transition:all .2s;margin-bottom:-2px}
+.main-tab:hover{color:var(--fg);background:var(--code-bg)}
+.main-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:#fff}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}.main-tab{padding:10px 16px;font-size:1em}}
 </style>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
-<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
-<script id="hljs-init">
-  window.addEventListener('DOMContentLoaded',function(){
-    if(window.hljs){hljs.highlightAll();}
-  });
-</script>
 </head>
 <body>
 <a class="backtop" href="#top" title="Наверх">↑</a>
 <div class="page" id="top">
 <header class="doc-top">
 <h1>Java Middle</h1>
+<p class="sub">Сборник подготовки к собеседованию на позицию Middle/Middle+ Java Developer</p>
 </header>
 <main>
-<h1 id="java-middle">Java Middle</h1>
-<p>Сборник подготовки к собеседованию на позицию Middle/Middle+ Java Developer.</p>
-<h2 id="_1">Оглавление — Интервью</h2>
-<h3 id="core-java">Core Java</h3>
+
+<div class="main-tabs">
+<button class="main-tab active" onclick="switchMainTab(event, 'interview')">Интервью</button>
+<button class="main-tab" onclick="switchMainTab(event, 'livecoding')">Лайв-кодинг</button>
+</div>
+
+<!-- ==================== INTERVIEW TAB ==================== -->
+<div class="tab-panel active" id="panel-interview">
+
+<h3>Core Java</h3>
 <ol>
 <li><a href="docs/interview/collections.html">Коллекции</a></li>
 <li><a href="docs/interview/hashmap-equals-hashcode.html">HashMap / equals / hashCode</a></li>
@@ -92,7 +72,8 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/interview/java-17-21.html">Java 17/21: современные фичи языка</a></li>
 <li><a href="docs/interview/java-core-advanced.html">Java Core — тонкости</a></li>
 </ol>
-<h3 id="spring-frameworks">Spring &amp; Frameworks</h3>
+
+<h3>Spring &amp; Frameworks</h3>
 <ol>
 <li><a href="docs/interview/spring-boot.html">Spring / Spring Boot</a></li>
 <li><a href="docs/interview/spring-security.html">Spring Security</a></li>
@@ -102,27 +83,31 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/interview/quarkus.html">Quarkus</a> <em>(опционально)</em></li>
 <li><a href="docs/interview/embedded-web-servers.html">Встроенные web-серверы (Tomcat / Jetty / Undertow / Netty)</a></li>
 </ol>
-<h3 id="_2">Базы данных и кэширование</h3>
+
+<h3>Базы данных и кэширование</h3>
 <ol>
 <li><a href="docs/interview/databases-sql-postgresql.html">Базы данных / SQL / PostgreSQL</a></li>
 <li><a href="docs/interview/transactions.html">Транзакции</a></li>
 <li><a href="docs/interview/redis-caching.html">Redis и кэширование</a></li>
 <li><a href="docs/interview/database-migrations.html">Database Migrations</a></li>
 </ol>
-<h3 id="_3">Архитектура и паттерны</h3>
+
+<h3>Архитектура и паттерны</h3>
 <ol>
 <li><a href="docs/interview/design-patterns.html">Паттерны проектирования</a></li>
 <li><a href="docs/interview/microservices.html">Микросервисы</a></li>
 <li><a href="docs/interview/system-design.html">System Design</a></li>
 <li><a href="docs/interview/api-design-documentation.html">API Design &amp; Documentation</a> <em>(опционально)</em></li>
 </ol>
-<h3 id="_4">Асинхронность и стримы</h3>
+
+<h3>Асинхронность и стримы</h3>
 <ol>
 <li><a href="docs/interview/stream-api.html">Stream API</a></li>
 <li><a href="docs/interview/completablefuture-async.html">CompletableFuture и асинхронность</a></li>
 <li><a href="docs/interview/reactive-webflux-reactor.html">Реактивное программирование (WebFlux + Reactor)</a></li>
 </ol>
-<h3 id="devops">Инфраструктура и DevOps</h3>
+
+<h3>Инфраструктура и DevOps</h3>
 <ol>
 <li><a href="docs/interview/docker-kubernetes.html">Docker / Kubernetes</a></li>
 <li><a href="docs/interview/kafka.html">Kafka</a></li>
@@ -131,19 +116,22 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/interview/git-build-maven-gradle.html">Git и сборка (Maven / Gradle)</a></li>
 <li><a href="docs/interview/clickhouse.html">ClickHouse</a></li>
 </ol>
-<h3 id="observability-production">Observability и Production</h3>
+
+<h3>Observability и Production</h3>
 <ol>
 <li><a href="docs/interview/memory-gc.html">Память и Garbage Collection</a></li>
 <li><a href="docs/interview/observability-monitoring.html">Observability &amp; Monitoring</a></li>
 <li><a href="docs/interview/production-debugging.html">Production Debugging</a></li>
 <li><a href="docs/interview/performance-engineering.html">Performance Engineering</a></li>
 </ol>
-<h3 id="linux">Сети и Linux</h3>
+
+<h3>Сети и Linux</h3>
 <ol>
 <li><a href="docs/interview/networking-protocols.html">Сети и протоколы</a></li>
 <li><a href="docs/interview/linux.html">Linux: базовые вопросы</a></li>
 </ol>
-<h3 id="cloud">Cloud и современные технологии</h3>
+
+<h3>Cloud и современные технологии</h3>
 <ol>
 <li><a href="docs/interview/cloud-native-java.html">Cloud-Native Java</a></li>
 <li><a href="docs/interview/ai-llm-integration.html">AI/LLM Integration</a> <em>(опционально)</em></li>
@@ -151,12 +139,34 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/interview/supply-chain-security.html">Supply Chain Security</a> <em>(опционально)</em></li>
 <li><a href="docs/interview/legacy-modernization.html">Legacy Modernization</a> <em>(опционально)</em></li>
 </ol>
-<h3 id="qa-middlemiddle">Тестирование (QA Middle/Middle+)</h3>
+
+<h3>Другие специализации (Middle)</h3>
 <ol>
-<li><a href="docs/interview/qa.html">Тестирование и автотестирование (QA Middle/Middle+)</a> (виды тестов, автотесты, API, БД, CI/CD, нагрузочное, security, метрики качества)</li>
+<li><a href="docs/interview/qa.html">Тестирование и автотестирование (QA Middle/Middle+)</a></li>
+<li><a href="docs/interview/security-engineer.html">Security Engineer</a> — основы кибербезопасности, криптография, OWASP Top 10, DevSecOps, incident response, pentest</li>
+<li><a href="docs/interview/system-administrator.html">System Administrator</a> — Linux, сети, автоматизация, мониторинг, backup</li>
+<li><a href="docs/interview/devops-engineer.html">DevOps Engineer</a> — CI/CD, Docker, Kubernetes, Terraform, cloud, monitoring</li>
 </ol>
-<h2 id="-">Оглавление — Лайв-кодинг</h2>
-<h3 id="tier-1">Tier 1</h3>
+
+<h3>Сравнение ЗП по специальностям (Middle, Москва, 2026)</h3>
+<table>
+<thead><tr><th>Специализация</th><th>Медианная ЗП (₽/мес)</th><th>vs Java</th><th>Тренд 2026</th></tr></thead>
+<tbody>
+<tr><td><strong>Java Middle</strong></td><td>250 000 – 350 000</td><td>—</td><td>↗ стабильный рост (+5–10%/год), спрос высокий</td></tr>
+<tr><td>DevOps Engineer</td><td>300 000 – 450 000</td><td>+20…50%</td><td>↗ рост, дефицит кадров, особенно Kubernetes + cloud</td></tr>
+<tr><td>Security Engineer</td><td>280 000 – 400 000</td><td>+10…30%</td><td>↗↗ быстрый рост, регуляторное давление (152-ФЗ, PCI DSS)</td></tr>
+<tr><td>QA Middle/Middle+</td><td>180 000 – 250 000</td><td>−20…30%</td><td>→ стагнация, автоматизация вытесняет ручное тестирование</td></tr>
+<tr><td>System Administrator</td><td>150 000 – 220 000</td><td>−30…40%</td><td>↘ спад, миграция в cloud убивает классический sysadmin</td></tr>
+</tbody>
+</table>
+<p><strong>Вывод:</strong> Java Middle — крепкая середина. DevOps и Security растут из-за дефицита и регуляторики. QA стагнирует (автоматизация). SysAdmin спадает (cloud). Лучшие перспективы — Security и DevOps с Kubernetes.</p>
+
+</div>
+
+<!-- ==================== LIVE CODING TAB ==================== -->
+<div class="tab-panel" id="panel-livecoding">
+
+<h3>Tier 1</h3>
 <ol>
 <li><a href="docs/live-coding/arrays-two-pointers.html">Массивы и два указателя</a></li>
 <li><a href="docs/live-coding/hashing-frequencies.html">Хеширование и частоты</a></li>
@@ -164,7 +174,8 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/live-coding/strings-sliding-window.html">Строки и скользящее окно</a></li>
 <li><a href="docs/live-coding/sorting-binary-search.html">Сортировка и бинарный поиск</a></li>
 </ol>
-<h3 id="tier-2">Tier 2</h3>
+
+<h3>Tier 2</h3>
 <ol>
 <li><a href="docs/live-coding/stacks-queues-deques.html">Стеки, очереди, деки</a></li>
 <li><a href="docs/live-coding/linked-lists.html">Связные списки</a></li>
@@ -173,7 +184,8 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/live-coding/refactoring.html">Рефакторинг</a></li>
 <li><a href="docs/live-coding/bug-hunting.html">Баг-хантинг</a></li>
 </ol>
-<h3 id="tier-3">Tier 3</h3>
+
+<h3>Tier 3</h3>
 <ol>
 <li><a href="docs/live-coding/concurrency-sync.html">Многопоточность и синхронизация</a></li>
 <li><a href="docs/live-coding/completablefuture-async.html">CompletableFuture и асинхронность</a></li>
@@ -182,7 +194,8 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/live-coding/heaps-top-k-streaming.html">Кучи, top-K и потоковые выборки</a></li>
 <li><a href="docs/live-coding/design-patterns-15min.html">Паттерны проектирования за 15 минут</a></li>
 </ol>
-<h3 id="tier-4">Tier 4</h3>
+
+<h3>Tier 4</h3>
 <ol>
 <li><a href="docs/live-coding/dynamic-programming.html">Динамическое программирование</a></li>
 <li><a href="docs/live-coding/recursion-combinatorics.html">Рекурсия и комбинаторика</a></li>
@@ -193,14 +206,23 @@ pre code.hljs{background:transparent;padding:0}
 <li><a href="docs/live-coding/what-will-it-print.html">Паззлы «что выведет»</a></li>
 <li><a href="docs/live-coding/testing.html">Тестирование</a></li>
 </ol>
+
+</div>
+
 </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 <script>
-  window.addEventListener('DOMContentLoaded',function(){
-    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
-  });
+function switchMainTab(event, tabId) {
+    const tabs = document.querySelectorAll('.main-tab');
+    const panels = document.querySelectorAll('.tab-panel');
+    
+    tabs.forEach(tab => tab.classList.remove('active'));
+    panels.forEach(panel => panel.classList.remove('active'));
+    
+    event.target.classList.add('active');
+    document.getElementById('panel-' + tabId).classList.add('active');
+}
 </script>
 
 </body>
