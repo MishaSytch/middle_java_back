@@ -4,63 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Базы данных / SQL / PostgreSQL</title>
-<style>
-:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
-.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
-header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
-header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
-header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
-main{padding-top:8px}
-h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
-h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
-p{margin:0 0 1em}
-a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
-strong{font-weight:600}
-blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
-ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
-hr{border:none;border-top:1px solid var(--border);margin:2em 0}
-table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
-th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
-th{background:var(--code-bg);font-weight:600;white-space:nowrap}
-tbody tr:nth-child(even){background:#f9fbfc}
-code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
-pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
-pre code{background:none;padding:0;font-size:.86em;display:block}
-.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
-.mermaid .error{color:#d03050}
-.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
-.toc a{text-decoration:none;color:var(--fg)}
-.toc ul{margin:.2em 0;padding-left:1.3em}
-.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
-.backtop:hover{background:#084f99}
-@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
 
-/* highlight.js theme overrides (light) */
-pre code.hljs{background:transparent;padding:0}
-.hljs{color:var(--fg);background:transparent}
-.hljs-keyword{color:#cf222e;font-weight:600}
-.hljs-type,.hljs-literal{color:#0550ae}
-.hljs-string{color:#0a3069}
-.hljs-number{color:#0550ae}
-.hljs-comment{color:#6e7781;font-style:italic}
-.hljs-function{color:#8250df}
-.hljs-title,.hljs-name{color:#8250df}
-.hljs-built_in,.hljs-builtin-name{color:#953800}
-.hljs-attr,.hljs-attribute{color:#0550ae}
-.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
-.hljs-meta{color:#cf222e}
-.hljs-regexp{color:#116329}
-.hljs-params{color:#24292f}
-.hljs-tag{color:#116329}
-.hljs-selector-class,.hljs-selector-id{color:#953800}
-.hljs-doctag{color:#cf222e}
-.hljs-quote{color:#57606a}
-.hljs-variable,.hljs-template-variable{color:#953800}
-</style>
-
+<link rel="stylesheet" href="../../assets/bank.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
 <script id="hljs-init">
@@ -76,7 +21,6 @@ pre code.hljs{background:transparent;padding:0}
 <h1>Базы данных / SQL / PostgreSQL</h1>
 </header>
 <main>
-<h1 id="sql-postgresql">Базы данных / SQL / PostgreSQL</h1>
 <h3 id="1">1. Для чего нужны индексы</h3>
 <p>Индексы в базах данных — это специальные структуры данных, которые ускоряют операции поиска, сортировки и соединения строк, позволяя СУБД находить нужные данные без полного сканирования таблицы. По сути, индекс работает как алфавитный указатель в книге: вместо того чтобы перелистывать все страницы в поисках нужного термина, вы сразу открываете нужную страницу.</p>
 <p>Основное назначение индексов — <strong>повышение производительности запросов</strong> (особенно <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code> с условиями <code>WHERE</code>, а также <code>JOIN</code> и <code>ORDER BY</code>). Без индекса СУБД вынуждена выполнять последовательное сканирование (<code>Seq Scan</code>), проверяя каждую строку таблицы, что при больших объёмах данных может быть крайне медленно. Индекс позволяет сократить количество читаемых страниц до O(log n), где n — число строк.</p>
@@ -843,8 +787,10 @@ CREATE TABLE products (
     name TEXT
 );
 </code></pre>
-<p><strong>3NF (Третья нормальная форма):</strong>
-- 2NF + <strong>нет транзитивных зависимостей</strong> (неключевой атрибут не зависит от другого неключевого атрибута).</p>
+<strong>3NF (Третья нормальная форма):</strong>
+<ul>
+<li>2NF + <strong>нет транзитивных зависимостей</strong> (неключевой атрибут не зависит от другого неключевого атрибута).</li>
+</ul>
 <pre><code class="language-sql">-- ❌ НЕ 3NF: &quot;department_name&quot; зависит от &quot;department_id&quot; (неключевой атрибут зависит от неключевого)
 CREATE TABLE employees (
     id INT PRIMARY KEY,
@@ -1116,31 +1062,45 @@ PostgreSQL
 <h3 id="common-postgresql-pitfalls">Common PostgreSQL Pitfalls</h3>
 <p>Типичные ошибки, которые приводят к проблемам с производительностью или целостностью данных.</p>
 <p><strong>1. N+1 на уровне БД</strong>
-Выполнение запросов <strong>в цикле приложения</strong> вместо одного <code>JOIN</code>. Например, вместо одного запроса «заказы + товары» делать 1 запрос на заказы + N запросов на товары (по каждому заказу).
-- <strong>Решение</strong>: <code>JOIN</code> или <code>IN (...)</code> с батчем. В Hibernate/JPA — <code>fetch join</code> или <code>@BatchSize</code>.</p>
+Выполнение запросов <strong>в цикле приложения</strong> вместо одного <code>JOIN</code>. Например, вместо одного запроса «заказы + товары» делать 1 запрос на заказы + N запросов на товары (по каждому заказу).</p>
+<ul>
+<li><strong>Решение</strong>: <code>JOIN</code> или <code>IN (...)</code> с батчем. В Hibernate/JPA — <code>fetch join</code> или <code>@BatchSize</code>.</li>
+</ul>
 <p><strong>2. Забытый <code>VACUUM</code></strong>
-Без регулярного <code>VACUUM</code> таблица <strong>раздувается</strong> мёртвыми версиями строк (MVCC). Производительность падает (больше I/O, индексы разрастаются). В крайнем случае — <strong>wraparound XID</strong> (база останавливается).
-- <strong>Решение</strong>: убедиться, что <code>autovacuum</code> включён и настроен (на больших таблицах может не успевать — уменьшить <code>autovacuum_vacuum_scale_factor</code>).</p>
+Без регулярного <code>VACUUM</code> таблица <strong>раздувается</strong> мёртвыми версиями строк (MVCC). Производительность падает (больше I/O, индексы разрастаются). В крайнем случае — <strong>wraparound XID</strong> (база останавливается).</p>
+<ul>
+<li><strong>Решение</strong>: убедиться, что <code>autovacuum</code> включён и настроен (на больших таблицах может не успевать — уменьшить <code>autovacuum_vacuum_scale_factor</code>).</li>
+</ul>
 <p><strong>3. Медленный <code>COUNT(*)</code></strong>
-В PostgreSQL <code>COUNT(*)</code> <strong>медленный</strong>, потому что из-за MVCC нет метаданных о количестве строк (в отличие от InnoDB в MySQL, который хранит это в статистике). <code>COUNT(*)</code> делает <strong>полное сканирование</strong> таблицы.
-- <strong>Решение</strong>: для приблизительного подсчёта — <code>pg_stat_user_tables.n_live_tup</code> (быстро, но неточно). Для точного — <code>COUNT(*)</code> (медленно, но точно). Для инкрементального подсчёта — отдельная таблица-счётчик.</p>
+В PostgreSQL <code>COUNT(*)</code> <strong>медленный</strong>, потому что из-за MVCC нет метаданных о количестве строк (в отличие от InnoDB в MySQL, который хранит это в статистике). <code>COUNT(*)</code> делает <strong>полное сканирование</strong> таблицы.</p>
+<ul>
+<li><strong>Решение</strong>: для приблизительного подсчёта — <code>pg_stat_user_tables.n_live_tup</code> (быстро, но неточно). Для точного — <code>COUNT(*)</code> (медленно, но точно). Для инкрементального подсчёта — отдельная таблица-счётчик.</li>
+</ul>
 <strong>4. <code>SELECT *</code> в production</strong>
 <code>SELECT *</code> выбирает <strong>все</strong> столбцы, включая те, которые не нужны. Это:
 <ul>
 <li>Лишний I/O (чтение всех колонок).</li><li>Проблемы с <strong>TOAST</strong> (большие значения &gt;2 КБ хранятся отдельно, <code>SELECT *</code> может прочитать их).</li><li>Хрупкость кода (при добавлении столбца в таблицу — приложение может сломаться).</li><li><strong>Решение</strong>: выбирать только нужные столбцы.</li>
 </ul>
 <p><strong>5. Prepared statements в PgBouncer Transaction-режиме</strong>
-В режиме <strong>Transaction</strong> prepared statements <strong>не работают</strong> (или работают с ограничениями), потому что prepared statement привязан к реальному соединению, а клиентское соединение может быть привязано к разным реальным в разных транзакциях.
-- <strong>Решение</strong>: использовать unnamed statements, выключить prepared statements (<code>pgbouncer_force_prepared_statements=0</code>) или перейти на Session-режим.</p>
+В режиме <strong>Transaction</strong> prepared statements <strong>не работают</strong> (или работают с ограничениями), потому что prepared statement привязан к реальному соединению, а клиентское соединение может быть привязано к разным реальным в разных транзакциях.</p>
+<ul>
+<li><strong>Решение</strong>: использовать unnamed statements, выключить prepared statements (<code>pgbouncer_force_prepared_statements=0</code>) или перейти на Session-режим.</li>
+</ul>
 <p><strong>6. Неактуальная статистика (нет <code>ANALYZE</code>)</strong>
-Планировщик использует <strong>устаревшую</strong> статистику → выбирает неоптимальный план (например, <code>Seq Scan</code> вместо индекса).
-- <strong>Решение</strong>: <code>ANALYZE</code> после массовых изменений данных, убедиться что <code>autovacuum</code> + <code>analyze</code> работают.</p>
+Планировщик использует <strong>устаревшую</strong> статистику → выбирает неоптимальный план (например, <code>Seq Scan</code> вместо индекса).</p>
+<ul>
+<li><strong>Решение</strong>: <code>ANALYZE</code> после массовых изменений данных, убедиться что <code>autovacuum</code> + <code>analyze</code> работают.</li>
+</ul>
 <p><strong>7. <code>SELECT ... FOR UPDATE</code> без <code>ORDER BY</code></strong>
-Блокировка строк в <strong>неопределённом</strong> порядке → риск <strong>дедлоков</strong> (две транзакции блокируют строки в разном порядке).
-- <strong>Решение</strong>: всегда <code>ORDER BY</code> по первичному ключу (детерминированный порядок блокировки).</p>
+Блокировка строк в <strong>неопределённом</strong> порядке → риск <strong>дедлоков</strong> (две транзакции блокируют строки в разном порядке).</p>
+<ul>
+<li><strong>Решение</strong>: всегда <code>ORDER BY</code> по первичному ключу (детерминированный порядок блокировки).</li>
+</ul>
 <p><strong>8. Неиндексируемые условия (functions on indexed column)</strong>
-<code>WHERE LOWER(email) = 'john@example.com'</code> — функция <code>LOWER()</code> <strong>обнуляет</strong> индекс по <code>email</code> (планировщик не может использовать индекс, если столбец обёрнут в функцию).
-- <strong>Решение</strong>: <strong>expression index</strong> — <code>CREATE INDEX ON users (LOWER(email))</code> — индекс на выражение.</p>
+<code>WHERE LOWER(email) = 'john@example.com'</code> — функция <code>LOWER()</code> <strong>обнуляет</strong> индекс по <code>email</code> (планировщик не может использовать индекс, если столбец обёрнут в функцию).</p>
+<ul>
+<li><strong>Решение</strong>: <strong>expression index</strong> — <code>CREATE INDEX ON users (LOWER(email))</code> — индекс на выражение.</li>
+</ul>
 </main>
 </div>
 
