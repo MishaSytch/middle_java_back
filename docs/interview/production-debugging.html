@@ -4,63 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Production Debugging</title>
-<style>
-:root{--bg:#fafafa;--fg:#24292f;--muted:#6a737d;--border:#d0d7de;--code-bg:#f6f8fa;--link:#0969da;--accent:#0969da;--accent-2:#8250df}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased}
-.page{max-width:920px;margin:0 auto;padding:0 24px 80px}
-header.doc-top{padding:40px 0 16px;border-bottom:1px solid var(--border);margin-bottom:32px}
-header.doc-top h1{margin:0 0 6px;font-size:1.9em;line-height:1.25}
-header.doc-top .sub{color:var(--muted);font-size:.95em;margin:0}
-main{padding-top:8px}
-h1,h2,h3,h4{font-weight:600;line-height:1.3;margin:1.6em 0 .6em;scroll-margin-top:20px}
-h1{font-size:1.7em}h2{font-size:1.35em;border-bottom:1px solid var(--border);padding-bottom:.3em}h3{font-size:1.15em}h4{font-size:1em}
-p{margin:0 0 1em}
-a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
-strong{font-weight:600}
-blockquote{margin:0 0 1em;padding:.6em 1em;border-left:4px solid var(--accent);background:#f1f5f9;color:var(--muted);border-radius:0 6px 6px 0}
-ul,ol{padding-left:1.6em;margin:0 0 1em}li{margin:.25em 0}
-hr{border:none;border-top:1px solid var(--border);margin:2em 0}
-table{border-collapse:collapse;width:100%;margin:0 0 1.4em;font-size:.95em;display:block;overflow-x:auto}
-th,td{border:1px solid var(--border);padding:.55em .8em;text-align:left;vertical-align:top}
-th{background:var(--code-bg);font-weight:600;white-space:nowrap}
-tbody tr:nth-child(even){background:#f9fbfc}
-code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--code-bg);padding:.15em .4em;border-radius:4px}
-pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:0 0 1.2em}
-pre code{background:none;padding:0;font-size:.86em;display:block}
-.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;overflow-x:auto;margin:0 0 1.4em}
-.mermaid .error{color:#d03050}
-.toc{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:0 0 1.6em}
-.toc a{text-decoration:none;color:var(--fg)}
-.toc ul{margin:.2em 0;padding-left:1.3em}
-.backtop{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:none;align-items:center;justify-content:center;font-size:1.2em;box-shadow:0 2px 8px rgba(0,0,0,.18);text-decoration:none;z-index:100}
-.backtop:hover{background:#084f99}
-@media (max-width:640px){body{font-size:15px}.page{padding:0 16px 60px}header.doc-top h1{font-size:1.5em}}
 
-/* highlight.js theme overrides (light) */
-pre code.hljs{background:transparent;padding:0}
-.hljs{color:var(--fg);background:transparent}
-.hljs-keyword{color:#cf222e;font-weight:600}
-.hljs-type,.hljs-literal{color:#0550ae}
-.hljs-string{color:#0a3069}
-.hljs-number{color:#0550ae}
-.hljs-comment{color:#6e7781;font-style:italic}
-.hljs-function{color:#8250df}
-.hljs-title,.hljs-name{color:#8250df}
-.hljs-built_in,.hljs-builtin-name{color:#953800}
-.hljs-attr,.hljs-attribute{color:#0550ae}
-.hljs-symbol,.hljs-bullet,.hljs-link{color:#0a3069}
-.hljs-meta{color:#cf222e}
-.hljs-regexp{color:#116329}
-.hljs-params{color:#24292f}
-.hljs-tag{color:#116329}
-.hljs-selector-class,.hljs-selector-id{color:#953800}
-.hljs-doctag{color:#cf222e}
-.hljs-quote{color:#57606a}
-.hljs-variable,.hljs-template-variable{color:#953800}
-</style>
-
+<link rel="stylesheet" href="../../assets/bank.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
 <script id="hljs-init">
@@ -76,7 +21,6 @@ pre code.hljs{background:transparent;padding:0}
 <h1>Production Debugging</h1>
 </header>
 <main>
-<h1 id="production-debugging">Production Debugging</h1>
 <h3 id="1-jfr-java-flight-recorder-production">1. Что такое JFR (Java Flight Recorder) и как его использовать в production</h3>
 <p>JFR (Java Flight Recorder) — встроенный в JVM (Java 7+, значительно улучшен в Java 11+) инструмент записи (recording) событий JVM и приложения с минимальным overhead (1–2%). Записывает CPU, GC, allocation, lock contention, I/O, вызовы методов и кастомные события.</p>
 Зачем нужен:
@@ -128,11 +72,12 @@ JFR.beginEvent()
 
 <ol>
 <li><strong>Обнаружение</strong> проблемы (metrics: CPU &gt; 80%, GC pause &gt; 500 ms).</li><li><strong>Запуск</strong> JFR (<code>jcmd &lt;pid&gt; JFR.start duration=60s</code>).</li><li><strong>Сбор</strong> recording (<code>.jfr</code>).</li><li><strong>Анализ</strong> в JDK Mission Control:
-   - <strong>CPU</strong> flame graph (какие методы глубже).
-   - <strong>GC</strong> timeline (какие GC чаще).
-   - <strong>Allocation</strong> (какие объекты создаются чаще).
-   - <strong>Lock contention</strong> (какие monitors блокируют).</li><li><strong>Оптимизация</strong> + повторная проверка.</li>
-</ol>
+<ul>
+<li><strong>CPU</strong> flame graph (какие методы глубже).</li>
+<li><strong>GC</strong> timeline (какие GC чаще).</li>
+<li><strong>Allocation</strong> (какие объекты создаются чаще).</li>
+<li><strong>Lock contention</strong> (какие monitors блокируют).</li>
+</ul></li><li><strong>Оптимизация</strong> + повторная проверка.</li></ol>
 <p>Итог: JFR — стандарт для production debugging в Java. Overhead ~1–2%, бесплатно (JDK 11+), записывает CPU/GC/allocation/lock/I/O. Анализ в JDK Mission Control.</p>
 <h3 id="2-async-profiler-cpuallocationlock-profiling">2. Что такое async-profiler и как использовать CPU/allocation/lock profiling</h3>
 <p>async-profiler — высокоточный профайлер для JVM (Linux, macOS, Windows) с минимальным overhead. На Linux использует eBPF, иначе — perf_events, для сэмплирования стеков CPU. Генерирует flame graphs (HTML) и collapsed stacks (текст).</p>
@@ -445,7 +390,7 @@ jinfo -flag:+UseG1GC &lt;pid&gt;
 Типовой workflow:
 
 <ol>
-<li><strong>jcmd</strong> <pid> help (список команд).</li><li><strong>jcmd</strong> <pid> GC.heap_info (состояние heap).</li><li><strong>jstack</strong> <pid> (thread dump).</li><li><strong>jcmd</strong> <pid> GC.heap_dump (heap dump).</li><li><strong>jcmd</strong> <pid> JFR.start (JFR recording).</li>
+<li><strong>jcmd</strong> &lt;pid&gt; help (список команд).</li><li><strong>jcmd</strong> &lt;pid&gt; GC.heap_info (состояние heap).</li><li><strong>jstack</strong> &lt;pid&gt; (thread dump).</li><li><strong>jcmd</strong> &lt;pid&gt; GC.heap_dump (heap dump).</li><li><strong>jcmd</strong> &lt;pid&gt; JFR.start (JFR recording).</li>
 </ol>
 <p>Итог: jcmd — универсальная утилита (Java 9+), заменяет jmap/jstack/jstat/jinfo. Используй jcmd для всего, jstack для thread dump (быстрее).</p>
 <h3 id="7-strace-perf-java-">7. Как использовать strace и perf для диагностики Java-приложений</h3>
@@ -592,7 +537,7 @@ container_memory_working_set_bytes{pod=&quot;order-api-...&quot;}
 </ul>
 Шаг 3: Logs (Loki/ELK):
 <ul>
-<li>Поиск по trace_id → логи этого запроса.</li><li>Найти WARN/ERROR (таймауты, retry).</li><li>Пример: <code>WARN</li><li>Slow query: 1.8s (SELECT ... FROM orders)</code>.</li>
+<li>Поиск по trace_id → логи этого запроса.</li><li>Найти WARN/ERROR (таймауты, retry).</li><li>Пример: <code>WARN</code></li><li><code>Slow query: 1.8s (SELECT ... FROM orders)</code>.</li>
 </ul>
 <p>Шаг 4: DB diagnostics:</p>
 <pre><code class="language-sql">-- 1. EXPLAIN ANALYZE (план запроса)
@@ -690,14 +635,14 @@ jvm_memory_used_bytes{area=&quot;nonheap&quot;, id=&quot;Metaspace&quot;}
 <tr><td>Много Young GC (YGC &gt; 10/sec)</td><td>Много короткоживущих объектов</td><td>jmap -histo (какие классы создаются)</td></tr>
 <tr><td>Много Full GC (FGC &gt; 1/min)</td><td>Old Gen заполнен (утечка)</td><td>heap dump + MAT (Leak Suspects)</td></tr>
 <tr><td>Длинные GC pause (&gt; 500 ms)</td><td>Большая куча, Old Gen заполнен</td><td>jstat -gc (размер Old Gen), JFR (GC timeline)</td></tr>
-<tr><td>Рост Metaspace</td><td>Classloader leak</td><td>jcmd <pid> GC.class_histogram (много классов)</td></tr>
+<tr><td>Рост Metaspace</td><td>Classloader leak</td><td>jcmd &lt;pid&gt; GC.class_histogram (много классов)</td></tr>
 <tr><td>ОOM Java Heap Space</td><td>Утечка</td><td>heap dump + MAT (Path to GC Roots)</td></tr>
 </tbody>
 </table>
 Типовой workflow:
 
 <ol>
-<li><strong>jstat -gc</strong> <pid> 1000 10 (GC-метрики).</li><li><strong>jcmd</strong> <pid> GC.heap_info (состояние heap).</li><li><strong>jmap -histo</strong> <pid> (класс histogram).</li><li><strong>heap dump</strong> + MAT (Leak Suspects, Dominator Tree).</li><li><strong>JFR</strong> (GC timeline).</li><li><strong>Root cause</strong> + fix.</li>
+<li><strong>jstat -gc</strong> &lt;pid&gt; 1000 10 (GC-метрики).</li><li><strong>jcmd</strong> &lt;pid&gt; GC.heap_info (состояние heap).</li><li><strong>jmap -histo</strong> &lt;pid&gt; (класс histogram).</li><li><strong>heap dump</strong> + MAT (Leak Suspects, Dominator Tree).</li><li><strong>JFR</strong> (GC timeline).</li><li><strong>Root cause</strong> + fix.</li>
 </ol>
 <p>Итог: GC-метрики (jstat, jcmd, Prometheus) + heap histogram (jmap) + heap dump (MAT) — основные инструменты для диагностики памяти. Типовой workflow: jstat → jcmd → jmap → heap dump → MAT → root cause.</p>
 <h3 id="11-incident-response-p1p2p3">11. Incident response: как реагировать на P1/P2/P3 инциденты</h3>
