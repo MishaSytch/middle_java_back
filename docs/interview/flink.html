@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apache Flink</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Apache Flink</h1>
+<p class="sub"><a href="stream-processing-fundamentals.html">Основы</a> · <a href="kafka-streaming-architecture.html">Apache Kafka</a> · <a href="kafka-streams.html">Kafka Streams</a> · <a href="flink.html">Apache Flink</a> · <a href="spark-streaming.html">Spark Streaming</a> · <a href="clickhouse-streaming.html">ClickHouse</a><br/>checkpoint-барьеры и savepoint, timeToLive, managed state, приёмники с two-phase commit, CEP, релиз</p>
+</header>
+<main>
+<h3 id="13-checkpoint">1.Checkpointing и state recovery</h3>
+<p><strong>Checkpoint</strong> — согласованный снимок (позиции входа + состояние), который позволяет продолжить обработку с того же места после падения. Согласованность означает: состояние = результат ровно тех событий, чьи offset'ы записаны в этот чекапоинт.</p>
+<ul>
+<li><strong>Flink — checkpoint-барьеры (Chandy-Lamport).</strong> Barrier с номером <code>n</code> впрыскивается в источники и течёт вместе с данными. Оператор, получив барьер со всех входов, фиксирует снимок состояния и пересылает барьер дальше. Данные, пришедшие после барьера, в снимок <code>n</code> не попадают. Асимметричные входы (union) задерживают барьер по самому быстрому входу → aligned checkpoint тормозит; <strong>unaligned checkpoint</strong> пишет и in-flight буферы, жертвуя размером снимка ради скорости.</li>
+<li><strong>Kafka Streams</strong> — changelog-топики: каждое изменение состояния дублируется в компактированный топик <code>&lt;app&gt;-&lt;store&gt;-changelog</code>, offset consumer'а и offset changelog фиксируются атомарно. Recovery = перемотка changelog, без «снимка» как файла.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#f3f4f6' } } }%%
+sequenceDiagram
+    participant J as JobManager
+    participant S as Source
+    participant O as Operator
+    participant ST as State backend (S3)
+
+    rect rgb(245,248,255)
+    Note over J,ST: 1. Запуск чекапоинта
+    J-&gt;&gt;S: trigger checkpoint n
+    S-&gt;&gt;O: data, barrier(n), data
+    Note over S: barrier ставится в поток,&lt;br/&gt;граница между «до» и «после»
+    end
+
+    rect rgb(255,242,240)
+    Note over J,ST: 2. Снимок состояния
+    O-&gt;&gt;O: ждёт barrier на всех входах
+    O-&gt;&gt;ST: async snapshot (инкрементальный)
+    O--&gt;&gt;J: ack(n, snapshot id)
+    J--&gt;&gt;J: все ack → checkpoint n completed
+    end
+
+    rect rgb(245,255,245)
+    Note over J,ST: 3. Recovery
+    J-&gt;&gt;ST: restore из checkpoint n
+    S-&gt;&gt;S: перемотка offset на позиции из n
+    Note over S,O: события после n обрабатываются заново&lt;br/&gt;на восстановленном состоянии
+    end
+</pre>
+<pre><code class="language-yaml"># Flink (flink-conf.yaml)
+execution.checkpointing.interval: 30s
+execution.checkpointing.mode: EXACTLY_ONCE
+execution.checkpointing.min-pause: 10s          # защита от наложения
+execution.checkpointing.timeout: 5min
+execution.checkpointing.tolerable-failed-checkpoints: 3
+execution.checkpointing.unaligned: true          # асимметричные графы
+state.backend.incremental: true                  # только новые SST-файлы
+state.checkpoints.num-retained: 3
+</code></pre>
+<p><strong>Бюджет recovery</strong> — то, о чём спрашивают на middle+: время восстановления = скачивание снимка + перемотка источника + повторная обработка хвоста между чекапоинтами. Интервал 30 с ⇒ при падении переобрабатывается до 30 с данных; интервал 10 мин ⇒ до 10 минут и соответствующий лаг.</p>
+<p><strong>Бюджет восстановления — формула, а не прилагательное.</strong> Время, за которое задача снова начинает отдавать результаты после падения:</p>
+<pre><code class="language-text">T_restore = T_download(размер снимка / пропускная способность хранилища)
+          + T_apply     (восстановление структуры состояния, RocksDB open, прогрев кэшей)
+          + T_replay    (перемотка источника на offset из снимка
+                         + повторная обработка интервала между чекапоинтами)
+</code></pre>
+<p>Все три слагаемых настраиваются, и у каждого своя цена:</p>
+<ul>
+<li><code>T_replay</code> прямо пропорционален интервалу чекапоинта: 30 с ⇒ переобработка до 30 с данных, 10 мин ⇒ до 10 минут и соответствующий лаг. Меньше интервал — быстрее восстановление, но дороже снимки.</li>
+<li><code>T_download</code> режется инкрементальностью (снимается только новое состояние, не полный снимок) и объектным хранилищем с высокой пропускной способностью. Полный снимок на 8 ГБ при 200 МБ/с = 40 с только на чтение.</li>
+<li><code>T_apply</code> режется числом параллельных задач (меньше данных на задачу) и локальным NVMe, куда состояние раскатывается перед стартом.</li>
+</ul>
+<p><strong>Отсюда правило выбора интервала:</strong> он ограничен сверху тем, сколько переобработки допустимо при отказе (SLO по лагу), и снизу — временем завершения снимка (снимок обязан успевать до следующего старта, иначе наложения и таймауты). Практический ориентир: интервал ≈ 3–5 × измеренного времени снимка, а <code>min-pause</code> — не меньше времени снимка, чтобы снимки не наслаивались. Называть эти числа надо по своей задаче: «интервал 30 с» без времени снимка — это не решение.</p>
+<p><strong>Метрики, без которых чекапоинты не эксплуатировать:</strong> <code>lastCheckpointDuration</code> (растёт = снимок догоняет интервал), <code>numberOfFailedCheckpoints</code> (3 подряд = задача уже в цикле), <code>stateSize</code> и доля полного снимка (<code>full-snapshot ratio</code>: рост = инкрементальность сломалась, например, из-за изменения схемы хранилища), <code>checkpointStartDelay</code> (задержка старта барьера — сигнал о backpressure и о том, что приёмник не даёт завершить preCommit).</p>
+<p>❌ Слишком частые чекапоинты на большом состоянии:</p>
+<pre><code class="language-java">execution.checkpointing.interval: 1s     // 8 ГБ состояния, инкрементальный снимок ~1.2 ГБ
+// Снимки не успевают завершиться → timeouts → backpressure от барьеров
+// → лаг растёт, чекапоинты падают, задача попадает в цикл рестартов
+</code></pre>
+<p>✅ Интервал из измеренного времени снимка + инкрементальность + externalized retention:</p>
+<pre><code class="language-java">execution.checkpointing.interval: 60s        // ≈ 3× времени снимка
+execution.checkpointing.min-pause: 30s
+state.backend.incremental: true
+state.checkpoints.dir: s3://flink/cp
+execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+// + алерт: time_to_make_checkpoint, number_of_failed_checkpoints, full-snapshot ratio
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Чем savepoint отличается от checkpoint?» → Savepoint — канонический, портируемый формат для релизов/миграций (смена параллелизма, кода, версии Flink); checkpoint — рабочий, для отказа.</li><li>«Что делать, если состояние выросло и задача не стартует с сохранённого снимка?» → Увеличить число партиций/задач при совместимом key-group-перераспределении; либо перестроить состояние replay'ом с новой схемой хранилища.</li><li>«Как сокращают время recovery?» → Инкрементальные снимки, состояние на локальном NVMe, больше партиций (меньше данных на задачу), редкий полный снимок, быстрое объектное хранилище.</li><li>«Что не переживёт recovery?» → Внешние эффекты (письма, HTTP), кэш в куче, счётчики метрик, неключевые map-состояния без чекапоинта.</li>
+</ul>
+<hr />
+<h3 id="19-sinksink-jdbc">2.Приёмники (sinks) во внешние системы: JDBC, OLAP, поиск, S3</h3>
+<p>Приёмник (sink) — место, где стриминговые гарантии заканчиваются. Каждый приёмник реализует ровно один из трёх вариантов: транзакционный, идемпотентный, «как есть» — и выбирать приходится по приёмнику, а не по желанию.</p>
+<table>
+<thead>
+<tr>
+<th>Приёмник</th>
+<th>Как получить ровно-один-раз</th>
+<th>Что ломается</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL</td>
+<td>Пакетный <code>INSERT ... ON CONFLICT DO NOTHING</code> по event_id; либо 2PC (Flink TwoPhaseCommitSinkFunction)</td>
+<td>Строки-«в полтранзакции» при 2PC-откате; hot partition на секвенции</td>
+</tr>
+<tr>
+<td>ClickHouse</td>
+<td>ReplacingMergeTree по ключу события; вставка батчами ≥ 10k строк</td>
+<td>Дубли до merge (<code>FINAL</code> дорогой), частые мелкие вставки убивают part-систему</td>
+</tr>
+<tr>
+<td>Elasticsearch</td>
+<td><code>index</code> с <code>_id = event_id</code> (last-write-wins)</td>
+<td>Near-real-time (refresh), нет транзакции, reorder при reindex</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>Атомарные <code>HSET</code>/<code>ZADD</code> по ключу-версии</td>
+<td>Нет истории: перезапуск с earliest ничего не вернёт, если ключ перезаписан</td>
+</tr>
+<tr>
+<td>S3 / Parquet</td>
+<td>Именованные партиции + commit-метка (partition = checkpoint id), атомарная публикация метки</td>
+<td>Видимость «полузаписанных» файлов; нужен staged write + rename/commit</td>
+</tr>
+<tr>
+<td>Kafka (топик)</td>
+<td>Transactional producer + offset в транзакции</td>
+<td>Долгие транзакции ↑ лаг у <code>read_committed</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// ClickHouse: батч + идемпотентность через ReplacingMergeTree(version)
+// CREATE TABLE revenue_5m (window_start DateTime, merchant_id UInt64,
+//   amount Decimal(18,2), event_id UUID, version UInt64)
+// ENGINE = ReplicatedReplacingMergeTree(version)
+// ORDER BY (merchant_id, window_start, event_id);
+
+// вставка батчем, не по одному событию
+statement.executeValues(batch);        // 10k строк / ≤ 1 сек
+// чтение с дедупом:
+// SELECT merchant_id, sum(amount) FROM revenue_5m FINAL
+// WHERE window_start = ? GROUP BY merchant_id;
+</code></pre>
+<p><strong>Как выбирать приёмник — по трём вопросам, а не по «что есть под рукой».</strong> (1) Умеет ли приёмник <em>откат</em> — то есть есть ли у него транзакция, которую можно связать с чекапоинтом? Kafka — да, PostgreSQL (XA) — да с оговорками, ClickHouse/ES/S3 — нет вовсе. (2) Умеет ли он <em>идемпотентную запись по ключу</em>? Если да, ровно-один-раз достигается без транзакции, и это почти всегда лучший ответ (см. <a href="#flink-sinks-2pc">вопрос 4</a>). (3) Какова цена повтора? Для OLAP-таблицы с дедупом — ноль, для «вставили счётчик» — систематическое завышение.</p>
+<p><strong>Размер пакета — это компромисс «окно дублей ↔ видимость».</strong> Мелкие частые вставки: маленький повтор при падении, много мелких транзакций, деградация приёмника (у ClickHouse — parts-лимиты, см. <a href="clickhouse-streaming.html#ch-stream-sink">ClickHouse, вопрос 1</a>). Крупкие редкие: приёмник счастлив, при падении переобработка до интервала чекапоинта, и у Kafka-приёмника открытая транзакция держит low watermark у консьюмеров. Практика: пакет и интервал чекапоинта назначать <em>парой</em> — размер пакета не должен превышать то, что приёмник принимает за время меньше интервала чекапоинта.</p>
+<p><strong>Приёмник упал на середине пакета — что именно произойдёт.</strong> Пакет уйдёт повторно целиком. Дальше всё зависит от приёмника: <code>ON CONFLICT DO NOTHING</code> → повтор безопасен; обычный <code>INSERT</code> → точные дубли; <code>ReplacingMergeTree</code> → дубли живы до мержа, и читатель увидит завышение в этом окне (см. <a href="clickhouse-streaming.html#ch-dedup">ClickHouse, вопрос 3</a>). Поэтому «у нас ровно-один-раз» без ответа «чем именно повтор не влияет на итог» — это не гарантия, а надежда.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему 2PC с PostgreSQL опасен?» → Внутренняя транзакция приёмника открыта на всё окно чекапоинта: долгие транзакции, рост <code>pg_stat_activity</code>, vacuum-проблемы, блокировки. При откате Flink откатывает Kafka-транзакцию, но внешняя должна откатиться гарантированно.</li><li>«Как часто писать в ClickHouse?» → Не чаще раза в 1–2 с и не меньше ~10k строк за вставку; иначе взрыв parts (<code>too_many_parts</code>).</li><li>«Приёмник упал на середине пакета — что будет?» → При ON CONFLICT повтор батча безопасен; при обычном INSERT — дубли. Поэтому пакет + уникальный ключ, а не «вставили по одной».</li>
+</ul>
+<hr />
+<h3 id="29-cep">3.CEP и потоковые правила: детекция последовательностей</h3>
+<p>CEP (Complex Event Processing) — поиск в потоке <em>последовательности</em> паттернов во времени, а не агрегатов. Типичные задачи: «3 неудачных платежа за 10 минут», «заказ создан, но не оплачен в течение 30 минут», «вход из двух городов за 5 минут».</p>
+<pre><code class="language-java">// Flink CEP: три неудачных платежа одним мерчантом за 10 минут
+Pattern&lt;PaymentEvent, ?&gt> pattern = Pattern.&lt;PaymentEvent&gt;begin(&quot;fail&quot;)
+    .where(e -&gt; !e.isOk()).times(3)
+    .within(Time.minutes(10));
+
+PatternKeySelector&lt;PaymentEvent, String&gt; byMerchant = PaymentEvent::getMerchantId;
+CEP.pattern(byMerchant, pattern)
+   .from(eventStream)
+   .process(new MyPatternProcessFunction());   // mp.get(&quot;fail&quot;)
+</code></pre>
+<ul>
+<li><strong>Состояние CEP</strong> = открытые частичные совпадения (partial matches) на ключ. Долгие <code>within</code> × много ключей = взрыв состояния; обязателен таймаут и NFA-минимизация.</li>
+<li><strong>Семантика совпадений</strong>: strict (строгая последовательность), relaxed (промежуточные игнорируются), non-deterministic (пересекающиеся совпадения) — от выбора зависит число срабатываний и состояние.</li>
+<li><strong>Простые случаи дешевле в SQL</strong>: «нет события X в течение N» = <code>interval join</code> с анти-матчей + таймаутный state, либо оконный агрегат с условием.</li>
+<li><strong>Правила как данные</strong>: паттерны хранятся в БД/конфиге и перекомпилируются hot-reload'ом, иначе каждое правило = релиз.</li>
+</ul>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему CEP опасен по памяти?» → Открытые partial matches живут до <code>within</code>-таймаута по каждому ключу; 10 млн ключей × 30 мин = десятки ГБ. Нужны компактный state, ограничение числа открытых матчей и алерты.</li><li>«Как дедупицировать алерты?» → Ключ алерта (rule + subject) с cooldown в состоянии: повтор в окне cooldown не генерирует уведомление, только обновляет счётчик.</li><li>«CEP или rules-engine (Drools/Aviator)?» → CEP отвечает на «последовательность во времени», rules-engine — на «условие над одним фактом». Часто вместе: CEP находит матчи, rules-engine решает, что с ними делать.</li>
+</ul>
+<hr />
+
+<h3 id="flink-sinks-2pc">4. Two-phase commit sink: ровно-один-раз во внешнюю систему</h3>
+<p><strong>Двухфазный приёмник</strong> связывает внешнюю транзакцию с чекапоинтом: предготовка подтверждается только когда чекапоинт завершён, и откатывается, если он не завершился. Это единственный способ получить ровно-один-раз в приёмник, у которого нет собственной транзакционной записи по дедуплицируемому ключу.</p>
+<ul>
+<li><strong>Старый контракт (deprecated, но по нему спрашивают):</strong> <code>TwoPhaseCommitSinkFunction</code> — <code>begin()</code> → <code>invoke(value, ctx)</code> в открытую транзакцию → <code>preCommit(tx)</code> (данные видны приёмнику, но не финальны) → <code>commit(tx)</code> на ack чекапоинта, <code>abort(tx)</code> на отказе. Между <code>preCommit</code> и <code>commit</code> транзакция открыта на весь интервал чекапоинта.</li>
+<li><strong>Новый Sink V2 (1.15+):</strong> <code>TwoPhaseCommittingSink</code> — пара <code>Committer</code> (готовит и коммитит) и <code>Committable</code>-состояние, коммит фаза вызывает на <code>notifyCheckpointComplete</code>. <code>KafkaSink</code> реализует именно этот контракт, поэтому <code>KafkaSink.builder().build()</code> даёт <code>KafkaSink</code>, а не <code>TwoPhaseCommitSinkFunction</code> — типы двух поколений API смешивать нельзя.</li>
+<li><strong>Kafka-приёмник</strong> — частный случай: транзакция Kafka с <code>transactional.id</code>, commit привязан к чекапоинту; консьюмер читает <code>isolation.level=read_committed</code>. Отдельный 2PC не нужен, если приёмник — Kafka.</li>
+<li><strong>Redis (JedisSink)</strong> и <strong>JDBC XA</strong> — типовые двухфазные приёмники; у обычного <code>JdbcSink</code> двухфазности нет, там ровно-один-раз только через уникальные ключи.</li>
+</ul>
+<pre><code class="language-java">// Sink V2: KafkaSink, гарантия доставки = ровно-один-раз
+KafkaSink&lt;Row&gt; sink = KafkaSink.&lt;Row&gt;builder()
+    .setRecordSerializer(KafkaRecordSerializationSchema.builder()
+        .setTopic(&quot;sales.final&quot;)
+        .setKeySerializationSchema(row -&gt; row.getField(0).toString().getBytes(UTF_8))
+        .setValueSerializationSchema(new RowDataSerializationSchema())
+        .build())
+    .setDeliveryGuarantee(DeliveryGuarantee.EXACTLY_ONCE)
+    .setTransactionalIdPrefix(&quot;sales-&quot;)      // уникален на задачу, не на инстанс
+    .setProperty(ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, &quot;900000&quot;)
+    .build();
+env.fromSource(source, watermarkStrategy, &quot;orders&quot;)
+   .keyBy(row -&gt; row.getField(0).toString())
+   .sinkTo(sink).uid(&quot;sales-sink&quot;).name(&quot;sales-sink&quot;);
+// property-имя константой: транзакция обязана пережить интервал чекапоинта
+</code></pre>
+<p><strong>Главная цена — окно открытой транзакции.</strong> Транзакция открыта от <code>begin</code> до commit-ack, то есть примерно на интервал чекапоинта (плюс время снапшота). Это:</p>
+<ul>
+<li><strong>У приёмника</strong> — длительные транзакции в БД (в PostgreSQL рост <code>pg_stat_activity</code>, помеха autovacuum, блокировки на строках/секвенциях).</li>
+<li><strong>У Kafka</strong> — открытая транзакция держит low watermark: консьюмеры в <code>read_committed</code> не видят закоммиченные за ней записи, видимый лаг растёт.</li>
+<li><strong>На падении</strong> — сиротские транзакции (open, но не завершённые) доживают до <code>transaction.timeout.ms</code>: при таймауте в 15 минут консьюмер стоит до 15 минут. Flink при восстановлении abort&#39;ит транзакции с тем же <code>transactional.id</code>, поэтому уникальный prefix на задачу (<em>job id</em>) обязателен: номер сабтаска Flink добавляет к нему сам.</li>
+</ul>
+<p>❌ Интервал чекапоинта ≥ таймаута транзакции, и таймаут выше лимита брокера:</p>
+<pre><code class="language-java">env.enableCheckpointing(15 * 60 * 1000);            // 15 минут
+props.put(ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, &quot;900000&quot;); // тоже 15 минут
+// транзакция, открытая в начале интервала, истекает ДО commit
+// → ProducerFenced / InvalidProducerEpoch, задача в цикле рестартов
+//
+// и отдельно: брокер ограничивает сверху transaction.max.timeout.ms
+// (дефолт меньше 15 минут) → при 900000 продюсер падает на
+// initTransactions() с InvalidTxnTimeoutException. Лимит на брокере
+// поднимают согласованно с оператором кластера, это не настройка задачи.
+</code></pre>
+<p>✅ Запас по таймауту и уникальный prefix на задачу:</p>
+<pre><code class="language-java">env.enableCheckpointing(60 * 1000);
+// таймаут транзакции с запасом: интервал + время снапшота + recovery
+props.put(ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, &quot;900000&quot;);  // 15 мин
+// 900_000 &gt; 60_000 + ~30_000 (снапшот) + 120_000 (страховка на recovery)
+// при условии, что transaction.max.timeout.ms на брокере не меньше
+String prefix = &quot;sales-&quot; + env.getExecutionEnvironment().getJobID();
+KafkaSink&lt;Row&gt; sink = KafkaSink.&lt;Row&gt;builder()
+    .setTransactionalIdPrefix(prefix)
+    .setDeliveryGuarantee(DeliveryGuarantee.EXACTLY_ONCE)
+    .setProperty(ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, &quot;900000&quot;)
+    .build();
+// prefix уникален на задачу; Flink добавляет к нему номер сабтаска сам.
+// Два сабтаска с одним transactional.id взаимно fenced&#39;ят друг друга.
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Что делает Flink с незавершённой транзакцией после сбоя?» → При восстановлении инициирует abort/commit транзакций с тем же <code>transactional.id</code> (init-producer вытесняет старого владельца); консьюмер ничего не увидит из абортнутой.</li><li>«Чем идемпотентный приёмник дешевле 2PC?» → Нет окна открытой транзакции, нет зависимости от таймаутов, нет сиротских транзакций; платите за стабильный ключ и дедуп-окно. Для OLAP-приёмников (ClickHouse) 2PC физически недоступен — см. <a href="stream-processing-fundamentals.html#12-exactly-once">Основы, вопрос 9</a>.</li><li>«Какие метрики у 2PC-приёмника?» → <code>checkpointStartDelayNanos</code> (задержка, вызванная ожиданием preCommit), длительность транзакций, число абортнутых транзакций, лаг <code>read_committed</code> у консьюмера.</li><li>«Почему prefix обязан быть уникален?» → Kafka считает транзакции с одним <code>transactional.id</code> owned одним продюсером: два сабтаска с одним prefix взаимно fenced'ят друг друга.</li>
+</ul>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

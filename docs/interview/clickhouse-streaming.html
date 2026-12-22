@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClickHouse в потоковой обработке</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>ClickHouse в потоковой обработке</h1>
+<p class="sub"><a href="stream-processing-fundamentals.html">Основы</a> · <a href="kafka-streaming-architecture.html">Apache Kafka</a> · <a href="kafka-streams.html">Kafka Streams</a> · <a href="flink.html">Apache Flink</a> · <a href="spark-streaming.html">Spark Streaming</a> · <a href="clickhouse-streaming.html">ClickHouse</a><br/>Поток на входе OLAP: батчевые вставки и parts, дедупликация, ReplacingMergeTree, материализованные представления, лаг видимости, финальная сверка, миграция из Kafka-конвейера</p>
+</header>
+<main>
+<h3 id="ch-stream-sink">1. ClickHouse как приёмник потока: чем вставка из стрима отличается от аналитической</h3>
+<p>ClickHouse заточен под <em>массовые редкие</em> вставки: каждая вставка создаёт новую part (кусочек данных на диске со своими метаданными и индексными файлами), которая потом сливается с другими фоновыми мержами. Потоковая вставка работает против этой модели: поток по своей природе мелкий и частый. Весь практический навык здесь — превратить мелкий частый поток в крупный редкий, не потеряв гарантию доставки.</p>
+<p><strong>Почему деградация ступенчатая, а не плавная.</strong> Пока parts меньше порогов — всё быстро. Достигли порога — включается механизм защиты, и он ведёт себя как отказ, а не как замедление:</p>
+<table>
+<thead>
+<tr>
+<th>Порог (на таблицу/партицию)</th>
+<th>Что делает сервер</th>
+<th>Что видит конвейер</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parts_to_delay_insert</code> (по умолчанию порядка 150)</td>
+<td>Начинает принудительно притормаживать вставку и активно запускать мержи</td>
+<td>Задержка вставки растёт, лаг конвейера растёт, ошибок нет — самый коварный режим</td>
+</tr>
+<tr>
+<td><code>parts_to_throw_insert</code> (по умолчанию порядка 300)</td>
+<td>Отказывает во вставке</td>
+<td><code>TOO_MANY_PARTS</code>/<code>Too many parts</code> на каждой вставке, ретраи, рост лага</td>
+</tr>
+<tr>
+<td><code>max_parts_in_total</code> (суммарно по всем партициям таблицы)</td>
+<td>Отказ на уровне таблицы, независимо от того, в какую партицию пишут</td>
+<td>Отказ вставки в «холодную» партицию из-за того, что «горячая» раздута</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Как из порогов выводится размер батча — формула, а не «10k с потолка».</strong> Число parts, создаваемых в секунду, = частота вставок × число партиций, в которые попадает одна вставка. Оно обязано быть ниже скорости, с которой мержи убирают parts, с запасом. Для потока 50k msg/s:</p>
+<ul>
+<li>Вставка по одному событию = 50 000 parts/с — лимит исчерпывается за секунды, отказ неизбежен.</li>
+<li>Вставка раз в секунду при партициировании по часу: 1 part/с на партицию, и «часовых» партиаций в активной фазе две (старая дописывается, новая начинается). Это ещё терпимо, но 50k строк в part — уже нормально; при 1k msg/s получилась бы part из 1000 строк, что мержится бесконечно.</li>
+<li>Вставка раз в 2 с по ~100k строк: 0,5 part/с — мержи справляются, чтение складывает десятки частей, а не сотни.</li>
+</ul>
+<p>Отсюда практический ориентир: <strong>десятки тысяч строк и больше на вставку, интервал порядка секунд</strong>. Он следует из <code>parts_to_delay_insert</code> и частоты, а не из «принято так». Меньше — растёт число parts; больше — дороже память пакета и дольше одна вставка (а значит, больше окно between-гарантий при падении).</p>
+<pre><code class="language-sql">-- Диагностика перед тем, как «увеличивать батч»: где именно мы упираемся
+SELECT table, partition, count() AS parts, sum(rows) AS rows,
+       sum(rows) / count() AS rows_per_part          -- цель: десятки тысяч и выше
+FROM system.parts
+WHERE active AND table = 'revenue_5m'
+GROUP BY table, partition
+ORDER BY parts DESC
+LIMIT 20;
+
+-- статистика вставок: размер пакета и доля отказов
+SELECT metric, value FROM system.metrics WHERE metric LIKE '%Part%';
+SELECT query_duration_ms, read_rows, written_rows
+FROM system.query_log
+WHERE type = 'QueryFinish' AND query ILIKE '%INSERT INTO revenue_5m%'
+ORDER BY event_time DESC LIMIT 20;
+-- rows_per_part в единицы-сотни строк → батч мал, это и есть причина
+</code></pre>
+<ul>
+<li><strong>Цена чтения растёт с числом parts</strong>: каждый запрос складывает результаты из всех частей, поэтому «быстрая запись медленными запросами» — нормальный результат неправильной схемы записи, а не «ClickHouse тормозит».</li>
+<li><strong>Лаг видимости</strong>: данные доступны сразу после вставки, но дедупликация и замена старых версий происходят при мерже, то есть с задержкой (см. <a href="#ch-dedup">вопрос 3</a>).</li>
+<li><strong>Партиционирование усиливает эффект</strong>: одна вставка, попавшая в N партиций, создаёт N parts. Мелкое партиционирование (<code>toStartOfMinute</code>) при частых вставках убивает таблицу быстрее, чем сам поток.</li>
+</ul>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему вставка по одной записи убивает кластер?» → Каждая запись = новая part с метаданными и файлами на диске; фоновые мержи не успевают, очередь мержей растёт, вставка упирается в <code>parts_to_throw_insert</code> и получает отказ.</li><li>«Что делать, если поток реально мелкий (10 msg/s)?» → Копить на стороне конвейера (буфер по размеру ИЛИ таймауту) и писать крупно; если задержка критична — читать из Kafka материализованным представлением, где буферизация встроена (<a href="#ch-batching">вопрос 2</a>), и принять, что «крупно» там означает секунды, а не миллисекунды.</li><li>«Сколько строк в батче?» → Считать из частоты вставок и порогов parts, а не из числа: при 50k msg/s вставка раз в 2 с даёт ~100k строк и 0,5 part/с — мержи справляются. Меньше батч — больше parts, больше батч — дороже память пакета.</li><li>«Вставки идут, но начали тормозить без ошибок — что это?» → Режим <code>parts_to_delay_insert</code>: сервер сам притормаживает запись, чтобы мержи догнали. Это сигнал «батч мал», и он предшествует отказам; ловится по <code>system.parts</code> (мало строк на part) и по росту задержки вставки.</li>
+</ul>
+<hr />
+<h3 id="ch-batching">2. Батчинг вставок: на стороне конвейера или в самом ClickHouse</h3>
+<p>Три рабочих способа превратить поток в крупные вставки. Выбор определяет, где живёт буфер, кто платит за простои и что происходит при падении.</p>
+<table>
+<thead>
+<tr>
+<th>Способ</th>
+<th>Где буфер</th>
+<th>Гарантия</th>
+<th>Когда брать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Пакет в конвейере (приёмник Flink, Kafka Connect, свой консьюмер)</td>
+<td>В памяти/состоянии задачи</td>
+<td>Настраивается самим: идемпотентная вставка + повтор</td>
+<td>Нужен контроль, есть несколько приёмников, нужна обогащённая логика</td>
+</tr>
+<tr>
+<td>Таблица-источник <code>Kafka()</code> (KafkaEngine)</td>
+<td>В самом ClickHouse: пачка по <code>kafka_max_batch_size</code> / <code>kafka_flush_interval_ms</code> этой таблицы</td>
+<td>At-least-once: offset продвигается после записи, повтор возможен</td>
+<td>Один источник, простой путь, лаг в секунды приемлем</td>
+</tr>
+<tr>
+<td>То же + <em>материализованное представление</em> поверх таблицы-источника</td>
+<td>Буферизация — в таблице <code>Kafka()</code>; MV лишь прогоняет каждый собранный блок через запрос</td>
+<td>Та же at-least-once; MV ничего не буферизует</td>
+<td>Нужна агрегация на вставке без отдельного стрим-движка (<a href="#ch-mv">вопрос 4</a>)</td>
+</tr>
+<tr>
+<td><code>S3Queue</code> (промежуточная выгрузка в объект хранилища)</td>
+<td>В объект хранилища</td>
+<td>Устойчивость к простоям ClickHouse: данные уже записаны вне сервера</td>
+<td>Нужно пережить недоступность приёмника дольше, чем retention Kafka</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sql">-- KafkaEngine: буферизация и пакетность встроены, offset двигает ClickHouse
+CREATE TABLE orders_queue
+(
+    event_id    UUID,
+    merchant_id UInt64,
+    amount      Decimal(18, 2),
+    occurred_at DateTime64(3, 'UTC')
+)
+ENGINE = Kafka()
+SETTINGS
+    kafka_broker_list = 'kafka:9092',
+    kafka_topic_list = 'orders.enriched',
+    kafka_group_name = 'ch-revenue',
+    kafka_format = 'JSONEachRow',
+    kafka_num_consumers = 4,                  -- потребителей НА ОДИН сервер CH
+    kafka_max_batch_size = 50000,
+    kafka_flush_interval_ms = 2000;           -- 2 с: задержка вставки
+</code></pre>
+<pre><code class="language-java">// Пакет на стороне конвейера: по размеру ИЛИ по таймауту, что раньше
+.buffer(50_000, Duration.ofSeconds(2))
+       .forEach(this::insertBatch);            // одна вставка = одна part
+// Память: буфер обязан быть в состоянии задачи, а не в heap,
+// иначе рестарт обнулит накопленные 50k записей
+</code></pre>
+<p><strong>Про <code>kafka_num_consumers</code> — считать на кластер, а не на таблицу.</strong> Параметр задаёт число консьюмеров на один сервер ClickHouse для одной таблицы-источника. Суммарное число консьюмеров группы = <code>kafka_num_consumers × число серверов, на которых создана таблица-источник</code>. На 4 серверах с <code>kafka_num_consumers = 4</code> получится 16 консьюмеров, и при 8 партициях топика 8 будут простаивать, а балансировка группы станет непредсказуемой. Правило: суммарное число консьюмеров ≤ числу партиций, и партиции делятся нацело на число серверов (см. <a href="kafka-streaming-architecture.html#21-scaling-rebalance">Apache Kafka, вопрос 4</a>).</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Что произойдёт при падении консьюмера с буфером в памяти?» → Накопленный пакет потерян, offset не продвинут → при старте пакет придёт заново. Это at-least-once, и дедуп (<a href="#ch-dedup">вопрос 3</a>) обязателен.</li><li>«KafkaEngine при падении ClickHouse?» → Kafka копит: чтение продолжится с последней закоммиченной позиции группы, лаг вырастет, данные не потеряются. Условие — retention топика больше времени простоя; иначе нужен S3Queue, где буфер живёт вне сервера.</li><li>«Чем плох KafkaEngine при двух приёмниках?» → Одна consumer group на один путь; усложнение логики (обогащение, джойн, windowing) упирается в пределы SQL-представления раньше, чем в пределы движка конвейера.</li><li>«Число потребителей vs число партиций?» → Больше партиций — часть консьюмеров простаивает; меньше — лаг концентрируется на немногих. Считать нужно суммарно по кластеру (параметр <code>kafka_num_consumers</code> считается на сервер), и держать деление партиций на число серверов точным.</li><li>«Что делает <code>kafka_flush_interval_ms</code> больше?» → Увеличивает пакет и снижает число parts, ценой задержки видимости: лаг результата = интервал флеша + время вставки + время мержа для дедупа.</li>
+</ul>
+<hr />
+<h3 id="ch-dedup">3. Дедупликация в потоке: ReplacingMergeTree, дедупликация вставок и FINAL</h3>
+<p>At-least-once даёт повторы. В ClickHouse с ними работают тремя разными средствами, и их постоянно путают.</p>
+<table>
+<thead>
+<tr>
+<th>Средство</th>
+<th>Что делает</th>
+<th>Когда действует</th>
+<th>Чем платите</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Дедупликация вставок (<code>insert_deduplication</code> на Replicated-движках)</td>
+<td>Отбрасывает <em>повторно отправленную вставку</em> по хешу блока</td>
+<td>Только репликация, только та же вставка, окно ограничено</td>
+<td>Не помогает, если строки пришли новой вставкой</td>
+</tr>
+<tr>
+<td><code>uniqExact</code> / <code>uniqCombined</code> + ключ события в <code>GROUP BY</code></td>
+<td>Точное (<code>uniqExact</code>) или аппроксимированное (<code>uniqCombined</code>) число различных ключей на чтении</td>
+<td>На чтение</td>
+<td>Дорого на больших кардинальностях</td>
+</tr>
+<tr>
+<td><code>ReplacingMergeTree</code></td>
+<td>Оставляет одну строку на набор ключей <code>ORDER BY</code></td>
+<td>При мерже, не при записи</td>
+<td>Дубли живы до мержа; <code>FINAL</code> дорог</td>
+</tr>
+<tr>
+<td>Идемпотентный приём на стороне конвейера</td>
+<td>Не отправляет повтор вовсе</td>
+<td>До ClickHouse</td>
+<td>Нужен стабильный ключ и дедуп-окно</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sql">CREATE TABLE revenue_5m
+(
+    window_start DateTime,
+    merchant_id  UInt64,
+    amount       Decimal(18, 2),
+    event_id     UUID,
+    version      UInt64                      -- для Replacing: старая версия уходит
+)
+ENGINE = ReplicatedReplacingMergeTree('/zk/.../revenue_5m', '{replica}', version)
+ORDER BY (merchant_id, window_start, event_id)   -- «ключ замены»
+PARTITION BY toStartOfHour(window_start)
+TTL toDateTime(window_start) + INTERVAL 90 DAY;
+</code></pre>
+<p><strong>Ключевое про <code>ORDER BY</code> в ReplacingMergeTree:</strong> «ключ замены» — это не первичный ключ в смысле индекса, это <em>полный набор колонк, по которому строки считаются одной</em>. Включите в него идентификатор события, иначе две разные строки одного заказа схлопнутся в одну и агрегат занижится.</p>
+<pre><code class="language-sql">-- Чтение с гарантией «по одной версии на ключ»:
+SELECT merchant_id, sum(amount)
+FROM revenue_5m
+WHERE window_start = now() - toIntervalMinute(5)
+GROUP BY merchant_id
+FINAL;                                   -- дорого: слияние на чтении
+-- Дешевле, когда допустимы «последние данные»: argMax
+SELECT merchant_id,
+       sum(amount)
+FROM (
+    SELECT merchant_id, window_start, event_id,
+           argMax(amount, version) AS amount     -- берём свежую версию
+    FROM revenue_5m
+    WHERE window_start = ?
+    GROUP BY merchant_id, window_start, event_id
+)
+GROUP BY merchant_id;
+</code></pre>
+<p>❌ Суммирование сырой таблицы ReplacingMergeTree до мержа (дубли учтены):</p>
+<pre><code class="language-sql">SELECT merchant_id, sum(amount) FROM revenue_5m WHERE window_start = ? GROUP BY merchant_id;
+-- повторные доставки, не слитые мержем, посчитаны несколько раз
+</code></pre>
+<p>✅ Дедуп на входе + <code>argMax</code> на чтении (см. блок выше): приёмник не отправляет повторы (ключ события + дедуп-окно), а чтение выбирает свежую версию.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>« FINAL всегда даёт корректный результат?» → Да по дедупликации, но читает и сливает на запросе: на большой таблице дороже, чем агрегат по подготовленным данным. Часто дешевле держать итоговую таблицу (вопрос 4), чем читать <code>FINAL</code>.</li><li>«Мерж гарантирован по времени?» → Нет. Мержи фоновые и зависят от загрузки; гарантировать срок нельзя — поэтому «дубли исчезнут через N секунд» — неверное утверждение.</li><li>«Дедупликация вставок чем отличается от ReplacingMergeTree?» → Первая видит <em>повторный запрос вставки</em> (тот же блок), вторая — <em>повторные строки</em> из разных вставок. При повторе из другого батча первая не сработает.</li><li>«Где держать дедуп-окно?» → На стороне конвейера (Redis-ключ с TTL) — оно должно покрывать максимальное число ретраев; в ClickHouse «окно» — это по факту TTL таблицы с ключами событий, что дороже.</li>
+</ul>
+<hr />
+<h3 id="ch-mv">4. Материализованные представления: поток агрегатов внутри ClickHouse</h3>
+<p>Материализованное представление (MV) — это «спусковой крючок на вставку»: каждый вставленный блок мгновенно прогоняется через запрос, и результат кладётся в целевую таблицу. Агрегация из потока превращается в агрегацию на вставке, без отдельного стрим-движка. Отсюда все свойства MV — их надо называть, а не открывать на проде.</p>
+<ul>
+<li><strong>Срабатывает на вставку, не на чтение</strong>, и видит <em>только текущий блок</em>. Это самое важное ограничение: запрос MV применяется к строкам одного блока, а не к таблице. «За последний час» внутри MV вычислить нельзя — там нет доступа к предыдущим блокам. Для окна время берётся из колонки и попадает в <code>GROUP BY</code>, а накопление между блоками делает <em>движок целевой таблицы</em>, не запрос.</li>
+<li><strong>Целевая таблица — ваша</strong>: движок, <code>ORDER BY</code>, TTL, дедупликация настраиваются в ней. Для потока с возможными повторами обычна пара: агрегирующая таблица (<code>SummingMergeTree</code> / <code>AggregatingMergeTree</code>) плюс дедуп на входе (<a href="#ch-dedup">вопрос 3</a>).</li>
+<li><strong>Ошибочное MV не откатывает вставку</strong> в исходную таблицу: данные источника записаны, производная таблица «отстаёт» — молча и навсегда, пока не сверите. Контроль сходимости (<a href="#ch-backfill">вопрос 5</a>) обязателен с первого дня.</li>
+<li><strong>Пересчёт задним числом MV не воспроизводит</strong>: вставка в <code>FROM</code>-таблицу не прогоняет историю через представление. Нужен <code>INSERT INTO ... SELECT</code> из источника, либо новая целевая таблица + переключение.</li>
+</ul>
+<pre><code class="language-sql">-- Целевая таблица: SummingMergeTree складывает числовые колонки при мерже
+CREATE TABLE revenue_5m_agg
+(
+    window_start DateTime,
+    merchant_id  UInt64,
+    amount       Decimal(18, 2),
+    events       UInt64
+)
+ENGINE = ReplicatedSummingMergeTree('/zk/.../rev5m', '{replica}')
+ORDER BY (merchant_id, window_start)
+PARTITION BY toStartOfHour(window_start);
+
+-- MV: «на каждый вставленный блок — агрегировать и дописать в целевую»
+CREATE MATERIALIZED VIEW revenue_5m_mv
+TO revenue_5m_agg
+AS
+SELECT toStartOfFiveMinutes(occurred_at) AS window_start,
+       merchant_id,
+       sum(amount)                       AS amount,
+       count()                           AS events
+FROM orders_queue
+GROUP BY window_start, merchant_id;
+-- сумма по окну читается как sum(): строки одного ключа слипает мерж
+</code></pre>
+<pre><code class="language-sql">-- Когда sum()+count() мало (квантили, distinct) — AggregatingMergeTree
+CREATE TABLE revenue_stats
+(
+    window_start DateTime,
+    merchant_id  UInt64,
+    amount       AggregateFunction(sum, Decimal(18, 2)),
+    uniq_m       AggregateFunction(uniqExact, UInt64),
+    q99          AggregateFunction(quantilesTDigest(0.99), Decimal(18, 2))
+)
+ENGINE = ReplicatedAggregatingMergeTree('/zk/.../revstat', '{replica}')
+ORDER BY (merchant_id, window_start);
+
+CREATE MATERIALIZED VIEW revenue_stats_mv TO revenue_stats AS
+SELECT toStartOfFiveMinutes(occurred_at) AS window_start, merchant_id,
+       sumState(amount), uniqExactState(client_id), quantilesTDigestState(0.99)(amount)
+FROM orders_queue GROUP BY window_start, merchant_id;
+
+-- чтение: финализирующие функции
+SELECT merchant_id, sumMerge(amount), uniqExactMerge(uniq_m), quantilesTDigestMerge(q99)
+FROM revenue_stats WHERE window_start = ? GROUP BY merchant_id;
+-- AggregatingMergeTree хранит СОСТОЯНИЯ агрегатов, поэтому state-функции
+-- складываются между блоками корректно; sum()/count() из SummingMergeTree — нет
+</code></pre>
+<p><strong>SummingMergeTree против AggregatingMergeTree — граница выбора.</strong> Первый складывает числовые колонки при мерже: просто, дёшево, но покрывает только суммы и «суммируемые» метрики. Второй хранит бинарное состояние агрегатной функции и потому честно поддерживает <code>uniqExact</code>, квантили, <code>argMax</code> — ценой большего объёма состояния и более дорогих чтений. Ограничение SummingMergeTree — источник типичных ошибок: суммируются <em>все</em> неключевые числовые колонки, поэтому служебные поля (<code>version</code>, флаг <code>is_final</code>, признак «последней записи») в целевую таблицу класть нельзя — они сложатся и потеряют смысл.</p>
+<pre><code class="language-sql">-- Окно внутри MV: граница окна задаётся функцией времени, а NOT «now() - interval»
+-- ✅ детерминированно и воспроизводимо:
+SELECT toStartOfFiveMinutes(occurred_at) AS window_start, merchant_id, sum(amount) ...
+-- ❌ «за последние 5 минут»: на момент вставки блока «сейчас» = время вставки,
+--    а не время события; при повторной вставке истории окно уедет
+SELECT merchant_id, sum(amount) FROM orders_queue
+WHERE occurred_at &gt; now() - toIntervalMinute(5) GROUP BY merchant_id
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Как пересчитать MV задним числом?» → Вставка в <code>FROM</code>-таблицу историю не воспроизведёт; нужен <code>INSERT INTO revenue_5m_agg SELECT ... FROM orders</code> (backfill-скрипт) либо новая целевая таблица с переключением представления. MV — триггер, а не «хранимая процедура».</li><li>«Как поймать отставание MV?» → Сверка: сумма/количество по целевой таблице против источника на контрольном интервале; расхождение = сбой записи в производную таблицу (<a href="#ch-backfill">вопрос 5</a>).</li><li>«SummingMergeTree vs AggregatingMergeTree?» → Первый складывает числовые колонки при мерже (просто, ограниченный набор функций), второй хранит состояния агрегатов (<code>quantilesTDigestState</code>, <code>uniqExactState</code>) и даёт точные/аппроксимированные квантили и distinct.</li><li>«MV видит все данные таблицы?» → Нет, только текущий вставляемый блок. Все «накопления» делает движок целевой таблицы; отсюда требование «ключ окна в <code>ORDER BY</code>, накопление — движком».</li><li>«Несколько MV на одной таблице-источнике?» → Каждый MV обрабатывает свой блок отдельно; при падении одного из них остальные продолжат писать, и расхождение будет точечным — поэтому контроль сходимости нужен на <em>каждую</em> производную таблицу, а не «по конвейеру в среднем».</li>
+</ul>
+<hr />
+<h3 id="ch-backfill">5. Backfill, исправление истории и контроль сходимости</h3>
+<p>Стрим-путь оптимизирован под «свежее». Типовая операция OLAP — перечитать историю: после правки логики, после инцидента, при сверке с бухгалтерией. В ClickHouse это отдельная процедура, потому что «перезаписать» column-oriented движке означает «вставить заново».</p>
+<ul>
+<li><strong>Партионное замещение.</strong> Перечитываемый интервал — это партиции. Вставка новых данных поверх старых <em>не заменяет</em> их: <code>ReplacingMergeTree</code> схлопывает строки по ключу <code>ORDER BY</code> при мерже, а «весь день заново» — не про ключ. Поэтому интервал удаляют партицией (<code>ALTER TABLE ... DROP PARTITION</code>) и вставляют заново. Окно недоступности = время операции, и оно планируется, а не случается.</li>
+<li><strong>Теневая таблица</strong> для критичных данных: новые данные пишутся в <code>_v2</code>, сверяются со старыми, затем переключение (переименование таблицы / смена цели у MV / смена алиаса в слое чтения). Читающая сторона не видит промежуточного состояния, и откат — это обратное переключение.</li>
+<li><strong>Mutation — не инструмент backfill.</strong> <code>ALTER TABLE ... UPDATE/DELETE</code> мутрирует parts в фоне: недетерминированно по времени, дорого, и прогресс виден только в <code>system.mutations</code>. Для потоковой записи это антипаттерн; проектируют вставку и замену партиций.</li>
+<li><strong>Контроль сходимости</strong> — часть потока, а не «после релиза»: на фиксированном контрольном интервале сравнивают (<code>count</code>, <code>sum</code>) источника и каждой производной таблицы, включая MV и агрегаты конвейера.</li>
+</ul>
+<pre><code class="language-sql">-- 1) Сколько весят партиции, которые будем пересобирать
+SELECT partition, count() AS parts, sum(rows) AS rows, formatReadableSize(sum(bytes_on_disk)) AS sz
+FROM system.parts WHERE active AND table = 'revenue_5m_agg'
+GROUP BY partition ORDER BY partition DESC LIMIT 26;      -- 26 часов на случай инцидента
+
+-- 2) Теневая пересборка: пишем в _v2, сверяем, переключаем
+CREATE TABLE revenue_5m_agg_v2 AS revenue_5m_agg;
+INSERT INTO revenue_5m_agg_v2
+SELECT toStartOfFiveMinutes(occurred_at), merchant_id, sum(amount), count()
+FROM orders WHERE occurred_at &gt;= '2026-12-20 00:00:00' AND occurred_at &lt; '2026-12-21 00:00:00'
+GROUP BY 1, 2;
+-- сверка (см. ниже) сошлась → EXCHANGE/RENAME, MV целим на новую таблицу
+
+-- 3) Контроль сходимости на контрольном интервале (методичка для алерта)
+SELECT
+  (SELECT count() FROM orders
+     WHERE occurred_at &gt;= now() - toIntervalHour(2) AND occurred_at &lt;  now() - toIntervalHour(1)) AS src_cnt,
+  (SELECT sum(events) FROM revenue_5m_agg
+     WHERE window_start &gt;= now() - toIntervalHour(2) AND window_start &lt;  now() - toIntervalHour(1)) AS agg_cnt,
+  (SELECT sum(amount) FROM orders
+     WHERE occurred_at &gt;= now() - toIntervalHour(2) AND occurred_at &lt;  now() - toIntervalHour(1)) AS src_sum,
+  (SELECT sum(amount) FROM revenue_5m_agg
+     WHERE window_start &gt;= now() - toIntervalHour(2) AND window_start &lt;  now() - toIntervalHour(1)) AS agg_sum;
+-- интервал «час назад», а не «сейчас»: у потока есть лаг,
+-- мгновенное сравнение даёт ложные срабатывания
+-- расхождение &gt; 0,5% → алерт; это метрика, а не разовая проверка
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему нельзя UPDATE-ом?» → UPDATE в ClickHouse — мутация: фоновая перезапись parts, недетерминированная по времени и дорогая по IO. Для потоковой записи это антипаттерн; проектируют вставку и замену партиций.</li><li>«Как перечитать историю без простоя?» → Теневая таблица + сверка + переключение; для неатомарных случаев — вставка с новой версией и чтение через <code>argMax</code> (<a href="#ch-dedup">вопрос 3</a>).</li><li>«Что алертить на расхождение?» → Относительное расхождение контрольных сумм на <em>запаздывающем</em> фиксированном интервале (например, час назад, когда данные гарантированно дошли), а не мгновенное сравнение.</li><li>«Что делать, если расходимость обнаружена через неделю?» → Сузить по времени и ключу (партиции, мерчанты), найти границу, пересобрать затронутые партиции, а не всю таблицу; затем починить причину и завести метрику, которая поймала бы это на интервале, а не через неделю.</li><li>«Можно ли вообще не делать backfill?» → Можно, если сырьё хранится и оконная логика выносится в слой чтения: тогда «правильная логика» — новый MV/запрос, а история не трогается. Плата — объём сырья и стоимость перечитывания.</li>
+</ul>
+<hr />
+<h3 id="ch-migrate">6. Перенос расчётов из конвейера в ClickHouse: где граница</h3>
+<p>Классический вопрос архитектуры: считать окно в стрим-движке (Flink/Kafka Streams) или вставить сырьё в ClickHouse и посчитать запросом/представлением. Ответ меняется на глазах, и критерий здесь не «модность», а свойства запроса: требуемая задержка, кардинальность ключей, наличие ad-hoc-срезов и требуемая гарантия.</p>
+<table>
+<thead>
+<tr>
+<th>Признак задачи</th>
+<th>Считать в конвейере</th>
+<th>Считать в ClickHouse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Нужен результат «как только данные пришли» (алерт за секунду)</td>
+<td>Да: состояние обновляется на событии, результат — в момент события</td>
+<td>Лаг = интервал вставки + время запроса; секунды достижимы, миллисекунды — нет</td>
+</tr>
+<tr>
+<td>Нужен ad-hoc срез (новая группировка завтра)</td>
+<td>Новый релиз + пересборка состояния</td>
+<td>Да: новый <code>GROUP BY</code> по сырым данным, без релиза</td>
+</tr>
+<tr>
+<td>Тяжёлая агрегация по большому окну (час/сутки, много ключей)</td>
+<td>Большое состояние, дорогое восстановление, длинный restore</td>
+<td>Да: колоночное сканирование дешевле содержания состояния</td>
+</tr>
+<tr>
+<td>Нужны квантили, distinct, перцентили</td>
+<td>Sketch-приближения (см. <a href="stream-processing-fundamentals.html#28-window-vs-stream-join-cdc">Основы, вопрос 15</a>)</td>
+<td>Да: точные и аппроксимированные агрегаты из коробки</td>
+</tr>
+<tr>
+<td>Требование ровно-один-раз в итоге</td>
+<td>2PC-приёмник (см. <a href="flink.html#flink-sinks-2pc">Apache Flink, вопрос 4</a>)</td>
+<td>Через дедуп + контроль сходимости, не «гарантия»</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Рабочая граница.</strong> В конвейере оставляют то, что требует состояния во времени: оконный джойн, дедуп на входе, алерт по событию, read model для сервисного запроса по ключу. Всё остальное — «сырьё в ClickHouse, аналитика запросом». Попытка заменить весь OLAP-слой оконным агрегатом даёт состояние, которое невозможно переспросить (new grouping = релиз + пересборка). Попытка заменить весь стрим-слой запросами к сырой таблице даёт лаг и повторное сканирование на каждый дашборд.</p>
+<p><strong>Проверка границы на числах</strong> — три вопроса, на которые надо ответить до выбора, а не после:</p>
+<ol>
+<li>Какая задержка результата нужна потребителю? Если «секунды» — конвейер оправдан; если «минуты» — ClickHouse дешевле во всех отношениях (нет состояния, нет restore, нет релиза ради новой группировки).</li>
+<li>Сколько ключей живёт в состоянии? 4 000 мерчантов × 12 окон — это килобайты; 100 млн <code>device_id</code> × сутки — это терабайты и restore минут на десятки. Второе в конвейере не держат.</li>
+<li>Сколько разных срезов будет у этих данных? Один фиксированный — оконный агрегат оправдан. Пять, и завтра будет шестой — сырьё + запрос.</li>
+</ol>
+<p><strong>Инвариант расхождения, о котором спрашивают во вторую очередь.</strong> Если один и тот же показатель считается и в конвейере, и в ClickHouse (миграция, «переезжаем на OLAP», двойная запись для сверки), совпадение гарантируется тремя вещами: одно и то же определение окна (<code>toStartOfFiveMinutes</code> ↔ <code>TimeWindows.ofSizeWithNoGrace(5 min)</code>), единый источник времени события (event time продюсера, не время прихода), одинаковая политика по поздним событиям. Любое из трёх отличий даёт систематическое расхождение на границах окон, и выглядит оно как «данные теряются».</p>
+<pre><code class="language-sql">-- Одна граница окна в обоих слоях — иначе сверка невозможна в принципе
+-- конвейер:  TimeWindows.ofSizeWithNoGrace(Duration.ofMinutes(5))
+-- ClickHouse:
+SELECT toStartOfFiveMinutes(occurred_at) AS window_start,   -- то же окно, UTC
+       merchant_id, sum(amount) AS amount
+FROM orders
+WHERE occurred_at &gt;= now() - toIntervalHour(1)
+  AND toStartOfFiveMinutes(occurred_at) = ?                 -- фильтр по тому же окну
+GROUP BY window_start, merchant_id
+ORDER BY merchant_id;
+-- сверка идёт по (window_start, merchant_id) и только по ЗАКРЫТЫМ окнам:
+-- сравнение незакрытого окна конвейера с уже посчитанным = 100% ложных срабатываний
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Где хранить дедуп: в конвейере или в ClickHouse?» → В конвейере, если итог считается там; в ClickHouse (ключ события + ReplacingMergeTree), если сырьё идёт в таблицу. Смешение даёт «дедуплицировали дважды, занизили один раз».</li><li>«Как обеспечить одинаковый результат запроса и оконного агрегата?» → Общие определения окна, единый источник времени события, одинаковая политика late data; сверять только закрытые окна. Иначе расхождение появится гарантированно, на границах.</li><li>«Можно ли читать из ClickHouse как из state?» → Нет: состояние конвейера читается по ключу за миллисекунды и имеет TTL; OLAP-таблица не даёт ни того, ни другого дёшево, а на точку «ключ → текущее значение» она тратит сканирование.</li><li>«Куда девать алерт «заказ создан и не оплачен за 30 минут»? — там же запрос проще?» → Алерт по отсутствию события требует состояния «ждём партнёра» и таймера на ключ — это конвейер (оконный джойн с анти-матчем или CEP, см. <a href="flink.html#29-cep">Apache Flink, вопрос 3</a>). В ClickHouse такой запрос вернёт «не оплачено» для всех неоплаченных, включая те, у которых платёж ещё в пути.</li><li>«Что делать, когда из OLAP-слоя требуют «как в реальном времени»?» → Гибрид: конвейер отдаёт «горячее» окно в маленькую таблицу с малой задержкой, ClickHouse — полноту и ad-hoc; UI показывает источник и позицию, а не смешивает два числа в одно.</li>
+</ul>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apache Kafka в потоковой обработке</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Apache Kafka в потоковой обработке</h1>
+<p class="sub"><a href="stream-processing-fundamentals.html">Основы</a> · <a href="kafka-streaming-architecture.html">Apache Kafka</a> · <a href="kafka-streams.html">Kafka Streams</a> · <a href="flink.html">Apache Flink</a> · <a href="spark-streaming.html">Spark Streaming</a> · <a href="clickhouse-streaming.html">ClickHouse</a><br/>партиции как единицы параллелизма, consumer lag и watermark lag, backpressure, Kafka Streams против собственного консьюмера, stateful-сервис, ребалансировка и миграция состояния</p>
+</header>
+<main>
+<h3 id="14-backpressure">1.Backpressure: как конвейер сам себя тормозит</h3>
+<p><strong>Backpressure</strong> — распространение «я не справляюсь» вверх по конвейеру, чтобы источник начал читать медленнее, а не буферизовать до OOM. В Kafka это выражается естественным ростом лага консьюмера; в Flink — credit-based flow control.</p>
+<ul>
+<li><strong>Flink:</strong> задача с переполненным входным буфером перестаёт выдавать credit'ы → исходящий буфер upstream заполняется → барьеры и данные встают в очередь → источник снижает темп. Метрика: <code>backPressuredTimeMsPerSecond</code>, <code>busyTimeMsPerSecond</code> (обе — на операторе, в секундах из секунды: 1000 = узел загружен полностью), по буферам — <code>inPoolUsage</code>/<code>outPoolUsage</code>.</li>
+<li><strong>Kafka Streams:</strong> буферы = записи в <code>RecordQueue</code> (размер <code>max.poll.records</code>), узкое место — обработка медленнее <code>poll</code>-цикла; лаг растёт, метрика <code>records-lag-max</code>.</li>
+<li><strong>Reactor / WebFlux</strong> — request-based (<code>request(n)</code>), см. Reactive WebFlux: backpressure там контракт, а не следствие.</li>
+</ul>
+<p><strong>Диагностика «кто виноват» по шагам:</strong></p>
+<ol>
+<li>Посмотреть лаг по партициям — равномерно или на одной (скью).</li>
+<li>Метрика busy/backpressured: если backpressured высок у задачи X, тормозит <em>он или его потребитель</em>; ищем вниз по графу до первого узла с busy ≈ 100%.</li>
+<li>Составить профиль горячего узла: GC, RocksDB compaction, синхронный I/O, сериализация, блокирующий JDBC, lock contention.</li>
+<li>Сравнить размер состояния по партициям (перекос состояния) и число ключей на партицию.</li>
+</ol>
+<p>✅ Устранить узкое место, а не маскировать его:</p>
+<pre><code class="language-java">// 1. Убрать блокирующий I/O из потока обработки
+//    было: справочник читается из PostgreSQL на каждое событие
+//    стало: KTable из CDC-топика (in-memory/RocksDB), O(1) на событие
+
+// 2. Пакетить запись наружу (batch sink), а не по одному событию
+buffer(200).timeout(200ms).forEach(batch -&gt; jdbc.batchInsert(batch));
+
+// 3. Поднять параллелизм там, где узел реально ограничен CPU
+props.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, &quot;4&quot;);
+//    (партицы выше числа партиций топика не помогут — см. <a href="stream-processing-fundamentals.html#8-keyby">Основы, вопрос 7</a>)
+
+// 4. Разделить горячий и холодный трафики разными топиками/задачами,
+//    чтобы доминирующий ключ не тянул за собой всех
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Чем backpressure отличается от троттлинга?» → Backpressure — сигнал снизу вверх, темп диктует самый медленный узел. Троттлинг — политика сверху (квота, rate limiter), темп диктуем мы.</li><li>«Что делать с пиковым всплеском, который выше максимальной мощности?» → Невозможно «переработать пик» без запаса: только буфер (Kafka retention) + absorb-стратегия, деградация (сэмплирование, drop low-priority) или заранее заказанный headroom.</li><li>«Лаг растёт, CPU 30% — где искать?» → Блокирующий вызов, GC, RocksDB compaction, lock contention, маленькая пачка на запись в приёмник, медленный DNS.</li><li>«Как отличить скью от общей нехватки мощности?» → По лагу и busy по партициям: у скью одна партиция lag ≫ и busy ≈ 100%, остальные idle.</li>
+</ul>
+<hr />
+<h3 id="25-kafka-streams-vs-plain-consumer">2.Kafka Streams против собственного консьюмера: когда библиотека не нужна</h3>
+<p>Собственный <code>KafkaConsumer</code> в цикле — законное решение, когда логика не требует состояния. Библиотека нужна ровно тогда, когда нужен распределённый менеджмент состояния, окна и гарантии. Граница проходит не по «сложности кода», а по наличию состояния, которое переживает рестарт.</p>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Достаточно консьюмера</th>
+<th>Нужен stream-процессор</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stateless map/filter, вызов API, запись в БД</td>
+<td>Да</td>
+<td>Нет</td>
+</tr>
+<tr>
+<td>Дедуп по короткому окну (кэш в памяти, 1 инстанс)</td>
+<td>Да, с оговоркой: рестарт обнуляет окно</td>
+<td>Нет</td>
+</tr>
+<tr>
+<td>Оконная агрегация по event time</td>
+<td>Watermarks и состояние придётся писать вручную</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Джойн двух топиков</td>
+<td>Вручную — два консьюмера + состояние + своя координация</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Состояние больше RAM, нужен changelog и восстановление</td>
+<td>Нет</td>
+<td>Да</td>
+</tr>
+<tr>
+<td>Ровно-один-раз между топиками</td>
+<td>Транзакционный producer + commit offsets в транзакции — возможно и вручную</td>
+<td>Удобнее</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Что приходится писать руками, если состояние всё-таки осталось в консьюмере:</strong></p>
+<ol>
+<li>Хранилище с восстановлением: локальный файл/БД плюс changelog во внешний топик, иначе рестарт теряет окно.</li>
+<li>Перемещение состояния за партицией при ребалансе — то, за что отвечает consumer group, но состояние group'ой не переезжает.</li>
+<li>Watermarks и обработка запаздываний — свои таймеры, свой idle-детект, свой side output.</li>
+<li>Атомарность «offset + состояние»: общий чекапоинт, иначе после падения состояние и позиция расходятся.</li>
+</ol>
+<p>Пункт 4 — тот, на котором самописные решения ломаются чаще всего: commit offset без синхронизации с состоянием даёт либо пропуск (commit впереди состояния), либо двойной счёт (состояние впереди commit).</p>
+<pre><code class="language-java">// Минимальный корректный консьюмер: commit после обработки, manual commit
+try (KafkaConsumer&lt;String, Event&gt; c = new KafkaConsumer&lt;&gt;(props)) {   // enable.auto.commit=false
+    c.subscribe(List.of(&quot;orders&quot;));
+    while (running) {
+        ConsumerRecords&lt;String, Event&gt; rs = c.poll(Duration.ofMillis(200));
+        for (ConsumerRecord&lt;String, Event&gt; r : rs) {
+            handle(r);                                   // бросает → не коммитим
+        }
+        c.commitSync();                                  // после обработки = at-least-once
+    }
+}
+// Обработка обязана быть идемпотентна: commit пачкой означает,
+// что после падения вся пачка будет обработана повторно.
+</code></pre>
+<p>❌ Самописный консьюмер с состоянием в памяти и commit'ом после обработки — типовой «почти корректный» вариант:</p>
+<pre><code class="language-java">// «У нас же простой дедуп, зачем библиотека»
+Map&lt;String, Boolean&gt; seen = new HashMap&lt;&gt;();      // окно дедупа в куче
+while (running) {
+    var rs = c.poll(Duration.ofMillis(200));
+    for (var r : rs) {
+        if (seen.putIfAbsent(r.key(), TRUE) == null) handle(r);
+    }
+    c.commitSync();
+    if (seen.size() &gt; 1_000_000) seen.clear();     // «очистка» окна
+}
+// 1) рестарт обнуляет окно → все ключи считаются заново (дубли в приёме);
+// 2) ребаланс уводит партицию на другой инстанс с ПУСТЫМ seen → те же дубли;
+// 3) seen.clear() = гарантированное окно без дедупа в момент чистки;
+// 4) offset и состояние не связаны атомарно: падение между handle и commit = дубль,
+//    между commit и handle = пропуск.
+</code></pre>
+<p>✅ Если состояние нужно, его выносят в идемпотентный приёмник, а не в память консьюмера:</p>
+<pre><code class="language-java">// Дедуп-окно в Redis с TTL, а не в HashMap внутри консьюмера:
+// рестарт не обнуляет окно, состояние общее для всей группы.
+for (ConsumerRecord&lt;String, Event&gt; r : rs) {
+    if (redis.setIfAbsent(&quot;dedup:&quot; + r.key(), &quot;1&quot;, windowTtl).isSet()) {
+        handle(r);                     // впервые
+    }                                  // повтор — пропускаем, offset коммитим
+}
+c.commitSync();
+// Окно дедупа обязано превышать максимальное время ретрая (см. <a href="stream-processing-fundamentals.html#16-dedup">Основы, вопрос 11</a>)
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему commit до обработки опасен?» → Падение после commit теряет пачку: это at-most-once.</li><li>«Как в ручном консьюмере коммитить по одной записи?» → <code>commitSync(Map&lt;TopicPartition, OffsetAndMetadata&gt;)</code> — коммитить смещённые offset'ы по партициям после каждой записи; дороже по round-trip, зато окно дублей равно одной записи.</li><li>«Что случится с состоянием в памяти при ребалансе?» → Партиция уезжает на другой инстанс, его локальное состояние остаётся в старой JVM и теряется; окно начинается заново. Именно это и решает changelog в библиотеке.</li><li>«Где граница, после которой свой консьюмер — самодеятельность?» → Появление окон, джойнов, состояния за пределами RAM, необходимости восстанавливать состояние по истории. Это ровно то, что библиотека решает за вас.</li>
+</ul>
+<hr />
+<h3 id="26-stateful-service">3.Stateful-сервис: стриминг как часть микросервиса</h3>
+<p>Kafka Streams позволяет встроить конвейер в Spring Boot-приложение: сервис одновременно REST-эндпоинт и участник consumer group. Это убирает отдельную инфраструктуру (отдельный деплой, отдельный алертинг, отдельный бэкофис), но добавляет требования к деплою, о которых забывают до первого инцидента.</p>
+<ul>
+<li><strong>Партиции = реплики состояния.</strong> Число инстансов ограничено партициями топика; REST-запрос к ключу надо роутить на владельца партиции (interactive queries).</li>
+<li><strong>Рестарт = restore.</strong> Поднятие инстанса с большого changelog занимает минуты: readiness-проба обязана быть «состояние восстановлено», а не «порт слушает».</li>
+<li><strong>Kubernetes</strong> — StatefulSet с постоянным PV для RocksDB (иначе restore с нуля на каждый pod), <code>terminationGracePeriodSeconds</code> достаточно для финального commit/закрытия; <code>maxReplicas</code> ≤ числу партиций.</li>
+<li><strong>Разделение обязанностей:</strong> REST-слой тонкий, читает состояние через interactive queries; запись — только через поток.</li>
+</ul>
+<pre><code class="language-java">// readiness: состояние восстановлено
+@GetMapping("/actuator/health/kstreams")
+Health kstreams() {
+    return kafkaStreams.localThreadsMetadata().stream().allMatch(t -&gt;
+            "RUNNING".equals(t.threadState()))
+        ? Health.up().build() : Health.outOfService().build();
+}
+
+// interactive query: найти владельца ключа
+KeyQueryMetadata md = streams.metadataFor(
+        "rev-5m", merchantId, Serdes.String().serializer());
+// если md.hostInfo() содержит этот инстанс — читаем локально,
+// иначе HTTP-редирект/прокси на владельца партиции
+</code></pre>
+<p><strong>Бюджет восстановления — то, что определяет деплой.</strong> Restore = скачивание changelog + применение + прогрев кэшей. Для состояния 10 ГБ на партиции при 200 МБ/с это ~50 с только на чтение сети, плюс применение. Отсюда три требования к конфигурации, и все три проверяются до прода, а не после:</p>
+<ul>
+<li><strong>readiness = конец restore</strong>, иначе балансировщик пустит трафик на инстанс с пустым состоянием, и запросы к ключу вернут «нет данных» там, где данные есть (это не 500-я ошибка, это тихий ложный ответ).</li><li><strong>minReadySeconds + поштучный rollout</strong>: <code>rollingUpdate.maxUnavailable=1</code>, <code>maxSurge=0</code> для StatefulSet, и ожидание RUNNING-потока между pod'ами. Иначе n pod'ов стартуют одновременно, все качают changelog, сеть кластера забита, restore растягивается на n раз.</li><li><strong>Standby-реплики</strong> (<code>num.standby.replicas=1</code>): горячая копия на втором инстансе превращает restore в «переключение», а не в «перекачку». Плата — ×2 на состояние, и это самый дешёвый способ сократить простой при ребалансе.</li>
+</ul>
+<p><strong>Числа rollout-сценария, которые и спрашивают.</strong> 4 партиции / 4 инстанса, состояние 10 ГБ на партицию, сеть 200 МБ/с, standby нет. Перезапуск одного инстанса = 50 с restore, в течение которых партиция не обслуживается (окна считаются — чтение состояния для REST недоступно). Перезапуск всех сразу = 200 с, и это же время — окно, в котором REST-слой обязан деградировать осознанно (503 c <code>Retry-After</code>, а не отдавать пустые агрегаты). С standby тот же сценарий стоит секунды переключения, ценой 8 ГБ дополнительной памяти на инстанс.</p>
+<p>❌ Readiness по порту и одновременный рестарт всех реплик:</p>
+<pre><code class="language-yaml"># ПЛОХО
+spec:
+  replicas: 4
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 25%, maxSurge: 25% } }
+# 4 pod'а стартуют почти одновременно, 4 × 10 ГБ changelog качаются параллельно,
+# REST отвечает из состояния, которое ещё не восстановлено
+</code></pre>
+<p>✅ StatefulSet + поштучно + readiness по состоянию потока:</p>
+<pre><code class="language-yaml">kind: StatefulSet                      # стабильное имя = адрес для interactive queries
+spec:
+  replicas: 4                          # = числу партиций входного топика
+  podManagementPolicy: OrderedReady
+  updateStrategy: { type: RollingUpdate }          # по одному, OrderedReady соблюдает порядок
+  template:
+    spec:
+      terminationGracePeriodSeconds: 60            # финальный commit + выход из группы
+      containers:
+        - name: app
+          env:
+            - name: KSTREAMS_NUM_STANDBY_REPLICAS
+              value: "1"                            # тёплая копия = быстрый переезд
+          volumeMounts:
+            - { name: rocksdb, mountPath: /state }  # постоянный PV, ephemeral = restore всегда
+  volumeClaimTemplates:
+    - metadata: { name: rocksdb }
+      spec: { accessModes: ["ReadWriteOnce"], resources: { requests: { storage: 40Gi } } }
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему Deployment плох для stateful?» → Ephemeral-диск: RocksDB теряется при каждом переезде pod'а, каждый рестарт = restore из changelog; плюс нет стабильного имени, на которое можно сослаться из interactive queries (роутинг к ключу строится на адресе владельца).</li><li>«Как кататься, если инстансов = партиций?» → Standby-реплики + rolling update по одному с ожиданием restore и финальным commit; либо отделить стрим от REST, и тогда REST деградирует, а не врёт.</li><li>«Можно ли REST'ом писать в состояние?» → Через Processor API + внутренняя топик-команда (KTable, обновляемая из <code>to()</code>): запись идёт через поток и она чекапоинтится. Прямая запись в хранилище ломает воспроизводимость: состояние перестает быть функцией от потока.</li><li>«Что делать с REST-запросом к ключу, чью партицию сейчас переезжает?» → Владелец известен (<code>KeyQueryMetadata</code>), но состояние на новом владельце может быть не готово: читать состояние «RUNNING», при неготовности — 503 с <code>Retry-After</code>, а не пустой результат. Таймаут ожидания обязан быть ограниченным.</li><li>«Где тут backpressure от REST?» → Её нет: REST читает состояние, а состояние читается с диска RocksDB. Тяжёлые сканирования состояния (range-запросы, «отдай все ключи») бьют по тому же диску, из которого идёт обработка потока — для ad-hoc чтений нужна отдельная read-модель (<a href="stream-processing-fundamentals.html#27-materialized-view">Основы, вопрос 14</a>).</li>
+</ul>
+<hr />
+<h3 id="21-scaling-rebalance">4.Масштабирование, ребалансировка и миграция состояния</h3>
+<p>Добавить инстансы в стриминг «как в web» нельзя: состояние привязано к ключам, ключи — к партициям, партиции — к инстансам. Любое изменение параллелизма = перераспределение состояния.</p>
+<ul>
+<li><strong>Kafka Streams</strong>: ребаланс consumer group → партиции переезжают, состояние подтягивается из changelog-топика (standby-реплики сокращают простой). При изменении числа партиций топика — <code>EOS</code>-приложение обязано остановить всех, пересоздать repartition-топики и перестроить состояние (<code>application.id</code> меняется, changelog'и перестраиваются).</li>
+<li><strong>Flink</strong>: key groups (по умолчанию 128) — прослойка между ключом и задачей. <code>hash(key) % maxParallelism → key group → task</code>. При изменении параллелизма <em>задач</em> перераспределяются группы, состояние не перехешируется. Поэтому <code>maxParallelism</code> задают один раз и навсегда: он фиксирует число групп.</li>
+</ul>
+<pre class="mermaid">%%{init: { 'theme': 'neutral', 'themeVariables': { 'primaryColor': '#ffffff', 'primaryTextColor': '#1f2937', 'lineColor': '#6b7280', 'primaryBorderColor': '#d1d5db', 'secondaryColor': '#f3f4f6', 'tertiaryColor': '#e5e7eb' } } }%%
+flowchart LR
+    classDef key fill:#eaf5fd,stroke:#94bcd8,stroke-width:2px,color:#1f2937
+    classDef grp fill:#f6eefa,stroke:#bb9ed4,stroke-width:2px,color:#1f2937
+    classDef task fill:#fdf3e7,stroke:#d8b48a,stroke-width:2px,color:#1f2937
+
+    K[&quot;key: merchant_id&quot;]:::key
+    G[&quot;maxParallelism = 128&lt;br/&gt;hash(key) % 128 → key group 37&quot;]:::grp
+    T[&quot;parallelism = 4&lt;br/&gt;группы 32-63 → task 1&quot;]:::task
+    T2[&quot;parallelism = 8&lt;br/&gt;группы 32-47 → task 4&lt;br/&gt;(миграция состояния)&quot;]:::task
+
+    K --&gt; G
+    G --&gt; T
+    G --&gt; T2
+</pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему maxParallelism нельзя менять потом?» → Он задаёт число key groups; изменение = полная несовместимость снимка состояния, восстановление только с нуля (replay).</li><li>«Как уменьшить простой при ребалансе?» → Standby-реплики состояния (Kafka Streams <code>num.standby.replicas=1</code>): партиция переезжает на инстанс, у которого уже есть тёплая копия.</li><li>«Что происходит с окнами при миграции?» → Они уезжают вместе с состоянием key group: незакрытые окна продолжают считаться на новом владельце; при restore с нуля — теряются.</li><li>«Можно ли менять ключ задачи на живую?» → Нет: смена ключа = другая партиция входного топика и другое партиционное состояние. Миграцию делают новой версией задачи с replay.</li>
+</ul>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

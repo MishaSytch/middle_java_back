@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kafka Streams</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Kafka Streams</h1>
+<p class="sub"><a href="stream-processing-fundamentals.html">Основы</a> · <a href="kafka-streaming-architecture.html">Apache Kafka</a> · <a href="kafka-streams.html">Kafka Streams</a> · <a href="flink.html">Apache Flink</a> · <a href="spark-streaming.html">Spark Streaming</a> · <a href="clickhouse-streaming.html">ClickHouse</a><br/>KStream / KTable, stream-table и stream-stream джойны, reconciliation, оконная агрегация и suppression, тестирование, релиз</p>
+</header>
+<main>
+<h3 id="9-join">1.Stream-table и stream-stream джойны</h3>
+<p><strong>Stream–Table join</strong> — событие джойнится с текущим состоянием таблицы (KTable / lookup): таблица «как сейчас».</p>
+<p><strong>Stream–Stream join</strong> — оба потока событий, джойн по времени, состояние обеих сторон в пределах окна.</p>
+<table>
+<thead>
+<tr>
+<th>Тип</th>
+<th>Семантика</th>
+<th>Состояние</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stream ⨝ Table (FK-join)</td>
+<td>Событие × актуальный справочник</td>
+<td>Таблица целиком (компактированный топик)</td>
+<td>Заказ + курс валют, профиль клиента</td>
+</tr>
+<tr>
+<td>Table ⨝ Table</td>
+<td>Материализованное представление, обновляется при изменении любой стороны</td>
+<td>Обе таблицы</td>
+<td>Заказ ⨝ адрес (view для API)</td>
+</tr>
+<tr>
+<td>Stream ⨝ Stream, window</td>
+<td>Только пары, чьи timestamps в окне</td>
+<td>Оба потока в окне</td>
+<td>Заказ ⨝ платёж в пределах 15 мин</td>
+</tr>
+<tr>
+<td>Stream ⨝ Stream без границы</td>
+<td>Пары без ограничения по времени</td>
+<td>Растёт неограниченно</td>
+<td>Почти всегда плохая идея</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// Stream–Table: справочник как KTable из компактированного топика
+KTable&lt;String, CurrencyRate&gt; rates = builder.stream(&quot;currency.rates&quot;,
+        Consumed.with(Serdes.String(), rateSerde))
+    .groupByKey().reduce((a, b) -&gt; b)              // last-write-wins = таблица
+    .toKTable(Materialized.as(&quot;rates-table&quot;));
+
+KStream&lt;String, EnrichedOrder&gt; enriched = orders
+    .join(rates, (order, rate) -&gt; order.withRate(rate),
+          Joined.with(Serdes.String(), orderSerde, rateSerde));
+
+// Stream–Stream: заказ ждёт платёж не дольше 15 минут
+orders.join(payments,
+    Pair::of,
+    JoinWindows.ofTimeDifferenceAndGrace(Duration.ofMinutes(15), Duration.ofMinutes(2)),
+    StreamJoined.with(keySerde, orderSerde, paymentSerde));
+</code></pre>
+<p><strong>Время в stream-stream джойне.</strong> Окно измеряется по event time и симметрично: прибывшее позже событие ищет партнёра в <code>[t-15м, t+15м]</code> (+grace). Состояние = все несопряжённые события окна с обеих сторон: при 15-минутном окне и 50k msg/s это миллионы записей на партицию.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему lookup-джойн в БД внутри map — плохая идея?» → Нет чекапоинта состояния, нет воспроизводимости, QPS к БД равен QPS событий, деградация справочника тормозит весь конвейер.</li><li>«Компактированный топик как таблица: что писать при delete?» → Tombstone (key, null) с учётом <code>delete.retention.ms</code>; иначе удаление не попадает в состояние.</li><li>«Платёж опоздал на сутки — что будет?» → Окно джойна истекло, пара не собралась. Варианты: больше окно (дорого), reconciliation-джоб, состояние с длинным TTL и внешним матчингом.</li>
+</ul>
+<hr />
+<h3 id="18-window-join-reconciliation">2.Оконный join не сошёлся: reconciliation и поздние пары</h3>
+<p>Оконный стрим-стрим джойн находит только те пары, чьи события пришли в пределах grace. Пара, где платёж опоздал на сутки, не находится никогда: состояние окна к этому моменту удалено, и повторный поиск в потоке невозможен. Для сверок (заказ ↔ платёж, проведение ↔ выписка) цена такой потери неприемлема, поэтому к потоковому контуру добавляют сверочный.</p>
+<ul>
+<li><strong>Контур 1 (поток)</strong> — оконный джойн, закрывает основную долю пар за минуты. Его задача — свежесть, а не полнота.</li>
+<li><strong>Контур 2 (сверка)</strong> — периодический расчёт: несопоставленные записи из состояния и таблицы сверяются с полной историей; найденные пары дописываются в выход с пометкой <code>source=reconciliation</code>. Его задача — полнота.</li>
+<li><strong>Инвариант сопоставимости</strong>: одна и та же бизнес-пара должна иметь одинаковый ключ в обоих контурах — <code>order_id + payment_id</code>. Иначе второй контур не «дополняет» первый, а создаёт вторую сущность.</li>
+<li><strong>Инвариант следа</strong>: несопоставленная запись не удаляется «по таймауту» бесследно. Она переносится в хранилище несопоставленных с возрастом и подлежит разбору; молчаливое удаление превращает потерю данных в норму.</li>
+<li><strong>Инвариант однократности</strong>: контур 2 идемпотентен относительно контура 1 — повторная сверка того же интервала не меняет результат.</li>
+</ul>
+<p><strong>Метрики, по которым сверка считается работающей:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метрика</th>
+<th>Норма</th>
+<th>О чём отклонение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Доля несопоставленных на выходе потока</td>
+<td>< 1%</td>
+<td>Grace мало, либо партнёр не приходит вовсе</td>
+</tr>
+<tr>
+<td>Возраст записей, сопоставленных сверкой</td>
+<td>Распределение, а не хвост у границы grace</td>
+<td>Если массово близок к grace — окно мало, поток теряет то, что обязан был ловить</td>
+</tr>
+<tr>
+<td>Скорость прироста несопоставленных</td>
+<td>Не растёт неделями</td>
+<td>Появился класс событий без партнёра (новая интеграция, сломанный ключ)</td>
+</tr>
+<tr>
+<td>Расхождение контрольных сумм поток ↔ сверка</td>
+<td>< 0.5%</td>
+<td>Потеря или дублирование, а не просто лаг</td>
+</tr>
+</tbody>
+</table>
+<p>❌ Сопоставление без ключа пары: второй контур заводит дубликаты.</p>
+<pre><code class="language-sql">-- контур 1 пишет «заказ оплачен», контур 2 пишет «заказ оплачен» ещё раз
+INSERT INTO order_payments (order_id, status, paid_amount)
+SELECT order_id, 'PAID', amount FROM reconciliation_result;
+-- итог: два события PAID на один заказ, дашборд завышен вдвое
+</code></pre>
+<p>✅ Ключ пары уникален, вторая запись вырождается в обновление тех же полей:</p>
+<pre><code class="language-sql">-- ORDER_PAYMENTS: PRIMARY KEY (order_id, payment_id)
+INSERT INTO order_payments (order_id, payment_id, paid_amount, matched_by)
+VALUES (?, ?, ?, 'stream')
+ON CONFLICT (order_id, payment_id)
+DO UPDATE SET paid_amount = EXCLUDED.paid_amount,
+              matched_by  = order_payments.matched_by;  -- источник не перезаписываем
+-- сверка вставляет ту же строку с matched_by='reconciliation' и не создаёт дубль
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Как не посчитать одну пару дважды (поток + сверка)?» → Ключ пары как уникальный ключ приёмника: <code>ON CONFLICT</code> превращает повтор в обновление. Проверка «источник не перезаписывается» защищает от того, что сверка задним числом объявит себя потоком.</li><li>«Что делать, если партнёр не пришёл никогда?» → Отчёт по возрасту несопоставленных + бизнес-процесс (возврат, эскалация), а не бесконечное хранение в состоянии. Возврат — это событие, оно должно приходить потоком, а не выводиться из отсутствия.</li><li>«Как понять, что grace мало?» → Смотреть не на долю несопоставленных, а на <em>возраст</em> тех, кого нашла сверка: массовый кластер у границы grace означает, что поток обязан был их поймать.</li><li>«Сверка нашла 3% расхождений. Что чинить первым?» → Сначала причину в потоке (late-доля, DLQ, лаг), потом данные: replay участка на исправленной версии задачи. Править только данные — значит оставить генератор расхождений на месте.</li>
+</ul>
+<hr />
+<h3 id="20-window-aggregation">3.Оконная агрегация и ранняя отдача результата (early firing)</h3>
+<p>Окно с одной финальной отдачей результата даёт «правильно, но поздно» — результат появится только после закрытия (конец окна + допуск). Для дашбордов включают <strong>early firing</strong>: несколько отдач результата на одно окно, каждая — уточнённая версия предыдущей.</p>
+<ul>
+<li><strong>Триггеры (Flink)</strong>: <code>ContinuousEventTimeTrigger</code> (каждые N), <code>CountTrigger</code>, <code>PurgingTrigger</code>. В Kafka Streams вместо триггеров — <code>suppression</code> и <code>emit on every update</code> (KTable-результат обновляется in-place).</li>
+<li><strong>Accept-политика на приёмнике</strong> — обязательна: приёмник обязан принимать <em>повторные значения за то же окно</em> и перезаписывать (last-write-wins по <code>window_start + key</code>), а не суммировать.</li>
+<li><strong>Suppression (Kafka Streams)</strong> — отдаёт только финальное значение окна (<code>Suppressed.untilWindowCloses()</code>); убирает «мигание» дашборда ценой задержки.</li>
+</ul>
+<p><strong>Три независимые настройки, которые путают в одном предложении.</strong> (1) <em>Когда</em> движок отдаёт результат окна — это триггер (Flink) или «отдача на каждое обновление»/suppression (Kafka Streams). (2) <em>Что</em> он отдаёт — промежуточное значение окна или финальное (в Kafka Streams KTable-результат обновляется на месте, то есть наружу уходит всякая промежуточная версия). (3) <em>Как</em> приёмник принимает отдачу — заменять по ключу окна (<code>UPSERT</code>) или накапливать (<code>INSERT</code>). Первые две — выбор свежести против стабильности цифр, третья — вопрос корректности: неправильный ответ на (3) даёт не «мигающий дашборд», а завышенный итог, причём завышение кратно числу отдач.</p>
+<p><strong>Как выбирать из трёх режимов.</strong> «Финал, позже, один раз» — suppression до закрытия окна: дашборд стабилен, цифра не меняется, лаг = размер окна + допуск; подходит для отчётности и финансовых итогов. «Сразу и всё время» — отдача на каждое обновление + UPSERT в приёмник: минимум задержки, цифра «живая», обязателен флаг <code>is_final</code>, иначе потребитель не знает, что значение финальное. «Промежуток с порогом» — отдача по триггеру (каждые N секунд) или при изменении больше X%: баланс для дашбордов с высокой частотой событий, где каждое обновление — лишний запрос к приёмнику.</p>
+<p><strong>Цена ранних отдач — это объём выхода, а не только «мигание».</strong> Окно 5 мин с отдачей каждые 10 с = 30 отдач на окно на ключ. При 4 000 ключей и 12 окнах в час это 1,44 млн записей в час только по одной задаче. Отсюда обязательная схема для «живого» дашборда: ранние отдачи — в «горячую» таблицу с коротким TTL, финальные — в итоговую; иначе горячая запись раздувает приёмник в десятки раз.</p>
+<pre><code class="language-java">// Kafka Streams: ранние обновления + suppression до закрытия окна
+aggregate(...)
+    .suppress(Suppressed.untilWindowCloses(
+        Suppressed.BufferConfig.unbounded()))   // наружу уходит только финальное значение окна
+
+// Flink: ранняя отдача каждые 10 с + финальная при закрытии
+.keyBy(...)
+.window(TumblingEventTimeWindows.of(Time.minutes(5)))
+.trigger(ContinuousEventTimeTrigger.of(Time.seconds(10)))
+.evictor(CountEvictor.of(0))
+.process(new RichWindowFunction&lt;...&gt;() {
+    public void apply(K key, TimeWindow w, Iterable&lt;T&gt; in, Context ctx,
+                      Collector&lt;Aggregate&gt; out) {
+        out.collect(new Aggregate(w.start(), key, sum(in),
+                    ctx.currentWatermark() &gt;= w.end()));   // флаг isFinal
+    }
+})
+.allowedLateness(Time.minutes(10))
+.sideOutputLateData(lateTag);
+</code></pre>
+<pre><code class="language-sql">-- Приёмник обязан быть «последнее значение побеждает», а не sum
+INSERT INTO dashboard (window_start, merchant_id, amount, is_final)
+VALUES (?,?,?,?)
+ON CONFLICT (window_start, merchant_id)
+DO UPDATE SET amount = EXCLUDED.amount, is_final = EXCLUDED.is_final;
+</code></pre>
+<p>❌ Приёмник суммирует каждую раннюю отдачу (окно посчитается 6 раз при 5 ранних отдачах):</p>
+<pre><code class="language-sql">INSERT INTO dashboard (window_start, merchant_id, amount) VALUES (?,?,?);
+-- + SELECT sum(amount) → 6× завышение
+</code></pre>
+<p>✅ UPSERT по ключу окна (см. блок выше) — каждая отдача заменяет значение.</p>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Чем retract-поток отличается от append?» → Append: только новые строки. Retract/KTable: пары <code>-old/+new</code> для обновления — приёмник умеет применять delta (ClickHouse не умеет естественно).</li><li>«Early firing и late data — одна метрика?» → Нет. Early — отдачи до закрытия окна; late — события после закрытия, они требуют повторной отдачи (allowed lateness) либо side output.</li><li>«Как не утонуть в объёме ранних отдач?» → Suppression с порогом (отдача только при изменении больше X%) или интервальный триггер; и подавать ранние значения в «горячую» таблицу, финальную — в итоговую.</li><li>«Зачем флаг is_final, если есть suppression?» → Suppression скрывает промежуточные значения, но не сообщает потребителю, что окно закрыто; при late-data-повторе финальное значение меняется второй раз. Флаг различает «окно закрыто» и «окно закрыто и уточнено».</li>
+</ul>
+<hr />
+<h3 id="22-testing">4.Как тестировать стриминг</h3>
+<p>Стриминг тестируют на четырёх уровнях, и верхний (End-to-End с временем) — тот, где «зелёные» тесты чаще всего скрывают дефект.</p>
+<ol>
+<li><strong>Чистая функция</strong> (map/enrich/агрегат) — обычный юнит-тест: дано событие + состояние → ожидаемый результат. Самый дешёвый и самый ценный слой.</li>
+<li><strong>Topology-test-драйвер</strong> (Kafka Streams <code>TopologyTestDriver</code>) / <code>MiniCluster</code> (Flink) — прогон графа без брокера, с ручным управлением временем: событие с timestamp → проверьте вывод и состояние.</li>
+<li><strong>Интеграция</strong> — Testcontainers: Kafka + Schema Registry + приёмник; продюсер отправляет реальные события, проверяется выходной топик/таблица.</li>
+<li><strong>Replay-прогон на копии прод-трафика</strong> — прогнать новую версию задачи на истории (replay-топик) и сверить выход со старым: единственный способ поймать регрессию в оконной логике.</li>
+</ol>
+<pre><code class="language-java">// Kafka Streams: управляем event time явно
+TopologyTestDriver driver = new TopologyTestDriver(topology, props);
+TestInputTopic&lt;String, Order&gt; in =
+    driver.createInputTopic("orders", keySerde.serializer(), orderSerde.serializer());
+TestOutputTopic&lt;WindowedKey, Revenue&gt; out =
+    driver.createOutputTopic("rev-5m", wkSerde.deserializer(), revSerde.deserializer());
+
+in.pipeInput("m1", order(100, at("10:01")));
+in.pipeInput("m1", order(50,  at("10:06")));   // следующее окно
+in.pipeInput("m1", order(70,  at("09:58")));   // поздние для окна 10:00 — нет, уходит в 09:55
+
+List&lt;KeyValue&lt;WindowedKey, Revenue&gt;&gt; rows = out.readKeyValuesToList();
+assertThat(rows).extracting(kv -&gt; kv.key.window().start() + ":" + kv.value.amount)
+                .containsExactly("09:55:70", "10:00:100", "10:05:50");
+// события 10:01 и 09:58 попали в разные окна; результат не зависит от порядка подачи
+</code></pre>
+<pre><code class="language-java">// Flink: TestHarness с ручным управлением watermark
+testHarness = env.fromData(events)
+    .assignTimestamps(watermarkStrategy)
+    .keyBy(...)
+    .window(...)
+    .process(fn)
+    .process(new WatermarkCapture())          // вспомогательный оператор:
+    .map(...);                                //   вычитывает watermark из потока
+testHarness.setInputElement(order(..., ts(10_000)));
+testHarness.generateEventTimeWatermark(15_000, () -&gt; {});   // форсируем закрытие окна
+testHarness.extractResults();
+// WatermarkCapture — обычный Operator&lt;Watermark&gt; c queue: его тело (one-args
+// processElement + snapshotState для теста) берётся из test-утилит Flink,
+// в примере оно опущено; без него watermark приходит только по периодическому
+// назначателю, и тест становится тайминг-зависимым.
+</code></pre>
+<p><strong>Что обязательно покрыть тестами:</strong></p>
+<ul>
+<li>Границы окна: <code>t == start</code> входит, <code>t == end</code> нет (half-open).</li>
+<li>Порядок: события вразноядку внутри окна → результат не меняется (индуктивность агрегата).</li>
+<li>Late: событие после watermark → side output, не в закрытое окно.</li>
+<li>Idle-партиция: watermark продвигается, когда данных нет.</li>
+<li>Рестарт: состояние после restore даёт тот же результат, что и без рестарта (reprocessing).</li>
+<li>Десериализация мусора → DLQ, поток не встал.</li>
+</ul>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Как тестировать watermarks, если TestDriver эмулирует их частично?» → Явно <code>pipeInput</code> с возрастающими timestamp и проверять, что закрытие окна произошло после нужного timestamp; сложные сценарии (несколько партиций, idle) — MiniCluster.</li><li>«Как тестировать миграцию состояния?» → Contract-тест: сериализация значения хранилища версии N читается кодом версии N+1 (golden-файлы на фиксированные снимки).</li><li>«Чем replay лучше юнит-теста?» → Он проверяет агрегированный результат на реальном распределении ключей, скью и беспорядке; юнит-тест этого не видит.</li><li>«Что не ловит TopologyTestDriver?» → Реальный ребаланс, rebalance-loss, compact-и RocksDB, поведение changelog-топика, сетевые таймауты и поведение приёмника под нагрузкой: всё, что связано с инфраструктурой, а не с логикой графа.</li>
+</ul>
+<hr />
+<h3 id="23-deployment">5.Развёртывание и релиз стриминговой задачи</h3>
+<p>Релиз конвейера — это не «перезапустить под». Состояние имеет версию, и изменение графа (добавили step, поменяли ключ, поменяли хранилище) делает снимок несовместимым.</p>
+<ul>
+<li><strong>Kafka Streams</strong> — версия графа (topology version): при несовместимом изменении поднимают новый <code>application.id</code> (новый changelog), гоняют две версии параллельно и переключают потребителей. Это и есть канонический blue/green для стриминга.</li>
+<li><strong>Flink</strong> — stop-with-savepoint, затем старт с savepoint. Совместимость графа ограничена: можно менять параллелизм и операторы, у которых сохранён <code>uid()</code>. Без явного <code>uid</code> Flink генерирует id от позиции оператора → сдвиг графа = состояние потеряно.</li>
+<li><strong>KEDA/HPA</strong> по лагу: масштабировать по <code>kafka_consumergroup_lag</code>, а не по CPU.</li>
+<li><strong>Graceful shutdown</strong> — finish in-flight, финальный checkpoint, корректный выход из группы: иначе следующий инстанс платит за ребаланс и restore.</li>
+</ul>
+<pre><code class="language-java">// Flink: явные uid — без них миграция состояния невозможна.
+// uid() есть у операторов (SingleOutputStreamOperator / DataStreamSink);
+// у источника id ставится на операторе, полученном из fromSource:
+DataStream&lt;Order&gt; src = env.fromSource(kafkaSource,
+        WatermarkStrategy.&lt;Order&gt;forBoundedOutOfOrderness(Duration.ofSeconds(30))
+            .withTimestampAssigner((e, ts) -&gt; e.getOccurredAt().toEpochMilli()),
+        "orders-source")                  // имя источника (в UI и логах)
+    .uid("orders-source")                 // uid — на полученном операторе
+    .name("orders-source");
+
+src.keyBy(Order::getMerchantId).uid("key-by-merchant")
+   .window(TumblingEventTimeWindows.of(Time.minutes(5))).uid("win-5m")
+   .aggregate(new RevenueAgg()).uid("agg-revenue")
+   .sinkTo(chSink).uid("sink-clickhouse").name("sink-clickhouse");
+// uid обязан быть стабильным между версиями графа и не содержать
+// чисел, заимствованных из позиции: сдвиг шага не должен менять uid.
+</code></pre>
+<pre><code class="language-yaml"># KEDA: масштабирование по лагу, а не по CPU
+triggers:
+  - type: kafka
+    metadata:
+      bootstrapServers: kafka:9092
+      consumerGroup: rev-5m
+      topic: orders.enriched
+      lagThreshold: "5000"          # на реплику
+      offsetResetPolicy: latest      # только для 1-го запуска группы
+minReplicaCount: 2
+maxReplicaCount: 24                  # не больше числа партиций
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Как выкатить изменение оконной логики без потери истории?» → Blue/green: новая задача читает с <code>earliest</code> в новый output-топик, догоняет, сверка, затем переключение потребителей (или алиас read-model).</li><li>«Почему uid важен?» → Сопоставление состояния между версиями графа. Без uid Flink привязывает состояние к позиции оператора: вставили шаг — всё состояние после него осиротело.</li><li>«Что делать с 2 версиями, пишущими в один топик?» → Никогда: приёмник не различает версии. Пишут в разные топики и переключают указатель (alias/view).</li><li>«Что с offset при новом application.id?» → Применится <code>auto.offset.reset</code>: earliest = полная пересборка, latest = потеря истории. Выбор обязан быть явным в релиз-плане, потому что «latest» на новой версии означает «история этого показателя началась сегодня».</li><li>«Как проверить релиз до переключения?» → Параллельная сверка двух output'ов на одном интервале (count + sum по ключам) и переключение только при расхождении в допуске. Без сверки «догнали и включили» — это релиз вслепую.</li>
+</ul>
+<hr />
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>

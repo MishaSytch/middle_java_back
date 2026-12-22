@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spark Streaming (Structured Streaming)</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>Spark Streaming (Structured Streaming)</h1>
+<p class="sub"><a href="stream-processing-fundamentals.html">Основы</a> · <a href="kafka-streaming-architecture.html">Apache Kafka</a> · <a href="kafka-streams.html">Kafka Streams</a> · <a href="flink.html">Apache Flink</a> · <a href="spark-streaming.html">Spark Streaming</a> · <a href="clickhouse-streaming.html">ClickHouse</a><br/>микропакетная модель, триггеры, statestore, сравнение движков, выбор инструмента</p>
+</header>
+<main>
+<h3 id="3-kafka-streams-flink-spark">1.Kafka Streams против Spark Streaming против Flink</h3>
+<p><strong>Kafka Streams</strong> — библиотека на Java (отдельного кластера нет), состояние в RocksDB на локальном диске, партиции Kafka = единицы параллелизма.</p>
+<p><strong>Flink</strong> — распределённый движок со своим планировщиком, управляемое состояние + checkpoint-барьеры, нативные окна и watermarks.</p>
+<p><strong>Spark Structured Streaming</strong> — микропакетный движок поверх Spark: источник читается маленькими пакетами, состояние в RocksDB, триггеры по интервалу/данным.</p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>Kafka Streams</th>
+<th>Flink</th>
+<th>Spark Structured Streaming</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Модель</td>
+<td>Пер-событие</td>
+<td>Пер-событие, dataflow-граф</td>
+<td>Микропакет (continuous — экспериментально)</td>
+</tr>
+<tr>
+<td>Инфраструктура</td>
+<td>Обычное приложение + Kafka</td>
+<td>JobManager + TaskManager</td>
+<td>Spark-кластер + checkpoint-директория</td>
+</tr>
+<tr>
+<td>Состояние</td>
+<td>RocksDB локально</td>
+<td>KeyedState + RocksDB + incremental checkpoint</td>
+<td>RocksDB, statestore</td>
+</tr>
+<tr>
+<td>Задержка P99</td>
+<td>Единицы мс</td>
+<td>Единицы мс</td>
+<td>Секунды – десятки секунд (интервал пакета)</td>
+</tr>
+<tr>
+<td>Exactly-once</td>
+<td>Есть (transactional producer)</td>
+<td>Есть (checkpoint + 2PC-приёмник)</td>
+<td>Есть (идемпотентный/транзакционный sink)</td>
+</tr>
+<tr>
+<td>Watermarks</td>
+<td>TimestampExtractor + grace у окна</td>
+<td>Native, per-partition, idle-стратегии</td>
+<td><code>watermarkDelay</code> + <code>allowedLateFloor</code></td>
+</tr>
+<tr>
+<td>Масштаб одной задачи</td>
+<td>До числа партиций топика</td>
+<td>Сотни – тысячи задач</td>
+<td>Очень большие объёмы агрегации</td>
+</tr>
+<tr>
+<td>Когда брать</td>
+<td>ETL в экосистеме Kafka, enrich в микросервисе</td>
+<td>Сложные окна/CEP, большое состояние, жёсткие SLA</td>
+<td>Уже есть Spark, задержка в секунды приемлема</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему Kafka Streams не требует кластера?» → Параллелизм = число партиций входного топика; инстансы — обычные JVM, их балансирует consumer group.</li><li>«Что будет, если 100 инстансов на 8 партициях?» → 92 простаивают: параллелизм ограничен партициями. Решение — repartition-топик с нужным числом партиций.</li><li>«Чем микропакет плох для алертинга?» → Минимальная задержка = интервал пакета; алерт срабатывает на границе пакета, P99 = интервал + время обработки пакета.</li>
+</ul>
+<hr />
+<h3 id="spark-microbatch">2.Micro-batch против per-event: за что платят секундами задержки</h3>
+<p><strong>Micro-batch</strong> — Structured Streaming читает источник маленькими пакетами и на каждом пакете строит обычный пакетный план Spark: батч-оптимизатор, батч-планировщик, батч-же доступ к состоянию. Задержка результата = интервал пакета + время обработки пакета, и «почти нулём» интервал не настраивается: фиксированные накладные расходы на пакет от его размера не зависят.</p>
+<table>
+<thead>
+<tr>
+<th>Стоимость micro-batch</th>
+<th>Что происходит</th>
+<th>Чем мерить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Фиксированные расходы на пакет</td>
+<td>Планирование запроса, запуск jobs/stages, открытие и закрытие state store — на каждый пакет, независимо от числа строк</td>
+<td><code>latestBatchDuration</code> в логе пакета: при малом интервале доля служебного времени близка к 100%</td>
+</tr>
+<tr>
+<td>Нижняя граница задержки</td>
+<td>Событие, пришедшее сразу после границы пакета, ждёт до конца следующего интервала</td>
+<td>P99 = интервал + время обработки пакета, а не «интервал»</td>
+</tr>
+<tr>
+<td>Мелкие пакеты дороже больших</td>
+<td>10 пакетов по 1 000 строк дороже одного по 10 000: планирование и операции с состоянием платятся 10 раз</td>
+<td>Отношение <code>latestBatchDuration</code> к интервалу: &gt; 0,5 — интервал выбран слишком мелко</td>
+</tr>
+<tr>
+<td>Continuous-режим</td>
+<td>Заявлен для задержки в единицы миллисекунд, помечен как experimental: ограниченный набор операторов, гарантия at-least-once</td>
+<td>Применять только после проверки списка поддерживаемых операций на своей версии Spark</td>
+</tr>
+</tbody>
+</table>
+<p>❌ Интервал выбран «чтобы было быстро», без учёта измеренного времени пакета:</p>
+<pre><code class="language-scala">// интервал 200 мс при времени обработки пакета 500 мс
+val q = agg.writeStream
+  .trigger(Trigger.ProcessingTime("200 milliseconds"))
+  .option("checkpointLocation", "/cp/orders")
+  .outputMode("update")
+  .start()
+// batchDuration(500 мс) &gt; интервала(200 мс): очередь пакетов растёт,
+// inputRate &gt; processingRate, лаг монотонно растёт,
+// а «мелкий интервал» в дашборде выглядит как «мы почти в реальном времени»
+</code></pre>
+<p>✅ Интервал из измеренного времени пакета с запасом + алерт на отставание:</p>
+<pre><code class="language-scala">val q = agg.writeStream
+  .trigger(Trigger.ProcessingTime("2 seconds"))   // ≈ 3–4 × latestBatchDuration
+  .option("checkpointLocation", "/cp/orders")
+  .outputMode("update")
+  .start()
+
+// наблюдаемость через StreamingQueryListener (поле progress JSON):
+//   batchDuration           — время обработки пакета
+//   inputRate, inputRows    — вход
+//   outputRate, outputRows — переработка
+//   stateOpFwdMs, stateOpLoadTimeMs — работа с состоянием
+// алерт: batchDuration &gt; 0,5 × интервала устойчиво → расширять интервал
+//        или поднимать число задач; processingRate &lt; inputRate → дефицит мощности
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Чем micro-batch хуже для алертинга?» → Минимальная задержка равна интервалу пакета, алерт срабатывает на границе пакета; для «алерт за секунду» нужен per-event движок (Flink, Kafka Streams).</li><li>«Почему нельзя интервал 10 мс?» → Фиксированные расходы на пакет от его размера не зависят: планирование + доступ к state store съедят весь интервал, <code>batchDuration</code> превысит интервал, и очередь пакетов начнёт расти.</li><li>«Continuous mode брать?» → Только после проверки, что все операторы запроса в нём поддерживаются, и с явным принятием at-least-once вместо exactly-once.</li><li>«Как выбрать интервал?» → Измерить <code>latestBatchDuration</code> на пиковом трафике и взять интервал в 3–4 раза больше; дальше — по SLO: если задержка 5 с приемлема, не нужно платить за micro-batch 500 мс.</li>
+</ul>
+<hr />
+<h3 id="spark-triggers-output">3.Триггеры и output mode: какие результаты наружу и как часто</h3>
+<p>В Structured Streaming два независимых решения: <strong>когда</strong> запускать пакет (триггер) и <strong>что</strong> отдавать приёмнику (output mode). Их путают, и на этом строятся двойные итоги в дашборде.</p>
+<table>
+<thead>
+<tr>
+<th>Триггер</th>
+<th>Когда запускает пакет</th>
+<th>Для чего</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ProcessingTime(t)</code></td>
+<td>По таймеру; если пакет не закончился, следующий стартует сразу после него</td>
+<td>Дежурный режим, нормированный лаг</td>
+</tr>
+<tr>
+<td><code>AvailableNow()</code></td>
+<td>Обрабатывает всё доступное и завершается, состояние закрывает корректно</td>
+<td>Батч-режим поверх потокового определения, backfill, дешёвый CI</td>
+</tr>
+<tr>
+<td><code>OneTime()</code></td>
+<td>Один пакет всего доступного</td>
+<td>Проверка плана, отладка, миграция state store</td>
+</tr>
+<tr>
+<td><code>Continuous(interval)</code></td>
+<td>Непрерывно, с целевым интервалом проверки</td>
+<td>Задержка в единицы мс (experimental, ограничения по операторам)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Взаимодействие output mode и watermark.</strong> <code>append</code> разрешает писать наружу только строки, по которым watermark гарантировал «дальше данных не будет», — поэтому оконная агрегация с <code>append</code> отдаст результат окна <em>после</em> его закрытия, с задержкой на размер окна + watermark delay. <code>complete</code> отдаёт всю агрегированную таблицу целиком — применим только к агрегатам с ограниченным выходом. <code>update</code> отдаёт изменённые строки в момент появления — это режим «живого» дашборда, и именно он требует от приёмника умения <em>обновлять</em> строку, а не только дописывать.</p>
+<pre><code class="language-scala">val agg = spark.readStream
+    .format("kafka").option("subscribe", "orders.enriched").load()
+    .select(from_json(col("value").cast("string"), orderSchema).as("e"))
+    .select(col("e.*"), col("timestamp"))
+    .withWatermark("timestamp", "60 seconds")            // допуск беспорядка
+    .groupBy(window(col("e.occurred_at"), "5 minutes"),
+             col("e.merchant_id").as("m"))
+    .agg(sum("e.amount").as("amount"))
+
+// ❌ append: окно уйдёт наружу только после закрытия
+//    (конец окна + 60 с watermark) → дашборд отстаёт на ~6 мин
+agg.writeStream.outputMode("append").format("console").start()
+
+// ✅ update: строка окна отдаётся сразу и уточняется каждым пакетом
+agg.writeStream
+   .outputMode("update")
+   .trigger(Trigger.ProcessingTime("2 seconds"))
+   .foreachBatch(upsertToClickhouse _)
+   .option("checkpointLocation", "/cp/orders-rev")
+   .start()
+</code></pre>
+<p>❌ Приёмник, который понимает <code>append</code> буквально (каждая отдача — новая строка):</p>
+<pre><code class="language-sql">-- foreachBatch пишет INSERT без ключа окна:
+INSERT INTO revenue_5m (window_start, merchant_id, amount) VALUES (?,?,?);
+-- при outputMode("update") одно окно отдаётся несколько раз
+-- → sum(amount) по таблице завышено во столько раз, сколько отдач
+</code></pre>
+<p>✅ Ключ окна в приёмнике, повтор заменяет значение:</p>
+<pre><code class="language-sql">-- foreachBatch пишет staging-таблицу и втягивает её MERGE-ом
+MERGE INTO revenue_5m t
+USING staged_batch s
+   ON t.window_start = s.window_start AND t.merchant_id = s.merchant_id
+WHEN MATCHED THEN UPDATE SET amount = s.amount, is_final = s.is_final
+WHEN NOT MATCHED THEN INSERT (window_start, merchant_id, amount, is_final)
+     VALUES (s.window_start, s.merchant_id, s.amount, s.is_final);
+-- идемпотентность по (batchId, ключ окна): повтор пакета после падения
+-- даёт тот же итог, потому что значение заменяется, а не накапливается
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«append с окном и watermark — когда допустим?» → Когда итог окна не нужен до его закрытия и приёмник принимает строку ровно один раз: журнал, выгрузка в объект хранилища, витрина «день в день».</li><li>«complete на большом ключевом пространстве?» → Нельзя: каждый пакет отдаёт всю таблицу, объём записи равен размеру состояния. Признак неправильного выбора — выход на порядок больше входа.</li><li>«update и early firing — одно и то же?» → По эффекту похоже, по механике нет: в Spark это режим вывода, в Flink — триггер окна. Приёмник в обоих обязан быть UPSERT-совместимым (см. <a href="kafka-streams.html#20-window-aggregation">Kafka Streams, вопрос 3</a>).</li><li>«Чем <code>AvailableNow</code> полезен на проде?» → Backfill и пересчёт на том же коде, что и потоковая задача: то же определение, тот же state store, пакетный режим без ожидания «вечного» источника.</li>
+</ul>
+<hr />
+<h3 id="spark-state">4.Состояние, statestore и checkpoint: что ломается при правке запроса</h3>
+<p><strong>Checkpoint-директория</strong> потокового запроса хранит два разных набора данных: журнал выполненных пакетов (какие позиции источника уже обработаны — это и есть гарантия неповторного чтения) и <strong>state store</strong> — агрегированное состояние по ключам и окнам. Оба участвуют в восстановлении после рестарта, и оба лежат в одной директории.</p>
+<ul>
+<li><strong>State store на RocksDB</strong> (провайдер <code>RocksDBStateStoreProvider</code>) выносит состояние из кучи: большое состояние не убивает JVM OOM-ом. Ключи разложены по партициям, поэтому состояние партиционруется так же, как данные.</li>
+<li><strong>Дельта-операции.</strong> Пакет читает состояние только тех ключей, которых коснулись его события, и пишет обратно их новые версии. Состояние не пересобирается на пакете — и не живёт вечно: ключи старше watermark удаляются, а <code>allowedLateFloor</code> решает, как долго после этого ещё принимаются данные.</li>
+<li><strong>Совместимость плана.</strong> Spark сверяет «отпечаток» оператора агрегации с записанным в state store: изменённые колонки группировки, изменённое определение окна, изменённая схема агрегата делают состояние несовместимым, и задача падает с <code>StateStoreIncompatibleSchemaException</code>. Переименование колонки в <code>groupBy</code> — не косметика, а несовместимое изменение.</li>
+<li><strong>Релиз.</strong> Совместимое изменение (фильтр после агрегата) поднимается на той же checkpoint-директории. Несовместимое — новая checkpoint + новая приёмная таблица + replay с <code>startingOffsets=earliest</code>, сверка и переключение читателей (blue/green, как в <a href="kafka-streams.html#23-deployment">Kafka Streams, вопрос 5</a>).</li>
+</ul>
+<pre><code class="language-scala">spark.conf.set("spark.sql.streaming.stateStore.providerClass",
+  "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider")
+spark.conf.set("spark.sql.streaming.stopActiveRunOnRestart", "true")
+   // снять «висящий» active run после некорректного завершения процесса:
+   // без этого новая копия запроса на той же checkpointLocation не стартует
+
+val q = spark.readStream.format("kafka")
+    .option("subscribe", "orders.enriched")
+    .option("startingOffsets", "earliest")     // значимо только для первого пакета
+    .load()
+    .writeStream
+    .option("checkpointLocation", "s3://cp/orders-rev-v3")  // v3 = новая версия плана
+    .option("failOnDataLoss", "true")          // пропущенный retention = падение
+    .outputMode("update")
+    .start()
+</code></pre>
+<p>❌ «Починили» запрос, подняв его на той же checkpoint-директории, и поставили <code>failOnDataLoss=false</code>, чтобы он вообще стартовал:</p>
+<pre><code class="language-scala">.option("checkpointLocation", "/cp/orders")     // та же директория, изменённый план
+.option("failOnDataLoss", "false")              // «чтобы запустилось»
+// несовместимость состояния обходят ценой тихой потери данных:
+// за пределами retention источники считаются недоступными и ПРОПУСКАЮТСЯ,
+// а задача стартует с зелёным статусом и заниженными итогами
+</code></pre>
+<p>✅ Версионированная checkpoint + явная стартовая позиция + строгий режим потерь:</p>
+<pre><code class="language-scala">.option("checkpointLocation", "/cp/orders-rev-v3")   // новая = новый план
+.option("startingOffsets", """{"orders.enriched":{"0":0,"1":0,"2":0}}""")
+.option("failOnDataLoss", "true")
+// стартовая позиция фиксируется в журнале первого пакета:
+// после первого успешного пакета startingOffsets уже не применяется,
+// менять его на живой задаче бессмысленно
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Что будет, если удалить checkpoint-директорию?» → Задача теряет и журнал пакетов, и состояние: чтение начнётся заново по <code>startingOffsets</code>, агрегаты соберутся с нуля. Это не перезапуск, а пересборка истории.</li><li>«Почему нельзя две копии одного запроса на одной checkpoint?» → Журнал пакетов фиксирует активный запуск: вторая копия не получит роль и откажется стартовать. Для отказоустойчивости есть внешний запуск-менеджер (кнопка «поднять один экземпляр»), а не «второй инстанс».</li><li>«Как перенести состояние на новый план?» → Никак: состояние переносится только между совместимыми планами. Дальше — пересборка replay'ом на новой checkpoint, сверка с эталоном, переключение указателя.</li><li>«Размер state store растёт неделями — причины?» → Ключи неограниченной кардинальности (например, <code>user_id</code> без оконного ограничения) + слишком большое время удержания состояния + watermark, который не продвигается: при отставшем watermark состояние не удаляется никогда.</li>
+</ul>
+<hr />
+<h3 id="spark-kafka-joins">5.Kafka-источник, битые значения и джойны в Structured Streaming</h3>
+<p><strong>Kafka как источник</strong> читается пакетами, и позиция фиксируется не в consumer group, а в журнале пакетов checkpoint'а. Два практических следствия: consumer group у потокового запроса служит для мониторинга лага (позиция задачи — в checkpoint), а <code>startingOffsets</code> значим только для первого пакета.</p>
+<p>❌ Декодирование без контроля битых значений: <code>from_json</code> на мусоре отдаёт <code>null</code>, и строка исчезает молча:</p>
+<pre><code class="language-scala">val parsed = raw
+  .select(from_json(col("value").cast("string"), orderSchema).as("o"))
+  .select("o.*")
+// битые байты → o = null → все поля null → sum(amount) не изменился;
+// задача «зелёная», лаг нулевой, итоги занижены, метрик нет
+</code></pre>
+<p>✅ Явная ветка на сбой разбора + счётчик доли битых:</p>
+<pre><code class="language-scala">val parsed = raw.select(
+    col("key").cast("string").as("k"),
+    from_json(col("value").cast("string"), orderSchema,
+      Map("mode" -> "PERMISSIVE",
+          "columnNameOfCorruptRecord" -> "_corrupt")).as("o"),
+    col("timestamp"))
+
+val ok   = parsed.filter(col("_corrupt").isNull)
+val bad  = parsed.filter(col("_corrupt").isNotNull)
+
+bad.writeStream                       // битые — в DLQ-приёмник, не в агрегат
+   .outputMode("append")
+   .foreachBatch((b: DataFrame, _: Long) => dlqSink.write(b))
+   .start()
+
+// доля битых за пакет = алерт: count(_corrupt) / count() &gt; 0.1%
+// (метрику считает тот же StreamingQueryListener, что и batchDuration)
+</code></pre>
+<p><strong>Джойны в потоке — три разных механизма</strong> с несопоставимой ценой.</p>
+<table>
+<thead>
+<tr>
+<th>Джойн</th>
+<th>Как работает в Structured Streaming</th>
+<th>Цена и ограничение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stream ⨝ Stream (оконный)</td>
+<td>Требует watermark на <em>обеих</em> сторонах; пары ищутся в пересечении окон</td>
+<td>Состояние = обе стороны за время watermark; без watermark запрос не запускается вовсе</td>
+</tr>
+<tr>
+<td>Stream ⨝ статическая таблица</td>
+<td>Каждый пакет джойнится с полным снимком таблицы</td>
+<td>Таблица перечитывается на каждый пакет; справочник, не влезающий в пакет, — узкое место</td>
+</tr>
+<tr>
+<td>Stream ⨝ change feed (дельта-таблица)</td>
+<td>Change feed таблицы читается как поток (CDC-дельты)</td>
+<td>Нужен формат с change feed; UPDATE приходит как <code>-U/+U</code>, и приёмник обязан применять дельту (см. <a href="stream-processing-fundamentals.html#28-window-vs-stream-join-cdc">Основы, вопрос 15</a>)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-scala">// Оконный stream-stream join: watermark ОБЯЗАТЕЛЕН на обеих сторонах
+val orders = ordersStream.withWatermark("occurred_at", "60 seconds")
+val pays   = paymentsStream.withWatermark("paid_at",  "60 seconds")
+
+orders.join(pays,
+      col("orders.order_id") === col("pays.order_id")
+      && col("pays.paid_at").between(col("orders.occurred_at"),
+                                     col("orders.occurred_at") + interval("15 minutes")))
+    .select(...)
+// без withWatermark на любой из сторон — AnalysisException на этапе планирования
+</code></pre>
+<p><strong>Follow-up (что спросит интервьюер):</strong></p>
+<ul>
+<li>«Почему stream-stream join требует watermark?» → Иначе состояние обязано хранить обе стороны бесконечно; Spark отказывает в запуске, чем принуждает задать границу «дальше данных не будет».</li><li>«Чем позиция в checkpoint отличается от offset'а consumer group?» → Consumer group двигается для мониторинга и для чужих консьюмеров; позиция задачи — в журнале пакетов. Если задача упала между коммитом группы и записью журнала, восстановление идёт по журналу, и часть событий будет прочитана повторно: гарантию даёт идемпотентный приёмник, не checkpoint.</li><li>«Как читать из Kafka с ровно-один-раз?» → В Spark она держится на идемпотентности приёмника: повтор пакета (падение до записи журнала) обязан давать тот же итог — MERGE по ключу, а не append (см. <a href="flink.html#flink-sinks-2pc">Apache Flink, вопрос 4</a>).</li><li>«Что делает <code>maxOffsetsPerTrigger</code>?» → Ограничивает размер пакета и делает <code>batchDuration</code> предсказуемым при всплеске. Без него всплеск порождает гигантский пакет и провал в лаге; с ним — растёт очередь в Kafka, что и есть корректная backpressure-модель (см. <a href="kafka-streaming-architecture.html#14-backpressure">Apache Kafka, вопрос 1</a>).</li>
+</ul>
+
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>
