@@ -28,14 +28,20 @@
 <strong>1. [Классика] K самых частых элементов</strong></p>
 <pre><code class="language-java">static int[] topKFrequent(int[] a, int k) {
     Map&lt;Integer, Integer&gt; f = new HashMap&lt;&gt;();
-    for (int x : a) f.merge(x, 1, Integer::sum);
+    for (int x : a) {
+        f.merge(x, 1, Integer::sum);
+    }
     PriorityQueue&lt;int[]&gt; min = new PriorityQueue&lt;&gt;(Comparator.comparingInt(p -&gt; p[1])); // мин-куча размера k
     for (Map.Entry&lt;Integer, Integer&gt; e : f.entrySet()) {
         min.offer(new int[]{e.getKey(), e.getValue()});
-        if (min.size() &gt; k) min.poll();          // выталкиваем самый редкий
+        if (min.size() &gt; k) {
+            min.poll();                           // выталкиваем самый редкий
+        }
     }
     int[] res = new int[k];
-    for (int i = k - 1; i &gt;= 0; i--) res[i] = min.poll()[0];
+    for (int i = k - 1; i &gt;= 0; i--) {
+        res[i] = min.poll()[0];
+    }
     return res;
 }
 </code></pre>
@@ -58,12 +64,18 @@
 <code>{100,4,200,1,3,2}</code> → 4 (1,2,3,4). Сортировка — O(n log n); нужно O(n).</p>
 <pre><code class="language-java">static int longestConsecutive(int[] a) {
     Set&lt;Integer&gt; set = new HashSet&lt;&gt;();
-    for (int x : a) set.add(x);
+    for (int x : a) {
+        set.add(x);
+    }
     int best = 0;
     for (int x : set) {
-        if (set.contains(x - 1)) continue;    // начинаем только с начала последовательности
+        if (set.contains(x - 1)) {
+            continue;                             // начинаем только с начала последовательности
+        }
         int len = 1;
-        while (set.contains(x + len)) len++;
+        while (set.contains(x + len)) {
+            len++;
+        }
         best = Math.max(best, len);
     }
     return best;
@@ -89,7 +101,9 @@
 <strong>5. [Классика] Пересечение массивов с учётом кратности</strong></p>
 <pre><code class="language-java">static int[] intersect(int[] a, int[] b) {
     Map&lt;Integer, Integer&gt; f = new HashMap&lt;&gt;();
-    for (int x : a) f.merge(x, 1, Integer::sum);
+    for (int x : a) {
+        f.merge(x, 1, Integer::sum);
+    }
     List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
     for (int x : b) {
         int left = f.getOrDefault(x, 0);
@@ -103,9 +117,14 @@
 <strong>6. [Классика] Можно ли собрать заметку из букв журнала</strong></p>
 <pre><code class="language-java">static boolean canConstruct(String note, String magazine) {
     int[] f = new int[26];
-    for (char c : magazine.toCharArray()) f[c - 'a']++;
-    for (char c : note.toCharArray())
-        if (--f[c - 'a'] &lt; 0) return false;
+    for (char c : magazine.toCharArray()) {
+        f[c - 'a']++;
+    }
+    for (char c : note.toCharArray()) {
+        if (--f[c - 'a'] &lt; 0) {
+            return false;
+        }
+    }
     return true;
 }
 </code></pre>
@@ -115,8 +134,12 @@
 <pre><code class="language-java">static boolean containsNearbyDuplicate(int[] a, int k) {
     Set&lt;Integer&gt; window = new HashSet&lt;&gt;();          // окно из последних k элементов
     for (int i = 0; i &lt; a.length; i++) {
-        if (i &gt; k) window.remove(a[i - k - 1]);
-        if (!window.add(a[i])) return true;         // add вернул false — уже в окне
+        if (i &gt; k) {
+            window.remove(a[i - k - 1]);
+        }
+        if (!window.add(a[i])) {
+            return true;                          // add вернул false — уже в окне
+        }
     }
     return false;
 }
@@ -126,8 +149,11 @@
 <strong>8. [Стримы] Топ-3 самых частых слова текста</strong></p>
 <pre><code class="language-java">static List&lt;String&gt; topWords(String text, int k) {
     Map&lt;String, Integer&gt; f = new HashMap&lt;&gt;();
-    for (String w : text.toLowerCase().split(&quot;\\W+&quot;))
-        if (!w.isEmpty()) f.merge(w, 1, Integer::sum);
+    for (String w : text.toLowerCase().split(&quot;\\W+&quot;)) {
+        if (!w.isEmpty()) {
+            f.merge(w, 1, Integer::sum);
+        }
+    }
     return f.entrySet().stream()
         .sorted(Map.Entry.&lt;String, Integer&gt;comparingByValue().reversed()
             .thenComparing(Map.Entry.comparingByKey()))          // равная частота — по алфавиту

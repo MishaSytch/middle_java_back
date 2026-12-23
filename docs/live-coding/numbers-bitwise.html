@@ -29,9 +29,13 @@
 Все простые до n.</p>
 <pre><code class="language-java">static boolean[] sieve(int n) {
     boolean[] composite = new boolean[n + 1];
-    for (int p = 2; (long) p * p &lt;= n; p++)      // p*p — уже int*int: привести к long
-        if (!composite[p])
-            for (int q = p * p; q &lt;= n; q += p) composite[q] = true;
+    for (int p = 2; (long) p * p &lt;= n; p++) {         // p*p — уже int*int: привести к long
+        if (!composite[p]) {
+            for (int q = p * p; q &lt;= n; q += p) {
+                composite[q] = true;
+            }
+        }
+    }
     return composite;                             // !composite[i] &amp;&amp; i &gt;= 2 =&gt; простое
 }
 </code></pre>
@@ -39,14 +43,23 @@
 <p><a id="r5-t2"></a>
 <strong>2. [Классика] НОД/НОК и сокращение дроби</strong></p>
 <pre><code class="language-java">static int gcd(int a, int b) {
-    while (b != 0) { int t = a % b; a = b; b = t; }
+    while (b != 0) {
+        int t = a % b;
+        a = b;
+        b = t;
+    }
     return Math.abs(a);
 }
 static int lcm(int a, int b) { return a / gcd(a, b) * b; }   // сначала делим — против переполнения
 record Frac(int num, int den) {
     Frac {
-        if (den == 0) throw new IllegalArgumentException(&quot;den = 0&quot;);
-        if (den &lt; 0) { num = -num; den = -den; }             // знак держим в числителе
+        if (den == 0) {
+            throw new IllegalArgumentException(&quot;den = 0&quot;);
+        }
+        if (den &lt; 0) {
+            num = -num;
+            den = -den;                             // знак держим в числителе
+        }
         int g = gcd(Math.abs(num), den);
         num /= g; den /= g;
     }
@@ -57,7 +70,9 @@ record Frac(int num, int den) {
 <strong>3. [Классика] Число, встречающееся один раз, остальные — дважды</strong></p>
 <pre><code class="language-java">static int singleNumber(int[] a) {
     int r = 0;
-    for (int x : a) r ^= x;      // пары взаимоуничтожаются: x ^ x = 0
+    for (int x : a) {
+        r ^= x;                           // пары взаимоуничтожаются: x ^ x = 0
+    }
     return r;
 }
 </code></pre>
@@ -68,7 +83,9 @@ record Frac(int num, int den) {
     long res = 1;
     base %= mod;
     while (exp &gt; 0) {
-        if ((exp &amp; 1) == 1) res = res * base % mod;
+        if ((exp &amp; 1) == 1) {
+            res = res * base % mod;
+        }
         base = base * base % mod;
         exp &gt;&gt;= 1;
     }
@@ -83,8 +100,12 @@ record Frac(int num, int den) {
     while (x != 0) {
         int digit = x % 10;
         x /= 10;
-        if (res &gt; Integer.MAX_VALUE / 10 || (res == Integer.MAX_VALUE / 10 &amp;&amp; digit &gt; 7)) return 0;
-        if (res &lt; Integer.MIN_VALUE / 10 || (res == Integer.MIN_VALUE / 10 &amp;&amp; digit &lt; -8)) return 0;
+        if (res &gt; Integer.MAX_VALUE / 10 || (res == Integer.MAX_VALUE / 10 &amp;&amp; digit &gt; 7)) {
+            return 0;
+        }
+        if (res &lt; Integer.MIN_VALUE / 10 || (res == Integer.MIN_VALUE / 10 &amp;&amp; digit &lt; -8)) {
+            return 0;
+        }
         res = res * 10 + digit;
     }
     return res;
@@ -96,13 +117,20 @@ record Frac(int num, int den) {
 <pre><code class="language-java">static boolean isPow2(int x) { return x &gt; 0 &amp;&amp; (x &amp; (x - 1)) == 0; }   // у степени двойки один бит
 static int countBits(int x) {                                            // Керниган
     int n = 0;
-    while (x != 0) { x &amp;= x - 1; n++; }                                  // каждый шаг гасит младший установленный бит
+    while (x != 0) {
+        x &amp;= x - 1;
+        n++;                               // каждый шаг гасит младший установленный бит
+    }
     return n;
 }
 // в проде: Integer.bitCount(x) — табличная реализация
 static void swap(int[] a, int i, int j) {   // XOR-обмен — только показать понимание битов
-    if (i == j) return;                    // без проверки затрёт значение нулём!
-    a[i] ^= a[j]; a[j] ^= a[i]; a[i] ^= a[j];
+    if (i == j) {
+        return;                            // без проверки затрёт значение нулём!
+    }
+    a[i] ^= a[j];
+    a[j] ^= a[i];
+    a[i] ^= a[j];
 }
 </code></pre>
 <p>Уметь объяснить каждый трюк на примере на бумаге — интервьюер любит «покажи на числе 12».</p>
@@ -112,7 +140,10 @@ static void swap(int[] a, int i, int j) {   // XOR-обмен — только �
 <pre><code class="language-java">// Керниган (по количеству единиц):
 static int popcount(int x) {
     int n = 0;
-    while (x != 0) { x &amp;= x - 1; n++; }  // каждый шаг гасит самый правый установленный бит
+    while (x != 0) {
+        x &amp;= x - 1;
+        n++;                               // каждый шаг гасит самый правый установленный бит
+    }
     return n;
 }
 

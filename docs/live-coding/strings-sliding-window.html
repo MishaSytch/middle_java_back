@@ -27,13 +27,19 @@
 <p><a id="r2-t1"></a>
 <strong>1. [Классика] Анаграммы</strong></p>
 <pre><code class="language-java">static boolean isAnagram(String s, String t) {
-    if (s.length() != t.length()) return false;
+    if (s.length() != t.length()) {
+        return false;
+    }
     int[] f = new int[26];
     for (int i = 0; i &lt; s.length(); i++) {
         f[s.charAt(i) - 'a']++;
         f[t.charAt(i) - 'a']--;
     }
-    for (int x : f) if (x != 0) return false;
+    for (int x : f) {
+        if (x != 0) {
+            return false;
+        }
+    }
     return true;
 }
 </code></pre>
@@ -46,7 +52,9 @@
     int best = 0, start = 0;                     // start — левая граница окна
     for (int i = 0; i &lt; s.length(); i++) {
         char c = s.charAt(i);
-        if (last[c] &gt;= start) start = last[c] + 1;  // повтор внутри окна — сдвигаем левую границу
+        if (last[c] &gt;= start) {
+            start = last[c] + 1;                   // повтор внутри окна — сдвигаем левую границу
+        }
         last[c] = i;
         best = Math.max(best, i - start + 1);
     }
@@ -58,9 +66,14 @@
 <strong>3. [Классика] Индекс первого неповторяющегося символа</strong></p>
 <pre><code class="language-java">static int firstUnique(String s) {
     int[] f = new int[26];
-    for (char c : s.toCharArray()) f[c - 'a']++;
-    for (int i = 0; i &lt; s.length(); i++)
-        if (f[s.charAt(i) - 'a'] == 1) return i;
+    for (char c : s.toCharArray()) {
+        f[c - 'a']++;
+    }
+    for (int i = 0; i &lt; s.length(); i++) {
+        if (f[s.charAt(i) - 'a'] == 1) {
+            return i;
+        }
+    }
     return -1;
 }
 </code></pre>
@@ -73,11 +86,16 @@
     for (int i = 0; i &lt; a.length; ) {
         char c = a[i];
         int j = i;
-        while (j &lt; a.length &amp;&amp; a[j] == c) j++;
+        while (j &lt; a.length &amp;&amp; a[j] == c) {
+            j++;
+        }
         a[w++] = c;
         int len = j - i;
-        if (len &gt; 1)
-            for (char d : String.valueOf(len).toCharArray()) a[w++] = d;
+        if (len &gt; 1) {
+            for (char d : String.valueOf(len).toCharArray()) {
+                a[w++] = d;
+            }
+        }
         i = j;
     }
     return w;
@@ -92,7 +110,9 @@
     StringBuilder sb = new StringBuilder();
     for (int i = words.length - 1; i &gt;= 0; i--) {
         sb.append(words[i]);
-        if (i &gt; 0) sb.append(' ');
+        if (i &gt; 0) {
+            sb.append(' ');
+        }
     }
     return sb.toString();
 }
@@ -103,9 +123,13 @@
 <code>"A man, a plan, a canal: Panama"</code> → true.</p>
 <pre><code class="language-java">static boolean isPalindrome(String s) {
     for (int i = 0, j = s.length() - 1; i &lt; j; ) {
-        if (!Character.isLetterOrDigit(s.charAt(i))) i++;
-        else if (!Character.isLetterOrDigit(s.charAt(j))) j--;
-        else if (Character.toLowerCase(s.charAt(i++)) != Character.toLowerCase(s.charAt(j--))) return false;
+        if (!Character.isLetterOrDigit(s.charAt(i))) {
+            i++;
+        } else if (!Character.isLetterOrDigit(s.charAt(j))) {
+            j--;
+        } else if (Character.toLowerCase(s.charAt(i++)) != Character.toLowerCase(s.charAt(j--))) {
+            return false;
+        }
     }
     return true;
 }
@@ -116,20 +140,35 @@
 Как <code>Integer.parseInt</code>, но: пробелы по краям, необязательный знак, обрыв на первом нецифровом символе, клэмп в границы int при переполнении.</p>
 <pre><code class="language-java">static int parseInt(String s) {
     s = s.strip();
-    if (s.isEmpty()) return 0;
+    if (s.isEmpty()) {
+        return 0;
+    }
     int sign = 1, i = 0;
     char c0 = s.charAt(0);
-    if (c0 == '+' || c0 == '-') { if (c0 == '-') sign = -1; i = 1; }
+    if (c0 == '+' || c0 == '-') {
+        if (c0 == '-') {
+            sign = -1;
+        }
+        i = 1;
+    }
     long acc = 0;
     for (; i &lt; s.length(); i++) {
         char c = s.charAt(i);
-        if (c &lt; '0' || c &gt; '9') break;
+        if (c &lt; '0' || c &gt; '9') {
+            break;
+        }
         acc = acc * 10 + (c - '0');
-        if (acc &gt; Integer.MAX_VALUE + 1L) break;   // дальше смысла копить нет
+        if (acc &gt; Integer.MAX_VALUE + 1L) {
+            break;                                 // дальше смысла копить нет
+        }
     }
     long res = sign * acc;
-    if (res &gt; Integer.MAX_VALUE) return Integer.MAX_VALUE;
-    if (res &lt; Integer.MIN_VALUE) return Integer.MIN_VALUE;
+    if (res &gt; Integer.MAX_VALUE) {
+        return Integer.MAX_VALUE;
+    }
+    if (res &lt; Integer.MIN_VALUE) {
+        return Integer.MIN_VALUE;
+    }
     return (int) res;
 }
 </code></pre>
@@ -154,7 +193,9 @@
     for (int i = 0; i &lt; s.length(); ) {
         char c = s.charAt(i);
         int j = i;
-        while (j &lt; s.length() &amp;&amp; s.charAt(j) == c) j++;
+        while (j &lt; s.length() &amp;&amp; s.charAt(j) == c) {
+            j++;
+        }
         sb.append(c).append(j - i);
         i = j;
     }
@@ -165,8 +206,9 @@ static String decode(String s) {                    // &quot;a10&quot; — сч�
     for (int i = 0; i &lt; s.length(); ) {
         char c = s.charAt(i++);
         int n = 0;
-        while (i &lt; s.length() &amp;&amp; Character.isDigit(s.charAt(i)))
+        while (i &lt; s.length() &amp;&amp; Character.isDigit(s.charAt(i))) {
             n = n * 10 + (s.charAt(i++) - '0');
+        }
         sb.append(String.valueOf(c).repeat(n));      // Java 11+
     }
     return sb.toString();
@@ -182,9 +224,14 @@ static String decode(String s) {                    // &quot;a10&quot; — сч�
     Arrays.fill(m2, -1);
     for (int i = 0; i &lt; s.length(); i++) {
         char a = s.charAt(i), b = t.charAt(i);
-        if (m1[a] != -1 &amp;&amp; m1[a] != b) return false;
-        if (m2[b] != -1 &amp;&amp; m2[b] != a) return false;
-        m1[a] = b; m2[b] = a;
+        if (m1[a] != -1 &amp;&amp; m1[a] != b) {
+            return false;
+        }
+        if (m2[b] != -1 &amp;&amp; m2[b] != a) {
+            return false;
+        }
+        m1[a] = b;
+        m2[b] = a;
     }
     return true;
 }

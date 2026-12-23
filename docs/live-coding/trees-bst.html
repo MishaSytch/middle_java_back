@@ -30,32 +30,45 @@
 <p><a id="r10-t1"></a>
 <strong>1. [Классика] Все обходы: рекурсивно и итеративно</strong></p>
 <pre><code class="language-java">static void preOrder(TreeNode n) {                 // корень, лево, право
-    if (n == null) return;
+    if (n == null) {
+        return;
+    }
     System.out.print(n.val + &quot; &quot;);
     preOrder(n.left);
     preOrder(n.right);
 }
 static void inOrder(TreeNode n) {                  // лево, корень, право — отсортированно для BST
-    if (n == null) return;
+    if (n == null) {
+        return;
+    }
     inOrder(n.left);
     System.out.print(n.val + &quot; &quot;);
     inOrder(n.right);
 }
 static void preOrderIter(TreeNode root) {
     Deque&lt;TreeNode&gt; st = new ArrayDeque&lt;&gt;();
-    if (root != null) st.push(root);
+    if (root != null) {
+        st.push(root);
+    }
     while (!st.isEmpty()) {
         TreeNode n = st.pop();
         System.out.print(n.val + &quot; &quot;);
-        if (n.right != null) st.push(n.right);     // правого кладём первым — выйдет вторым
-        if (n.left  != null) st.push(n.left);
+        if (n.right != null) {
+            st.push(n.right);                      // правого кладём первым — выйдет вторым
+        }
+        if (n.left  != null) {
+            st.push(n.left);
+        }
     }
 }
 static void inOrderIter(TreeNode root) {
     Deque&lt;TreeNode&gt; st = new ArrayDeque&lt;&gt;();
     TreeNode cur = root;
     while (cur != null || !st.isEmpty()) {
-        while (cur != null) { st.push(cur); cur = cur.left; }   // до упора влево
+        while (cur != null) {
+            st.push(cur);
+            cur = cur.left;
+        }                                          // до упора влево
         cur = st.pop();
         System.out.print(cur.val + &quot; &quot;);
         cur = cur.right;
@@ -64,12 +77,18 @@ static void inOrderIter(TreeNode root) {
 static List&lt;Integer&gt; postOrder(TreeNode root) {    // обратный к «корень, право, лево»
     LinkedList&lt;Integer&gt; res = new LinkedList&lt;&gt;();
     Deque&lt;TreeNode&gt; st = new ArrayDeque&lt;&gt;();
-    if (root != null) st.push(root);
+    if (root != null) {
+        st.push(root);
+    }
     while (!st.isEmpty()) {
         TreeNode n = st.pop();
         res.addFirst(n.val);                       // prepend — разворачивает порядок
-        if (n.left  != null) st.push(n.left);
-        if (n.right != null) st.push(n.right);
+        if (n.left  != null) {
+            st.push(n.left);
+        }
+        if (n.right != null) {
+            st.push(n.right);
+        }
     }
     return res;
 }
@@ -85,7 +104,9 @@ static List&lt;Integer&gt; postOrder(TreeNode root) {    // обратный к 
 <p><a id="r10-t3"></a>
 <strong>3. [Классика] Отразить дерево</strong></p>
 <pre><code class="language-java">static TreeNode invert(TreeNode n) {
-    if (n == null) return null;
+    if (n == null) {
+        return null;
+    }
     TreeNode t = n.left;
     n.left = invert(n.right);
     n.right = invert(t);
@@ -97,7 +118,9 @@ static List&lt;Integer&gt; postOrder(TreeNode root) {    // обратный к 
 <strong>4. [Классика] Симметрично ли дерево</strong></p>
 <pre><code class="language-java">static boolean symmetric(TreeNode root) { return mirror(root.left, root.right); }
 private static boolean mirror(TreeNode a, TreeNode b) {
-    if (a == null || b == null) return a == b;
+    if (a == null || b == null) {
+        return a == b;
+    }
     return a.val == b.val &amp;&amp; mirror(a.left, b.right) &amp;&amp; mirror(a.right, b.left);
 }
 </code></pre>
@@ -106,8 +129,12 @@ private static boolean mirror(TreeNode a, TreeNode b) {
 <strong>5. [Классика] Проверить корректность BST</strong></p>
 <pre><code class="language-java">static boolean validBST(TreeNode n) { return valid(n, Long.MIN_VALUE, Long.MAX_VALUE); }
 private static boolean valid(TreeNode n, long lo, long hi) {
-    if (n == null) return true;
-    if (n.val &lt;= lo || n.val &gt;= hi) return false;        // строгое неравенство: дубликаты запрещены
+    if (n == null) {
+        return true;
+    }
+    if (n.val &lt;= lo || n.val &gt;= hi) {
+        return false;                              // строгое неравенство: дубликаты запрещены
+    }
     return valid(n.left, lo, n.val) &amp;&amp; valid(n.right, n.val, hi);
 }
 </code></pre>
@@ -115,16 +142,24 @@ private static boolean valid(TreeNode n, long lo, long hi) {
 <p><a id="r10-t6"></a>
 <strong>6. [Классика] Общий предок: в бинарном дереве и в BST</strong></p>
 <pre><code class="language-java">static TreeNode lca(TreeNode root, TreeNode a, TreeNode b) {   // общее дерево
-    if (root == null || root == a || root == b) return root;
+    if (root == null || root == a || root == b) {
+        return root;
+    }
     TreeNode left = lca(root.left, a, b), right = lca(root.right, a, b);
-    if (left != null &amp;&amp; right != null) return root;   // развилка — это и есть предок
+    if (left != null &amp;&amp; right != null) {
+        return root;                               // развилка — это и есть предок
+    }
     return (left != null) ? left : right;
 }
 static TreeNode lcaBst(TreeNode root, TreeNode a, TreeNode b) { // BST: спуск по значениям
     while (root != null) {
-        if (a.val &lt; root.val &amp;&amp; b.val &lt; root.val)      root = root.left;
-        else if (a.val &gt; root.val &amp;&amp; b.val &gt; root.val) root = root.right;
-        else return root;
+        if (a.val &lt; root.val &amp;&amp; b.val &lt; root.val) {
+            root = root.left;
+        } else if (a.val &gt; root.val &amp;&amp; b.val &gt; root.val) {
+            root = root.right;
+        } else {
+            return root;
+        }
     }
     return null;
 }
@@ -134,7 +169,9 @@ static TreeNode lcaBst(TreeNode root, TreeNode a, TreeNode b) { // BST: спус
 <strong>7. [Классика] Обход по уровням списками</strong></p>
 <pre><code class="language-java">static List&lt;List&lt;Integer&gt;&gt; levels(TreeNode root) {
     List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
-    if (root == null) return res;
+    if (root == null) {
+        return res;
+    }
     Queue&lt;TreeNode&gt; q = new ArrayDeque&lt;&gt;();
     q.offer(root);
     while (!q.isEmpty()) {
@@ -143,8 +180,12 @@ static TreeNode lcaBst(TreeNode root, TreeNode a, TreeNode b) { // BST: спус
         for (int i = 0; i &lt; size; i++) {
             TreeNode n = q.poll();
             level.add(n.val);
-            if (n.left  != null) q.offer(n.left);
-            if (n.right != null) q.offer(n.right);
+            if (n.left  != null) {
+                q.offer(n.left);
+            }
+            if (n.right != null) {
+                q.offer(n.right);
+            }
         }
         res.add(level);
     }
@@ -155,8 +196,12 @@ static TreeNode lcaBst(TreeNode root, TreeNode a, TreeNode b) { // BST: спус
 <p><a id="r10-t8"></a>
 <strong>8. [Классика] Есть ли путь от корня к листу с заданной суммой</strong></p>
 <pre><code class="language-java">static boolean hasPathSum(TreeNode n, int target) {
-    if (n == null) return false;
-    if (n.left == null &amp;&amp; n.right == null) return target == n.val;   // лист
+    if (n == null) {
+        return false;
+    }
+    if (n.left == null &amp;&amp; n.right == null) {
+        return target == n.val;                    // лист
+    }
     return hasPathSum(n.left, target - n.val) || hasPathSum(n.right, target - n.val);
 }
 </code></pre>
@@ -169,7 +214,10 @@ static TreeNode lcaBst(TreeNode root, TreeNode a, TreeNode b) { // BST: спус
     return sb.toString();
 }
 private static void ser(TreeNode n, StringBuilder sb) {
-    if (n == null) { sb.append(&quot;# &quot;); return; }
+    if (n == null) {
+        sb.append(&quot;# &quot;);
+        return;
+    }
     sb.append(n.val).append(' ');
     ser(n.left, sb);
     ser(n.right, sb);
@@ -179,7 +227,9 @@ static TreeNode deserialize(String data) {
 }
 private static TreeNode des(Deque&lt;String&gt; tokens) {
     String t = tokens.poll();
-    if (t.equals(&quot;#&quot;)) return null;
+    if (t.equals(&quot;#&quot;)) {
+        return null;
+    }
     TreeNode n = new TreeNode(Integer.parseInt(t));
     n.left = des(tokens);
     n.right = des(tokens);
@@ -193,9 +243,14 @@ private static TreeNode des(Deque&lt;String&gt; tokens) {
     Deque&lt;TreeNode&gt; st = new ArrayDeque&lt;&gt;();
     TreeNode cur = root;
     while (cur != null || !st.isEmpty()) {
-        while (cur != null) { st.push(cur); cur = cur.left; }
+        while (cur != null) {
+            st.push(cur);
+            cur = cur.left;
+        }
         cur = st.pop();
-        if (--k == 0) return cur.val;        // inorder выдаёт элементы по возрастанию
+        if (--k == 0) {
+            return cur.val;                        // inorder выдаёт элементы по возрастанию
+        }
         cur = cur.right;
     }
     throw new IllegalArgumentException(&quot;k больше размера дерева&quot;);

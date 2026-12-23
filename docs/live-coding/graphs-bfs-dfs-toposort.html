@@ -28,13 +28,20 @@
 <strong>1. [Классика] Число островов в сетке</strong></p>
 <pre><code class="language-java">static int islands(char[][] g) {                 // '1' — земля, '0' — вода
     int count = 0;
-    for (int i = 0; i &lt; g.length; i++)
-        for (int j = 0; j &lt; g[0].length; j++)
-            if (g[i][j] == '1') { count++; sink(g, i, j); }
+    for (int i = 0; i &lt; g.length; i++) {
+        for (int j = 0; j &lt; g[0].length; j++) {
+            if (g[i][j] == '1') {
+                count++;
+                sink(g, i, j);
+            }
+        }
+    }
     return count;
 }
 private static void sink(char[][] g, int i, int j) {
-    if (i &lt; 0 || j &lt; 0 || i &gt;= g.length || j &gt;= g[0].length || g[i][j] != '1') return;
+    if (i &lt; 0 || j &lt; 0 || i &gt;= g.length || j &gt;= g[0].length || g[i][j] != '1') {
+        return;
+    }
     g[i][j] = '0';                               // «утопили» — заодно отметка посещённости
     sink(g, i + 1, j); sink(g, i - 1, j); sink(g, i, j + 1); sink(g, i, j - 1);
 }
@@ -45,14 +52,20 @@ private static void sink(char[][] g, int i, int j) {
 <pre><code class="language-java">class GNode { int val; List&lt;GNode&gt; neighbors; GNode(int v) { val = v; neighbors = new ArrayList&lt;&gt;(); } }
 
 static GNode clone(GNode node) {
-    if (node == null) return null;
+    if (node == null) {
+        return null;
+    }
     return dfs(node, new HashMap&lt;&gt;());
 }
 private static GNode dfs(GNode n, Map&lt;GNode, GNode&gt; copies) {
-    if (copies.containsKey(n)) return copies.get(n);     // уже скопирован: циклы!
+    if (copies.containsKey(n)) {
+        return copies.get(n);                     // уже скопирован: циклы!
+    }
     GNode copy = new GNode(n.val);
     copies.put(n, copy);                                 // кладём ДО обхода соседей
-    for (GNode nb : n.neighbors) copy.neighbors.add(dfs(nb, copies));
+    for (GNode nb : n.neighbors) {
+        copy.neighbors.add(dfs(nb, copies));
+    }
     return copy;
 }
 </code></pre>
@@ -62,17 +75,26 @@ private static GNode dfs(GNode n, Map&lt;GNode, GNode&gt; copies) {
 <code>prerequisites[i] = {a, b}</code>: для курса a нужен курс b.</p>
 <pre><code class="language-java">static boolean canFinish(int numCourses, int[][] prerequisites) {
     List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
-    for (int i = 0; i &lt; numCourses; i++) adj.add(new ArrayList&lt;&gt;());
+    for (int i = 0; i &lt; numCourses; i++) {
+        adj.add(new ArrayList&lt;&gt;());
+    }
     int[] indeg = new int[numCourses];
     for (int[] p : prerequisites) { adj.get(p[1]).add(p[0]); indeg[p[0]]++; }
     Deque&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
-    for (int i = 0; i &lt; numCourses; i++) if (indeg[i] == 0) q.offer(i);
+    for (int i = 0; i &lt; numCourses; i++) {
+        if (indeg[i] == 0) {
+            q.offer(i);
+        }
+    }
     int seen = 0;
     while (!q.isEmpty()) {
         int c = q.poll();
         seen++;
-        for (int next : adj.get(c))
-            if (--indeg[next] == 0) q.offer(next);
+        for (int next : adj.get(c)) {
+            if (--indeg[next] == 0) {
+                q.offer(next);
+            }
+        }
     }
     return seen == numCourses;   // меньше — цикл, порядок невозможен
 }
@@ -83,12 +105,16 @@ private static GNode dfs(GNode n, Map&lt;GNode, GNode&gt; copies) {
 hot → dot → dog → cog, меняя по одной букве.</p>
 <pre><code class="language-java">static int ladderLength(String begin, String end, List&lt;String&gt; words) {
     Set&lt;String&gt; dict = new HashSet&lt;&gt;(words);
-    if (!dict.contains(end)) return 0;
+    if (!dict.contains(end)) {
+        return 0;
+    }
     Map&lt;String, List&lt;String&gt;&gt; pattern = new HashMap&lt;&gt;();      // &quot;*ot&quot; -&gt; [hot, dot, lot]
-    for (String w : dict)
-        for (int i = 0; i &lt; w.length(); i++)
+    for (String w : dict) {
+        for (int i = 0; i &lt; w.length(); i++) {
             pattern.computeIfAbsent(w.substring(0, i) + '*' + w.substring(i + 1),
                     x -&gt; new ArrayList&lt;&gt;()).add(w);
+        }
+    }
     Set&lt;String&gt; visited = new HashSet&lt;&gt;();
     visited.add(begin);
     Deque&lt;String&gt; q = new ArrayDeque&lt;&gt;();
@@ -98,11 +124,16 @@ hot → dot → dog → cog, меняя по одной букве.</p>
         int size = q.size();
         for (int s = 0; s &lt; size; s++) {
             String cur = q.poll();
-            if (cur.equals(end)) return steps;
+            if (cur.equals(end)) {
+                return steps;
+            }
             for (int i = 0; i &lt; cur.length(); i++) {
                 String key = cur.substring(0, i) + '*' + cur.substring(i + 1);
-                for (String next : pattern.getOrDefault(key, List.of()))
-                    if (visited.add(next)) q.offer(next);
+                for (String next : pattern.getOrDefault(key, List.of())) {
+                    if (visited.add(next)) {
+                        q.offer(next);
+                    }
+                }
             }
         }
         steps++;
@@ -116,15 +147,21 @@ hot → dot → dog → cog, меняя по одной букве.</p>
 <pre><code class="language-java">static boolean bipartite(int[][] adj) {          // adj[v] — соседи вершины v
     int[] color = new int[adj.length];           // 0 — не раскрашен, 1 / -1 — цвета
     for (int start = 0; start &lt; adj.length; start++) {   // граф может быть несвязным!
-        if (color[start] != 0) continue;
+        if (color[start] != 0) {
+            continue;
+        }
         color[start] = 1;
         Deque&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
         q.offer(start);
         while (!q.isEmpty()) {
             int v = q.poll();
             for (int nb : adj[v]) {
-                if (color[nb] == 0) { color[nb] = -color[v]; q.offer(nb); }
-                else if (color[nb] == color[v]) return false;   // ребро внутри цвета
+                if (color[nb] == 0) {
+                    color[nb] = -color[v];
+                    q.offer(nb);
+                } else if (color[nb] == color[v]) {
+                    return false;                     // ребро внутри цвета
+                }
             }
         }
     }
@@ -137,11 +174,16 @@ hot → dot → dog → cog, меняя по одной букве.</p>
 <pre><code class="language-java">static int orangesRotting(int[][] g) {           // 0 пусто, 1 свежий, 2 гнилой
     Deque&lt;int[]&gt; q = new ArrayDeque&lt;&gt;();
     int fresh = 0;
-    for (int i = 0; i &lt; g.length; i++)
+    for (int i = 0; i &lt; g.length; i++) {
         for (int j = 0; j &lt; g[0].length; j++) {
-            if (g[i][j] == 2) q.offer(new int[]{i, j});     // ВСЕ источники сразу
-            if (g[i][j] == 1) fresh++;
+            if (g[i][j] == 2) {
+                q.offer(new int[]{i, j});             // ВСЕ источники сразу
+            }
+            if (g[i][j] == 1) {
+                fresh++;
+            }
         }
+    }
     int minutes = 0;
     int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     while (!q.isEmpty() &amp;&amp; fresh &gt; 0) {
@@ -167,12 +209,16 @@ hot → dot → dog → cog, меняя по одной букве.</p>
 <strong>7. [Классика] Заливка области цветом</strong></p>
 <pre><code class="language-java">static int[][] floodFill(int[][] img, int sr, int sc, int color) {
     int from = img[sr][sc];
-    if (from == color) return img;               // без проверки — бесконечная рекурсия!
+    if (from == color) {
+        return img;                              // без проверки — бесконечная рекурсия!
+    }
     fill(img, sr, sc, from, color);
     return img;
 }
 private static void fill(int[][] img, int i, int j, int from, int color) {
-    if (i &lt; 0 || j &lt; 0 || i &gt;= img.length || j &gt;= img[0].length || img[i][j] != from) return;
+    if (i &lt; 0 || j &lt; 0 || i &gt;= img.length || j &gt;= img[0].length || img[i][j] != from) {
+        return;
+    }
     img[i][j] = color;
     fill(img, i + 1, j, from, color); fill(img, i - 1, j, from, color);
     fill(img, i, j + 1, from, color); fill(img, i, j - 1, from, color);
@@ -186,17 +232,23 @@ private static void fill(int[][] img, int i, int j, int from, int color) {
     DSU(int n) {
         parent = new int[n];
         rank_ = new int[n];
-        for (int i = 0; i &lt; n; i++) parent[i] = i;
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+        }
     }
     int find(int x) {
         return parent[x] == x ? x : (parent[x] = find(parent[x]));   // сжатие пути
     }
     boolean union(int a, int b) {
         a = find(a); b = find(b);
-        if (a == b) return false;              // уже вместе: ребро избыточно (цикл)
+        if (a == b) {
+            return false;                         // уже вместе: ребро избыточно (цикл)
+        }
         if (rank_[a] &lt; rank_[b]) { int t = a; a = b; b = t; }
         parent[b] = a;
-        if (rank_[a] == rank_[b]) rank_[a]++;
+        if (rank_[a] == rank_[b]) {
+            rank_[a]++;
+        }
         return true;
     }
 }

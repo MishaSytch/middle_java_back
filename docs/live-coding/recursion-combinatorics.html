@@ -32,9 +32,14 @@
     return res;
 }
 private static void backtrack(int[] a, boolean[] used, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
-    if (cur.size() == a.length) { res.add(new ArrayList&lt;&gt;(cur)); return; } // КОПИЯ!
+    if (cur.size() == a.length) {
+        res.add(new ArrayList&lt;&gt;(cur));
+        return;
+    }                                                // КОПИЯ!
     for (int i = 0; i &lt; a.length; i++) {
-        if (used[i]) continue;
+        if (used[i]) {
+            continue;
+        }
         used[i] = true;
         cur.add(a[i]);
         backtrack(a, used, cur, res);
@@ -52,7 +57,10 @@ private static void backtrack(int[] a, boolean[] used, List&lt;Integer&gt; cur, 
     return res;
 }
 private static void dfs(int[] a, int i, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
-    if (i == a.length) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    if (i == a.length) {
+        res.add(new ArrayList&lt;&gt;(cur));
+        return;
+    }
     dfs(a, i + 1, cur, res);                               // без a[i]
     cur.add(a[i]);
     dfs(a, i + 1, cur, res);                               // с a[i]
@@ -69,9 +77,14 @@ private static void dfs(int[] a, int i, List&lt;Integer&gt; cur, List&lt;List&lt
     return res;
 }
 private static void cs(int[] cand, int start, int target, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
-    if (target == 0) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    if (target == 0) {
+        res.add(new ArrayList&lt;&gt;(cur));
+        return;
+    }
     for (int i = start; i &lt; cand.length; i++) {
-        if (cand[i] &gt; target) break;                    // отсортированы — дальше только больше
+        if (cand[i] &gt; target) {
+            break;                                   // отсортированы — дальше только больше
+        }
         cur.add(cand[i]);
         cs(cand, i, target - cand[i], cur, res);        // i, а не i+1: элемент можно брать повторно
         cur.remove(cur.size() - 1);
@@ -85,11 +98,16 @@ private static void cs(int[] cand, int start, int target, List&lt;Integer&gt; cu
 
 static List&lt;String&gt; keypad(String digits) {
     List&lt;String&gt; res = new ArrayList&lt;&gt;();
-    if (!digits.isEmpty()) backtrack(digits, 0, new StringBuilder(), res);
+    if (!digits.isEmpty()) {
+        backtrack(digits, 0, new StringBuilder(), res);
+    }
     return res;
 }
 private static void backtrack(String d, int i, StringBuilder sb, List&lt;String&gt; res) {
-    if (i == d.length()) { res.add(sb.toString()); return; }
+    if (i == d.length()) {
+        res.add(sb.toString());
+        return;
+    }
     for (char c : KEYS[d.charAt(i) - '0'].toCharArray()) {
         sb.append(c);
         backtrack(d, i + 1, sb, res);
@@ -106,9 +124,20 @@ private static void backtrack(String d, int i, StringBuilder sb, List&lt;String&
     return res;
 }
 private static void gen(int open, int close, StringBuilder sb, List&lt;String&gt; res) {
-    if (open == 0 &amp;&amp; close == 0) { res.add(sb.toString()); return; }
-    if (open &gt; 0)     { sb.append('('); gen(open - 1, close, sb, res); sb.deleteCharAt(sb.length() - 1); }
-    if (close &gt; open) { sb.append(')'); gen(open, close - 1, sb, res); sb.deleteCharAt(sb.length() - 1); }
+    if (open == 0 &amp;&amp; close == 0) {
+        res.add(sb.toString());
+        return;
+    }
+    if (open &gt; 0) {
+        sb.append('(');
+        gen(open - 1, close, sb, res);
+        sb.deleteCharAt(sb.length() - 1);
+    }
+    if (close &gt; open) {
+        sb.append(')');
+        gen(open, close - 1, sb, res);
+        sb.deleteCharAt(sb.length() - 1);
+    }
 }
 </code></pre>
 <p>Инварианты: открывающих осталось ≥ 0; закрывающую ставим только если уже есть незакрытая открывающая (<code>close &gt; open</code>). Число Каталана.</p>
@@ -116,8 +145,11 @@ private static void gen(int open, int close, StringBuilder sb, List&lt;String&gt
 <strong>6. [Классика] Развернуть произвольно вложенный список</strong></p>
 <pre><code class="language-java">static void flatten(List&lt;Object&gt; nested, List&lt;Integer&gt; out) {
     for (Object o : nested) {
-        if (o instanceof List&lt;?&gt; inner) flatten((List&lt;Object&gt;) inner, out);  // Java 16+ pattern matching
-        else out.add((Integer) o);
+        if (o instanceof List&lt;?&gt; inner) {
+            flatten((List&lt;Object&gt;) inner, out);      // Java 16+ pattern matching
+        } else {
+            out.add((Integer) o);
+        }
     }
 }
 </code></pre>
@@ -132,7 +164,9 @@ private static void gen(int open, int close, StringBuilder sb, List&lt;String&gt
 <p><a id="r6-t8"></a>
 <strong>8. [Классика] Ханойские башни</strong></p>
 <pre><code class="language-java">static void hanoi(int n, char from, char to, char via, List&lt;String&gt; moves) {
-    if (n == 0) return;
+    if (n == 0) {
+        return;
+    }
     hanoi(n - 1, from, via, to, moves);
     moves.add(from + &quot; -&gt; &quot; + to);
     hanoi(n - 1, via, to, from, moves);

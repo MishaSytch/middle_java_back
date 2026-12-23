@@ -31,7 +31,9 @@
     Map&lt;Integer, Integer&gt; seen = new HashMap&lt;&gt;();       // значение -&gt; индекс
     for (int i = 0; i &lt; nums.length; i++) {
         Integer j = seen.get(target - nums[i]);
-        if (j != null) return new int[]{j, i};
+        if (j != null) {
+            return new int[]{j, i};
+        }
         seen.put(nums[i], i);
     }
     throw new IllegalArgumentException(&quot;пары нет&quot;);
@@ -74,7 +76,9 @@
     int n = a.length;
     int[] res = new int[n];
     res[0] = 1;
-    for (int i = 1; i &lt; n; i++) res[i] = res[i - 1] * a[i - 1]; // произведения слева
+    for (int i = 1; i &lt; n; i++) {
+        res[i] = res[i - 1] * a[i - 1]; // произведения слева
+    }
     int right = 1;
     for (int i = n - 1; i &gt;= 0; i--) {                          // домножаем произведениями справа
         res[i] *= right;
@@ -88,10 +92,11 @@
 <strong>5. [Классика] Сдвинуть нули в конец, сохранив порядок ненулевых</strong></p>
 <pre><code class="language-java">static void moveZeroes(int[] a) {
     int w = 0;                                   // позиция для следующего ненулевого
-    for (int i = 0; i &lt; a.length; i++)
+    for (int i = 0; i &lt; a.length; i++) {
         if (a[i] != 0) {
             int t = a[w]; a[w++] = a[i]; a[i] = t;
         }
+    }
 }
 </code></pre>
 <p>O(n), обмены in-place. Вариант без лишних свопов — двойной указатель с записью и последующим занулением хвоста.</p>
@@ -113,10 +118,15 @@ private static void reverse(int[] a, int lo, int hi) {
 <strong>7. [Классика] Удалить дубликаты из отсортированного массива на месте</strong>
 Вернуть новую «длину»; хвост значения не имеет.</p>
 <pre><code class="language-java">static int removeDuplicates(int[] a) {
-    if (a.length == 0) return 0;
+    if (a.length == 0) {
+        return 0;
+    }
     int w = 1;
-    for (int i = 1; i &lt; a.length; i++)
-        if (a[i] != a[w - 1]) a[w++] = a[i];
+    for (int i = 1; i &lt; a.length; i++) {
+        if (a[i] != a[w - 1]) {
+            a[w++] = a[i];
+        }
+    }
     return w;
 }
 </code></pre>
@@ -127,7 +137,9 @@ private static void reverse(int[] a, int lo, int hi) {
 <pre><code class="language-java">static int missing(int[] a) {
     int n = a.length + 1;
     long sum = (long) n * (n + 1) / 2;   // n может дать переполнение int — считаем в long
-    for (int x : a) sum -= x;
+    for (int x : a) {
+        sum -= x;
+    }
     return (int) sum;
 }
 </code></pre>
@@ -151,7 +163,11 @@ n+1 чисел из диапазона 1..n, ровно одно число по
     int lo = 0, hi = h.length - 1, best = 0;
     while (lo &lt; hi) {
         best = Math.max(best, (hi - lo) * Math.min(h[lo], h[hi]));
-        if (h[lo] &lt; h[hi]) lo++; else hi--;   // двигаем МЕНЬШУЮ стенку
+        if (h[lo] &lt; h[hi]) {
+            lo++;
+        } else {
+            hi--;                             // двигаем МЕНЬШУЮ стенку
+        }
     }
     return best;
 }

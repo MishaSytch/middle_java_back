@@ -34,7 +34,8 @@ CompletableFuture&lt;Order&gt; order = CompletableFuture
     .thenCompose(card -&gt; CompletableFuture.supplyAsync( // Order       — ЗАВИСИМЫЙ асинхронный вызов
         () -&gt; api.fetchOrder(card.orderId()), ioPool));
 </code></pre>
-<p>Ключевой вопрос: <code>thenApply</code> — преобразование готового значения; <code>thenCompose</code> — когда следующий шаг сам асинхронный (аналог flatMap). <code>thenApply</code> с CF внутри даст CF&lt;CF&lt;T&gt;&gt;.</p>
+<p>Ключевой вопрос: <code>thenApply</code> — преобразование готового значения; <code>thenCompose</code> — когда следующий шаг сам асинхронный (аналог <code>flatMap</code>). <code>thenApply</code> с CF внутри даст <code>CompletableFuture&lt;CompletableFuture&lt;T&gt;&gt;</code>.</p>
+<p>Где стреляет в проде: ошибка в середине цепочки не «терпится», а летит до ближайшего обработчика — если <code>exceptionally</code> стоит в начале цепочки, он <strong>не</strong> поймает сбои последующих шагов, потому что привязан к предыдущему звену. Вторая ловушка: без явного пула <code>thenApply</code> выполнится в том же воркере, что и предыдущий шаг, — и «асинхронная» цепочка фактически синхронна, а блокирующий IO внутри сядет на <code>commonPool</code>. Цена: каждый <code>then*</code> — ещё одна задача в пуле, и на длинной цепочке из 10 шагов это 10 переключений контекста.</p>
 <p><a id="r17-t2"></a>
 <strong>2. [Потоки] Два независимых вызова — объединить результат</strong></p>
 <pre><code class="language-java">CompletableFuture&lt;Price&gt; price = CompletableFuture.supplyAsync(() -&gt; api.price(id), ioPool);
@@ -58,7 +59,8 @@ CompletableFuture&lt;Price&gt; adjusted = price.thenCombine(rate, Price::multipl
 // exceptionally — только при ошибке, успех проходит насквозь
 // whenComplete — «наблюдатель»: получает (res, err), но НЕ меняет результат (логирование, метрики)
 </code></pre>
-<p>Уметь расставить: fallback → exceptionally/handle; сайд-эффект → whenComplete; исключение «внутри» thenApply летит дальше по цепочке до обработчика.</p>
+<p>Уметь расставить: fallback → <code>exceptionally</code>/<code>handle</code>; сайд-эффект → <code>whenComplete</code>; исключение «внутри» <code>thenApply</code> летит дальше по цепочке до обработчика.</p>
+<p>Разница, которую спрашивают обязательно: <code>handle</code> получает <code>(res, err)</code> и <strong>может подменить</strong> результат, <code>whenComplete</code> — только наблюдать, пробрасывая исходное исключение дальше; <code>exceptionally</code> срабатывает лишь при ошибке. Ловушка на проде: <code>handle</code>, возвращающий <code>Result.fallback()</code>, превращает сбой в «успешный» ответ — мониторинг не увидит ни ошибки, ни алерта, а вызывающий код получит пустую карточку вместо 503. Фикс: в <code>handle</code> логировать и метрику писать, но исключение пробрасывать, а fallback делать осознанным решением на уровне API.</p>
 <p><a id="r17-t4"></a>
 <strong>4. [Потоки|hard] Дождаться N параллельных запросов с таймаутом каждого</strong></p>
 <pre><code class="language-java">List&lt;CompletableFuture&lt;Stat&gt;&gt; futures = ids.stream()
@@ -90,8 +92,12 @@ CompletableFuture.supplyAsync(() -&gt; httpClient.call(url), ioPool);
 <strong>6. [Потоки|hard] Ретрай с бэкоффом на CompletableFuture</strong></p>
 <pre><code class="language-java">static &lt;T&gt; CompletableFuture&lt;T&gt; retry(int attempts, Supplier&lt;CompletableFuture&lt;T&gt;&gt; op) {
     return op.get().handle((res, err) -&gt; {
-        if (err == null) return CompletableFuture.completedFuture(res);
-        if (attempts &lt;= 1) return CompletableFuture.&lt;T&gt;failedFuture(err);   // Java 9+
+        if (err == null) {
+            return CompletableFuture.completedFuture(res);
+        }
+        if (attempts &lt;= 1) {
+            return CompletableFuture.&lt;T&gt;failedFuture(err);   // Java 9+
+        }
         return retry(attempts - 1, op);                                     // хвостовая композиция
     }).thenCompose(cf -&gt; cf);   // разворачиваем CF&lt;CF&lt;T&gt;&gt; в CF&lt;T&gt;
 }

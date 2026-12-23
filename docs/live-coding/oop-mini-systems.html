@@ -42,8 +42,9 @@ final class Money implements Comparable&lt;Money&gt; {
     Money multiply(int times)   { return new Money(amount.multiply(BigDecimal.valueOf(times)), currency); }
 
     private void requireSameCurrency(Money other) {
-        if (currency != other.currency)
+        if (currency != other.currency) {
             throw new IllegalArgumentException(&quot;валюты не совпадают: &quot; + currency + &quot; vs &quot; + other.currency);
+        }
     }
 
     @Override public int compareTo(Money o) { requireSameCurrency(o); return amount.compareTo(o.amount); }
@@ -59,13 +60,17 @@ final class Money implements Comparable&lt;Money&gt; {
 <strong>2. [Дизайн] Диапазон значений на дженериках</strong></p>
 <pre><code class="language-java">record Range&lt;T extends Comparable&lt;T&gt;&gt;(T from, T to) {
     public Range {                                        // компактный конструктор с валидацией
-        if (from.compareTo(to) &gt; 0) throw new IllegalArgumentException(&quot;from &gt; to&quot;);
+        if (from.compareTo(to) &gt; 0) {
+            throw new IllegalArgumentException(&quot;from &gt; to&quot;);
+        }
     }
     boolean contains(T v)        { return from.compareTo(v) &lt;= 0 &amp;&amp; v.compareTo(to) &lt;= 0; }
     boolean overlaps(Range&lt;T&gt; o) { return from.compareTo(o.to) &lt;= 0 &amp;&amp; o.from.compareTo(to) &lt;= 0; }
 
     Optional&lt;Range&lt;T&gt;&gt; merge(Range&lt;T&gt; o) {                // объединение пересекающихся
-        if (!overlaps(o)) return Optional.empty();
+        if (!overlaps(o)) {
+            return Optional.empty();
+        }
         return Optional.of(new Range&lt;&gt;(min(from, o.from), max(to, o.to)));
     }
     private T min(T a, T b) { return a.compareTo(b) &lt;= 0 ? a : b; }
@@ -87,7 +92,9 @@ final class Money implements Comparable&lt;Money&gt; {
     }
     synchronized void withdraw(long amount) {
         requirePositive(amount);
-        if (balance &lt; amount) throw new IllegalStateException(&quot;недостаточно средств: &quot; + balance);
+        if (balance &lt; amount) {
+            throw new IllegalStateException(&quot;недостаточно средств: &quot; + balance);
+        }
         balance -= amount;
     }
     synchronized long balance() { return balance; }
@@ -104,7 +111,9 @@ final class Money implements Comparable&lt;Money&gt; {
         }
     }
     private static void requirePositive(long amount) {
-        if (amount &lt;= 0) throw new IllegalArgumentException(&quot;сумма должна быть положительной&quot;);
+        if (amount &lt;= 0) {
+            throw new IllegalArgumentException(&quot;сумма должна быть положительной&quot;);
+        }
     }
 }
 </code></pre>
@@ -128,8 +137,9 @@ final class Money implements Comparable&lt;Money&gt; {
 class Order {
     private OrderStatus status = OrderStatus.NEW;
     public synchronized void moveTo(OrderStatus target) {
-        if (!status.canMoveTo(target))
+        if (!status.canMoveTo(target)) {
             throw new IllegalStateException(&quot;недопустимый переход &quot; + status + &quot; -&gt; &quot; + target);
+        }
         status = target;
     }
     public OrderStatus status() { return status; }
@@ -181,11 +191,16 @@ class Cache&lt;K, V&gt; {
         return new Iterator&lt;&gt;() {
             int row, col;
             @Override public boolean hasNext() {           // пропускаем исчерпанные/пустые строки
-                while (row &lt; data.length &amp;&amp; col == data[row].length) { row++; col = 0; }
+                while (row &lt; data.length &amp;&amp; col == data[row].length) {
+                    row++;
+                    col = 0;
+                }
                 return row &lt; data.length;
             }
             @Override public Integer next() {
-                if (!hasNext()) throw new NoSuchElementException();
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
                 return data[row][col++];
             }
         };
@@ -213,16 +228,22 @@ class Cache&lt;K, V&gt; {
         private int maxConnections = 100;
 
         Builder(String host) {
-            if (host == null || host.isBlank()) throw new IllegalArgumentException(&quot;host обязателен&quot;);
+            if (host == null || host.isBlank()) {
+                throw new IllegalArgumentException(&quot;host обязателен&quot;);
+            }
             this.host = host;
         }
         public Builder port(int port) {
-            if (port &lt; 1 || port &gt; 65535) throw new IllegalArgumentException(&quot;port: &quot; + port);
+            if (port &lt; 1 || port &gt; 65535) {
+                throw new IllegalArgumentException(&quot;port: &quot; + port);
+            }
             this.port = port;
             return this;                       // fluent: цепочка вызовов
         }
         public Builder maxConnections(int n) {
-            if (n &lt; 1) throw new IllegalArgumentException(&quot;maxConnections: &quot; + n);
+            if (n &lt; 1) {
+                throw new IllegalArgumentException(&quot;maxConnections: &quot; + n);
+            }
             this.maxConnections = n;
             return this;
         }

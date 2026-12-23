@@ -42,7 +42,7 @@ record Order(String customer, int amount) { }
 Map&lt;String, Map&lt;String, List&lt;Employee&gt;&gt;&gt; byCityThenDept = employees.stream()
     .collect(Collectors.groupingBy(Employee::city, Collectors.groupingBy(Employee::dept)));
 </code></pre>
-<p>Вложенные коллекторы читаются «изнутри наружу». Уметь объяснить разницу downstream-коллектора и внешнего.</p>
+<p>Вложенные коллекторы читаются «изнутри наружу»: внутренний <code>groupingBy</code> собирает список, внешний кладёт его в свою карту. Цена — два уровня вложенности в типе: <code>Map&lt;String, Map&lt;String, List&lt;Employee&gt;&gt;&gt;</code> читают плохо, поэтому для трёх уровней переходите на <code>Record</code>-ключ вместо вложенной карты.</p>
 <p><a id="r18-t3"></a>
 <strong>3. [Стримы] Топ-3 по зарплате; минимум в каждом отделе</strong></p>
 <pre><code class="language-java">List&lt;Employee&gt; top3 = employees.stream()
@@ -58,14 +58,14 @@ Map&lt;String, Optional&lt;Employee&gt;&gt; minPerDept = employees.stream()
     .collect(Collectors.groupingBy(Employee::dept,
         Collectors.minBy(Comparator.comparingInt(Employee::salary))));
 </code></pre>
-<p><code>Optional</code> в значении — цена группировки (отдел может быть без... нет, в groupingBy отдел существует только если есть элементы — Optional никогда не пуст; упомянуть <code>Collectors.collectingAndThen</code> чтобы избавиться от Optional).</p>
+<p><code>Optional</code> в значении — цена группировки, но пустым он не бывает: ключ появляется в <code>groupingBy</code> только вместе с первым элементом, поэтому <code>minBy</code>/<code>maxBy</code> под ним всегда что-то находят. Ловушка в другом месте: <code>sorted().limit(3)</code> на <code>parallelStream</code> даёт не топ-3, а результат гонки — сортировка в параллельном стриме не гарантирует глобальный порядок до <code>limit</code>. Избавиться от <code>Optional</code> в значении — <code>Collectors.collectingAndThen(minBy(...), Optional::get)</code>.</p>
 <p><a id="r18-t4"></a>
 <strong>4. [Стримы] Разделить на прошедших/непрошедших порог</strong></p>
 <pre><code class="language-java">Map&lt;Boolean, List&lt;Employee&gt;&gt; parted = employees.stream()
     .collect(Collectors.partitioningBy(e -&gt; e.salary() &gt;= 100_000));
 List&lt;Employee&gt; rich = parted.get(true);
 </code></pre>
-<p>partitioningBy всегда содержит оба ключа (true/false) — в отличие от groupingBy. Двухаргументная версия — со своим downstream.</p>
+<p><code>partitioningBy</code> всегда содержит оба ключа (<code>true</code>/<code>false</code>) — в отличие от <code>groupingBy</code>, где отсутствующая категория просто не появится. Отсюда разница на проде: <code>parted.get(false)</code> безопасен, а <code>byDept.get("QA")</code> вернёт <code>null</code> и уронит код на <code>.size()</code>. Двухаргументная версия — со своим downstream.</p>
 <p><a id="r18-t5"></a>
 <strong>5. [Стримы] Частота слов в списке предложений</strong></p>
 <pre><code class="language-java">Map&lt;String, Long&gt; freq = sentences.stream()
@@ -73,7 +73,7 @@ List&lt;Employee&gt; rich = parted.get(true);
     .filter(w -&gt; !w.isEmpty())
     .collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting()));
 </code></pre>
-<p>flatMap: один элемент → много. Ошибка-двойник: map с Arrays::stream даст Stream&lt;Stream&lt;String&gt;&gt;.</p>
+<p><code>flatMap</code>: один элемент → много. Ошибка-двойник: <code>map</code> с <code>Arrays::stream</code> даст <code>Stream&lt;Stream&lt;String&gt;&gt;</code> — тип компилятор примет, а <code>groupingBy(String::toLowerCase)</code> упадёт на <code>ClassCastException</code> уже в рантайме. <code>split("\\W+")</code> оставляет пустую строку в начале, если предложение начинается с разделителя, — поэтому <code>filter</code> здесь не украшение, а необходимость: без него в частотной таблице появится ключ-пустота, и отчёт по топ-слову соврёт.</p>
 <p><a id="r18-t6"></a>
 <strong>6. [Стримы] Соединить имена с разделителями</strong></p>
 <pre><code class="language-java">String names = employees.stream()
@@ -94,7 +94,7 @@ OrderStats stats = orders.stream().collect(Collectors.teeing(
     Collectors.summingInt(Order::amount),
     OrderStats::new));
 </code></pre>
-<p>Без третьего аргумента toMap бросит IllegalStateException на дубликате ключа — любимая проверка «а вы запускали это на реальных данных?».</p>
+<p>Без третьего аргумента <code>toMap</code> бросит <code>IllegalStateException</code> на дубликате ключа — любимая проверка «а вы запускали это на реальных данных?»: на тестовых данных ключи уникальны, а на проде два заказа одного клиента — норма. Второй подвох: <code>toMap</code> возвращает <code>HashMap</code>, и порядок групп на выходе теряется — за <code>LinkedHashMap::new</code> или <code>TreeMap::new</code> платят явно четвёртым аргументом.</p>
 <p><a id="r18-t8"></a>
 <strong>8. [Стримы|hard] distinct по ключу (у объектов нет equals)</strong></p>
 <pre><code class="language-java">static &lt;T&gt; Predicate&lt;T&gt; distinctBy(Function&lt;? super T, ?&gt; key) {

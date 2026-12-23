@@ -31,9 +31,21 @@
     for (char c : s.toCharArray()) {
         switch (c) {
             case '(', '[', '{' -&gt; st.push(c);
-            case ')' -&gt; { if (st.isEmpty() || st.pop() != '(') return false; }
-            case ']' -&gt; { if (st.isEmpty() || st.pop() != '[') return false; }
-            case '}' -&gt; { if (st.isEmpty() || st.pop() != '{') return false; }
+            case ')' -&gt; {
+                if (st.isEmpty() || st.pop() != '(') {
+                    return false;
+                }
+            }
+            case ']' -&gt; {
+                if (st.isEmpty() || st.pop() != '[') {
+                    return false;
+                }
+            }
+            case '}' -&gt; {
+                if (st.isEmpty() || st.pop() != '{') {
+                    return false;
+                }
+            }
             default -&gt; { }
         }
     }
@@ -80,8 +92,9 @@
     Arrays.fill(res, -1);
     Deque&lt;Integer&gt; st = new ArrayDeque&lt;&gt;();        // индексы; значения в стеке убывают
     for (int i = 0; i &lt; a.length; i++) {
-        while (!st.isEmpty() &amp;&amp; a[st.peek()] &lt; a[i])
+        while (!st.isEmpty() &amp;&amp; a[st.peek()] &lt; a[i]) {
             res[st.pop()] = a[i];                  // a[i] — «следующий больший» для них
+        }
         st.push(i);
     }
     return res;
@@ -96,8 +109,11 @@
     public void offer(T v) { in.push(v); }
     public T poll() { peek(); return out.pop(); }
     public T peek() {
-        if (out.isEmpty())                        // перекладываем лениво, один раз на элемент
-            while (!in.isEmpty()) out.push(in.pop());
+        if (out.isEmpty()) {                       // перекладываем лениво, один раз на элемент
+            while (!in.isEmpty()) {
+                out.push(in.pop());
+            }
+        }
         return out.peek();
     }
     public boolean isEmpty() { return in.isEmpty() &amp;&amp; out.isEmpty(); }
@@ -110,10 +126,16 @@
     int[] res = new int[a.length - k + 1];
     Deque&lt;Integer&gt; dq = new ArrayDeque&lt;&gt;();       // индексы; значения убывают; максимум — в голове
     for (int i = 0; i &lt; a.length; i++) {
-        if (!dq.isEmpty() &amp;&amp; dq.peekFirst() &lt;= i - k) dq.pollFirst();     // протухший индекс
-        while (!dq.isEmpty() &amp;&amp; a[dq.peekLast()] &lt;= a[i]) dq.pollLast();  // бесполезные кандидаты
+        if (!dq.isEmpty() &amp;&amp; dq.peekFirst() &lt;= i - k) {
+            dq.pollFirst();                        // протухший индекс
+        }
+        while (!dq.isEmpty() &amp;&amp; a[dq.peekLast()] &lt;= a[i]) {
+            dq.pollLast();                         // бесполезные кандидаты
+        }
         dq.offerLast(i);
-        if (i &gt;= k - 1) res[i - k + 1] = a[dq.peekFirst()];
+        if (i &gt;= k - 1) {
+            res[i - k + 1] = a[dq.peekFirst()];
+        }
     }
     return res;
 }
@@ -127,8 +149,20 @@
     private String current;
     public BrowserHistory(String home) { current = home; }
     public void visit(String url)  { back.push(current); current = url; forward.clear(); }
-    public String back()     { if (back.isEmpty()) return current; forward.push(current); return current = back.pop(); }
-    public String forward()  { if (forward.isEmpty()) return current; back.push(current); return current = forward.pop(); }
+    public String back() {
+        if (back.isEmpty()) {
+            return current;
+        }
+        forward.push(current);
+        return current = back.pop();
+    }
+    public String forward() {
+        if (forward.isEmpty()) {
+            return current;
+        }
+        back.push(current);
+        return current = forward.pop();
+    }
 }
 </code></pre>
 <p>Два стека, <code>forward.clear()</code> при новом переходе. Спросить про лимит памяти — «предефайненный maxSize с вытеснением».</p>

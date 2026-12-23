@@ -27,12 +27,18 @@
 <p><a id="r21-t1"></a>
 <strong>1. [Баг-хантинг] ConcurrentModificationException</strong></p>
 <pre><code class="language-java">List&lt;String&gt; names = new ArrayList&lt;&gt;(List.of(&quot;ann&quot;, &quot;bob&quot;, &quot;cyd&quot;));
-for (String n : names)
-    if (n.equals(&quot;bob&quot;)) names.remove(n);        // ConcurrentModificationException
+for (String n : names) {
+    if (n.equals(&quot;bob&quot;)) {
+        names.remove(n);                              // ConcurrentModificationException
+    }
+}
 
 // фиксы:
-for (Iterator&lt;String&gt; it = names.iterator(); it.hasNext(); )   // 1) итератор с remove
-    if (it.next().equals(&quot;bob&quot;)) it.remove();
+for (Iterator&lt;String&gt; it = names.iterator(); it.hasNext(); ) {   // 1) итератор с remove
+    if (it.next().equals(&quot;bob&quot;)) {
+        it.remove();
+    }
+}
 names.removeIf(&quot;bob&quot;::equals);                                  // 2) идеоматично (внутри — тот же итератор)
 List&lt;String&gt; copy = List.copyOf(names);                          // 3) итерация по копии, удаление из оригинала
 </code></pre>
@@ -81,10 +87,13 @@ static String format(LocalDate d) { return d.format(FMT); }
 <pre><code class="language-java">class Lazy {
     private static Lazy instance;                    // нет volatile!
     public static Lazy instance() {
-        if (instance == null)
+        if (instance == null) {
             synchronized (Lazy.class) {
-                if (instance == null) instance = new Lazy();
+                if (instance == null) {
+                    instance = new Lazy();
+                }
             }
+        }
         return instance;                             // другой поток видит НЕДОСТРОЕННЫЙ объект
     }
 }
@@ -98,11 +107,13 @@ monitor.wait();        // IllegalMonitorStateException: ждём без захв
 
 // правильная форма:
 synchronized (monitor) {
-    while (!ready)     // и только while — если пробуждение ложное
+    while (!ready) {            // и только while — если пробуждение ложное
         monitor.wait();
+    }
 }
 </code></pre>
-<p>wait снимает лок и усыпляет; вызов без лока — исключение (JLS требует владение монитором). Тот же сюжет у notify/notifyAll.</p>
+<p><code>wait</code> снимает лок и усыпляет; вызов без лока — исключение (JLS требует владение монитором). Тот же сюжет у <code>notify</code>/<code>notifyAll</code>.</p>
+<p>Где стреляет в проде: <code>IllegalMonitorStateException</code> вылетает не сразу, а под нагрузкой — на тестовом прогоне поток всегда успевает захватить монитор, а в многопоточном заезде <code>synchronized</code> уже вышел. Обратная ловушка дороже: если <code>wait</code> вызвать <strong>внутри</strong> цикла с <code>if</code> вместо <code>while</code>, ложное пробуждение пропустит поток в невалидное состояние — и исключений не будет вовсе, только испорченные данные. Фикс: <code>while</code> вокруг <code>wait</code> всегда.</p>
 <p><a id="r21-t7"></a>
 <strong>7. [Баг-хантинг] return в finally</strong></p>
 <pre><code class="language-java">static int f() {
@@ -133,8 +144,9 @@ public List&lt;String&gt; getMembers() { return Collections.unmodifiableList(mem
 <strong>9. [Баг-хантинг] Check-then-act на HashMap</strong></p>
 <pre><code class="language-java">Map&lt;Long, Cart&gt; carts = new HashMap&lt;&gt;();          // общий на все запросы
 Cart c = carts.get(userId);
-if (c == null)
-    carts.put(userId, new Cart());                // гонка: два потока увидели null, две корзины
+if (c == null) {
+    carts.put(userId, new Cart());              // гонка: два потока увидели null, две корзины
+}
 // а при конкурентном resize HashMap может построить цикл в бакетах — get() повиснет НАВСЕГДА
 
 // фикс:
@@ -167,6 +179,7 @@ catch (Exception e) {
 }
 </code></pre>
 <p>Два поучения: (1) лог ≠ обработка — если метод не может честно продолжить, исключение летит выше; (2) оборачивание без передачи причины (<code>new X(e.getMessage())</code>) выбрасывает стектрейс — всегда передавать <code>e</code> последним аргументом.</p>
+<p>Где стреляет в проде: <code>catch</code> всего <code>Exception</code> внутри <code>@Transactional</code>-метода откатит транзакцию, но наружу уйдёт «успех» — данные останутся наполовину записанными, а мониторинг не увидит ни ошибки, ни алерта. Отдельная цена: <code>catch (Exception e)</code> перехватывает и <code>InterruptedException</code>, гася прерывание пула — флаг надо восстанавливать через <code>Thread.currentThread().interrupt()</code>. Фикс: ловить конкретный тип, остальное пробрасывать; для отката — <code>rollbackFor</code> или явный <code>setRollbackOnly()</code>.</p>
 <hr />
 <p><a id="razdel-22"></a></p>
 </main>

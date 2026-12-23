@@ -43,9 +43,13 @@
     int[] dp = new int[amount + 1];         // dp[x] = мин. монет для суммы x
     Arrays.fill(dp, INF);
     dp[0] = 0;
-    for (int x = 1; x &lt;= amount; x++)
-        for (int c : coins)
-            if (c &lt;= x) dp[x] = Math.min(dp[x], dp[x - c] + 1);
+    for (int x = 1; x &lt;= amount; x++) {
+        for (int c : coins) {
+            if (c &lt;= x) {
+                dp[x] = Math.min(dp[x], dp[x - c] + 1);
+            }
+        }
+    }
     return dp[amount] &gt; amount ? -1 : dp[amount];
 }
 </code></pre>
@@ -58,9 +62,17 @@
         int lo = 0, hi = tails.size();
         while (lo &lt; hi) {
             int mid = (lo + hi) &gt;&gt;&gt; 1;
-            if (tails.get(mid) &lt; x) lo = mid + 1; else hi = mid;   // lower bound
+            if (tails.get(mid) &lt; x) {
+                lo = mid + 1;
+            } else {
+                hi = mid;                      // lower bound
+            }
         }
-        if (lo == tails.size()) tails.add(x); else tails.set(lo, x);
+        if (lo == tails.size()) {
+            tails.add(x);
+        } else {
+            tails.set(lo, x);
+        }
     }
     return tails.size();
 }
@@ -70,11 +82,13 @@
 <strong>4. [Классика] Наибольшая общая подпоследовательность</strong></p>
 <pre><code class="language-java">static int lcs(String s, String t) {
     int[][] dp = new int[s.length() + 1][t.length() + 1];
-    for (int i = 1; i &lt;= s.length(); i++)
-        for (int j = 1; j &lt;= t.length(); j++)
+    for (int i = 1; i &lt;= s.length(); i++) {
+        for (int j = 1; j &lt;= t.length(); j++) {
             dp[i][j] = s.charAt(i - 1) == t.charAt(j - 1)
                 ? dp[i - 1][j - 1] + 1
                 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+        }
+    }
     return dp[s.length()][t.length()];
 }
 </code></pre>
@@ -83,15 +97,20 @@
 <strong>5. [Классика] Расстояние редактирования (Левенштейна)</strong></p>
 <pre><code class="language-java">static int editDistance(String s, String t) {
     int[][] dp = new int[s.length() + 1][t.length() + 1];
-    for (int i = 0; i &lt;= s.length(); i++) dp[i][0] = i;     // i удалений
-    for (int j = 0; j &lt;= t.length(); j++) dp[0][j] = j;     // j вставок
-    for (int i = 1; i &lt;= s.length(); i++)
+    for (int i = 0; i &lt;= s.length(); i++) {
+        dp[i][0] = i;                          // i удалений
+    }
+    for (int j = 0; j &lt;= t.length(); j++) {
+        dp[0][j] = j;                          // j вставок
+    }
+    for (int i = 1; i &lt;= s.length(); i++) {
         for (int j = 1; j &lt;= t.length(); j++) {
             int cost = s.charAt(i - 1) == t.charAt(j - 1) ? 0 : 1;
             dp[i][j] = Math.min(dp[i - 1][j - 1] + cost,      // замена/совпадение
                        Math.min(dp[i - 1][j] + 1,             // удаление из s
                                 dp[i][j - 1] + 1));           // вставка в s
         }
+    }
     return dp[s.length()][t.length()];
 }
 </code></pre>
@@ -113,9 +132,11 @@
 <pre><code class="language-java">static int uniquePaths(int m, int n) {
     int[] dp = new int[n];
     Arrays.fill(dp, 1);                       // первая строка — один путь
-    for (int i = 1; i &lt; m; i++)
-        for (int j = 1; j &lt; n; j++)
+    for (int i = 1; i &lt; m; i++) {
+        for (int j = 1; j &lt; n; j++) {
             dp[j] += dp[j - 1];               // сверху + слева
+        }
+    }
     return dp[n - 1];
 }
 </code></pre>
@@ -143,9 +164,14 @@ private static void expand(String s, int l, int r, int[] best) {
     Set&lt;String&gt; words = new HashSet&lt;&gt;(dict);
     boolean[] can = new boolean[s.length() + 1];   // can[i] = разбивается ли префикс длины i
     can[0] = true;
-    for (int i = 1; i &lt;= s.length(); i++)
-        for (int j = 0; j &lt; i; j++)
-            if (can[j] &amp;&amp; words.contains(s.substring(j, i))) { can[i] = true; break; }
+    for (int i = 1; i &lt;= s.length(); i++) {
+        for (int j = 0; j &lt; i; j++) {
+            if (can[j] &amp;&amp; words.contains(s.substring(j, i))) {
+                can[i] = true;
+                break;
+            }
+        }
+    }
     return can[s.length()];
 }
 </code></pre>
@@ -155,13 +181,17 @@ private static void expand(String s, int l, int r, int[] best) {
 0/1-рюкзак по булевой таблице.</p>
 <pre><code class="language-java">static boolean canPartition(int[] a) {
     int sum = Arrays.stream(a).sum();
-    if (sum % 2 != 0) return false;
+    if (sum % 2 != 0) {
+        return false;
+    }
     int target = sum / 2;
     boolean[] dp = new boolean[target + 1];      // dp[s] = набирается ли сумма s
     dp[0] = true;
-    for (int x : a)
-        for (int s = target; s &gt;= x; s--)        // ОБРАТНЫЙ порядок: каждый предмет один раз
+    for (int x : a) {
+        for (int s = target; s &gt;= x; s--) {      // ОБРАТНЫЙ порядок: каждый предмет один раз
             dp[s] |= dp[s - x];
+        }
+    }
     return dp[target];
 }
 </code></pre>

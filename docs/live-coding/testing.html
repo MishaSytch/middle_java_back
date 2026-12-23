@@ -138,8 +138,9 @@ class OrderRepositoryIT {
     @Test
     void findByStatusUsesIndex() {
         // 1000 записей → find by status за &lt; 10ms (индекс работает)
-        for (int i = 0; i &lt; 1000; i++)
+        for (int i = 0; i &lt; 1000; i++) {
             repo.save(new Order(&quot;ORD-&quot; + i, BigDecimal.ONE));
+        }
         List&lt;Order&gt; paid = repo.findByStatus(&quot;PAID&quot;);
         assertNotNull(paid);
     }

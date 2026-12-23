@@ -32,15 +32,25 @@ double orderTotal(Order o) {
         if (o.items() != null) {
             if (!o.items().isEmpty()) {
                 double sum = 0;
-                for (Item i : o.items()) sum += i.price() * i.qty();
+                for (Item i : o.items()) {
+                    sum += i.price() * i.qty();
+                }
                 return sum;
-            } else return 0;
-        } else return 0;
-    } else throw new IllegalArgumentException();
+            } else {
+                return 0;
+            }
+        } else {
+            return 0;
+        }
+    } else {
+        throw new IllegalArgumentException();
+    }
 }
 // ПОСЛЕ
 double orderTotal(Order o) {
-    if (o == null) throw new IllegalArgumentException(&quot;order&quot;);
+    if (o == null) {
+        throw new IllegalArgumentException(&quot;order&quot;);
+    }
     List&lt;Item&gt; items = o.items() == null ? List.of() : o.items();
     return items.stream().mapToDouble(i -&gt; i.price() * i.qty()).sum();
 }
@@ -52,7 +62,9 @@ double orderTotal(Order o) {
 String city = null;
 if (user != null) {
     Address addr = user.getAddress();
-    if (addr != null) city = addr.getCity();
+    if (addr != null) {
+        city = addr.getCity();
+    }
 }
 
 // ПОСЛЕ
@@ -66,9 +78,11 @@ String resolved = city.orElse(&quot;не указан&quot;);
 <strong>3. [Рефакторинг] Императивный цикл → конвейер стрима</strong></p>
 <pre><code class="language-java">// ДО
 List&lt;String&gt; names = new ArrayList&lt;&gt;();
-for (Employee e : employees)
-    if (e.salary() &gt; 100_000 &amp;&amp; e.dept().equals(&quot;IT&quot;))
+for (Employee e : employees) {
+    if (e.salary() &gt; 100_000 &amp;&amp; e.dept().equals(&quot;IT&quot;)) {
         names.add(e.name().toUpperCase());
+    }
+}
 
 // ПОСЛЕ
 List&lt;String&gt; names = employees.stream()
@@ -99,12 +113,16 @@ record Rect(double w, double h) implements Shape { public double area() { return
 <p><a id="r22-t5"></a>
 <strong>5. [Рефакторинг] Магические строки → enum</strong></p>
 <pre><code class="language-java">// ДО: опечатка = тихий баг, автодополнение не поможет
-if (user.getRole().equals(&quot;ADIN&quot;)) return false;
+if (user.getRole().equals(&quot;ADIN&quot;)) {
+    return false;
+}
 // ...и так в 20 местах
 
 // ПОСЛЕ
 enum Role { ADMIN, USER, SUPPORT }
-if (user.role() != Role.ADMIN) return false;
+if (user.role() != Role.ADMIN) {
+    return false;
+}
 </code></pre>
 <p>Область значений фиксируется компилятором; enum умеет методы и поля (права доступа). String остаётся только на границах (DTO/БД) + маппинг в enum раз в одном месте.</p>
 <p><a id="r22-t6"></a>
@@ -116,7 +134,9 @@ createOrder(userId, sku, qty, currency, gift, promo, note, urgent);   // 8 па�
 record OrderRequest(String userId, String sku, int qty, Currency currency,
                     boolean gift, Optional&lt;String&gt; promo) {
     public OrderRequest {                                  // валидация в одном месте
-        if (qty &lt; 1) throw new IllegalArgumentException(&quot;qty&quot;);
+        if (qty &lt; 1) {
+            throw new IllegalArgumentException(&quot;qty&quot;);
+        }
     }
 }
 void createOrder(OrderRequest req) { /* ... */ }
@@ -129,8 +149,9 @@ void createOrder(OrderRequest req) { /* ... */ }
 // ПОСЛЕ
 static &lt;T, K&gt; Map&lt;K, List&lt;T&gt;&gt; groupBy(Collection&lt;T&gt; items, Function&lt;T, K&gt; key) {
     Map&lt;K, List&lt;T&gt;&gt; res = new HashMap&lt;&gt;();
-    for (T item : items)
+    for (T item : items) {
         res.computeIfAbsent(key.apply(item), k -&gt; new ArrayList&lt;&gt;()).add(item);
+    }
     return res;
 }
 Map&lt;String, List&lt;Employee&gt;&gt; byDept = groupBy(employees, Employee::dept);

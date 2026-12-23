@@ -40,7 +40,9 @@ Map&lt;PaymentType, Function&lt;Order, Receipt&gt;&gt; strategies = Map.of(
 
 Receipt pay(PaymentType type, Order order) {
     Function&lt;Order, Receipt&gt; s = strategies.get(type);
-    if (s == null) throw new IllegalArgumentException(&quot;нет стратегии для &quot; + type);
+    if (s == null) {
+        throw new IllegalArgumentException(&quot;нет стратегии для &quot; + type);
+    }
     return s.apply(order);
 }
 </code></pre>
@@ -131,8 +133,9 @@ class Middleware {
     }
     public Response run(Request req) {
         Handler pipeline = r -&gt; new Response(200, &quot;ok&quot;);        // финальный обработчик
-        for (int i = layers.size() - 1; i &gt;= 0; i--)            // собираем «матрёшку» изнутри
+        for (int i = layers.size() - 1; i &gt;= 0; i--) {          // собираем «матрёшку» изнутри
             pipeline = layers.get(i).apply(pipeline);
+        }
         return pipeline.handle(req);
     }
 }
@@ -168,13 +171,15 @@ class LegacyPaymentAdapter implements PaymentGateway {
     @Override
     public PaymentResult charge(String orderId, BigDecimal amount) {
         Map&lt;String, Object&gt; raw = api.processPayment(orderId, amount.movePointRight(2).longValueExact());
-        if (&quot;OK&quot;.equals(raw.get(&quot;status&quot;)))
-            return PaymentResult.success((String) raw.get(&quot;tx_id&quot;));
+        if ("OK".equals(raw.get("status"))) {
+            return PaymentResult.success((String) raw.get("tx_id"));
+        }
         throw new PaymentException((Integer) raw.get(&quot;code&quot;));
     }
 }
 </code></pre>
 <p>Обсудить: Adapter vs Decorator — Adapter меняет интерфейс (несовместимые), Decorator расширяет поведение (тот же интерфейс). Adapter vs ACL (Anti-Corruption Layer) — ACL шире: может конвертировать модели, не только методы.</p>
+<p>Где стреляет в проде: адаптер, который просто проксирует вызов, не translating модель — и домен начинает знать про чужие DTO, чужие коды ошибок и лимиты чужого API; при смене вендора правки размазываются по всему приложению, и адаптер перестаёт оправдывать себя. Вторая ловушка: конвертация «один в один» без маппинга справочника — внешний статус <code>IN_PROCESS</code> ложится в домен как есть, и в отчётах появляется состояние, которого в доменной модели нет. Третья цена: каждый вызов адаптера — сериализация/десериализация; на синхронном пути под нагрузкой это заметная доля latency. Фикс: адаптер конвертирует модель целиком и переводит внешние ошибки в доменные исключения.</p>
 <p><a id="r20-t8"></a>
 <strong>8. [Дизайн|hard] State: статус заказа с валидацией переходов</strong></p>
 <pre><code class="language-java">sealed interface OrderState permits Pending, Paid, Shipped, Delivered, Cancelled {}
@@ -207,7 +212,7 @@ record Order(String id, OrderState state) {
 }
 enum Event { PAY, SHIP, DELIVER, CANCEL }
 </code></pre>
-<p>Sealed + exhaustive switch: компилятор ловит пропущенные переходы. Иммуtable state (record) — каждый переход создаёт новый Order. Фоллоу-ап: state machine vs if-else в сервисе; persistence — хранить только <code>state</code> (enum), не объект.</p>
+<p>Sealed + exhaustive switch: компилятор ловит пропущенные переходы. Иммутабельное состояние (record) — каждый переход создаёт новый Order. Фоллоу-ап: state machine vs if-else в сервисе; persistence — хранить только <code>state</code> (enum), не объект.</p>
 <hr />
 <p><a id="razdel-21"></a></p>
 </main>

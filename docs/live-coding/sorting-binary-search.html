@@ -40,8 +40,14 @@ sorted.sort(Comparator.comparingInt(Employee::salary).reversed()
     int lo = 0, hi = a.length - 1, res = -1;
     while (lo &lt;= hi) {
         int mid = (lo + hi) &gt;&gt;&gt; 1;               // беззнаковый сдвиг: (lo+hi)/2 может переполниться
-        if (a[mid] &gt;= t) { if (a[mid] == t) res = mid; hi = mid - 1; }
-        else lo = mid + 1;
+        if (a[mid] &gt;= t) {
+            if (a[mid] == t) {
+                res = mid;
+            }
+            hi = mid - 1;
+        } else {
+            lo = mid + 1;
+        }
     }
     return res;
 }
@@ -53,11 +59,21 @@ sorted.sort(Comparator.comparingInt(Employee::salary).reversed()
     int lo = 0, hi = a.length - 1;
     while (lo &lt;= hi) {
         int mid = (lo + hi) &gt;&gt;&gt; 1;
-        if (a[mid] == t) return mid;
+        if (a[mid] == t) {
+            return mid;
+        }
         if (a[lo] &lt;= a[mid]) {                                   // левая половина отсортирована
-            if (a[lo] &lt;= t &amp;&amp; t &lt; a[mid]) hi = mid - 1; else lo = mid + 1;
+            if (a[lo] &lt;= t &amp;&amp; t &lt; a[mid]) {
+                hi = mid - 1;
+            } else {
+                lo = mid + 1;
+            }
         } else {                                                 // правая отсортирована
-            if (a[mid] &lt; t &amp;&amp; t &lt;= a[hi]) lo = mid + 1; else hi = mid - 1;
+            if (a[mid] &lt; t &amp;&amp; t &lt;= a[hi]) {
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
         }
     }
     return -1;
@@ -70,8 +86,11 @@ sorted.sort(Comparator.comparingInt(Employee::salary).reversed()
 <pre><code class="language-java">static void merge(int[] a, int m, int[] b, int n) {
     int i = m - 1, j = n - 1, w = m + n - 1;     // запись с конца — не затираем ещё не перенесённое
     while (j &gt;= 0) {
-        if (i &gt;= 0 &amp;&amp; a[i] &gt; b[j]) a[w--] = a[i--];
-        else a[w--] = b[j--];
+        if (i &gt;= 0 &amp;&amp; a[i] &gt; b[j]) {
+            a[w--] = a[i--];
+        } else {
+            a[w--] = b[j--];
+        }
     }
 }
 </code></pre>
@@ -80,12 +99,16 @@ sorted.sort(Comparator.comparingInt(Employee::salary).reversed()
 <strong>5. [Классика] Сортировка слов по кастомному алфавиту</strong></p>
 <pre><code class="language-java">static String[] sortByAlphabet(String[] words, String order) {
     int[] rank = new int[128];
-    for (int i = 0; i &lt; order.length(); i++) rank[order.charAt(i)] = i;
+    for (int i = 0; i &lt; order.length(); i++) {
+        rank[order.charAt(i)] = i;
+    }
     Comparator&lt;String&gt; byOrder = (x, y) -&gt; {
         int n = Math.min(x.length(), y.length());
         for (int i = 0; i &lt; n; i++) {
             int d = rank[x.charAt(i)] - rank[y.charAt(i)];
-            if (d != 0) return d;
+            if (d != 0) {
+                return d;
+            }
         }
         return x.length() - y.length();
     };
@@ -103,20 +126,33 @@ static int kthLargest(int[] a, int k) {
     int lo = 0, hi = a.length - 1;
     while (true) {
         int p = partition(a, lo, hi);
-        if (p == target) return a[p];
-        if (p &lt; target) lo = p + 1; else hi = p - 1;
+        if (p == target) {
+            return a[p];
+        }
+        if (p &lt; target) {
+            lo = p + 1;
+        } else {
+            hi = p - 1;
+        }
     }
 }
 private static int partition(int[] a, int lo, int hi) {
     int idx = lo + RND.nextInt(hi - lo + 1);      // случайный опорный — защита от худшего случая
     swap(a, idx, hi);
     int pivot = a[hi], w = lo;
-    for (int i = lo; i &lt; hi; i++)
-        if (a[i] &lt; pivot) swap(a, i, w++);
+    for (int i = lo; i &lt; hi; i++) {
+        if (a[i] &lt; pivot) {
+            swap(a, i, w++);
+        }
+    }
     swap(a, w, hi);
     return w;
 }
-private static void swap(int[] a, int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+private static void swap(int[] a, int i, int j) {
+    int t = a[i];
+    a[i] = a[j];
+    a[j] = t;
+}
 </code></pre>
 <p>Среднее O(n), худшее O(n²). Альтернатива для собеса: мин-куча размера k — O(n log k), гарантированно; в потоке данных — только куча.</p>
 <p><a id="r4-t7"></a>
@@ -132,7 +168,11 @@ private static void swap(int[] a, int i, int j) { int t = a[i]; a[i] = a[j]; a[j
     int lo = 0, hi = a.length;                    // полуинтервал [lo, hi)
     while (lo &lt; hi) {
         int mid = (lo + hi) &gt;&gt;&gt; 1;
-        if (a[mid] &lt; t) lo = mid + 1; else hi = mid;
+        if (a[mid] &lt; t) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
     }
     return lo;
 }

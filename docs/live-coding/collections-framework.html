@@ -43,12 +43,14 @@
 <p><a id="r14-t2"></a>
 <strong>2. [Классика] Индекс вхождений (мультимап руками)</strong></p>
 <pre><code class="language-java">Map&lt;String, List&lt;Integer&gt;&gt; index = new HashMap&lt;&gt;();
-for (int i = 0; i &lt; words.length; i++)
+for (int i = 0; i &lt; words.length; i++) {
     index.computeIfAbsent(words[i], w -&gt; new ArrayList&lt;&gt;()).add(i);
+}
 // НЕЛЬЗЯ: index.get(w).add(i) — NPE при отсутствии ключа
 // и НЕ НУЖНО: containsKey + put — две операции вместо одной
 </code></pre>
-<p><code>computeIfAbsent</code> — атомарен в ConcurrentHashMap: важный мостик к потокобезопасности.</p>
+<p><code>computeIfAbsent</code> — атомарен в <code>ConcurrentHashMap</code>: важный мостик к потокобезопасности.</p>
+<p>Ловушка, которая стоит продакшн-инцидента: внутри <code>computeIfAbsent</code> нельзя читать или изменять эту же карту — <code>ConcurrentHashMap</code> держит бакет заблокированным, и рекурсивный вызов даёт deadlock либо <code>IllegalStateException</code> с сообщением «Recursive update». Второй подвох: лямбда исполняется под локом, поэтому тяжёлая инициализация внутри (запрос к БД, парсинг файла) сериализует все потоки, попавшие в этот бакет. Фикс: считать значение до вызова, а под локом держать только дешёвую вставку.</p>
 <p><a id="r14-t3"></a>
 <strong>3. [Стримы] Отсортировать Map по значениям</strong></p>
 <pre><code class="language-java">LinkedHashMap&lt;String, Integer&gt; sorted = map.entrySet().stream()
@@ -89,16 +91,22 @@ EnumMap&lt;Day, Integer&gt; visits = new EnumMap&lt;&gt;(Day.class);     // ма
 // List.copyOf / Set.copyOf / Map.copyOf — Java 10+
 // НЮАНС: null-ключи и null-значения приводят к NPE — в отличие от HashMap
 </code></pre>
-<p>Проверяют: разница «неизменяемая ссылка» (<code>final Map&lt;...&gt;</code> с мутабельной HashMap) и неизменяемое содержимое; <code>Collections.unmodifiableList</code> — представление над оригиналом (изменится под ним), <code>List.copyOf</code> — настоящая копия.</p>
+<p>Проверяют: разница «неизменяемая ссылка» (<code>final Map&lt;...&gt;</code> с мутабельной <code>HashMap</code>) и неизменяемое содержимое; <code>Collections.unmodifiableList</code> — представление над оригиналом (изменится под ним), <code>List.copyOf</code> — настоящая копия.</p>
+<p>Где стреляет в проде: конфиг оборачивают в <code>unmodifiableMap</code>, а мутабельный оригинал остаётся полем — и «замороженная» конфигурация меняется на ходу из другого компонента, причём без исключения и без следа в логах. Обратный подвох: <code>Map.copyOf</code>/<code>List.copyOf</code> бросают <code>NullPointerException</code> при <code>null</code>-ключе или значении, — на данных из внешней системы это падение при старте приложения, а не в рантайме. Цена копии: каждый вызов геттера аллоцирует новую коллекцию, поэтому на горячем пути отдают представление, но тогда мутабельный оригинал убирают из состояния.</p>
 <p><a id="r14-t7"></a>
 <strong>7. [Классика] BitSet: недостающие числа из потока</strong>
 Из n чисел часть приходит на вход; вернуть пропущенные без TreeSet.</p>
 <pre><code class="language-java">static List&lt;Integer&gt; missing(int n, int[] present) {
     BitSet seen = new BitSet(n + 1);
-    for (int x : present) seen.set(x);
+    for (int x : present) {
+        seen.set(x);
+    }
     List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
-    for (int i = 1; i &lt;= n; i++)
-        if (!seen.get(i)) res.add(i);
+    for (int i = 1; i &lt;= n; i++) {
+        if (!seen.get(i)) {
+            res.add(i);
+        }
+    }
     return res;
 }
 </code></pre>
@@ -108,9 +116,10 @@ EnumMap&lt;Day, Integer&gt; visits = new EnumMap&lt;&gt;(Day.class);     // ма
 <pre><code class="language-java">record LogLine(String user, int hour) { }
 
 Map&lt;String, Map&lt;Integer, Long&gt;&gt; events = new HashMap&lt;&gt;();
-for (LogLine l : logs)
+for (LogLine l : logs) {
     events.computeIfAbsent(l.user(), u -&gt; new HashMap&lt;&gt;())   // внешний уровень
           .merge(l.hour(), 1L, Long::sum);                   // внутренний уровень
+}
 // альтернатива: record Key(String user, int hour) как один ключ Map&lt;Key, Long&gt;
 </code></pre>
 <p>Паттерн computeIfAbsent+merge для вложенных структур — типовая рабочая задача. Фоллоу-ап: составной ключ-рекорд проще и без вложенности; <code>EnumMap</code>/<code>int[]</code> для часа.</p>

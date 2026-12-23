@@ -30,12 +30,16 @@
     private Object[] data = new Object[8];
     private int size;
     public void add(T v) {
-        if (size == data.length) data = Arrays.copyOf(data, data.length * 2);  // рост x2 — амортизация O(1)
+        if (size == data.length) {              // рост x2 — амортизация O(1)
+            data = Arrays.copyOf(data, data.length * 2);
+        }
         data[size++] = v;
     }
     @SuppressWarnings(&quot;unchecked&quot;)
     public T get(int i) {
-        if (i &lt; 0 || i &gt;= size) throw new IndexOutOfBoundsException(&quot;index &quot; + i);
+        if (i &lt; 0 || i &gt;= size) {
+            throw new IndexOutOfBoundsException(&quot;index &quot; + i);
+        }
         return (T) data[i];
     }
     public T remove(int i) {
@@ -61,17 +65,26 @@
     }
 
     public V get(K key) {
-        for (Node&lt;K, V&gt; n = buckets[index(key)]; n != null; n = n.next)
-            if (n.key.equals(key)) return n.value;
+        for (Node&lt;K, V&gt; n = buckets[index(key)]; n != null; n = n.next) {
+            if (n.key.equals(key)) {
+                return n.value;
+            }
+        }
         return null;
     }
 
     public void put(K key, V value) {
         int i = index(key);
-        for (Node&lt;K, V&gt; n = buckets[i]; n != null; n = n.next)
-            if (n.key.equals(key)) { n.value = value; return; }   // обновление существующего
-        buckets[i] = new Node&lt;&gt;(key, value);                      // вставка в голову цепочки
-        if (++size &gt; buckets.length * LOAD) rehash();
+        for (Node&lt;K, V&gt; n = buckets[i]; n != null; n = n.next) {
+            if (n.key.equals(key)) {                            // обновление существующего
+                n.value = value;
+                return;
+            }
+        }
+        buckets[i] = new Node&lt;&gt;(key, value);                     // вставка в голову цепочки
+        if (++size &gt; buckets.length * LOAD) {
+            rehash();
+        }
     }
 
     private int index(K key) {   // «хеш-улучшение»: старшие биты участвуют в младших
@@ -84,9 +97,11 @@
         Node&lt;K, V&gt;[] old = buckets;
         buckets = new Node[old.length * 2];
         size = 0;
-        for (Node&lt;K, V&gt; head : old)
-            for (Node&lt;K, V&gt; n = head; n != null; n = n.next)
-                put(n.key, n.value);                              // переразмещение всех записей
+        for (Node&lt;K, V&gt; head : old) {
+            for (Node&lt;K, V&gt; n = head; n != null; n = n.next) {
+                put(n.key, n.value);                             // переразмещение всех записей
+            }
+        }
     }
 
     public int size() { return size; }
@@ -102,8 +117,12 @@
 
     public void add(T v) {
         Node&lt;T&gt; n = new Node&lt;&gt;(v);
-        if (head == null) head = tail = n;
-        else { tail.next = n; tail = n; }
+        if (head == null) {
+            head = tail = n;
+        } else {
+            tail.next = n;
+            tail = n;
+        }
         size++;
     }
     public int size() { return size; }
@@ -114,7 +133,9 @@
             Node&lt;T&gt; cur = head;
             @Override public boolean hasNext() { return cur != null; }
             @Override public T next() {
-                if (cur == null) throw new NoSuchElementException();
+                if (cur == null) {
+                    throw new NoSuchElementException();
+                }
                 T v = cur.val;
                 cur = cur.next;
                 return v;
@@ -124,6 +145,7 @@
 }
 </code></pre>
 <p>Реализация <code>Iterable&lt;T&gt;</code> включает for-each — проверка, что кандидат знает про итератор, а не только про узлы.</p>
+<p>Ловушка: итератор здесь «слепой» к мутациям — если во время обхода добавить элемент, <code>tail</code> уедет вперёд и обход его захватит, а при удалении узла впереди курсора получится эквивалент <code>ConcurrentModificationException</code> — пропущенные или повторно обработанные элементы. В <code>java.util</code> от этого спасает <code>modCount</code>, здесь его нет — и это первый вопрос интервьюера. Вторая цена: <code>add</code> за O(1), а доступ по индексу — O(n), поэтому <code>get(i)</code> в таком списке превращает цикл по нему в O(n²). Фикс для обхода с мутациями: снимать срез узлов до итерации.</p>
 <p><a id="r15-t4"></a>
 <strong>4. [С_нуля] Кольцевой буфер (bounded queue)</strong></p>
 <pre><code class="language-java">class RingBuffer&lt;T&gt; {
@@ -132,14 +154,18 @@
     RingBuffer(int cap) { buf = new Object[cap]; }
 
     public boolean offer(T v) {                 // false — буфер полон (или расти, или блокировать)
-        if (size == buf.length) return false;
+        if (size == buf.length) {
+            return false;
+        }
         buf[(head + size) % buf.length] = v;
         size++;
         return true;
     }
     @SuppressWarnings(&quot;unchecked&quot;)
     public T poll() {
-        if (size == 0) throw new NoSuchElementException();
+        if (size == 0) {
+            throw new NoSuchElementException();
+        }
         T v = (T) buf[head];
         buf[head] = null;
         head = (head + 1) % buf.length;
@@ -149,7 +175,8 @@
     public int size() { return size; }
 }
 </code></pre>
-<p><code>(head + size) % len</code> для записи и инкремент head для чтения — два способа обойти деление по модулю. База для понимания ArrayBlockingQueue.</p>
+<p><code>(head + size) % len</code> для записи и инкремент <code>head</code> для чтения — два способа обойти деление по модулю. База для понимания <code>ArrayBlockingQueue</code>.</p>
+<p>Два места, где своя реализация ломается. Первое: <code>offer</code>/<code>poll</code> не атомарны — под двумя потоками <code>size</code> потеряет инкремент, а <code>poll</code> вернёт <code>null</code>-слот или бросит исключение при «пустом» буфере; в <code>ArrayBlockingQueue</code> это прикрыто <code>ReentrantLock</code> + двумя <code>Condition</code>. Второе: <code>buf[head] = null</code> в <code>poll</code> не косметика, а удержание ссылок — без него удалённые объекты не освобождаются и буфер держит память, хотя логически пуст. Отдельный вопрос на собеседовании: почему степень двойки для ёмкости позволяет заменить <code>%</code> на <code>&amp; (len - 1)</code> — деление по модулю на горячем пути дороже.</p>
 <p><a id="r15-t5"></a>
 <strong>5. [С_нуля] Своя мин-куча</strong></p>
 <pre><code class="language-java">class MinHeap {
@@ -157,13 +184,20 @@
     private int size;
 
     public void add(int v) {
-        if (size == a.length) a = Arrays.copyOf(a, a.length * 2);
+        if (size == a.length) {
+            a = Arrays.copyOf(a, a.length * 2);
+        }
         a[size] = v;
         int i = size++;
-        while (i &gt; 0 &amp;&amp; a[i] &lt; a[(i - 1) / 2]) { swap(i, (i - 1) / 2); i = (i - 1) / 2; }  // sift up
+        while (i &gt; 0 &amp;&amp; a[i] &lt; a[(i - 1) / 2]) {   // sift up
+            swap(i, (i - 1) / 2);
+            i = (i - 1) / 2;
+        }
     }
     public int peek() {
-        if (size == 0) throw new NoSuchElementException();
+        if (size == 0) {
+            throw new NoSuchElementException();
+        }
         return a[0];
     }
     public int poll() {
@@ -175,9 +209,15 @@
     private void siftDown(int i) {
         while (true) {
             int l = 2 * i + 1, r = l + 1, m = i;
-            if (l &lt; size &amp;&amp; a[l] &lt; a[m]) m = l;
-            if (r &lt; size &amp;&amp; a[r] &lt; a[m]) m = r;
-            if (m == i) return;
+            if (l &lt; size &amp;&amp; a[l] &lt; a[m]) {
+                m = l;
+            }
+            if (r &lt; size &amp;&amp; a[r] &lt; a[m]) {
+                m = r;
+            }
+            if (m == i) {
+                return;
+            }
             swap(i, m);
             i = m;
         }
@@ -199,7 +239,9 @@
         Node n = root;
         for (char c : w.toCharArray()) {
             int i = c - 'a';
-            if (n.next[i] == null) n.next[i] = new Node();
+            if (n.next[i] == null) {
+                n.next[i] = new Node();
+            }
             n = n.next[i];
         }
         n.end = true;                       // помечаем конец слова
@@ -210,7 +252,9 @@
         Node n = root;
         for (char c : s.toCharArray()) {
             n = n.next[c - 'a'];
-            if (n == null) return null;
+            if (n == null) {
+                return null;
+            }
         }
         return n;
     }
@@ -237,7 +281,9 @@
 
     public V get(K key) {
         Node&lt;K, V&gt; n = map.get(key);
-        if (n == null) return null;
+        if (n == null) {
+            return null;
+        }
         unlink(n);
         pushFront(n);                       // любое обращение = «свежесть»
         return n.value;
@@ -272,11 +318,16 @@
     SimpleBloomFilter(int size) { this.size = size; this.bits = new BitSet(size); }
 
     public void add(String s) {
-        for (int h : hashes(s)) bits.set(h % size);
+        for (int h : hashes(s)) {
+            bits.set(h % size);
+        }
     }
-    public boolean mightContain(String s) {   // false — точно нет; true — возможно (ложные срабатывания)
-        for (int h : hashes(s))
-            if (!bits.get(h % size)) return false;
+    public boolean mightContain(String s) {   // false — точно нет; true — возможно
+        for (int h : hashes(s)) {
+            if (!bits.get(h % size)) {
+                return false;
+            }
+        }
         return true;
     }
     private int[] hashes(String s) {          // разные множители — «разные» хеш-функции

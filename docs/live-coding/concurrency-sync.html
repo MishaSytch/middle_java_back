@@ -35,7 +35,9 @@
     public void printOdd() throws InterruptedException {
         for (int i = 1; i &lt;= limit; i += 2) {
             synchronized (monitor) {
-                while (!oddTurn) monitor.wait();     // while — защита от ложных пробуждений
+                while (!oddTurn) {                  // while — защита от ложных пробуждений
+                    monitor.wait();
+                }
                 System.out.println(&quot;odd: &quot; + i);
                 oddTurn = false;
                 monitor.notifyAll();
@@ -45,7 +47,9 @@
     public void printEven() throws InterruptedException {
         for (int i = 2; i &lt;= limit; i += 2) {
             synchronized (monitor) {
-                while (oddTurn) monitor.wait();
+                while (oddTurn) {
+                    monitor.wait();
+                }
                 System.out.println(&quot;even: &quot; + i);
                 oddTurn = true;
                 monitor.notifyAll();
@@ -58,7 +62,8 @@ OddEvenPrinter p = new OddEvenPrinter(10);
 new Thread(() -&gt; runUnchecked(p::printOdd)).start();
 new Thread(() -&gt; runUnchecked(p::printEven)).start();
 </code></pre>
-<p>Три вещи, которые спрашивают: wait в while; wait/notify только внутри synchronized (иначе IllegalMonitorStateException); notifyAll против notify (notify может разбудить «не того»).</p>
+<p>Три вещи, которые спрашивают: <code>wait</code> в <code>while</code>; <code>wait</code>/<code>notify</code> только внутри <code>synchronized</code> (иначе <code>IllegalMonitorStateException</code>); <code>notifyAll</code> против <code>notify</code> (<code>notify</code> может разбудить «не того»).</p>
+<p>Ловушка, которая не работает «почти всегда»: с <code>notify</code> вместо <code>notifyAll</code> поток ждёт пробуждения бесконечно — разбуженный оказывается однотипным, а нужный так и не получает сигнал. Здесь потоков два, и <code>notify</code> выглядит безопасным, пока в задачу не добавят третьего участника. Ещё цена: поле <code>oddTurn</code> объявлено <code>volatile</code>, но доступ к нему и так под локом — <code>volatile</code> здесь избыточен, состояние целиком принадлежит монитору.</p>
 <p><a id="r16-t2"></a>
 <strong>2. [Потоки] То же через ReentrantLock + Condition</strong></p>
 <pre><code class="language-java">class OddEvenLock {
@@ -71,8 +76,9 @@ new Thread(() -&gt; runUnchecked(p::printEven)).start();
         for (int i = from; i &lt;= limit; i += step) {
             lock.lock();
             try {
-                while (isOdd != odd)
+                while (isOdd != odd) {
                     (odd ? oddTurn : evenTurn).await();
+                }
                 System.out.println(i);
                 isOdd = !isOdd;
                 (odd ? evenTurn : oddTurn).signal();     // будим конкретного «соседа»
@@ -83,7 +89,8 @@ new Thread(() -&gt; runUnchecked(p::printEven)).start();
     }
 }
 </code></pre>
-<p>Преимущества против wait/notify: отдельные условия (не будим лишних), lock с таймаутом/прерыванием, честность (fairness). unlock — строго в finally.</p>
+<p>Преимущества против <code>wait</code>/<code>notify</code>: отдельные условия (не будим лишних), лок с таймаутом и прерыванием, честность (<code>fairness</code>). <code>unlock</code> — строго в <code>finally</code>.</p>
+<p>Цена: <code>await</code>/<code>signal</code> привязаны к конкретному <code>Condition</code>, и ошибиться с выбором условия легко — пропустите <code>signal()</code> хотя бы в одной ветке, и поток заснёт навсегда: у <code>wait</code>/<code>notify</code> в такой ситуации есть шанс «случайно» сработать через <code>notifyAll</code>, здесь его нет. При <code>fair = true</code> теряется пропускность: потоки встают в очередь, и throughput падает в разы — по умолчанию <code>ReentrantLock</code> нечестный именно ради этого.</p>
 <p><a id="r16-t3"></a>
 <strong>3. [Потоки] Три потока печатают A/B/C строго по кругу N раз</strong></p>
 <pre><code class="language-java">class ABCPrinter {
@@ -95,7 +102,9 @@ new Thread(() -&gt; runUnchecked(p::printEven)).start();
         for (int k = 0; k &lt; times; k++) {
             lock.lock();
             try {
-                while (turn != id) ready[id].await();
+                while (turn != id) {
+                    ready[id].await();
+                }
                 System.out.print((char) ('A' + id));
                 turn = (id + 1) % 3;
                 ready[turn].signal();
@@ -115,18 +124,26 @@ new Thread(() -&gt; runUnchecked(p::printEven)).start();
     BoundedBuffer(int cap) { buf = new Object[cap]; }
 
     public synchronized void put(T v) throws InterruptedException {
-        while (count == buf.length) wait();        // while, не if: после пробуждения могли заполнить
+        while (count == buf.length) {              // while, не if: после пробуждения могли заполнить
+            wait();
+        }
         buf[put] = v;
-        if (++put == buf.length) put = 0;
+        if (++put == buf.length) {
+            put = 0;
+        }
         count++;
         notifyAll();
     }
     @SuppressWarnings(&quot;unchecked&quot;)
     public synchronized T take() throws InterruptedException {
-        while (count == 0) wait();
+        while (count == 0) {
+            wait();
+        }
         T v = (T) buf[take];
         buf[take] = null;                          // не держим ссылки
-        if (++take == buf.length) take = 0;
+        if (++take == buf.length) {
+            take = 0;
+        }
         count--;
         notifyAll();
         return v;
@@ -140,7 +157,9 @@ new Thread(() -&gt; runUnchecked(p::printEven)).start();
 
 Runnable producer = () -&gt; {
     try {
-        for (int i = 0; i &lt; 1_000; i++) q.put(i);   // блокируется при заполнении
+        for (int i = 0; i &lt; 1_000; i++) {           // блокируется при заполнении
+            q.put(i);
+        }
         q.put(-1);                                   // poison pill — сигнал конца
     } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
@@ -170,7 +189,8 @@ class Counter3 { private final LongAdder v = new LongAdder(); public void inc() 
 // 4. единственный поток-писатель + volatile — нет конкуренции на запись
 class Counter4 { private volatile long v; public void inc() { v++; } public long get() { return v; } }   // ++ НЕ атомарен: годится ТОЛЬКО если пишет один поток
 </code></pre>
-<p>Объяснить: <code>v++</code> = чтение+инкремент+запись (check-then-act); volatile даёт видимость и happens-before, но не атомарность составных операций.</p>
+<p>Объяснить: <code>v++</code> = чтение+инкремент+запись (check-then-act); <code>volatile</code> даёт видимость и happens-before, но не атомарность составных операций.</p>
+<p>Выбор по цене, а не по моду: <code>AtomicLong</code> проигрывает <code>LongAdder</code> на высокой конкуренции (все CAS-ются в одну ячейку и гоняются за кэш-линией), но <code>LongAdder.sum()</code> — <strong>не атомарный снимок</strong>: пока идёт суммирование по ячейкам, писатели меняют данные, и для схемы «прочитал → сверил → принял решение» нужен именно <code>AtomicLong</code>. Вариант 4 (<code>volatile</code> + <code>++</code>) — не оптимизация, а другой класс задачи: он корректен только когда пишет один поток; в общем пуле потеряете инкременты молча.</p>
 <p><a id="r16-t7"></a>
 <strong>7. [Потоки] Написать дедлок и починить</strong></p>
 <pre><code class="language-java">final Object lock1 = new Object(), lock2 = new Object();
@@ -214,10 +234,13 @@ class Singleton3 {
     private static volatile Singleton3 instance;      // volatile запрещает переупорядочение создания
     private Singleton3() { }
     public static Singleton3 instance() {
-        if (instance == null)                          // быстрый путь без локов
+        if (instance == null) {                        // быстрый путь без локов
             synchronized (Singleton3.class) {
-                if (instance == null) instance = new Singleton3();
+                if (instance == null) {
+                    instance = new Singleton3();
+                }
             }
+        }
         return instance;
     }
 }
@@ -239,7 +262,8 @@ class Singleton3 {
     public void shutdown() { refiller.shutdownNow(); }        // обязательно остановить поток-пополнитель!
 }
 </code></pre>
-<p>Упрощённый token bucket. tryAcquire — неблокирующий отказ; producer'ы токенов нельзя забывать останавливать — утечка потока. Промышленный вариант: Guava RateLimiter, Resilience4j RateLimiter.</p>
+<p>Упрощённый token bucket. <code>tryAcquire</code> — неблокирующий отказ; поток-пополнитель нельзя забывать останавливать — утечка потока. Промышленный вариант: Guava <code>RateLimiter</code>, Resilience4j <code>RateLimiter</code>.</p>
+<p>Две ловушки именно этого кода. Первая: <code>drainPermits()</code> перед <code>release(qps)</code> означает, что накопленные токены <strong>сбрасываются</strong>, а не копятся — это rate limiter без допуска всплесков; если нужна сглаженная пиковая нагрузка, токены надо накапливать до ёмкости. Вторая: <code>scheduleAtFixedRate</code> при необработанном исключении в задаче <strong>останавливается молча</strong> — пополнение прекратится, и лимит незаметно превратится в «всё запрещено»; тело задачи обязано быть обёрнуто в <code>try/catch</code>.</p>
 <p><a id="r16-t10"></a>
 <strong>10. [Потоки] Как правильно остановить фоновый поток</strong></p>
 <pre><code class="language-java">class Worker implements Runnable {
@@ -269,14 +293,16 @@ ExecutorService pool = Executors.newFixedThreadPool(10);
 for (int t = 0; t &lt; 10; t++) {
     pool.submit(() -&gt; {
         int v;
-        while ((v = counter.getAndIncrement()) &lt;= 100)   // атомарная выдача следующего числа
+        while ((v = counter.getAndIncrement()) &lt;= 100) {   // атомарная выдача следующего числа
             System.out.println(Thread.currentThread().getName() + &quot;: &quot; + v);
+        }
     });
 }
 pool.shutdown();
 // try { pool.awaitTermination(1, TimeUnit.MINUTES); } catch (InterruptedException e) { ... }
 </code></pre>
-<p>Каждое число ровно один раз, порядок недетерминирован. Если требуют строгий порядок — это задача чёт/нечет, обобщённая на 10 потоков (turn 0..9 + условия).</p>
+<p>Каждое число ровно один раз, порядок недетерминирован. Если требуют строгий порядок — это задача чёт/нечет, обобщённая на 10 потоков (<code>turn</code> 0..9 + условия).</p>
+<p>Ловушки: <code>Executors.newFixedThreadPool(10)</code> без <code>shutdown()</code> оставит живые не-демон-потоки и не даст JVM завершиться — здесь <code>shutdown()</code> есть, но <code>awaitTermination</code> закомментирован, и программа может выйти раньше печати. Главное же: <code>getAndIncrement()</code> выполняется до проверки <code>&lt;= 100</code>, поэтому счётчик уходит за границу (до 110) — сама проверка после атомарного увеличения корректна, но «лишние» значения уже израсходованы. И <code>System.out.println</code> сам синхронизирован: на 10 потоках это точка конкуренции, весь «параллелизм» упрётся в лок консоли.</p>
 <p><a id="r16-t12"></a>
 <strong>12. [Дизайн] Кэш с ReadWriteLock</strong></p>
 <pre><code class="language-java">class SharedCache&lt;K, V&gt; {
@@ -300,23 +326,29 @@ pool.shutdown();
 <strong>13. [Потоки] CountDownLatch и CyclicBarrier: скоординировать этапы</strong></p>
 <pre><code class="language-java">// CountDownLatch — ОДНОРАЗОВЫЙ: главный ждёт N воркеров
 CountDownLatch ready = new CountDownLatch(3);
-for (int i = 0; i &lt; 3; i++)
+for (int i = 0; i &lt; 3; i++) {
     new Thread(() -&gt; { doWork(); ready.countDown(); }).start();
+}
 ready.await();                                  // main продолжит, когда все доложатся
 System.out.println(&quot;все готовы&quot;);
 
 // CyclicBarrier — ПЕРЕИСПОЛЬЗУЕМЫЙ: N потоков встречаются в точке
 CyclicBarrier barrier = new CyclicBarrier(3, () -&gt; System.out.println(&quot;=== раунд завершён ===&quot;));
-for (int i = 0; i &lt; 3; i++)
+for (int i = 0; i &lt; 3; i++) {
     new Thread(() -&gt; {
         for (int round = 0; round &lt; 5; round++) {
             doWork();
-            try { barrier.await(); }            // ждём остальных — потом новый раунд
-            catch (Exception e) { return; }
+            try {
+                barrier.await();                // ждём остальных — потом новый раунд
+            } catch (Exception e) {
+                return;
+            }
         }
     }).start();
+}
 </code></pre>
-<p>Отличие — любимый вопрос: latch — «ждут все у одной двери, дверь одноразовая»; barrier — «команда бежит этапами, стартует заново». Phaser — если состав участников меняется.</p>
+<p>Отличие — любимый вопрос: latch — «ждут все у одной двери, дверь одноразовая»; barrier — «команда бежит этапами, стартует заново». <code>Phaser</code> — если состав участников меняется.</p>
+<p>Ловушки у обоих. У <code>CountDownLatch</code>: если один из воркеров упадёт до <code>countDown()</code>, <code>await()</code> заблокируется намертво — счётчик не дойдёт до нуля, а результат <code>await(n, TimeUnit)</code> в виде <code>false</code> легко проигнорировать. У <code>CyclicBarrier</code>: исключение в <code>doWork()</code> у одного потока не отменяет ожидание у остальных — они сидят в <code>await()</code> вечно, потому что <code>catch (Exception e) { return; }</code> просто выходит, не предупредив группу. Фикс: <code>countDown()</code> в <code>finally</code>, а у барьера — <code>barrier.abort()</code> при выходе по ошибке.</p>
 <p><a id="r16-t14"></a>
 <strong>14. [Баг-хантинг] ThreadLocal-контекст: утечка в пуле потоков</strong></p>
 <pre><code class="language-java">class RequestContext {
