@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL: аналитические запросы</title>
+
+<link rel="stylesheet" href="../../assets/bank.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<script id="hljs-init">
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.hljs){hljs.highlightAll();}
+  });
+</script>
+</head>
+<body>
+<a class="backtop" href="#top" title="Наверх">↑</a>
+<div class="page" id="top">
+<header class="doc-top">
+<h1>SQL: аналитические запросы</h1>
+</header>
+<main>
+<blockquote>
+<p>Что проверяют: оконные функции и их рамки, разность дат как приём группировки, работа с календарём и пропусками, рекурсия, чтение плана запроса. Диалект — PostgreSQL 14+; на собеседовании запросы пишут на доске, поэтому проговаривайте, что запрос делает с пустыми данными, с равными временными метками и на таблице в 10 млн строк.</p>
+</blockquote>
+<p><a id="r26-t1"></a>
+<strong>1. [Классика|hard] Максимальная серия входов по дням (острова и разрывы)</strong>
+Таблица <code>user_logins (user_id, login_date)</code>; входов в один день может быть несколько.</p>
+<pre><code class="language-sql">-- 1. Несколько входов за день схлопываем в одно событие
+WITH days AS (
+    SELECT DISTINCT user_id, login_date::date AS d
+    FROM user_logins
+),
+-- 2. Разность «дата минус номер подряд» постоянна внутри серии идущих дней
+grp AS (
+    SELECT user_id, d,
+           d - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY d))::int * INTERVAL '1 day' AS island
+    FROM days
+)
+SELECT user_id,
+       MAX(streak)                                  AS best_streak,
+       MIN(first_day) FILTER (WHERE streak = best)  AS streak_started_at
+FROM (
+    SELECT user_id, island,
+           COUNT(*)                        AS streak,
+           MIN(d)                          AS first_day,
+           RANK() OVER (PARTITION BY user_id ORDER BY COUNT(*) DESC) AS best
+    FROM grp
+    GROUP BY user_id, island
+) s
+GROUP BY user_id;
+
+-- Проверка на данных из руки: user_id=1 с датами 01.01, 02.01, 03.01, 05.01, 06.01, 09.01
+-- даёт best_streak = 3 (серии: 01-03 длиной 3, 05-06 длиной 2, 09 длиной 1)
+</code></pre>
+<p>Идея: у последовательных дат <code>d − row_number</code> не меняется, а на разрыве сдвигается — получилось готовое имя серии. Сложность O(n log n) из-за сортировки внутри окна. Обязательный вопрос на уточнение: считать ли серию длиной в один день.</p>
+<p><a id="r26-t2"></a>
+<strong>2. [Классика|hard] Пиковая нагрузка: максимум одновременных сессий</strong>
+Таблица <code>sessions (session_id, user_id, started_at, ended_at)</code>, окно — последние сутки.</p>
+<pre><code class="language-sql">WITH events AS (
+    SELECT started_at AS t,  1 AS delta FROM sessions
+    WHERE started_at &gt;= now() - INTERVAL '1 day'
+    UNION ALL
+    SELECT ended_at   AS t, -1 AS delta FROM sessions
+    WHERE ended_at &gt;= now() - INTERVAL '1 day'
+),
+-- При равных временах сначала разрыв (-1), потом новый старт (+1):
+-- [10:00, 11:00) и [11:00, 12:00) — это не пересечение
+run AS (
+    SELECT t, delta,
+           SUM(delta) OVER (ORDER BY t, delta DESC) AS concurrent
+    FROM events
+)
+SELECT concurrent AS peak_concurrent, MIN(t) AS peak_started_at
+FROM run
+WHERE concurrent = (SELECT MAX(concurrent) FROM run)
+GROUP BY concurrent;
+</code></pre>
+<p>Каждая сессия разворачивается в два события, нарастающая сумма и есть число активных сессий в момент <code>t</code>. Порядок <code>ORDER BY t, delta DESC</code> — ловушка: без него сессия, закончившаяся в 11:00, и сессия, начавшаяся в 11:00, дадут ложный пик.</p>
+<p><a id="r26-t3"></a>
+<strong>3. [Классика|hard] Скользящее среднее выручки за 7 дней, включая пустые дни</strong>
+Таблица <code>orders (order_id, created_at, amount)</code>.</p>
+<pre><code class="language-sql">WITH days AS (                              -- непрерывный календарь вместо того, что есть в таблице
+    SELECT generate_series(
+               date_trunc('month', now()) - INTERVAL '1 month',
+               now()::date,
+               INTERVAL '1 day'
+           )::date AS d
+),
+per_day AS (
+    SELECT created_at::date AS d, SUM(amount) AS revenue
+    FROM orders
+    WHERE created_at &gt;= date_trunc('month', now()) - INTERVAL '1 month'
+    GROUP BY 1
+)
+SELECT day.d,
+       COALESCE(per_day.revenue, 0) AS revenue,
+       ROUND(AVG(COALESCE(per_day.revenue, 0)) OVER w, 2) AS avg_7d
+FROM days
+LEFT JOIN per_day ON per_day.d = day.d
+WINDOW w AS (ORDER BY day.d ROWS BETWEEN 6 PRECEDING AND CURRENT ROW);
+</code></pre>
+<p><code>LEFT JOIN</code> к агрегату и <code>COALESCE</code> — иначе дней без заказов просто не существует в выборке. <code>ROWS</code> считает строки, <code>RANGE</code> — значения ключа, и на пропущенных днях дал бы другое среднее. Оконная рамка обязана опираться на календарь, а не на <code>orders</code>.</p>
+<p><a id="r26-t4"></a>
+<strong>4. [Классика|hard] Когортный отчёт по удержанию</strong>
+Таблицы <code>users (id, registered_at)</code> и <code>events (user_id, event_time)</code>.</p>
+<pre><code class="language-sql">WITH base AS (
+    SELECT id, date_trunc('month', registered_at)::date AS cohort
+    FROM users
+),
+first_seen AS (                             -- одно первое событие на пользователя
+    SELECT user_id, MIN(event_time)::date AS first_event_day
+    FROM events
+    GROUP BY user_id
+)
+SELECT b.cohort,
+       COUNT(*) AS cohort_size,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE m = 1) / NULLIF(COUNT(*), 0), 1) AS month_1,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE m = 2) / NULLIF(COUNT(*), 0), 1) AS month_2,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE m = 3) / NULLIF(COUNT(*), 0), 1) AS month_3
+FROM (
+    SELECT b.id, b.cohort,
+           (EXTRACT(YEAR  FROM age(f.first_event_day, b.cohort)) * 12
+          + EXTRACT(MONTH FROM age(f.first_event_day, b.cohort)))::int AS m
+    FROM base b
+    JOIN first_seen f ON f.user_id = b.id
+) b
+GROUP BY b.cohort
+ORDER BY b.cohort;
+</code></pre>
+<p><code>FILTER (WHERE ...)</code> даёт условную агрегацию без трёх проходов по таблице. <code>NULLIF(COUNT(*), 0)</code> страхует от деления на ноль в когорте без событий. <code>JOIN</code> вместо <code>LEFT JOIN</code> намеренно: пользователь без событий не возвращается никогда, и в знаменателе остаются только вернувшиеся — оговорите это вслух.</p>
+<p><a id="r26-t5"></a>
+<strong>5. [Классика|hard] Дерево категорий с защитой от цикла</strong>
+Таблица <code>categories (id, parent_id, name)</code>, возможна битая ссылка вида A → B → A.</p>
+<pre><code class="language-sql">WITH RECURSIVE tree AS (
+    SELECT id, parent_id, name,
+           1          AS lvl,
+           name       AS path,
+           ARRAY[id]  AS seen
+    FROM categories
+    WHERE parent_id IS NULL
+
+    UNION ALL
+
+    SELECT c.id, c.parent_id, c.name,
+           t.lvl + 1,
+           t.path || ' -&gt; ' || c.name,
+           t.seen || c.id
+    FROM categories c
+    JOIN tree t ON c.parent_id = t.id
+    WHERE NOT c.id = ANY (t.seen)          -- узел уже встречен в ветке — цикл рвём здесь
+)
+SELECT lvl, path
+FROM tree
+ORDER BY path;
+
+-- То же самое декларативно, PostgreSQL 14+:
+--   ... CYCLE id SET is_cycle USING path
+--   ... WHERE NOT is_cycle</code></pre>
+<p><code>UNION ALL</code> здесь обязателен: <code>UNION</code> начнёт дедуплицировать растущие пути и сожрёт память. Накопленный массив <code>seen</code> — защита от зацикливания: без него пара A → B → A раскручивается до бесконечности, а обход из корня до цикла вообще не доходит, если цикл висит отдельно. Ограничение <code>lvl &lt; 32</code> годится только как грубый предохранитель — оно режет и легкую глубокую иерархию.</p>
+<p><a id="r26-t6"></a>
+<strong>6. [Классика|hard] Переход PAID → CANCELLED и время в статусе</strong>
+Таблица <code>order_status_history (order_id, status, changed_at)</code>.</p>
+<pre><code class="language-sql">WITH dedup AS (                             -- убираем дубли одного статуса подряд
+    SELECT order_id, status, changed_at
+    FROM (
+        SELECT order_id, status, changed_at,
+               LAG(status) OVER w_prev AS prev_status
+        FROM order_status_history
+        WINDOW w_prev AS (PARTITION BY order_id ORDER BY changed_at)
+    ) s
+    WHERE prev_status IS DISTINCT FROM status
+),
+pair AS (
+    SELECT order_id, status, changed_at,
+           LEAD(status)    OVER w_next AS next_status,
+           LEAD(changed_at) OVER w_next AS next_at
+    FROM dedup
+    WINDOW w_next AS (PARTITION BY order_id ORDER BY changed_at)
+)
+SELECT count(*)                                          AS transitions,
+       AVG(next_at - changed_at)                         AS avg_time_in_paid,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY next_at - changed_at) AS median_time_in_paid
+FROM pair
+WHERE status = 'PAID' AND next_status = 'CANCELLED';
+</code></pre>
+<p>Два оконных вызова подряд: <code>LAG</code> схлопывает повтор одного статуса, <code>LEAD</code> даёт следующее состояние. Если пропустить первый шаг, серия <code>PAID, PAID, CANCELLED</code> посчитает время от первой <code>PAID</code> неверно. Разница интервалов — тип <code>interval</code>, её нельзя складывать с числом.</p>
+<p><a id="r26-t7"></a>
+<strong>7. [Баг-хантинг|hard] Удаление дублей, оставляя первую запись</strong>
+Таблица <code>transactions (id, external_uuid, amount, created_at)</code>, дубли появились из-за сбоя.</p>
+<pre><code class="language-sql">-- Что именно удалим — сначала смотрим, не пишем вслепую
+WITH d AS (
+    SELECT id,
+           ROW_NUMBER() OVER (
+               PARTITION BY external_uuid
+               ORDER BY created_at, id          -- tie-breaker по id: created_at может совпасть
+           ) AS rn
+    FROM transactions
+)
+DELETE FROM transactions t
+USING d
+WHERE t.id = d.id AND d.rn &gt; 1;
+
+-- Страховка на проде: сначала посчитать, сколько строк удалится
+WITH d AS (
+    SELECT id,
+           ROW_NUMBER() OVER (PARTITION BY external_uuid ORDER BY created_at, id) AS rn
+    FROM transactions
+)
+SELECT count(*) AS rows_to_delete FROM d WHERE rn &gt; 1;
+</code></pre>
+<p>Тай-брейкер по <code>id</code> обязателен: при одинаковом <code>created_at</code> порядок не определён и выбор «первой записи» плавает от запуска к запуску. Удаление миллионов строк держит блокировки и раздувает WAL — дробите партиями по <code>id</code> и выносите в отдельную транзакцию; в PostgreSQL 14+ есть встроенный <code>DELETE ... FROM (SELECT ... ) </code> без <code>USING</code>.</p>
+<p><a id="r26-t8"></a>
+<strong>8. [Классика|hard] Топ-3 по зарплате в каждом из отделов</strong>
+Таблицы <code>departments (id, name)</code> — 100 строк, <code>employees (id, department_id, salary, name)</code> — 10 млн строк.</p>
+<pre><code class="language-sql">CREATE INDEX idx_emp_dept_salary ON employees (department_id, salary DESC);
+
+SELECT d.id AS department_id, d.name, e.name AS employee, e.salary
+FROM departments d
+CROSS JOIN LATERAL (
+    SELECT emp.name, emp.salary
+    FROM employees emp
+    WHERE emp.department_id = d.id
+    ORDER BY emp.salary DESC
+    LIMIT 3
+) e
+ORDER BY d.id, e.salary DESC;
+</code></pre>
+<p><code>LATERAL</code> превращает запрос в 100 обходов индекса по 3 строки — это <code>Index Scan</code> с <code>Limit</code>. Классический <code>ROW_NUMBER() OVER (PARTITION BY department_id ...)</code> читает все 10 млн строк и сортирует их, потому что оконная функция обязана увидеть все строки раздела, чтобы проставить ранг. Проверять <code>EXPLAIN (ANALYZE, BUFFERS)</code>, а не глазами.</p>
+<p><a id="r26-t9"></a>
+<strong>9. [Классика|hard] Атрибуция последнего касания</strong>
+Таблицы <code>clicks (user_id, utm_source, clicked_at)</code> и <code>purchases (user_id, order_id, purchased_at, amount)</code>.</p>
+<pre><code class="language-sql">CREATE INDEX idx_clicks_user_time ON clicks (user_id, clicked_at DESC);
+
+SELECT p.order_id,
+       p.purchased_at,
+       p.amount,
+       c.utm_source
+FROM purchases p
+CROSS JOIN LATERAL (
+    SELECT cl.utm_source
+    FROM clicks cl
+    WHERE cl.user_id = p.user_id
+      AND cl.clicked_at &lt;= p.purchased_at                       -- строго до покупки
+      AND cl.clicked_at &gt;= p.purchased_at - INTERVAL '30 days'  -- окно атрибуции
+    ORDER BY cl.clicked_at DESC
+    LIMIT 1
+) c;
+
+-- Альтернатива без LATERAL:
+--   ... FROM purchases p JOIN clicks cl USING (user_id) ... , затем
+--   DISTINCT ON (p.order_id) ... ORDER BY p.order_id, cl.clicked_at DESC</code></pre>
+<p>Соединение по неравенству времени — это не эквил-соединение, поэтому индекс <code>(user_id, clicked_at DESC)</code> обязателен: он даёт отбор по пользователю и упорядоченность сразу. Покупка без кликов исчезнет при <code>CROSS JOIN LATERAL</code> — если они нужны, берите <code>LEFT JOIN LATERAL ... ON true</code>.</p>
+<p><a id="r26-t10"></a>
+<strong>10. [Баг-хантинг|hard] Разбор и переписывание тормозящего запроса</strong>
+Дан запрос: 30 строк, <code>NOT IN (SELECT ...)</code>, <code>OR</code> в условии соединения, <code>LOWER(email)</code> в <code>WHERE</code> и коррелированный подзапрос в списке выборки.</p>
+<pre><code class="language-sql">-- ❌ ДО: четыре причины деградации в одном месте
+SELECT u.id, u.email,
+       (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS orders_cnt  -- по строке на пользователя
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id
+                    OR o.merchant_id = u.merchant_id                          -- OR в JOIN
+WHERE LOWER(u.email) = 'user@example.com'                                     -- индекс мёртв
+  AND u.country_code NOT IN (SELECT country_code FROM banned);                -- NULL в подзапросе</code></pre>
+<pre><code class="language-sql">-- ✅ ПОСЛЕ
+CREATE INDEX idx_users_email_lower ON users (LOWER(email));   -- выражение вместо функции в запросе
+CREATE INDEX idx_orders_merchant   ON orders (merchant_id);
+
+WITH allowed AS MATERIALIZED (
+    SELECT country_code FROM banned
+    WHERE country_code IS NOT NULL
+),
+cnt AS (
+    SELECT user_id, COUNT(*) AS orders_cnt
+    FROM orders
+    GROUP BY user_id                                            -- один проход вместо N
+)
+SELECT u.id, u.email, COALESCE(cnt.orders_cnt, 0) AS orders_cnt
+FROM users u
+LEFT JOIN allowed b ON b.country_code = u.country_code
+LEFT JOIN cnt       ON cnt.user_id = u.id
+WHERE u.email = 'user@example.com';                             -- колонка уже в нижнем регистре</code></pre>
+<p><code>NOT IN</code> при одном <code>NULL</code> в подзапросе не возвращает ни строк — это не «замедление», а тихая потеря результата; замена на <code>NOT EXISTS</code> или <code>LEFT JOIN ... WHERE b IS NULL</code> чинит и семантику, и план. Функция над колонкой (<code>LOWER(email)</code>, <code>date_trunc</code>, приведение типа) лишает планировщик возможности использовать индекс — либо выражение в индексе, либо отдельный нормализованный столбец. <code>OR</code> в условии соединения склеивает два плана в один перебор; раскладывается на два <code>LEFT JOIN</code> или <code>UNION</code>. Коррелированный подзапрос в <code>SELECT</code> исполняется построчно — заменить на предварительную агрегацию.</p>
+<hr />
+<p><a id="razdel-26"></a></p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'loose'});}
+  });
+</script>
+
+</body>
+</html>
