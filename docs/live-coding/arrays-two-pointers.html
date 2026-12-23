@@ -22,44 +22,94 @@
 </header>
 <main>
 <blockquote>
-<p>Что проверяют: уверенная работа с индексами, инварианты цикла, замена O(n²) на O(n), аккуратность с границами.</p>
+<p>Что проверяют: уверенная работа с индексами, инварианты цикла, замена O(n²) на O(n), аккуратность с границами. На middle+ молча написать код мало: ждут уточнений до кода, названного инварианта и разбора граничных случаев.</p>
 </blockquote>
+<p><strong>Протокол ответа (озвучивать вслух, 30 секунд до кода):</strong></p>
+<ol>
+<li><strong>Ограничения</strong>: размер, диапазон значений, переполнение <code>int</code>, <code>null</code> и пустой массив.</li>
+<li><strong>Разрешено ли менять массив</strong>, нужна ли стабильность, нужны ли индексы или только значения.</li>
+<li><strong>Базовое решение</strong> и его сложность.</li>
+<li><strong>Инвариант</strong> цикла либо доказательство корректности.</li>
+<li><strong>Граничные случаи</strong> — проговорить до того, как интервьюер спросит.</li>
+<li><strong>Follow-up</strong> и альтернативный подход.</li>
+</ol>
 <p><a id="r1-t1"></a>
-<strong>1. [Классика] Two Sum</strong>
+<strong>1. [Классика|hard] Two Sum</strong>
 Дан массив чисел и target. Вернуть индексы двух чисел, дающих в сумме target.</p>
 <pre><code class="language-java">static int[] twoSum(int[] nums, int target) {
-    Map&lt;Integer, Integer&gt; seen = new HashMap&lt;&gt;();       // значение -&gt; индекс
+    if (nums == null || nums.length &lt; 2) {
+        throw new IllegalArgumentException(&quot;нужно &gt;= 2 элементов&quot;);
+    }
+    Map&lt;Long, Integer&gt; seen = new HashMap&lt;&gt;();       // значение -&gt; индекс
     for (int i = 0; i &lt; nums.length; i++) {
-        Integer j = seen.get(target - nums[i]);
+        long need = (long) target - nums[i];         // long: target - nums[i] переполняет int
+        Integer j = seen.get(need);
         if (j != null) {
             return new int[]{j, i};
         }
-        seen.put(nums[i], i);
+        seen.put((long) nums[i], i);
     }
     throw new IllegalArgumentException(&quot;пары нет&quot;);
 }
 </code></pre>
-<p>Сложность O(n) время / O(n) память. Фоллоу-апы: «если массив отсортирован?» — два указателя с концов, O(1) памяти; «сколько пар?» — копим частоты и комбинаторика.</p>
-<p><a id="r1-t2"></a>
-<strong>2. [Классика] Максимальная сумма подотрезка (алгоритм Кадана)</strong></p>
-<pre><code class="language-java">static int maxSubArray(int[] a) {
-    int best = a[0], cur = a[0];
-    for (int i = 1; i &lt; a.length; i++) {
-        cur = Math.max(a[i], cur + a[i]);   // продолжаем или начинаем заново
-        best = Math.max(best, cur);
+<p><strong>Уточнить до кода:</strong> массив не отсортирован; гарантирована ли пара; есть ли дубликаты; переполняет ли <code>target - nums[i]</code> <code>int</code> (при <code>target = Integer.MIN_VALUE</code> и положительном <code>nums[i]</code> — да, поэтому ключ <code>long</code>).</p>
+<p><strong>Инвариант:</strong> после шага <code>i</code> в <code>seen</code> лежат <code>nums[0..i-1]</code> с индексами. Если пара существует и её правый элемент — <code>i</code>, левый уже в map. Пара находится ровно один раз — когда встречается её правый конец. Проверка <code>j != null</code> до <code>put</code> корректно обрабатывает <code>[3, 3]</code> при <code>target = 6</code>: один и тот же индекс не сопоставляется сам себе.</p>
+<p><strong>Сложность:</strong> O(n) время / O(n) память. Начальная ёмкость map не спасает от O(n) памяти — экономии в ней нет, а раздувание под хеш-коллизии стоит дороже.</p>
+<p><strong>Граничные случаи:</strong> <code>nums.length == 2</code>; дубликаты значений; отрицательные числа; переполнение разности; <code>null</code> и массив из одного элемента.</p>
+<p><strong>Follow-up.</strong> Отсортированный массив — два указателя с концов за O(1) памяти:</p>
+<pre><code class="language-java">static int[] twoSumSorted(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo &lt; hi) {
+        long sum = (long) a[lo] + a[hi];          // сумма двух int переполняет
+        if (sum == target) {
+            return new int[]{lo, hi};
+        }
+        if (sum &lt; target) {
+            lo++;
+        } else {
+            hi--;
+        }
     }
-    return best;
+    return new int[]{-1, -1};
 }
 </code></pre>
-<p>O(n), один проход. Фоллоу-ап: вернуть ещё и границы отрезка — храним старт текущего при «начали заново».</p>
+<p>Доказательство сдвига: если <code>a[lo] + a[hi] &lt; target</code>, то для любого <code>j &lt;= hi</code> выполнено <code>a[lo] + a[j] &lt;= a[lo] + a[hi] &lt; target</code> — то есть <code>lo</code> не входит ни в какую пару, и его можно исключить. Симметрично для <code>hi</code>. Сколько пар — частоты значений и комбинаторика: для <code>v != target/2</code> это <code>cnt[v] * cnt[target - v]</code> (делим на 2, чтобы не считать дважды), для <code>v == target/2</code> — <code>C(cnt[v], 2)</code>. Три числа — O(n²): сортировка + внешний цикл + два указателя, с пропуском дубликатов на обеих границах.</p>
+<p><a id="r1-t2"></a>
+<strong>2. [Классика|hard] Максимальная сумма подотрезка (алгоритм Кадана) с границами</strong></p>
+<pre><code class="language-java">static int[] maxSubArrayWithBounds(int[] a) {     // {bestL, bestR, best}
+    if (a == null || a.length == 0) {
+        throw new IllegalArgumentException(&quot;пустой массив&quot;);
+    }
+    int best = a[0], cur = a[0];
+    int bestL = 0, bestR = 0, curL = 0;
+    for (int i = 1; i &lt; a.length; i++) {
+        if ((long) cur + a[i] &lt; a[i]) {           // начинаем заново — сравнение в long
+            cur = a[i];
+            curL = i;
+        } else {
+            cur += a[i];
+        }
+        if (cur &gt; best) {
+            best = cur;
+            bestL = curL;
+            bestR = i;
+        }
+    }
+    return new int[]{bestL, bestR, best};
+}
+</code></pre>
+<p><strong>Уточнить до кода:</strong> массив может быть пустым; все ли отрицательные допустимы; влезает ли сумма в <code>int</code>; нужен ли сам отрезок или только сумма.</p>
+<p><strong>Инвариант:</strong> <code>cur</code> — максимальная сумма подотрезка, <em>заканчивающегося ровно в</em> <code>i</code>; <code>best</code> — максимум по всем <code>0..i</code>. Перехода три нет: любой отрезок, заканчивающийся в <code>i</code>, либо содержит <code>i-1</code> (продолжаем), либо нет (начинаем с <code>i</code>). Отсюда полнота <code>max(a[i], cur + a[i])</code>.</p>
+<p><strong>Сложность:</strong> O(n) / O(1).</p>
+<p><strong>Граничные случаи:</strong> все отрицательные — ответ равен максимальному элементу, а не нулю, и <code>cur</code> каждый раз стартует заново; один элемент; переполнение <code>cur + a[i]</code> (сравниваем в <code>long</code>, храним в <code>int</code>; если реальные суммы не влезают — возвращаем <code>long</code>).</p>
+<p><strong>Follow-up:</strong> максимум <em>произведения</em> — знак ломает жадность, нужен DP из двух величин (<code>maxEnding</code> и <code>minEnding</code>: минус на минус). Циклический массив — <code>max(kadane, total - minSubArray)</code> с проверкой «все отрицательные».</p>
 <p><a id="r1-t3"></a>
-<strong>3. [Классика] Число подотрезков с суммой ровно k</strong>
+<strong>3. [Классика|hard] Число подотрезков с суммой ровно k</strong>
 Массив может содержать отрицательные — окно тут не работает.</p>
-<pre><code class="language-java">static int countSubarrays(int[] a, int k) {
+<pre><code class="language-java">static long countSubarrays(int[] a, int k) {
     Map&lt;Long, Integer&gt; freq = new HashMap&lt;&gt;(); // префиксная сумма -&gt; сколько раз встречалась
-    freq.put(0L, 1);
-    long sum = 0;
-    int count = 0;
+    freq.put(0L, 1);                            // prefix[-1] = 0 — пустой префикс
+    long sum = 0, count = 0;
     for (int x : a) {
         sum += x;
         count += freq.getOrDefault(sum - k, 0);
@@ -68,29 +118,45 @@
     return count;
 }
 </code></pre>
-<p>O(n). Ключевой факт: сумма отрезка = разность двух префиксов. Почему окно не работает с отрицательными — обязательно объяснить.</p>
+<p><strong>Уточнить до кода:</strong> отрицательные разрешены; <code>k</code> может быть 0 и отрицательным; сколько может быть подотрезков.</p>
+<p><strong>Ключевой факт:</strong> <code>sum(l..r) = prefix[r] - prefix[l-1]</code>, значит «сумма равна k» ⇔ <code>prefix[l-1] = prefix[r] - k</code>. Храним частоты уже встреченных префиксов — отсюда <code>put(0L, 1)</code> для пустого префикса, иначе подотрезки, начинающиеся с нулевого индекса, потеряются.</p>
+<p><strong>Почему окно не работает с отрицательными (спрашивают обязательно):</strong> sliding window опирается на монотонность — сдвиг правой границы увеличивает сумму, левой — уменьшает. На <code>[1, -1, 1, -1, 1]</code> при <code>k = 1</code> префиксные суммы <code>0,1,0,1,0,1</code> не монотонны, и по знаку разности нельзя решить за O(1), куда двигать границу: сужение окна может увеличить сумму. Окно даёт неверный ответ молча — это и есть ловушка задачи.</p>
+<p><strong>Сложность:</strong> O(n) в среднем (HashMap) / O(n) память.</p>
+<p><strong>Граничные случаи:</strong> <code>k = 0</code> (нулевые суммы считаются); все нули — ответ <code>n·(n+1)/2</code>, и это <strong>не</strong> влезает в <code>int</code> уже при n ≈ 65 536, поэтому <code>count</code> обязан быть <code>long</code>; пустой массив → 0.</p>
+<p><strong>Follow-up:</strong> только положительные → окно за O(1) памяти; «не более k» — префиксы плюс два указателя; вернуть сами отрезки — хранить список индексов на каждый префикс.</p>
 <p><a id="r1-t4"></a>
-<strong>4. [Классика] Произведение всех элементов кроме текущего</strong>
-Без деления. <code>{"1","2","3","4"}</code> → <code>{24,12,8,6}</code>.</p>
-<pre><code class="language-java">static int[] productExceptSelf(int[] a) {
+<strong>4. [Классика|hard] Произведение всех элементов кроме текущего</strong>
+Без деления. <code>{1,2,3,4}</code> → <code>{24,12,8,6}</code>.</p>
+<pre><code class="language-java">static long[] productExceptSelf(long[] a) {
     int n = a.length;
-    int[] res = new int[n];
+    if (n == 0) {
+        return new long[0];
+    }
+    long[] res = new long[n];
     res[0] = 1;
     for (int i = 1; i &lt; n; i++) {
-        res[i] = res[i - 1] * a[i - 1]; // произведения слева
+        res[i] = res[i - 1] * a[i - 1];           // произведения слева
     }
-    int right = 1;
-    for (int i = n - 1; i &gt;= 0; i--) {                          // домножаем произведениями справа
+    long right = 1;
+    for (int i = n - 1; i &gt;= 0; i--) {            // домножаем произведениями справа
         res[i] *= right;
         right *= a[i];
     }
     return res;
 }
 </code></pre>
-<p>O(n), O(1) дополнительной памяти (кроме ответа). Фоллоу-ап: как поведёт себя деление при нуле в массиве — почему подход «перемножить всё и делить» ломается.</p>
+<p><strong>Уточнить до кода:</strong> есть ли нули (один или несколько); диапазон значений; влезает ли произведение в <code>int</code> — в Java <code>int</code> переполняется молча, поэтому демонстрация на <code>long</code>.</p>
+<p><strong>Инвариант:</strong> после первого прохода <code>res[i] = Π a[0..i-1]</code>; после второго <code>res[i] = (Π a[0..i-1]) · (Π a[i+1..n-1])</code> — то есть ровно произведение всех, кроме <code>a[i]</code>.</p>
+<p><strong>Почему «перемножить всё и поделить» ломается (топ-вопрос):</strong> при одном нуле <code>total = 0</code>, и для нулевого элемента требуется <code>0 / 0</code> — не определено; арифметика на плавающей точке тут не спасёт, целочисленное деление бросит <code>ArithmeticException</code>. При двух и более нулях <code>total / a[i]</code> даёт 0 для ненулевых элементов, а должно быть произведение ненулевых. Отдельная обработка нулей возможна, но префиксный подход не содержит деления вообще и не имеет исключений.</p>
+<p><strong>Сложность:</strong> O(n) время, O(1) дополнительной памяти (кроме ответа).</p>
+<p><strong>Граничные случаи:</strong> <code>n = 0</code> (иначе выход за границу на <code>res[0] = 1</code>); <code>n = 1</code> → <code>{1}</code>; нули; отрицательные; переполнение.</p>
+<p><strong>Follow-up:</strong> если деление разрешено и нуль ровно один — задача решается за один проход с подсчётом нулей; для точных ответов на больших диапазонах — <code>BigInteger</code>.</p>
 <p><a id="r1-t5"></a>
-<strong>5. [Классика] Сдвинуть нули в конец, сохранив порядок ненулевых</strong></p>
+<strong>5. [Классика|hard] Сдвинуть нули в конец, сохранив порядок ненулевых</strong></p>
 <pre><code class="language-java">static void moveZeroes(int[] a) {
+    if (a == null) {
+        return;
+    }
     int w = 0;                                   // позиция для следующего ненулевого
     for (int i = 0; i &lt; a.length; i++) {
         if (a[i] != 0) {
@@ -98,27 +164,57 @@
         }
     }
 }
+// вариант с меньшим числом обменов — двойная запись, без свопов:
+static void moveZeroesWrite(int[] a) {
+    int w = 0;
+    for (int i = 0; i &lt; a.length; i++) {
+        if (a[i] != 0) {
+            a[w++] = a[i];
+        }
+    }
+    while (w &lt; a.length) {
+        a[w++] = 0;
+    }
+}
 </code></pre>
-<p>O(n), обмены in-place. Вариант без лишних свопов — двойной указатель с записью и последующим занулением хвоста.</p>
+<p><strong>Уточнить до кода:</strong> in-place? нужна ли стабильность порядка? можно ли писать нули в хвост вторым проходом?</p>
+<p><strong>Инвариант после шага <code>i</code>:</strong> <code>a[0..w-1]</code> — ненулевые элементы из <code>a[0..i]</code> в исходном порядке; <code>a[w..i]</code> — нули. Когда <code>a[i] != 0</code>, в <code>a[w]</code> лежит либо сам <code>a[i]</code> (при <code>w == i</code>, своп безвреден), либо пропущенный ранее ноль — обмен сохраняет оба инварианта.</p>
+<p><strong>Сложность:</strong> O(n) время, O(1) память; свопов O(n), у второго варианта — ровно <code>n - w</code> записей.</p>
+<p><strong>Граничные случаи:</strong> все нули (<code>w</code> остаётся 0; второй вариант затирает массив нулями, что и требуется); нулей нет (свопы <code>i == w</code> — лишние, но корректные); пустой массив; <code>null</code>.</p>
+<p><strong>Follow-up:</strong> удалить конкретное значение <code>val</code> — тот же паттерн с условием <code>a[i] != val</code>; удалить дубликаты; обобщение «удалить все, удовлетворяющие предикату» — тот же write-указатель.</p>
 <p><a id="r1-t6"></a>
-<strong>6. [Классика] Поворот массива на k вправо на месте</strong></p>
+<strong>6. [Классика|hard] Поворот массива на k вправо на месте</strong></p>
 <pre><code class="language-java">static void rotate(int[] a, int k) {
     int n = a.length;
+    if (n == 0) {
+        return;                                   // иначе k %= 0 → ArithmeticException
+    }
     k %= n;
+    if (k &lt; 0) {
+        k += n;                                   // поворот влево через право
+    }
     reverse(a, 0, n - 1);   // весь массив
     reverse(a, 0, k - 1);   // первые k
     reverse(a, k, n - 1);   // хвост
 }
 private static void reverse(int[] a, int lo, int hi) {
-    while (lo &lt; hi) { int t = a[lo]; a[lo++] = a[hi]; a[hi--] = t; }
+    while (lo &lt; hi) {
+        int t = a[lo];
+        a[lo++] = a[hi];
+        a[hi--] = t;
+    }
 }
 </code></pre>
-<p>O(n) обменов, O(1) памяти. Обязательно обработать <code>k &gt; n</code>. Альтернатива — циклические замены (juggling algorithm), спросить не любят, но упомянуть стоит.</p>
+<p><strong>Уточнить до кода:</strong> может ли <code>k</code> превышать <code>n</code> и быть отрицательным; <code>n = 0</code>; in-place обязателен.</p>
+<p><strong>Доказательство:</strong> поворот на <code>k</code> вправо — это <code>[a[n-k..n-1], a[0..n-k-1]]</code>. Первый реверс переворачивает массив целиком, и бывший хвост встаёт в начало, но перевёрнутым; второй реверс чинит порядок первых <code>k</code>, третий — остальных. Композиция трёх инволюций даёт нужный результат.</p>
+<p><strong>Сложность:</strong> O(n) обменов, O(1) памяти.</p>
+<p><strong>Граничные случаи:</strong> <code>n = 0</code> — <code>k %= n</code> бросит <code>ArithmeticException: / by zero</code>, это самая частая ошибка в задаче; <code>n = 1</code>; <code>k = 0</code>; <code>k = n</code> (после <code>%</code> ноль); отрицательный <code>k</code>.</p>
+<p><strong>Follow-up:</strong> juggling algorithm (циклические замены по <code>gcd(n, k)</code>) — те же O(n)/O(1), доказательство через НОД; поворот влево — <code>k = n - k</code>; поблочный swap.</p>
 <p><a id="r1-t7"></a>
-<strong>7. [Классика] Удалить дубликаты из отсортированного массива на месте</strong>
+<strong>7. [Классика|hard] Удалить дубликаты из отсортированного массива на месте</strong>
 Вернуть новую «длину»; хвост значения не имеет.</p>
 <pre><code class="language-java">static int removeDuplicates(int[] a) {
-    if (a.length == 0) {
+    if (a == null || a.length == 0) {
         return 0;
     }
     int w = 1;
@@ -129,50 +225,105 @@ private static void reverse(int[] a, int lo, int hi) {
     }
     return w;
 }
+// разрешено не более 2 повторов:
+static int removeDuplicates2(int[] a) {
+    if (a == null) {
+        return 0;
+    }
+    if (a.length &lt;= 2) {
+        return a.length;
+    }
+    int w = 2;
+    for (int i = 2; i &lt; a.length; i++) {
+        if (a[i] != a[w - 2]) {
+            a[w++] = a[i];
+        }
+    }
+    return w;
+}
 </code></pre>
-<p>Два указателя: медленный <code>w</code> — граница «уникального» префикса. Фоллоу-ап: разрешено не более 2 повторов — сравнивать с <code>a[w - 2]</code>.</p>
+<p><strong>Уточнить до кода:</strong> массив отсортирован (тогда дубликаты подряд); возвращаем длину, а не новый массив; хвост не важен.</p>
+<p><strong>Инвариант:</strong> <code>a[0..w-1]</code> — уникальные элементы из <code>a[0..i]</code> по возрастанию; <code>a[w-1]</code> — последний записанный. Так как массив отсортирован, «<code>a[i]</code> отличается от последнего уникального» эквивалентно «<code>a[i]</code> ещё не встречался».</p>
+<p><strong>Сложность:</strong> O(n) / O(1).</p>
+<p><strong>Граничные случаи:</strong> пустой массив (<code>w = 1</code> на пустом массиве даст выход за границу — проверка обязательна); один элемент; все одинаковые (<code>w = 1</code>); все уникальные (<code>w = n</code>).</p>
+<p><strong>Follow-up:</strong> обобщение «не более K повторов» — сравнение с <code>a[w - K]</code> и старт <code>w = min(n, K)</code>. Смысл: <code>a[w-K]</code> — элемент, отстоящий на K позиций от конца записанного префикса; совпал — значит K копий уже есть.</p>
 <p><a id="r1-t8"></a>
-<strong>8. [Классика] Найти пропущенное число из 1..n</strong>
+<strong>8. [Классика|hard] Найти пропущенное число из 1..n</strong>
 В массиве n−1 различных чисел из диапазона 1..n.</p>
-<pre><code class="language-java">static int missing(int[] a) {
+<pre><code class="language-java">static int missingSum(int[] a) {
     int n = a.length + 1;
-    long sum = (long) n * (n + 1) / 2;   // n может дать переполнение int — считаем в long
+    long sum = (long) n * (n + 1) / 2;   // (long) ДО умножения: n*n переполняет int
     for (int x : a) {
         sum -= x;
     }
     return (int) sum;
 }
+static int missingXor(int[] a) {
+    int n = a.length + 1;
+    int r = 0;
+    for (int i = 1; i &lt;= n; i++) {
+        r ^= i;
+    }
+    for (int x : a) {
+        r ^= x;
+    }
+    return r;
+}
 </code></pre>
-<p>XOR-вариант: <code>r ^= i ^ a[i]</code> для всех i — не боится переполнения. Оба O(n)/O(1).</p>
+<p><strong>Уточнить до кода:</strong> длина массива <code>n-1</code>; числа различны; диапазон ровно <code>1..n</code>; размер <code>n</code> — нужен ли <code>long</code> в сумме.</p>
+<p><strong>Доказательство XOR:</strong> <code>x ^ x = 0</code>, <code>x ^ 0 = x</code>, XOR коммутативен и ассоциативен. В объединении «1..n» и массива каждое число встречается дважды, кроме пропущенного — один раз; пары взаимно уничтожаются, остаётся пропущенное. Сумма же требует <code>long</code>: <code>n(n+1)/2</code> при <code>n ≈ 65 536</code> превышает <code>Integer.MAX_VALUE</code>, и <code>(long) (n * (n + 1) / 2)</code> — классическая ошибка, приведение должно стоять <em>до</em> умножения.</p>
+<p><strong>Сложность:</strong> O(n) / O(1).</p>
+<p><strong>Граничные случаи:</strong> <code>n = 1</code> (пустой массив → ответ 1); пропущено 1 или n; большой n через переполнение.</p>
+<p><strong>Follow-up:</strong> если числа могут повторяться — это уже задача про дубликат (см. задачу 9); два пропущенных — XOR всех даёт <code>x ^ y</code>, делим по младшему установленному биту на две группы; диапазон не <code>1..n</code> — сдвиг индексов.</p>
 <p><a id="r1-t9"></a>
 <strong>9. [Классика|hard] Найти единственный дубликат</strong>
 n+1 чисел из диапазона 1..n, ровно одно число повторяется. Массив менять нельзя, доп. память O(1).</p>
 <pre><code class="language-java">static int findDuplicate(int[] a) {
     int slow = a[0], fast = a[a[0]];       // Флойд: массив — неявный связный список a[i] -&gt; a[a[i]]
-    while (slow != fast) { slow = a[slow]; fast = a[a[fast]]; }
+    while (slow != fast) {
+        slow = a[slow];
+        fast = a[a[fast]];
+    }
     slow = 0;                              // вторая фаза — вход в цикл
-    while (slow != fast) { slow = a[slow]; fast = a[fast]; }
+    while (slow != fast) {
+        slow = a[slow];
+        fast = a[fast];
+    }
     return slow;
 }
 </code></pre>
-<p>Идея: индекс → значение трактуем как ссылку; повторное число = вход в цикл. Если разрешено менять массив — проще пометить знак у <code>a[abs(x)]</code>.</p>
+<p><strong>Уточнить до кода:</strong> диапазон строго <code>1..n</code>; число повторяется ровно одно, но может встречаться больше двух раз; менять массив нельзя; память O(1).</p>
+<p><strong>Доказательство.</strong> Рассмотрим <code>f(i) = a[i]</code>. Так как <code>a[i] ∈ [1, n]</code>, функция отображает <code>[0, n]</code> в <code>[0, n] \ {0}</code> — вершина 0 не имеет входящих рёбер. В <code>n+1</code> элементах при <code>n</code> значениях по принципу Дирихле есть повтор; значение <code>d</code>, встречающееся дважды, — вершина, в которую входит минимум два ребра. Граф <code>i → a[i]</code> функциональный: из каждой вершины ровно одно ребро, поэтому каждая компонента содержит ровно один цикл, а «хвост» в него входит. Повторяющееся значение — это единственная вершина с входящей степенью ≥ 2, то есть <strong>вход в цикл</strong>. Первая фаза Флойда находит встречу внутри цикла; по стандартному факту расстояние от 0 до входа равно расстоянию от точки встречи до входа по циклу, поэтому синхронное движение с головы и с точки встречи даёт вход — то есть <code>d</code>.</p>
+<p><strong>Сложность:</strong> O(n) время, O(1) память.</p>
+<p><strong>Граничные случаи:</strong> <code>[1, 1]</code> → 1; дубликат на первой и последней позиции; дубликат встречается 3+ раз — алгоритм не меняется, вход в цикл тот же. Стартовый <code>fast = a[a[0]]</code> выбран так, чтобы не сравнить <code>slow == fast</code> на нулевом шаге.</p>
+<p><strong>Follow-up:</strong> если менять массив разрешено — пометка знаком: <code>if (a[abs(x)] &lt; 0) return abs(x); a[abs(x)] = -a[abs(x)];</code> (не работает при нулевых значениях и портит вход). Несколько дубликатов — задача «все повторы», решается той же пометкой с накоплением ответа. Вне диапазона <code>1..n</code> Флойд неприменим.</p>
 <p><a id="r1-t10"></a>
-<strong>10. [Классика] Контейнер с водой: максимум площади</strong>
+<strong>10. [Классика|hard] Контейнер с водой: максимум площади</strong>
 Высоты стенок; выбрать две, максимизировать <code>min(h[i], h[j]) * (j - i)</code>.</p>
 <pre><code class="language-java">static int maxArea(int[] h) {
+    if (h == null || h.length &lt; 2) {
+        return 0;
+    }
     int lo = 0, hi = h.length - 1, best = 0;
     while (lo &lt; hi) {
-        best = Math.max(best, (hi - lo) * Math.min(h[lo], h[hi]));
+        int area = (hi - lo) * Math.min(h[lo], h[hi]);
+        if (area &gt; best) {
+            best = area;
+        }
         if (h[lo] &lt; h[hi]) {
-            lo++;
+            lo++;                                 // двигаем МЕНЬШУЮ стенку
         } else {
-            hi--;                             // двигаем МЕНЬШУЮ стенку
+            hi--;
         }
     }
     return best;
 }
 </code></pre>
-<p>O(n). Обоснование: сдвиг большей стенки никогда не увеличит площадь (лимитирует меньшая).</p>
+<p><strong>Уточнить до кода:</strong> высоты неотрицательны; <code>n &lt; 2</code> → 0; переполнение произведения при больших высотах и длине.</p>
+<p><strong>Доказательство:</strong> пусть <code>h[lo] &lt; h[hi]</code>. Для любого <code>j ∈ (lo, hi]</code> выполнено <code>area(lo, j) = (j - lo) · min(h[lo], h[j]) ≤ (hi - lo) · h[lo] = area(lo, hi)</code>: множитель <code>j - lo</code> не больше, а <code>min(h[lo], h[j]) ≤ h[lo]</code>, поскольку <code>h[lo]</code> — минимум текущей пары. Значит, ни одна пара с этим <code>lo</code> не лучше уже учтённой, и <code>lo</code> безопасно исключить. При <code>h[lo] ≥ h[hi]</code> симметрично исключаем <code>hi</code>. Инвариант: оптимум всегда лежит внутри текущего <code>[lo, hi]</code>.</p>
+<p><strong>Сложность:</strong> O(n) / O(1).</p>
+<p><strong>Граничные случаи:</strong> <code>n = 2</code>; все нули; равные высоты — <code>else</code>-ветка сдвигает <code>hi</code>, и это корректно: при равенстве высота ограничена обеими стенками, сужать можно любую. Переполнение: <code>(hi - lo) * min(h)</code> на массиве из 10⁵ стенок высотой 10⁵ даст 10¹⁰ — нужен <code>long</code>, и это отдельный вопрос интервьюера.</p>
+<p><strong>Follow-up:</strong> «дождевая вода» (Trapping Rain Water) — два указателя либо монотонный стек, формулировка «сумма вклада каждой клетки», а не пары стенок; максимум <code>h[i] + h[j]</code> при <code>i &lt; j</code> — суффиксные максимумы, другой паттерн.</p>
 <hr />
 <p><a id="razdel-2"></a></p>
 </main>
